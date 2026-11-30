@@ -782,6 +782,15 @@ function booksWithContent() {
 function charHasBook(char, code) {
   if (!code || code === "PHB" || code === "PH24") return true;
   if (!bookGloballyOn(code)) return false;
+  // ХБП-2: пакет — книга HB:<id>; у персонажа по умолчанию включён (char.packsOff — выключенные),
+  // пакет чужой редакции не виден, удалённый пакет — выключен.
+  if (code.indexOf("HB:") === 0) {
+    var pk = (typeof packByCode === "function") ? packByCode(code) : null;
+    if (!pk) return false;
+    if (!char) return true;
+    if (pk.edition !== (char.edition === "2024" ? "2024" : "2014")) return false;
+    return !(Array.isArray(char.packsOff) && char.packsOff.indexOf(code) !== -1);
+  }
   if (!char || !Array.isArray(char.books)) return true;
   return char.books.indexOf(code) !== -1;
 }
@@ -3817,6 +3826,7 @@ function edData(char) {
   var base = _ensureEdition2014();
   var ed = (char && char.edition) || '2014';
   var set = EDITION_DATA[ed] || base;
+  if (typeof _edWithPacks === "function") set = _edWithPacks(set, ed === "2024" ? "2024" : "2014");
   if (char && Array.isArray(char.customSubclasses) && char.customSubclasses.length) {
     return _edWithCustomSubclasses(set, char.customSubclasses);
   }
@@ -3833,17 +3843,28 @@ function _edWithCustomSubclasses(base, list) {
   view.SUBCLASS_FEATURES = Object.create(base.SUBCLASS_FEATURES);
   view.SUBCLASS_SOURCE = Object.create(base.SUBCLASS_SOURCE);
   customSubclassesClean(list).forEach(function(s) {
-    if (!Array.isArray(base.SUBCLASSES[s.cls]) || s.name in view.SUBCLASS_FEATURES) return;
-    var at = base.SUBCLASS_LEVEL[s.cls] || 1, byLevel = {};
-    s.features.forEach(function(f) {
-      if (f.level < at || f.level > 20) return;
-      (byLevel[f.level] = byLevel[f.level] || []).push({ name: f.name, desc: f.desc });
-    });
+    if (!Array.isArray(base.SUBCLASSES[s.cls])) return;
+    if (s.name in view.SUBCLASS_FEATURES) {
+      // ХБП-2: свой подкласс персонажа важнее одноимённого подкласса пакета того же класса.
+      var src = view.SUBCLASS_SOURCE[s.name];
+      if (!(typeof src === "string" && src.indexOf("HB:") === 0 && view.SUBCLASSES[s.cls].indexOf(s.name) !== -1)) return;
+      view.SUBCLASS_FEATURES[s.name] = _subclassFeaturesByLevel(base, s);
+      view.SUBCLASS_SOURCE[s.name] = "HB";
+      return;
+    }
     view.SUBCLASSES[s.cls] = view.SUBCLASSES[s.cls].concat(s.name);
-    view.SUBCLASS_FEATURES[s.name] = byLevel;
+    view.SUBCLASS_FEATURES[s.name] = _subclassFeaturesByLevel(base, s);
     view.SUBCLASS_SOURCE[s.name] = "HB";
   });
   return view;
+}
+function _subclassFeaturesByLevel(base, s) {
+  var at = base.SUBCLASS_LEVEL[s.cls] || 1, byLevel = {};
+  s.features.forEach(function(f) {
+    if (f.level < at || f.level > 20) return;
+    (byLevel[f.level] = byLevel[f.level] || []).push({ name: f.name, desc: f.desc });
+  });
+  return byLevel;
 }
 
 // Вызывается из data-2024.js: overrides — частичный набор 2024-таблиц; недостающие

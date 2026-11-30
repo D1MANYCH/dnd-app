@@ -786,8 +786,10 @@ function updateSubclassOptions() {
     if (!inBooks && !(_uch && _uch.subclass === subclass)) return;
     // SUB-0: приписка источника в подписи опции (значение = чистое имя подкласса).
     var src = (typeof subclassSourceShort === "function") ? subclassSourceShort(subclass, _uch) : "";
-    var opt = new Option((src ? subclass + " · " + src : subclass) + (inBooks ? "" : " · вне выбранных книг"), subclass);
-    var full = (typeof subclassSourceFull === "function") ? subclassSourceFull(subclass) : "";
+    var _scCode = _ed.SUBCLASS_SOURCE[subclass];
+    var offNote = (typeof _scCode === "string" && _scCode.indexOf("HB:") === 0) ? " · пакет отключён" : " · вне выбранных книг";
+    var opt = new Option((src ? subclass + " · " + src : subclass) + (inBooks ? "" : offNote), subclass);
+    var full = (typeof subclassSourceFull === "function") ? subclassSourceFull(subclass, _uch) : "";
     if (full) opt.title = full;
     subclassSelect.appendChild(opt);
   });
@@ -1280,6 +1282,7 @@ function renderBooksRow() {
   var locked = !!char.basicLocked;
   // DOP-3: только книги с контентом и включённые на экране «Книги и дополнения».
   var codes = booksWithContent().filter(bookGloballyOn);
+  if (typeof packBookCodes === "function") codes = codes.concat(packBookCodes(char));  // ХБП-2
   // На зафиксированной основе — только подключённые книги, без выключенных.
   var shown = locked ? codes.filter(function(c) { return charHasBook(char, c); }) : codes;
   box.innerHTML = shown.map(function(code) {
@@ -1318,6 +1321,7 @@ function openBooksSheet() {
   var char = currentId ? getCurrentChar() : null;
   if (!char || char.basicLocked) return;
   var codes = booksWithContent().filter(bookGloballyOn).filter(function(c) { return c !== "PHB" && c !== "PH24"; });
+  if (typeof packBookCodes === "function") codes = codes.concat(packBookCodes(char));  // ХБП-2
   openMobSheet("Книги персонажа", codes.map(function(code) {
     var lbl = SOURCE_LABELS[code] || { short: code, full: code };
     return '<label class="mob-sheet-row list-row mob-sheet-check"><input type="checkbox"' + (charHasBook(char, code) ? ' checked' : '') +
@@ -1327,9 +1331,11 @@ function openBooksSheet() {
 function toggleCharBook(code) {
   var char = currentId ? getCurrentChar() : null;
   if (!char || char.basicLocked) return;
-  if (!Array.isArray(char.books)) char.books = BOOK_CODES.slice();
-  var i = char.books.indexOf(code);
-  if (i === -1) char.books.push(code); else char.books.splice(i, 1);
+  // ХБП-2: пакеты включены по умолчанию — у персонажа хранится список выключенных
+  var key = code.indexOf("HB:") === 0 ? "packsOff" : "books";
+  if (!Array.isArray(char[key])) char[key] = key === "books" ? BOOK_CODES.slice() : [];
+  var i = char[key].indexOf(code);
+  if (i === -1) char[key].push(code); else char[key].splice(i, 1);
   updateSubclassOptions();
   populateRaceSelect(char);
   safeSet("char-race", char.race);

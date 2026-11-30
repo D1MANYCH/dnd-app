@@ -18,7 +18,8 @@ function _buildExportPayload() {
     characters: characters,
     hpHistory: (typeof hpHistory !== 'undefined' && Array.isArray(hpHistory)) ? hpHistory : [],
     userSpells: userSpells,
-    booksOff: (typeof booksOff === 'function') ? booksOff().slice() : []
+    booksOff: (typeof booksOff === 'function') ? booksOff().slice() : [],
+    packs: (typeof PACKS !== 'undefined' && Array.isArray(PACKS)) ? PACKS : []
   };
 }
 function exportData() {
@@ -429,6 +430,11 @@ function _applyFullRestore(imported, validChars) {
     SPELL_DATABASE = ((typeof SPELLS_BASE !== 'undefined') ? SPELLS_BASE.slice() : []).concat(validSpells);
     _backfillHomebrewFlag(characters, new Set(validSpells.map(function(s) { return s && s.id; })));
   }
+  if (imported && Array.isArray(imported.packs) && typeof savePacks === "function") {
+    _packsBroken = false;
+    var packRes = savePacks(_packsClean(imported.packs));
+    if (!packRes.ok) showToast(packRes.error, "warn");
+  }
   saveToLocal();
   renderCharacterList();
   return failed;
@@ -469,6 +475,7 @@ try {
   input.value = "";
   return;
 }
+if (imported && imported.format === PACK_FORMAT) { input.value = ""; _importPackParsed(imported); return; }
 var importedChars = _extractCharsFromImport(imported);
 if (!importedChars) {
   showToast("Неверный формат: ожидался массив или\u00a0{ characters: [...] }", "error");
@@ -535,6 +542,7 @@ try {
   showToast("Файл повреждён или\u00a0это не\u00a0JSON", "error");
   return;
 }
+if (parsed && parsed.format === PACK_FORMAT) { _importPackParsed(parsed); return; }
 var importedChars = _extractCharsFromImport(parsed);
 if (!importedChars) {
   showToast("Неверный формат: ожидался массив или\u00a0{ characters: [...] }", "error");
@@ -742,4 +750,334 @@ function exportSessionLog() {
   }
   AppLog.download();
   showToast("Журнал сессии выгружен: " + n + " записей", "success");
+}
+
+// ============================================================
+// ХБП-1: хоумбрю-пакеты — формат dnd-sheet-pack v1, хранилище dnd_packs,
+// импорт/экспорт файла. Подмешивание в списки выбора — ХБП-2, экран — ХБП-3.
+// Неизвестные разделы (items, builds, classes…) хранятся как есть до своих фаз.
+// ============================================================
+var PACK_FORMAT = "dnd-sheet-pack";
+var PACK_FORMAT_VERSION = 1;
+var PACKS_KEY = "dnd_packs";
+var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
+var PACKS = [];
+var _packsBroken = false;
+
+function _packStr(v, max) { return v == null ? "" : String(v).trim().slice(0, max); }
+function _packSlug(v) {
+  return _packStr(v, 200).toLowerCase().replace(/[^a-z0-9а-яё_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+// Своё оружие пакета — поля как у записи каталога в addWeapon (app-inventory.js).
+function customWeaponsClean(list) {
+  if (!Array.isArray(list)) return [];
+  var seen = {};
+  return list.filter(function(w) { return w && typeof w.name === "string" && w.name.trim(); }).map(function(w) {
+    var dmg = _packStr(w.damage, 40);
+    if (dmg && typeof parseDiceFormula === "function" && !parseDiceFormula(dmg).ok) dmg = "";
+    var mb = Math.round(Number(w.magicBonus)) || 0;
+    var cost = _packStr(w.cost, 20);
+    var weight = Number(w.weight);
+    return { name: _packStr(w.name, 80), stat: w.stat === "dex" ? "dex" : "str",
+      magicBonus: Math.max(-3, Math.min(3, mb)), damage: dmg, type: _packStr(w.type, 40),
+      range: _packStr(w.range, 40), notes: _packStr(w.notes, 500),
+      category: w.category === "martial" ? "martial" : "simple", kind: w.kind === "ranged" ? "ranged" : "melee",
+      cost: /^\d+\s+(мм|см|зм|эм|пм)$/.test(cost) ? cost : "",
+      weight: isFinite(weight) && weight > 0 ? Math.min(weight, 1000) : 0, homebrew: true };
+  }).filter(function(w) {
+    if (seen[w.name]) return false;
+    seen[w.name] = true;
+    return true;
+  });
+}
+function _packNameList(list) {
+  if (!Array.isArray(list)) return [];
+  var seen = {}, out = [];
+  list.forEach(function(v) {
+    var s = (typeof v === "string") ? _packStr(v, 80) : "";
+    if (s && !seen[s.toLowerCase()] && out.length < PACK_LIMITS.profs) { seen[s.toLowerCase()] = true; out.push(s); }
+  });
+  return out;
+}
+// Возвращает { pack } или { error } (текст для тоста).
+function _normalizePack(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.format !== PACK_FORMAT) return { error: "Это не файл пакета хоумбрю" };
+  var ver = raw.version == null ? 1 : Number(raw.version);
+  if (!(ver >= 1)) return { error: "Пакет повреждён: неверная версия формата" };
+  if (ver > PACK_FORMAT_VERSION) return { error: "Пакет из более новой версии приложения — обновите приложение и повторите импорт" };
+  var id = _packSlug(raw.id) || _packSlug(raw.name);
+  if (!id) return { error: "У пакета нет id" };
+  var out;
+  try { out = JSON.parse(JSON.stringify(raw)); } catch (e) { return { error: "Пакет повреждён" }; }
+  out.format = PACK_FORMAT;
+  out.version = PACK_FORMAT_VERSION;
+  out.id = id;
+  out.name = _packStr(raw.name, 120) || id;
+  out.author = _packStr(raw.author, 80);
+  out.packVersion = _packStr(raw.packVersion, 20) || "1";
+  out.edition = String(raw.edition) === "2024" ? "2024" : "2014";
+  out.spells = (Array.isArray(raw.spells) ? raw.spells.slice(0, PACK_LIMITS.spells) : []).map(_normalizeImportedSpell).filter(Boolean);
+  out.spells.forEach(function(s) { s.homebrew = true; });
+  out.weapons = customWeaponsClean(Array.isArray(raw.weapons) ? raw.weapons.slice(0, PACK_LIMITS.weapons) : []);
+  out.subclasses = customSubclassesClean(Array.isArray(raw.subclasses) ? raw.subclasses.slice(0, PACK_LIMITS.subclasses) : []);
+  var pr = (raw.profs && typeof raw.profs === "object") ? raw.profs : {};
+  out.profs = { languages: _packNameList(pr.languages), tools: _packNameList(pr.tools) };
+  return { pack: out };
+}
+function _packsClean(list) {
+  if (!Array.isArray(list)) return [];
+  var seen = {}, out = [];
+  list.forEach(function(raw) {
+    var r = _normalizePack(raw);
+    if (r.pack && !seen[r.pack.id]) { seen[r.pack.id] = true; out.push(r.pack); }
+  });
+  return out;
+}
+function _packChars(p) { try { return JSON.stringify(p).length; } catch (e) { return Infinity; } }
+// Занятость localStorage в символах: пакеты и всё хранилище целиком.
+function packsUsage() {
+  var total = 0, packs = 0;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i), v = localStorage.getItem(k) || "";
+      total += k.length + v.length;
+      if (k === PACKS_KEY) packs = v.length;
+    }
+  } catch (e) {}
+  return { packs: packs, total: total };
+}
+function _packSummary(p) {
+  var parts = [];
+  if (p.spells.length) parts.push(p.spells.length + " закл.");
+  if (p.subclasses.length) parts.push(p.subclasses.length + " подкл.");
+  if (p.weapons.length) parts.push(p.weapons.length + " оруж.");
+  var pn = p.profs.languages.length + p.profs.tools.length;
+  if (pn) parts.push(pn + " яз./инстр.");
+  return parts.length ? parts.join(", ") : "пусто";
+}
+function _packVersionCmp(a, b) {
+  var x = String(a).split("."), y = String(b).split(".");
+  for (var i = 0; i < Math.max(x.length, y.length); i++) {
+    var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+function loadPacks() {
+  var raw = null;
+  try { raw = localStorage.getItem(PACKS_KEY); } catch (e) {}
+  PACKS = [];
+  if (!raw) return PACKS;
+  var list = null;
+  try { list = JSON.parse(raw); } catch (e) {}
+  if (!Array.isArray(list)) {
+    _packsBroken = true;
+    try { localStorage.setItem(PACKS_KEY + "_corrupt", raw); } catch (e) {}
+    if (window.AppLog) AppLog.error("storage", "dnd_packs не прочитан — сохранение пакетов отключено");
+    return PACKS;
+  }
+  PACKS = _packsClean(list);
+  return PACKS;
+}
+// Возвращает { ok } или { ok:false, error }.
+function savePacks(list) {
+  if (_saveBlocked || _packsBroken) return { ok: false, error: "Сохранение пакетов отключено — перезагрузите страницу" };
+  var total = 0;
+  for (var i = 0; i < list.length; i++) {
+    var n = _packChars(list[i]);
+    if (n > PACK_LIMITS.packChars) return { ok: false, error: "Пакет «" + list[i].name + "» слишком большой (" + Math.ceil(n / 1024) + " КБ, макс. " + (PACK_LIMITS.packChars / 1024) + " КБ)" };
+    total += n;
+  }
+  if (total > PACK_LIMITS.totalChars) return { ok: false, error: "Пакеты вместе больше " + (PACK_LIMITS.totalChars / 1024 / 1024) + " МБ — удалите ненужные" };
+  try { localStorage.setItem(PACKS_KEY, JSON.stringify(list)); }
+  catch (e) {
+    var quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
+    return { ok: false, error: quota ? "Хранилище браузера переполнено — пакет не сохранён" : "Пакет не сохранён" };
+  }
+  PACKS = list;
+  return { ok: true };
+}
+function importPackText(text) {
+  var parsed;
+  try { parsed = JSON.parse(text); } catch (e) { showToast("Файл повреждён или это не JSON", "error"); return; }
+  _importPackParsed(parsed);
+}
+function _importPackParsed(parsed) {
+  var r = _normalizePack(parsed);
+  if (r.error) { showToast(r.error, "error"); return; }
+  var p = r.pack, size = _packChars(p);
+  if (size > PACK_LIMITS.packChars) {
+    showToast("Пакет слишком большой (" + Math.ceil(size / 1024) + " КБ, макс. " + (PACK_LIMITS.packChars / 1024) + " КБ)", "error");
+    return;
+  }
+  var old = PACKS.find(function(x) { return x.id === p.id; });
+  var info = " (" + _packSummary(p) + ", редакция " + p.edition + ")";
+  var msg;
+  if (!old) msg = "Добавить пакет «" + p.name + "»" + (p.author ? " от " + p.author : "") + info + "?";
+  else {
+    var cmp = _packVersionCmp(p.packVersion, old.packVersion);
+    msg = "Пакет «" + old.name + "» уже есть (v" + old.packVersion + "). Заменить на v" + p.packVersion + info + "?" +
+      (cmp < 0 ? " Файл старее установленного." : cmp === 0 ? " Версия та же." : "");
+  }
+  showConfirmModal(old ? "Обновление пакета" : "Импорт пакета", msg, function() {
+    var idx = PACKS.findIndex(function(x) { return x.id === p.id; });
+    if (idx >= 0 && typeof createBackupSnapshot === "function") {
+      try { createBackupSnapshot("pre-import").catch(function() {}); } catch (e) {}
+    }
+    var next = PACKS.slice();
+    if (idx >= 0) next[idx] = p; else next.push(p);
+    var res = savePacks(next);
+    if (!res.ok) { showToast(res.error, "error"); return; }
+    if (window.AppLog) AppLog.action("packs", (idx >= 0 ? "обновлён" : "добавлен") + " пакет " + p.id + " v" + p.packVersion);
+    showToast("Пакет «" + p.name + "» " + (idx >= 0 ? "обновлён" : "добавлен") + ". Храните файл пакета — данные живут только в этом браузере", "success");
+  }, old ? "Заменить" : "Добавить", { danger: !!old, icon: "import" });
+}
+// ХБП-2: пакет как книга HB:<id>. Метки в SOURCE_LABELS и кэш вида edData сверяются с PACKS
+// по ссылке на массив: savePacks/loadPacks и восстановление бэкапа ставят новый массив.
+var _packsSeen = null, _packEdCache = {};
+function _packsSync() {
+  if (_packsSeen === PACKS) return;
+  _packsSeen = PACKS;
+  _packEdCache = {};
+  if (typeof SOURCE_LABELS === "undefined") return;
+  Object.keys(SOURCE_LABELS).forEach(function(k) { if (k.indexOf("HB:") === 0) delete SOURCE_LABELS[k]; });
+  PACKS.forEach(function(p) {
+    SOURCE_LABELS["HB:" + p.id] = { short: p.name.length > 24 ? p.name.slice(0, 23) + "…" : p.name,
+      full: "Пакет «" + p.name + "»" + (p.author ? " · " + p.author : "") + " · " + p.edition, kind: "hb" };
+  });
+}
+function packByCode(code) {
+  _packsSync();
+  if (typeof code !== "string" || code.indexOf("HB:") !== 0) return null;
+  var id = code.slice(3);
+  return PACKS.find(function(p) { return p.id === id; }) || null;
+}
+// Коды пакетов редакции персонажа (без char — все), включённые глобально.
+function packBookCodes(char) {
+  _packsSync();
+  var ed = char ? (char.edition === "2024" ? "2024" : "2014") : null;
+  return PACKS.filter(function(p) { return !ed || p.edition === ed; })
+    .map(function(p) { return "HB:" + p.id; }).filter(bookGloballyOn);
+}
+function _packLabelName(name, p) { return name + " (" + SOURCE_LABELS["HB:" + p.id].short + ")"; }
+// Подклассы пакетов редакции поверх таблиц: все установленные, выбор фильтрует subclassInBooks —
+// выключенный пакет прячет подкласс из списка, а уже выбранный остаётся с пометкой.
+// Совпадение имени с книгой или другим пакетом — метка пакета в скобках.
+function _edWithPacks(base, ed) {
+  _packsSync();
+  var c = _packEdCache[ed];
+  if (c && c.base === base) return c.view;
+  var subs = [];
+  PACKS.forEach(function(p) {
+    if (p.edition === ed) p.subclasses.forEach(function(s) { subs.push({ p: p, s: s }); });
+  });
+  var view = base;
+  if (subs.length) {
+    view = Object.create(base);
+    view.SUBCLASSES = Object.create(base.SUBCLASSES);
+    view.SUBCLASS_FEATURES = Object.create(base.SUBCLASS_FEATURES);
+    view.SUBCLASS_SOURCE = Object.create(base.SUBCLASS_SOURCE);
+    subs.forEach(function(x) {
+      var s = x.s;
+      if (!Array.isArray(base.SUBCLASSES[s.cls])) return;
+      var name = s.name;
+      if (name in view.SUBCLASS_FEATURES || name in view.SUBCLASS_SOURCE) name = _packLabelName(s.name, x.p);
+      if (name in view.SUBCLASS_FEATURES || name in view.SUBCLASS_SOURCE) return;
+      view.SUBCLASSES[s.cls] = view.SUBCLASSES[s.cls].concat(name);
+      view.SUBCLASS_FEATURES[name] = _subclassFeaturesByLevel(base, s);
+      view.SUBCLASS_SOURCE[name] = "HB:" + x.p.id;
+    });
+  }
+  _packEdCache[ed] = { base: base, view: view };
+  return view;
+}
+// Оружие включённых для персонажа пакетов — копии, имя с меткой пакета при совпадении.
+function packWeapons(char, taken) {
+  _packsSync();
+  var seen = {}, out = [];
+  (taken || []).forEach(function(w) { if (w && w.name) seen[w.name] = true; });
+  PACKS.forEach(function(p) {
+    if (!p.weapons.length || !charHasBook(char, "HB:" + p.id)) return;
+    if (!char && p.edition !== "2014") return;
+    p.weapons.forEach(function(w) {
+      var name = seen[w.name] ? _packLabelName(w.name, p) : w.name;
+      if (seen[name]) return;
+      seen[name] = true;
+      var c = {};
+      Object.keys(w).forEach(function(k) { c[k] = w[k]; });
+      c.name = name;
+      c.homebrew = true;
+      c.pack = p.id;
+      out.push(c);
+    });
+  });
+  return out;
+}
+// Заклинания включённых для персонажа пакетов. id — ASCII (_spellIdArg вырезает остальное):
+// «pk-<хэш id пакета>-<id в пакете>». Совпадение имени с базой или другим пакетом — метка пакета,
+// запись с уже известным id (копия из файла персонажа) не дублируется.
+var _packSpellCache = null;
+function _packIdHash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function _packSpellsAll() {
+  _packsSync();
+  var db = (typeof SPELL_DATABASE !== "undefined" && Array.isArray(SPELL_DATABASE)) ? SPELL_DATABASE : [];
+  var c = _packSpellCache;
+  if (c && c.packs === PACKS && c.db === db && c.len === db.length) return c.list;
+  var names = {}, ids = {}, list = [];
+  db.forEach(function(s) { if (s) { names[s.name] = true; ids[String(s.id)] = true; } });
+  PACKS.forEach(function(p) {
+    var h = _packIdHash(p.id);
+    p.spells.forEach(function(s, i) {
+      var id = "pk-" + h + "-" + (String(s.id == null ? "" : s.id).replace(/[^\w\-]/g, "") || "n" + i);
+      if (ids[id]) return;
+      var name = names[s.name] ? _packLabelName(s.name, p) : s.name;
+      if (names[name]) return;
+      names[name] = ids[id] = true;
+      var cp = JSON.parse(JSON.stringify(s));
+      cp.id = id;
+      cp.name = name;
+      cp.source = p.edition === "2024" ? "PH24" : "PH14";
+      cp.homebrew = true;
+      cp.pack = p.id;
+      list.push(cp);
+    });
+  });
+  _packSpellCache = { packs: PACKS, db: db, len: db.length, list: list };
+  return list;
+}
+function packSpells(char) {
+  return _packSpellsAll().filter(function(s) {
+    return charHasBook(char, "HB:" + s.pack) && (char || packByCode("HB:" + s.pack).edition === "2014");
+  });
+}
+// Языки/инструменты (kind: "languages" | "tools") включённых для персонажа пакетов, кроме имён из каталога.
+function packProfNames(char, kind) {
+  _packsSync();
+  var seen = {}, out = [];
+  PACKS.forEach(function(p) {
+    if (!p.profs || !Array.isArray(p.profs[kind]) || !charHasBook(char, "HB:" + p.id)) return;
+    if (!char && p.edition !== "2014") return;
+    p.profs[kind].forEach(function(n) {
+      if (seen[n]) return;
+      seen[n] = true;
+      if (kind === "languages" ? findLangInCatalog(n) : findToolInCatalog(n)) return;
+      out.push(n);
+    });
+  });
+  return out;
+}
+function exportPack(id) {
+  var p = PACKS.find(function(x) { return x.id === id; });
+  if (!p) { showToast("Пакет не найден", "error"); return false; }
+  var a = document.createElement("a");
+  a.setAttribute("href", "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(p)));
+  a.setAttribute("download", "pack_" + p.id + "_" + localDateStamp() + ".json");
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return true;
 }

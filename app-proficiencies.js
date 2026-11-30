@@ -129,6 +129,7 @@ function renderLanguages() {
       });
       html += '</optgroup>';
     });
+    html += _packProfOptgroup(char, "languages", alreadyKnown);
     html += '</select>';
     html += '</div></div>';
   });
@@ -145,6 +146,7 @@ function renderLanguages() {
     });
     html += '</optgroup>';
   });
+  html += _packProfOptgroup(char, "languages", {});
   html += '</select>';
   html += '<input type="text" id="lang-custom-name" placeholder="или свой вариант…">';
   html += '<button onclick="addCustomLanguage()">' + dndIcoHtml("plus", 13) + ' Добавить</button>';
@@ -291,6 +293,16 @@ function getToolChoiceSlots(char) {
   return out;
 }
 
+// ХБП-2: языки/инструменты включённых пакетов — отдельная группа в селекте.
+function _packProfOptgroup(char, kind, skip) {
+  var names = (typeof packProfNames === "function") ? packProfNames(char, kind) : [];
+  names = names.filter(function(n) { return !skip[n]; });
+  if (!names.length) return "";
+  return '<optgroup label="Пакеты хоумбрю">' + names.map(function(n) {
+    return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>';
+  }).join("") + '</optgroup>';
+}
+
 function buildToolOptionsHtml(slot, alreadyKnown) {
   var html = "";
   var fromList = Array.isArray(slot.from) ? slot.from : [slot.from];
@@ -376,6 +388,7 @@ function renderTools() {
     });
     html += '</optgroup>';
   });
+  html += _packProfOptgroup(char, "tools", {});
   html += '</select>';
   html += '<input type="text" id="tool-custom-name" placeholder="или свой вариант…">';
   html += '<button onclick="addCustomTool()">' + dndIcoHtml("plus", 13) + ' Добавить</button>';

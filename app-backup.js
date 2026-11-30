@@ -70,7 +70,7 @@ function createBackupSnapshot(reason) {
     _backupLog("error", "не\u00a0удалось построить снапшот: " + ((e && e.message) || e));
     return Promise.reject(e);
   }
-  if ((!snap.characters || !snap.characters.length) && (!snap.userSpells || !snap.userSpells.length)) {
+  if ((!snap.characters || !snap.characters.length) && (!snap.userSpells || !snap.userSpells.length) && (!snap.packs || !snap.packs.length)) {
     return Promise.resolve(null);
   }
   return _backupOpenDb().then(function(db) {

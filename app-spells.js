@@ -972,7 +972,8 @@ const maxCastable = _charMaxCastableLevel(char);
 const splitVersion = (char && typeof isEditionSplit === "function" && isEditionSplit()) ? _defaultSpellVersion(char) : null;
 var addedIds = {};
 ((char && char.spells && char.spells.mySpells) || []).forEach(function(s) { addedIds[s.id] = 1; });
-let filtered = SPELL_DATABASE.filter(function(spell) {
+var _pool = (typeof packSpells === "function") ? SPELL_DATABASE.concat(packSpells(char)) : SPELL_DATABASE;  // ХБП-2
+let filtered = _pool.filter(function(spell) {
 const matchesSearch = spell.name.toLowerCase().includes(search);
 const matchesLevel = level === "" || spell.level.toString() === level;
 const matchesVersion = splitVersion ? (spell.homebrew || String(spell.source || "PH14") === splitVersion)
@@ -1015,13 +1016,14 @@ const classText = spellClassArr.length > 1 ? spellClassArr.map(function(c){retur
 // HB-1: source может отсутствовать у импортированной записи — без фолбэка
 // toLowerCase() роняет весь рендер поиска.
 const srcRaw = String(spell.source || "PH14");
-const hbBadge = spell.homebrew ? " <span class=\"source-badge hb-badge\" title=\"Ваше заклинание\">" + dndIcoHtml("home", 12) + " Своё</span>" : "";
+var _pkLbl = spell.pack && SOURCE_LABELS["HB:" + spell.pack];
+const hbBadge = spell.homebrew ? " <span class=\"source-badge hb-badge\" title=\"" + (_pkLbl ? escapeHtml(_pkLbl.full) : "Ваше заклинание") + "\">" + dndIcoHtml("home", 12) + " " + (_pkLbl ? escapeHtml(_pkLbl.short) : "Своё") + "</span>" : "";
 // HB-3: своё заклинание правится и удаляется прямо из базы — карточка поиска
 // и есть вид на базу. У книжных кнопок нет: они переживают перезагрузку из
 // SPELLS_BASE, и «удаление» выглядело бы как молча откатившееся действие.
 var idArg = _spellIdArg(spell.id);
-var hbActions = spell.homebrew
-  ? "<button class=\"btn btn-text btn-sm spell-edit-btn\" onclick=\"openAddSpellForm(" + idArg + ")\">" + dndIcoHtml("edit", 13) + " Изменить</button>" +
+var hbActions = spell.homebrew && !spell.pack
+  ?"<button class=\"btn btn-text btn-sm spell-edit-btn\" onclick=\"openAddSpellForm(" + idArg + ")\">" + dndIcoHtml("edit", 13) + " Изменить</button>" +
     "<button class=\"btn btn-danger btn-sm spell-remove-btn\" title=\"Удалить своё заклинание — исчезнет у\u00a0всех персонажей\" onclick=\"deleteCustomSpell(" + idArg + ")\">" + dndIcoHtml("trash", 13) + " Удалить</button>"
   : "";
 var div = document.createElement("div");
@@ -1045,7 +1047,8 @@ function spellCompRu(c) {
 function addSpell(spellId) {
 const char = getCurrentChar();
 if (!char) return;
-const spell = SPELL_DATABASE.find(function(s) { return s.id === spellId; });
+var spell = SPELL_DATABASE.find(function(s) { return s.id === spellId; });
+if (!spell && typeof packSpells === "function") spell = packSpells(char).find(function(s) { return s.id === spellId; });  // ХБП-2
 if (!spell) return;
 if (!char.spells.mySpells) char.spells.mySpells = [];
 if (!char.spells.mySpells.some(function(s) { return s.id === spellId; })) {

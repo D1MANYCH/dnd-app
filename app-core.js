@@ -228,6 +228,7 @@ if (savedSpells) {
   _backfillHomebrewFlag(characters, new Set(extra.map(function(s) { return s && s.id; })));
 }
 if (savedHpHistory) hpHistory = JSON.parse(savedHpHistory);
+if (typeof loadPacks === "function") loadPacks();
 } catch(e) { console.error("Ошибка загрузки:", e); _blockSaving("load", e); }
 initSaves();
 initSkills();
@@ -311,7 +312,7 @@ function _loadCharsSafe(raw) {
   }
   return out;
 }
-var _STORAGE_KEYS = { dnd_chars: 1, dnd_spells: 1, dnd_hp_history: 1 };
+var _STORAGE_KEYS = { dnd_chars: 1, dnd_spells: 1, dnd_hp_history: 1, dnd_packs: 1 };
 function _onStorageChange(e) {
   if (!e || !_STORAGE_KEYS[e.key] || _saveBlocked) return;
   if (e.key === "dnd_chars") {

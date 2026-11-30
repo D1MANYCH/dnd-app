@@ -946,12 +946,17 @@ renderWeapons();
 function _weaponCatalog(char) {
 var base = (typeof WEAPON_PRESETS !== "undefined") ? WEAPON_PRESETS : [];
 if (char && char.edition === "2024") base = _weaponPresets2024(base);
-if (!char || !Array.isArray(char.customWeapons) || !char.customWeapons.length) return base;
+// ХБП-2: оружие включённых пакетов — после книжного и своего, при совпадении имени с меткой пакета
+var withPacks = function(list) {
+  var pw = (typeof packWeapons === "function") ? packWeapons(char, list) : [];
+  return pw.length ? list.concat(pw) : list;
+};
+if (!char || !Array.isArray(char.customWeapons) || !char.customWeapons.length) return withPacks(base);
 // Безымянные записи (мусор из чужого импорта) отсекаем — рендер и матчинг идут по name
 var hb = char.customWeapons.filter(function(w) { return w && w.name; });
-if (!hb.length) return base;
+if (!hb.length) return withPacks(base);
 hb.forEach(function(w) { if (!w.homebrew) w.homebrew = true; });
-return base.concat(hb);
+return withPacks(base.concat(hb));
 }
 // FIN-2: пикер оружия — 37 позиций PHB с поиском и чипами
 // «Простое/Воинское · Ближнее/Дальнобойное»; показывает урон/свойства/цену/вес.
@@ -992,10 +997,11 @@ if (_pickChar) {
     ? ' <span class="wp-prof yes">✓ владение</span>'
     : ' <span class="wp-prof no">без\u00a0владения</span>';
 }
-var hbBadge = preset.homebrew ? ' <span class="wp-hb">' + dndIcoHtml("home", 12) + ' Своё</span>' : "";
+var _pkLbl = preset.pack && SOURCE_LABELS["HB:" + preset.pack];
+var hbBadge = preset.homebrew ? ' <span class="wp-hb">' + dndIcoHtml("home", 12) + ' ' + (_pkLbl ? escapeHtml(_pkLbl.short) : 'Своё') + '</span>' : "";
 // HB-6: у своего оружия — 🗑 «убрать из каталога», прямо в карточке (нельзя вложить
 // <button> в <button>: делаем span-действие, клик по нему ловим в onclick по e.target).
-var hbDel = preset.homebrew ? ' <span class="wp-del" role="button" tabindex="0" title="Убрать из каталога" aria-label="Убрать из каталога">' + dndIcoHtml("trash", 13) + '</span>' : "";
+var hbDel = preset.homebrew && !preset.pack ? ' <span class="wp-del" role="button" tabindex="0" title="Убрать из каталога" aria-label="Убрать из каталога">' + dndIcoHtml("trash", 13) + '</span>' : "";
 var masteryTag = "";
 if (_pickChar && _pickChar.edition === "2024" && preset.mastery24 && typeof MASTERY_PROPS_2024 !== "undefined") {
   var mp = MASTERY_PROPS_2024.find(function(m) { return m.id === preset.mastery24; });

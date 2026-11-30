@@ -11,7 +11,7 @@
   // UI6-1: + dnd_accent/dnd_auto_accent — БЛОК 13 зовёт setAccent(), который их пишет.
   // UI6-4: + dnd_stats_layout — БЛОК 14 зовёт setStatsLayout(), который его пишет.
   // E24-0: + dnd_edition/dnd_e24_beta — БЛОК 32 зовёт setEdition()/бета-флаг.
-  var _lsKeys = ["dnd_chars", "dnd_spells", "dnd_hp_history", "dnd_party", "dnd_battle", "dnd_accent", "dnd_auto_accent", "dnd_stats_layout", "dnd_edition", "dnd_e24_beta"];
+  var _lsKeys = ["dnd_chars", "dnd_spells", "dnd_hp_history", "dnd_party", "dnd_battle", "dnd_accent", "dnd_auto_accent", "dnd_stats_layout", "dnd_edition", "dnd_e24_beta", "dnd_packs"];
   var _lsSnapshot = {};
   _lsKeys.forEach(function(k){
     try { _lsSnapshot[k] = localStorage.getItem(k); } catch(e) { _lsSnapshot[k] = null; }
@@ -6877,6 +6877,241 @@
         });
       });
     }
+  }
+
+  // ────────── ХБП-1: формат dnd-sheet-pack v1, хранилище dnd_packs, импорт ──────────
+  if (typeof _normalizePack === "function") {
+    var _hbpRaw = function(extra) {
+      var p = { format: "dnd-sheet-pack", version: 1, id: "Кампания Север!", name: "  Север  ", author: "Мастер", edition: "2014", packVersion: "1.2",
+        spells: [{ id: 990001, name: "Ледяной шип", level: 12, source: "XX" }, { name: "" }, null],
+        weapons: [{ name: "Гарпун", damage: "1к8", category: "martial", kind: "ranged", magicBonus: 7, cost: "5 зм", weight: "3", stat: "dex" },
+          { name: "Гарпун", damage: "2к6" }, { name: "Кривой", damage: "abc", category: "x", cost: "дорого" }, { damage: "1к4" }],
+        subclasses: [{ name: "Клинок севера", cls: "Воин", features: [{ level: 3, name: "Мороз", desc: "Текст" }, { level: 25, name: "Лишнее" }] }, { name: "Без класса" }],
+        profs: { languages: ["Северный", "северный", 5, ""], tools: ["Сани"] },
+        builds: [{ id: "b1", name: "Будущий билд" }] };
+      Object.keys(extra || {}).forEach(function(k) { p[k] = extra[k]; });
+      return p;
+    };
+    var _hbpWithPacks = function(fn) {
+      var savedPacks = PACKS, savedLs = localStorage.getItem("dnd_packs"), savedBroken = _packsBroken;
+      try { return fn(); } finally {
+        PACKS = savedPacks; _packsBroken = savedBroken;
+        if (savedLs === null) localStorage.removeItem("dnd_packs"); else localStorage.setItem("dnd_packs", savedLs);
+      }
+    };
+    t("[хбп-1] нормализация: id-слаг, поля, редакция, неизвестные разделы сохранены", function(){
+      var r = _normalizePack(_hbpRaw({ edition: "1999" }));
+      if (!r.pack) return "ошибка: " + r.error;
+      var p = r.pack;
+      if (p.id !== "кампания-север") return "id=" + p.id;
+      if (p.name !== "Север" || p.author !== "Мастер" || p.packVersion !== "1.2") return "поля: " + p.name + "/" + p.author + "/" + p.packVersion;
+      if (p.edition !== "2014") return "edition=" + p.edition;
+      if (!Array.isArray(p.builds) || p.builds[0].name !== "Будущий билд") return "раздел builds потерян";
+      return true;
+    });
+    t("[хбп-1] разделы чистятся: заклинания, оружие, подклассы, владения", function(){
+      var p = _normalizePack(_hbpRaw()).pack;
+      if (p.spells.length !== 1 || p.spells[0].level !== 9 || p.spells[0].source !== "PH14" || !p.spells[0].homebrew) return "spells: " + JSON.stringify(p.spells);
+      if (p.weapons.length !== 2) return "weapons: " + p.weapons.length;
+      var g = p.weapons[0];
+      if (g.magicBonus !== 3 || g.stat !== "dex" || g.weight !== 3 || g.cost !== "5 зм" || g.kind !== "ranged" || !g.homebrew) return "Гарпун: " + JSON.stringify(g);
+      var k = p.weapons[1];
+      if (k.category !== "simple" || k.cost !== "" || (typeof parseDiceFormula === "function" && k.damage !== "")) return "Кривой: " + JSON.stringify(k);
+      if (p.subclasses.length !== 1 || p.subclasses[0].features.length !== 1) return "subclasses: " + JSON.stringify(p.subclasses);
+      if (!eq(p.profs, { languages: ["Северный"], tools: ["Сани"] })) return "profs: " + JSON.stringify(p.profs);
+      return true;
+    });
+    t("[хбп-1] отказ: чужой формат, новая версия формата, нет id; капы длины списков", function(){
+      if (!_normalizePack({ characters: [] }).error) return "чужой формат принят";
+      if (!_normalizePack(_hbpRaw({ version: 2 })).error) return "version 2 принята";
+      if (!_normalizePack(_hbpRaw({ id: "!!!", name: "" })).error) return "пакет без id принят";
+      var many = []; for (var i = 0; i < 400; i++) many.push({ name: "З" + i, level: 1 });
+      if (_normalizePack(_hbpRaw({ spells: many })).pack.spells.length !== PACK_LIMITS.spells) return "кап заклинаний";
+      return true;
+    });
+    t("[хбп-1] savePacks/loadPacks: запись, чтение, дубль id отброшен, битый ключ блокирует запись", function(){
+      return _hbpWithPacks(function(){
+        _packsBroken = false;
+        var p = _normalizePack(_hbpRaw()).pack;
+        if (!savePacks([p]).ok) return "не сохранено";
+        localStorage.setItem("dnd_packs", JSON.stringify([p, p]));
+        if (loadPacks().length !== 1) return "дубль не отброшен";
+        localStorage.setItem("dnd_packs", "{битый");
+        loadPacks();
+        if (!_packsBroken || PACKS.length) return "битый ключ не заблокирован";
+        if (savePacks([p]).ok) return "запись при битом ключе";
+        if (localStorage.getItem("dnd_packs") !== "{битый") return "битый ключ перезаписан";
+        return true;
+      });
+    });
+    t("[хбп-1] лимит размера пакета и общего объёма", function(){
+      return _hbpWithPacks(function(){
+        _packsBroken = false;
+        var big = _normalizePack(_hbpRaw({ id: "big", junk: new Array(PACK_LIMITS.packChars + 10).join("x") })).pack;
+        if (savePacks([big]).ok) return "большой пакет сохранён";
+        var mid = function(id) { return _normalizePack(_hbpRaw({ id: id, junk: new Array(PACK_LIMITS.packChars - 4096).join("x") })).pack; };
+        if (savePacks([mid("a"), mid("b"), mid("c"), mid("d")]).ok) return "общий лимит не сработал";
+        var u = packsUsage();
+        if (typeof u.total !== "number" || typeof u.packs !== "number") return "packsUsage";
+        return true;
+      });
+    });
+    t("[хбп-1] импорт: новый пакет — добавить, тот же id — замена без дубля", function(){
+      return _hbpWithPacks(function(){
+        _packsBroken = false; PACKS = [];
+        var sc = window.showConfirmModal, st = window.showToast, msgs = [];
+        window.showConfirmModal = function(ti, m, ok){ msgs.push(m); ok(); };
+        window.showToast = function(){};
+        try {
+          importPackText(JSON.stringify(_hbpRaw()));
+          importPackText(JSON.stringify(_hbpRaw({ packVersion: "1.10", name: "Север 2" })));
+        } finally { window.showConfirmModal = sc; window.showToast = st; }
+        if (PACKS.length !== 1) return "пакетов: " + PACKS.length;
+        if (PACKS[0].name !== "Север 2" || PACKS[0].packVersion !== "1.10") return "не заменён";
+        if (msgs[1].indexOf("уже есть") === -1) return "нет вопроса о замене: " + msgs[1];
+        if (_packVersionCmp("1.10", "1.2") !== 1) return "сравнение версий";
+        return true;
+      });
+    });
+    t("[хбп-1] общий импорт узнаёт пакет; бэкап несёт packs, восстановление их возвращает", function(){
+      return _hbpWithPacks(function(){
+        _packsBroken = false; PACKS = [];
+        var sc = window.showConfirmModal, st = window.showToast, titles = [];
+        window.showConfirmModal = function(ti, m, ok){ titles.push(ti); ok(); };
+        window.showToast = function(){};
+        var savedChars = window.characters, savedHp = window.hpHistory, savedLsC = localStorage.getItem("dnd_chars");
+        try {
+          _importOneCharText(JSON.stringify(_hbpRaw()));
+          if (titles[0] !== "Импорт пакета" || PACKS.length !== 1) return "пакет не распознан: " + titles[0];
+          var env = _buildExportPayload();
+          if (!Array.isArray(env.packs) || env.packs.length !== 1) return "в конверте нет packs";
+          var snap = JSON.parse(JSON.stringify(env));
+          PACKS = [];
+          _applyFullRestore(snap, [{ id: 1, name: "А", class: "Воин", level: 1 }]);
+          if (PACKS.length !== 1 || PACKS[0].id !== "кампания-север") return "пакеты не восстановлены";
+          delete snap.packs;
+          _applyFullRestore(snap, [{ id: 1, name: "А", class: "Воин", level: 1 }]);
+          if (PACKS.length !== 1) return "старый бэкап без packs стёр пакеты";
+          return true;
+        } finally {
+          window.showConfirmModal = sc; window.showToast = st; window.characters = savedChars; window.hpHistory = savedHp;
+          if (savedLsC === null) localStorage.removeItem("dnd_chars"); else localStorage.setItem("dnd_chars", savedLsC);
+        }
+      });
+    });
+
+    // ХБП-2: пакет как книга HB:<id>, подмешивание на чтении
+    var _hbp2 = function(fn) {
+      var savedOff = localStorage.getItem("dnd_books");
+      return _hbpWithPacks(function() {
+        try { return fn(); } finally {
+          PACKS = []; _packsSync();
+          if (savedOff === null) localStorage.removeItem("dnd_books"); else localStorage.setItem("dnd_books", savedOff);
+          _booksOffCache = null;
+        }
+      });
+    };
+    t("[хбп-2] подкласс пакета в edData своей редакции, метка источника, 2024 не видит пакет 2014", function(){
+      return _hbp2(function(){
+        PACKS = [_normalizePack(_hbpRaw()).pack];
+        var c14 = { edition: "2014", class: "Воин" }, c24 = { edition: "2024", class: "Воин" };
+        var ed = edData(c14);
+        if (ed.SUBCLASSES["Воин"].indexOf("Клинок севера") === -1) return "нет подкласса пакета";
+        if (ed.SUBCLASS_SOURCE["Клинок севера"] !== "HB:кампания-север") return "источник " + ed.SUBCLASS_SOURCE["Клинок севера"];
+        if (!ed.SUBCLASS_FEATURES["Клинок севера"][3]) return "нет умения 3 ур.";
+        if (subclassSourceShort("Клинок севера", c14) !== "Север") return "метка " + subclassSourceShort("Клинок севера", c14);
+        if (SUBCLASS_SOURCE["Клинок севера"] || edData(null).SUBCLASSES["Воин"].indexOf("Клинок севера") === -1) return "таблицы/без персонажа";
+        if (edData(c24).SUBCLASSES["Воин"].indexOf("Клинок севера") !== -1 || charHasBook(c24, "HB:кампания-север")) return "пакет 2014 виден 2024";
+        PACKS = [];
+        if (edData(c14).SUBCLASSES["Воин"].indexOf("Клинок севера") !== -1) return "кэш пережил удаление пакета";
+        if (SOURCE_LABELS["HB:кампания-север"]) return "метка удалённого пакета осталась";
+        return true;
+      });
+    });
+    t("[хбп-2] выключатель: глобально, у персонажа (packsOff), удалённый пакет; выбранный подкласс остаётся", function(){
+      return _hbp2(function(){
+        PACKS = [_normalizePack(_hbpRaw()).pack];
+        var code = "HB:кампания-север", c = { edition: "2014", class: "Воин", books: [] };
+        if (!charHasBook(c, code) || !subclassInBooks("Клинок севера", c)) return "пакет не включён по умолчанию при books=[]";
+        c.packsOff = [code];
+        if (charHasBook(c, code) || subclassInBooks("Клинок севера", c)) return "packsOff не выключил";
+        if (edData(c).SUBCLASS_FEATURES["Клинок севера"] === undefined) return "выключенный пакет убрал умения выбранного подкласса";
+        c.packsOff = [];
+        setBooksOff([code]);
+        if (charHasBook(c, code) || charHasBook(null, code)) return "глобальный выкл не сработал";
+        if (packBookCodes(c).length) return "packBookCodes видит выключенный";
+        setBooksOff([]);
+        if (packBookCodes(c).join() !== code || packBookCodes({ edition: "2024" }).length) return "packBookCodes " + packBookCodes(c).join();
+        if (charHasBook(c, "HB:нет-такого")) return "несуществующий пакет включён";
+        return true;
+      });
+    });
+    t("[хбп-2] конфликт имён: с книгой и другим пакетом — метка пакета; свой подкласс персонажа важнее пакета", function(){
+      return _hbp2(function(){
+        var a = _normalizePack(_hbpRaw({ subclasses: [{ name: "Чемпион", cls: "Воин", features: [] }, { name: "Тень", cls: "Воин", features: [] }] })).pack;
+        var b = _normalizePack(_hbpRaw({ id: "юг", name: "Юг", subclasses: [{ name: "Тень", cls: "Воин", features: [{ level: 3, name: "Б", desc: "" }] }] })).pack;
+        PACKS = [a, b];
+        var ed = edData({ edition: "2014" }), list = ed.SUBCLASSES["Воин"];
+        if (list.indexOf("Чемпион (Север)") === -1 || String(ed.SUBCLASS_SOURCE["Чемпион"]).indexOf("HB:") === 0) return "конфликт с книгой: " + list.join();
+        if (list.indexOf("Тень") === -1 || list.indexOf("Тень (Юг)") === -1) return "конфликт пакетов: " + list.join();
+        var own = { edition: "2014", customSubclasses: [{ name: "Тень", cls: "Воин", features: [{ level: 7, name: "Своё", desc: "" }] }] };
+        var e2 = edData(own);
+        if (e2.SUBCLASS_SOURCE["Тень"] !== "HB" || !e2.SUBCLASS_FEATURES["Тень"][7]) return "свой подкласс не перекрыл пакет";
+        if (e2.SUBCLASSES["Воин"].filter(function(n){ return n === "Тень"; }).length !== 1) return "дубль в списке";
+        if (edData({ edition: "2014" }).SUBCLASS_SOURCE["Тень"] !== "HB:кампания-север") return "перекрытие протекло в общий вид";
+        return true;
+      });
+    });
+    t("[хбп-2] оружие пакета в каталоге: копия, метка при конфликте, выключенный пакет и чужая редакция не видны", function(){
+      return _hbp2(function(){
+        var book = WEAPON_PRESETS[0].name;
+        PACKS = [_normalizePack(_hbpRaw({ weapons: [{ name: "Гарпун", damage: "1к8" }, { name: book, damage: "1к6" }] })).pack];
+        var c = { edition: "2014", customWeapons: [] };
+        var cat = _weaponCatalog(c), names = cat.map(function(w){ return w.name; });
+        var g = cat.find(function(w){ return w.name === "Гарпун"; });
+        if (!g || !g.homebrew || g.pack !== "кампания-север") return "нет оружия пакета: " + names.slice(-3).join();
+        if (names.indexOf(book + " (Север)") === -1) return "нет метки конфликта";
+        if (PACKS[0].weapons[0].pack) return "пакет изменён";
+        c.packsOff = ["HB:кампания-север"];
+        if (_weaponCatalog(c).some(function(w){ return w.pack; })) return "выключенный пакет виден";
+        if (_weaponCatalog({ edition: "2024" }).some(function(w){ return w.pack; })) return "2024 видит пакет 2014";
+        return true;
+      });
+    });
+    t("[хбп-2] заклинания пакета: ASCII id, метка при конфликте, без дубля по id, фильтр по персонажу и редакции", function(){
+      return _hbp2(function(){
+        var book = SPELL_DATABASE[0].name;
+        PACKS = [_normalizePack(_hbpRaw({ spells: [{ id: 5, name: "Ледяной шип", level: 1 }, { name: book, level: 0 }] })).pack];
+        var c = { edition: "2014" }, list = packSpells(c);
+        if (list.length !== 2) return "заклинаний: " + list.length;
+        var a = list[0];
+        if (!/^pk-[a-z0-9]+-5$/.test(a.id) || _spellIdArg(a.id) !== "'" + a.id + "'") return "id " + a.id;
+        if (!a.homebrew || a.pack !== "кампания-север" || a.source !== "PH14") return "поля копии";
+        if (list[1].name !== book + " (Север)") return "метка: " + list[1].name;
+        if (PACKS[0].spells[0].pack || PACKS[0].spells[0].id !== 5) return "пакет изменён";
+        if (packSpells({ edition: "2024" }).length || packSpells({ edition: "2014", packsOff: ["HB:кампания-север"] }).length) return "фильтр персонажа";
+        var savedDb = SPELL_DATABASE;
+        try {
+          SPELL_DATABASE = savedDb.concat([JSON.parse(JSON.stringify(a))]);
+          if (packSpells(c).some(function(s){ return s.id === a.id; })) return "дубль копии из файла персонажа";
+        } finally { SPELL_DATABASE = savedDb; }
+        return true;
+      });
+    });
+    t("[хбп-2] языки и инструменты пакета: без имён каталога и дублей, фильтр по персонажу и редакции", function(){
+      return _hbp2(function(){
+        var p1 = _normalizePack(_hbpRaw({ profs: { languages: ["Северный говор", "Эльфийский"], tools: ["Набор рунника", "Лютня"] } })).pack;
+        var p2 = _normalizePack(_hbpRaw({ id: "другой", name: "Другой", profs: { languages: ["Северный говор", "Тюлений"] } })).pack;
+        PACKS = [p1, p2];
+        var c = { edition: "2014" };
+        if (packProfNames(c, "languages").join() !== "Северный говор,Тюлений") return "языки: " + packProfNames(c, "languages").join();
+        if (packProfNames(c, "tools").join() !== "Набор рунника") return "инструменты: " + packProfNames(c, "tools").join();
+        if (packProfNames({ edition: "2024" }, "languages").length) return "2024 видит пакет 2014";
+        if (packProfNames({ edition: "2014", packsOff: ["HB:кампания-север"] }, "languages").join() !== "Северный говор,Тюлений") return "packsOff";
+        if (packProfNames({ edition: "2014", packsOff: ["HB:кампания-север", "HB:другой"] }, "tools").length) return "выключенный пакет виден";
+        return true;
+      });
+    });
   }
 
   // ────────── HB-8: свои подклассы — схема 51, подмешивание в edData ──────────

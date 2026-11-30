@@ -419,7 +419,7 @@ function _renderBooksScreen() {
   var body = document.getElementById('books-body');
   if (!body) return;
   var codes = booksWithContent();
-  var _offNow = booksOff().filter(function (c) { return c !== 'HB'; });
+  var _offNow = booksOff().filter(function (c) { return c !== 'HB' && c.indexOf('HB:') !== 0; });
   var _isAll = _offNow.length === 0;
   var _isPhb = BOOK_CODES.filter(function (c) { return c !== 'HB'; }).every(function (c) { return _offNow.indexOf(c) !== -1; });
   var html = '<div class="theme-picker-row list-row">' +
@@ -437,6 +437,13 @@ function _renderBooksScreen() {
   if (codes.indexOf('HB') !== -1) {
     html += '<h3 class="books-group-title">Авторское</h3>' + _bookRowHtml('HB', 'Подклассы не\u00a0из официальных книг');
   }
+  // ХБП-2: пакеты хоумбрю — каждый отдельной книгой
+  var packs = typeof PACKS !== 'undefined' ? PACKS : [];
+  if (packs.length && typeof packByCode === 'function') {
+    packByCode('');
+    html += '<h3 class="books-group-title">Пакеты хоумбрю</h3>';
+    packs.forEach(function (p) { html += _bookRowHtml('HB:' + p.id, p.name + ' · ' + p.edition); });
+  }
   html += '<p class="ag-note">Книги персонажа выбираются в\u00a0листе, ряд «Дополнения». Там показываются только книги, включённые здесь.</p>';
   body.innerHTML = html;
 }
@@ -450,6 +457,8 @@ function setBooksPreset(which) {
   var hbOff = !bookGloballyOn('HB');
   var off = which === 'phb' ? BOOK_CODES.filter(function (c) { return c !== 'HB'; }) : [];
   if (hbOff) off.push('HB');
+  // ХБП-2: пакеты, как и авторское, пресетом не меняются
+  booksOff().forEach(function (c) { if (c.indexOf('HB:') === 0) off.push(c); });
   setBooksOff(off);
   _afterBooksChange();
 }
