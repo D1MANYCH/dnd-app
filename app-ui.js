@@ -426,12 +426,7 @@ function checkWhatsNew() {
 // ── Окно "Что нового" (после установки — с changelog) ──
 function showWhatsNewModal(prevVer, newVer) {
   if ($('sw-update-modal')) return;
-  if (typeof APP_CHANGELOG === 'undefined' && window.ensureChangelog && !arguments[2]) {
-    var again = function() { showWhatsNewModal(prevVer, newVer, true); };
-    window.ensureChangelog().then(again, again);
-    return;
-  }
-  var latest = (typeof APP_CHANGELOG !== 'undefined' && APP_CHANGELOG.length > 0) ? APP_CHANGELOG[0] : null;
+  var latest = (typeof APP_CHANGELOG_RECENT !== 'undefined' && APP_CHANGELOG_RECENT.length > 0) ? APP_CHANGELOG_RECENT[0] : null;
   // STYLE: тип записи кодирует залитый ромб цветом токена (как в «Журнале»),
   // а не эмодзи с хардкод-цветом — иначе на светлой теме половина не читалась.
   var typeVar = { feat:'var(--success)', fix:'var(--danger)', improve:'var(--info)', data:'var(--accent)', chore:'var(--text-mute)' };

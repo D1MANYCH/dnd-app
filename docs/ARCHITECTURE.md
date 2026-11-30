@@ -12,7 +12,8 @@ dnd-app/
 ├── style.css               — все стили (~11100 строк)
 │
 │   # Данные (статические БД, грузятся как глобалы)
-├── data.js                 — классы, расы, черты, состояния/эффекты, навыки, APP_VERSION + changelog
+├── version.js              — APP_VERSION, дата и свежие версии журнала (APP_CHANGELOG_RECENT); единственный файл данных, который меняет релиз
+├── data.js                 — классы, расы, черты, состояния/эффекты, навыки
 ├── data-2024.js            — edition-слой редакции 2024 (EDITION_DATA) — ленивый, грузится при переключении редакции (E24-0)
 ├── spells.js               — база заклинаний D&D 5e: 782 заклинания — 361 PH14 + 399 PH24 (391 = PHB 2024 + 8 из XGE/TCE) (~13300 строк)
 ├── spell-effects.js        — механика кнопки «Использовать»: 164 ключа SPELL_EFFECTS (CAST)
@@ -51,6 +52,15 @@ dnd-app/
 ├── app-notes.js            — записи кампании (notesV2): NPC, квесты, локации, теги, экспорт .md/.json
 ├── app-desktop.js          — десктоп-раскладка
 ├── app-pdf.js              — PDF-экспорт листа персонажа (FEAT-3) — ленивый, грузится по первому клику 📄 вместе с vendor/jspdf (PERF-1)
+├── app-home.js             — встречающий экран: плашка героя и главное меню
+├── app-creator.js          — мастер создания персонажа (МАСТ) — экран поверх листа
+├── app-progress.js         — вкладка «Развитие» и экран «Об умении» (LVL-2/6)
+├── app-sheet2.js           — новый вид листа по макету дизайнера (РОСТ-8; старый лист — форма правки до фиксации)
+├── app-sync.js             — вход через Google и синхронизация с Диском (SYNC-1/3)
+├── app-wildshape.js        — Дикий облик: выбор зверя, плашки облика, стат-блок (РОСТ-6)
+├── app-wiki.js             — «Справочник»: хаб разделов и общий поиск (ВИКИ-1)
+├── start-equip-2014.js     — стартовое снаряжение 2014: классы, предыстории, богатство (PLAY-3б)
+├── notes-gen-data.js       — данные генераторов заметок — ленивый
 ├── history-stack.js        — стек истории для отмены действий
 ├── icons.js                — SVG-иконки (window.Icons)
 ├── bg-space.js             — космос-фон «Дымка» (initSpaceBg: off/calm/lively, light/dark)
@@ -221,7 +231,7 @@ const DEFAULT_CHARACTER = {
 
 ## Версионирование
 
-Инвариант релиза — пять величин меняются синхронно: `APP_VERSION` ↔ `APP_CHANGELOG[0].version` (data.js) ↔ `CACHE_NAME` `dnd-sheet-vN` (sw.js) ↔ все `?v=vN` токены js/css в index.html ↔ `CHANGELOG.md`.
+Инвариант релиза — пять величин меняются синхронно: `APP_VERSION` ↔ `APP_CHANGELOG_RECENT[0].version` (version.js) ↔ `CACHE_NAME` `dnd-sheet-vN` (sw.js) ↔ все `?v=vN` токены js/css в index.html ↔ `CHANGELOG.md`.
 
 - Bump — командой `/bump <patch|minor|major> "<changelog>"` (`tools/bump-version.js`), правит всё за один проход; `CHANGELOG.md` генерируется из `APP_CHANGELOG` (`tools/gen-changelog.js`).
 - Сверка инварианта — `node tools/check-invariant.js`; гоняется и в CI (`.github/workflows/tests.yml`) на каждый push/PR.
@@ -231,13 +241,13 @@ const DEFAULT_CHARACTER = {
 
 | Уровень | Файл | Чем наполняется | Для кого |
 |---|---|---|---|
-| Короткий | `CHANGELOG.md` + окно «История версий» | `APP_CHANGELOG` в data.js | игрок |
+| Короткий | `CHANGELOG.md` + окно «История версий» | `APP_CHANGELOG` = свежие из version.js + архив changelog-data.js | игрок |
 | Подробный | `docs/RELEASES.md` | `tools/gen-release-log.js`: APP_CHANGELOG + git (коммиты, файлы, +/− строк) | тот, кто хочет деталей |
 | Полный патч | ссылка `compare/<пред. релиз>...<этот>` на GitHub | git | тот, кто читает код |
 
 Оба генератора идемпотентны и вызываются из `tools/bump-version.js` — вести руками нечего. Границей релиза считается коммит с сабжектом `vX.Y.Z: …`, поэтому запись свежей версии собирается по рабочему дереву (релизного коммита ещё нет) и уточняется при следующем bump. Краткий пост-анонс релиза со всеми тремя ссылками — `node tools/gen-release-post.js [версия] [--out <slug>]`.
 
-Текущая версия и changelog — `APP_CHANGELOG` в [`../data.js`](../data.js).
+Текущая версия и свежий журнал — [`../version.js`](../version.js); архив журнала — [`../changelog-data.js`](../changelog-data.js) (грузится лениво, bump переносит туда хвост пачкой, когда свежих больше 40).
 
 ---
 

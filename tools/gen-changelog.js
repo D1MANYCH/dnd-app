@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Генератор CHANGELOG.md из APP_CHANGELOG в data.js.
+// Генератор CHANGELOG.md из APP_CHANGELOG (version.js + changelog-data.js, ОБН-2).
 // Запуск: node tools/gen-changelog.js
-// Идемпотентен: перезаписывает CHANGELOG.md целиком из единственного источника правды (data.js).
+// Идемпотентен: перезаписывает CHANGELOG.md целиком из единственного источника правды.
 'use strict';
 
 const fs = require('fs');
@@ -9,13 +9,14 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const DATA = path.join(ROOT, 'data.js');
+const DATA = path.join(ROOT, 'version.js');
 const OUT = path.join(ROOT, 'CHANGELOG.md');
 
 // Снимаем APP_CHANGELOG / APP_VERSION из data.js через vm с лёгким DOM/браузер-шимом.
 // data.js — не модуль (top-level const), поэтому дописываем хвост-захват в тот же scope.
 function loadChangelog() {
-  // РЕВ-5: APP_CHANGELOG вынесен в changelog-data.js — исполняем оба файла в одном scope.
+  // ОБН-2: version.js даёт APP_VERSION и свежие версии, changelog-data.js — архив и
+  // склейку APP_CHANGELOG; исполняем оба файла в одном scope.
   const src = fs.readFileSync(DATA, 'utf8') + '\n;' + fs.readFileSync(path.join(ROOT, 'changelog-data.js'), 'utf8');
   const capture = '\n;globalThis.__CL = (typeof APP_CHANGELOG!=="undefined")?APP_CHANGELOG:null;'
                 + 'globalThis.__V = (typeof APP_VERSION!=="undefined")?APP_VERSION:null;';
@@ -26,7 +27,7 @@ function loadChangelog() {
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(src + capture, sandbox, { filename: 'data.js' });
+  vm.runInContext(src + capture, sandbox, { filename: 'version.js' });
   if (!Array.isArray(sandbox.__CL)) {
     console.error('ERROR: APP_CHANGELOG не найден или не массив');
     process.exit(1);
@@ -45,7 +46,7 @@ function render({ changelog, version }) {
   const lines = [];
   lines.push('# Изменения');
   lines.push('');
-  lines.push('Полная история версий DnD-Листа. Сгенерировано автоматически из `data.js` — не редактировать вручную (правки затрутся при следующем релизе).');
+  lines.push('Полная история версий DnD-Листа. Сгенерировано автоматически из `version.js` + `changelog-data.js` — не редактировать вручную (правки затрутся при следующем релизе).');
   lines.push('');
   lines.push(`Актуальная версия — **v${version}**. В приложении: меню → «📜 История версий».`);
   lines.push('');

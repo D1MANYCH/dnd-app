@@ -1945,10 +1945,7 @@ function updateVersionBlock(hasUpdate, worker) {
   badge.textContent = 'v' + ver;
   if (hasUpdate) {
     row.classList.add('has-update');
-    if (typeof APP_CHANGELOG === 'undefined' && window.ensureChangelog) {
-      window.ensureChangelog().then(function() { updateVersionBlock(true, worker); }, function() {});
-    }
-    var latest = (typeof APP_CHANGELOG !== 'undefined' && APP_CHANGELOG.length > 0) ? APP_CHANGELOG[0] : null;
+    var latest = (typeof APP_CHANGELOG_RECENT !== 'undefined' && APP_CHANGELOG_RECENT.length > 0) ? APP_CHANGELOG_RECENT[0] : null;
     var count = latest ? latest.changes.length : 0;
     status.innerHTML = 'Доступно обновление' + (count ? ' (' + count + ' ' + (count % 10 === 1 && count % 100 !== 11 ? 'изменение' : (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) ? 'изменения' : 'изменений') + ')' : '') + ' <button class="btn btn-primary btn-sm app-version-update-btn" id="version-install-btn">Установить</button>';
     var btn = $('version-install-btn');

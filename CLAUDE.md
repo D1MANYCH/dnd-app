@@ -25,8 +25,8 @@ Line-level map for ranged reads (CSS sections, markup blocks, function and data-
 
 - `index.html` — the only page: markup, script order, lazy loader.
 - Core: `rules.js` (pure rules math, no DOM — AC, saves, slots, rest, concentration), `app-core.js` (state, navigation, characters) + `app-migrate.js`, `app-builds.js`, `app-io.js`.
-- Tabs: `app-combat.js` + `app-conditions.js` / `app-cast-effects.js` / `app-proficiencies.js`, `app-hp.js`, `app-inventory.js`, `app-spells.js`, `app-party.js`, `app-notes.js`, `app-ui.js` + `app-dice.js` / `app-settings.js` / `app-asi.js`, `app-desktop.js`, `app-help.js`, `history-stack.js`, `app-backup.js`, `app-log.js`, `app-pdf.js`, `app-home.js`.
-- Data: `data.js` (classes/races/feats + `APP_VERSION`/`APP_VERSION_DATE`), `changelog-data.js` (`APP_CHANGELOG`, lazy via `ensureChangelog()`), `data-2024.js`, `spells.js`, `spell-effects.js`, `character-builds.js` + `build-notes-data.js`, `class-choices.js` + `subclass-choices-data.js`, `magic-items.js`, `gear-catalog.js`, `glossary-data.js`, `monsters-srd.js` + `npc-srd.js`.
+- Tabs: `app-combat.js` + `app-conditions.js` / `app-cast-effects.js` / `app-proficiencies.js`, `app-hp.js`, `app-inventory.js`, `app-spells.js`, `app-party.js`, `app-notes.js`, `app-ui.js` + `app-dice.js` / `app-settings.js` / `app-asi.js`, `app-desktop.js`, `app-help.js`, `history-stack.js`, `app-backup.js`, `app-log.js`, `app-pdf.js`, `app-home.js`, `app-creator.js` (wizard), `app-progress.js`, `app-sheet2.js` (new sheet view), `app-sync.js`, `app-wildshape.js`, `app-wiki.js`.
+- Data: `version.js` (`APP_VERSION`/`APP_VERSION_DATE` + `APP_CHANGELOG_RECENT`, last 20–40 versions, eager; the only data file a release touches), `data.js` (classes/races/feats), `changelog-data.js` (`APP_CHANGELOG_OLD` archive + `APP_CHANGELOG` = recent ⧺ archive, lazy via `ensureChangelog()`; bump moves the tail there in a batch once recent exceeds 40), `data-2024.js`, `spells.js`, `spell-effects.js`, `character-builds.js` + `build-notes-data.js`, `class-choices.js` + `subclass-choices-data.js`, `magic-items.js`, `gear-catalog.js`, `glossary-data.js`, `monsters-srd.js` + `npc-srd.js`, `start-equip-2014.js`, `beast-forms.js`, `notes-gen-data.js`.
 - Misc: `icons.js`, `bg-space.js` + `dice-arena-bg.js`, `dev-verify-builds.js` (`verifyAllBuilds()`).
 - `tools/` — version, changelog and check scripts + `phb-search.py` (search local rulebook PDFs) + `gen-map.js` (regenerates `docs/map.md`). `tests/` — `headless-node.js`, `runner.html` + `headless.js`, `fixtures.js`, `rules-cases.js`. CI — `.github/workflows/`: `tests.yml` (tests + invariant + themes), `pages.yml` (deploy), `claude-code-review.yml` (PR review in Russian, review only).
 
@@ -47,7 +47,7 @@ Line-level map for ranged reads (CSS sections, markup blocks, function and data-
 Release invariant — five values change together in one command:
 
 ```
-APP_VERSION ↔ APP_CHANGELOG[0].version ↔ CACHE_NAME (dnd-sheet-vN) ↔ every ?v=vN token in index.html ↔ CHANGELOG.md
+APP_VERSION ↔ APP_CHANGELOG_RECENT[0].version (both version.js) ↔ CACHE_NAME (dnd-sheet-vN) ↔ every ?v=vN token in index.html ↔ CHANGELOG.md
 ```
 
 `/bump <patch|minor|major> "<changelog>" [--type chore|feat|fix]` edits them, then `/preflight`. Mechanics and failure modes — skill `release`.
@@ -59,7 +59,7 @@ Phases are worked directly on `main`, no per-phase branches. At most **one relea
 Releases are described on three levels, all generated from `APP_CHANGELOG` + git: short — `CHANGELOG.md` and the in-app history window; detailed — `docs/RELEASES.md`; full patch — the GitHub `compare/` link. Both generators run from `/bump`; `/relpost` builds the announcement.
 
 ## Hooks (`.claude/settings.json`, the source of truth)
-`PostToolUse` on Edit|Write|MultiEdit — five. Blocking (exit 2): `sw.js` edited without a `CACHE_NAME` bump; `APP_VERSION` ↔ `APP_CHANGELOG[0].version` mismatch; `node --check` on any `*.js` outside `vendor/`. Warning only: tests on `*.js` edits, `check-theme.js --hook` on `style.css`. `Stop` — uncommitted changes, warning only, mute with `DND_NO_STOP_HINT=1`. Global hooks in `~/.claude/settings.json`: `Stop` session size/handoff (mute `CLAUDE_NO_SESSION_HINT=1`; `tools/check-session-size-hook.js` is its old project copy, no longer wired), `PreToolUse` Bash — background commands get `timeout 30m` and empty stdin (`CLAUDE_BG_TIMEOUT`, opt out with `# no-timeout`).
+`PostToolUse` on Edit|Write|MultiEdit — five. Blocking (exit 2): `sw.js` edited without a `CACHE_NAME` bump; `APP_VERSION` ↔ `APP_CHANGELOG_RECENT[0].version` mismatch in `version.js`; `node --check` on any `*.js` outside `vendor/`. Warning only: tests on `*.js` edits, `check-theme.js --hook` on `style.css`. `Stop` — uncommitted changes, warning only, mute with `DND_NO_STOP_HINT=1`. Global hooks in `~/.claude/settings.json`: `Stop` session size/handoff (mute `CLAUDE_NO_SESSION_HINT=1`; `tools/check-session-size-hook.js` is its old project copy, no longer wired), `PreToolUse` Bash — background commands get `timeout 30m` and empty stdin (`CLAUDE_BG_TIMEOUT`, opt out with `# no-timeout`).
 
 ## Procedures
 - Slash commands — `.claude/commands/*.md`, skills — `.claude/skills/*/SKILL.md`. **Read the skill before the task, not after.** Content work (class, spell, build, magic item, feat, weapon) — skill `add-content`, which also covers files and `schemaVersion` migrations.

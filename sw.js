@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v634';
+const CACHE_NAME = 'dnd-sheet-v635';
 
 const FILES_TO_CACHE = [
   './',
@@ -12,6 +12,7 @@ const FILES_TO_CACHE = [
   './icons.js',
   './bg-space.js',
   './dice-arena-bg.js',
+  './version.js',
   './data.js',
   './data-2024.js',
   './build-notes-data.js',
@@ -147,14 +148,15 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '11f4799e160f4f4b3da9',
-  './index.html': '11f4799e160f4f4b3da9',
+  './': 'ecd46f96b1d30c5e51e3',
+  './index.html': 'ecd46f96b1d30c5e51e3',
   './style.css': 'c79ef592b40eb89b0fd9',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './data.js': 'c975d0e4c955d534d0de',
+  './version.js': 'f1e7cea933eba9b6b93b',
+  './data.js': '071e16df325762720362',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
   './character-builds.js': 'd4379a2c90968a7ae1d3',
@@ -164,7 +166,7 @@ const FILE_HASHES = {
   './rules.js': '977ca12a1ba55a50bdaa',
   './app-migrate.js': 'd5cf5a74617fa4661072',
   './app-builds.js': 'cb9968a55ce4c5a225b8',
-  './app-core.js': 'dd6f66540a7fb7122d3b',
+  './app-core.js': '75e92aa3a4a5688008f7',
   './app-io.js': '9e3bd77057751774d538',
   './app-backup.js': '92999f765d89fbd6a031',
   './app-sync.js': '5c8518768394eb3cd963',
@@ -180,7 +182,7 @@ const FILE_HASHES = {
   './subclass-choices-data.js': 'fd4c89d3780eb157ca4a',
   './app-notes.js': '4ad8f3f6188090bdd775',
   './notes-gen-data.js': '4e79af340e55516dd838',
-  './changelog-data.js': 'fdd38c14a6414874436e',
+  './changelog-data.js': '9966164d608552e58894',
   './assets/schools/abjuration.webp': '16484747b2a6b35a3a0b',
   './assets/schools/conjuration.webp': 'c980b50f10d846373a66',
   './assets/schools/divination.webp': '94b447a9d11f779e2e62',
@@ -240,7 +242,7 @@ const FILE_HASHES = {
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': 'd023dfb70a3af70421db',
   './app-settings.js': '16732d53358f047422ad',
-  './app-ui.js': '4edbf2e3fc2e984a66c1',
+  './app-ui.js': '89516f9dff3af7ec754b',
   './app-home.js': 'e32f75f66e05b1b12741',
   './app-asi.js': '898257cfe1c12c28b6cc',
   './app-creator.js': 'f3eba4762936f05c0590',

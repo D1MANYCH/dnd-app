@@ -9,7 +9,7 @@ description: Full dnd-app release cycle from a finished code edit to push. Тр�
 ## Инвариант (пять величин меняются синхронно, вручную не править!)
 
 ```
-APP_VERSION (data.js) ↔ APP_CHANGELOG[0].version (changelog-data.js) ↔ CACHE_NAME dnd-sheet-vN (sw.js)
+APP_VERSION ↔ APP_CHANGELOG_RECENT[0].version (оба version.js) ↔ CACHE_NAME dnd-sheet-vN (sw.js)
   ↔ все ?v=vN токены js/css в index.html ↔ CHANGELOG.md
 ```
 
@@ -20,7 +20,7 @@ APP_VERSION (data.js) ↔ APP_CHANGELOG[0].version (changelog-data.js) ↔ CACHE
 
 1. Убедиться, что правка кода закончена и `node tests/headless-node.js` зелёный (или `/test`).
 2. **`/bump <patch|minor|major> "<текст changelog>" [--type chore|feat|fix]`** — единственный
-   правильный способ поднять версию. Под капотом `tools/bump-version.js` правит data.js, sw.js,
+   правильный способ поднять версию. Под капотом `tools/bump-version.js` правит version.js, sw.js,
    все `?v=` токены index.html и перегенерирует CHANGELOG.md + docs/RELEASES.md за один проход.
    - Скрипт сам делает `git fetch` и сверяет версии с origin; если origin впереди — упадёт
      с подсказкой `git pull`. Это защита от дубля номера, не ошибка.
@@ -48,7 +48,7 @@ APP_VERSION (data.js) ↔ APP_CHANGELOG[0].version (changelog-data.js) ↔ CACHE
 
 | Уровень | Где | Чем наполняется |
 |---|---|---|
-| Короткий | `CHANGELOG.md`, окно «История версий» | `APP_CHANGELOG` (changelog-data.js) → `tools/gen-changelog.js` |
+| Короткий | `CHANGELOG.md`, окно «История версий» | `APP_CHANGELOG` (version.js + changelog-data.js) → `tools/gen-changelog.js` |
 | Подробный | `docs/RELEASES.md` | `tools/gen-release-log.js`: APP_CHANGELOG + git (коммиты, файлы, +/− строк) |
 | Полный патч | ссылка `compare/<пред. релиз>...<этот>` внутри подробного лога | git |
 
@@ -63,7 +63,7 @@ APP_VERSION (data.js) ↔ APP_CHANGELOG[0].version (changelog-data.js) ↔ CACHE
 - Правка `sw.js` через Edit/Write → hook напечатает текущий CACHE_NAME и заблокирует (exit 2) —
   напоминание бампить через `/bump`, а не руками. `tools/bump-version.js` работает через node
   и хуки не триггерит.
-- Правка `data.js` при `APP_VERSION !== APP_CHANGELOG[0].version` → блок (exit 2).
+- Правка `version.js` при `APP_VERSION !== APP_CHANGELOG_RECENT[0].version` → блок (exit 2).
 - Любая правка `*.js` → авто-тесты в warn-режиме (не блокирует, но читать вывод).
 
 ## Связанные скиллы

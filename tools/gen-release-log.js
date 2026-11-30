@@ -3,7 +3,7 @@
 // Запуск: node tools/gen-release-log.js
 //
 // Источники (оба — уже существующие, ничего вести руками не нужно):
-//   1. APP_CHANGELOG в data.js — короткий пользовательский текст версии;
+//   1. APP_CHANGELOG (version.js + changelog-data.js) — короткий пользовательский текст версии;
 //   2. git-история — коммиты релиза, изменённые файлы, ссылка на полный дифф.
 //
 // Границы релиза = коммиты с сабжектом "vX.Y.Z: ..." (или просто "vX.Y.Z" у старых).
@@ -204,7 +204,7 @@ function render(changelog, version, grouped) {
   lines.push('# Подробный лог релизов');
   lines.push('');
   lines.push('Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.');
-  lines.push('Сгенерировано автоматически из `data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.');
+  lines.push('Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.');
   lines.push('');
   lines.push(`Актуальная версия — **v${version}**.`);
   lines.push('');

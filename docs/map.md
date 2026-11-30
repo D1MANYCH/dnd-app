@@ -11,45 +11,52 @@
 
 | Раздел / файл | Строки в map.md |
 |---|---|
-| style.css — секции | 55–164 |
-| index.html — блоки верхнего уровня (`#id:строки`) | 165–210 |
-| Функции по файлам (`имя:строка`) | 211–302 |
-|   rules.js | 213–215 |
-|   app-asi.js | 216–218 |
-|   app-backup.js | 219–221 |
-|   app-builds.js | 222–224 |
-|   app-cast-effects.js | 225–227 |
-|   app-combat.js | 228–230 |
-|   app-conditions.js | 231–233 |
-|   app-core.js | 234–236 |
-|   app-creator.js | 237–239 |
-|   app-desktop.js | 240–242 |
-|   app-dice.js | 243–245 |
-|   app-help.js | 246–248 |
-|   app-home.js | 249–251 |
-|   app-hp.js | 252–254 |
-|   app-inventory.js | 255–257 |
-|   app-io.js | 258–260 |
-|   app-log.js | 261–263 |
-|   app-migrate.js | 264–266 |
-|   app-notes.js | 267–269 |
-|   app-party.js | 270–272 |
-|   app-pdf.js | 273–275 |
-|   app-proficiencies.js | 276–278 |
-|   app-progress.js | 279–281 |
-|   app-settings.js | 282–284 |
-|   app-sheet2.js | 285–287 |
-|   app-spells.js | 288–290 |
-|   app-sync.js | 291–293 |
-|   app-ui.js | 294–296 |
-|   app-wiki.js | 297–299 |
-|   app-wildshape.js | 300–302 |
-| Данные — константы верхнего уровня (`имя:строка`) | 303–319 |
-|   data.js | 305–307 |
-|   spells.js | 308–310 |
-|   spell-effects.js | 311–313 |
-|   class-choices.js | 314–316 |
-|   subclass-choices-data.js | 317–319 |
+| style.css — секции | 62–171 |
+| index.html — блоки верхнего уровня (`#id:строки`) | 172–217 |
+| Функции по файлам (`имя:строка`) | 218–321 |
+|   rules.js | 220–222 |
+|   app-asi.js | 223–225 |
+|   app-backup.js | 226–228 |
+|   app-builds.js | 229–231 |
+|   app-cast-effects.js | 232–234 |
+|   app-combat.js | 235–237 |
+|   app-conditions.js | 238–240 |
+|   app-core.js | 241–243 |
+|   app-creator.js | 244–246 |
+|   app-desktop.js | 247–249 |
+|   app-dice.js | 250–252 |
+|   app-help.js | 253–255 |
+|   app-home.js | 256–258 |
+|   app-hp.js | 259–261 |
+|   app-inventory.js | 262–264 |
+|   app-io.js | 265–267 |
+|   app-log.js | 268–270 |
+|   app-migrate.js | 271–273 |
+|   app-notes.js | 274–276 |
+|   app-party.js | 277–279 |
+|   app-pdf.js | 280–282 |
+|   app-proficiencies.js | 283–285 |
+|   app-progress.js | 286–288 |
+|   app-settings.js | 289–291 |
+|   app-sheet2.js | 292–294 |
+|   app-spells.js | 295–297 |
+|   app-sync.js | 298–300 |
+|   app-ui.js | 301–303 |
+|   app-wiki.js | 304–306 |
+|   app-wildshape.js | 307–309 |
+|   bg-space.js | 310–312 |
+|   dice-arena-bg.js | 313–315 |
+|   history-stack.js | 316–318 |
+|   icons.js | 319–321 |
+| Данные — константы верхнего уровня (`имя:строка`) | 322–347 |
+|   version.js | 324–326 |
+|   data.js | 327–329 |
+|   spells.js | 330–332 |
+|   spell-effects.js | 333–335 |
+|   start-equip-2014.js | 336–338 |
+|   class-choices.js | 339–341 |
+|   subclass-choices-data.js | 342–344 |
+|   changelog-data.js | 345–347 |
 
 
 ## style.css — секции
@@ -206,7 +213,7 @@
 #hp-toast-container:3492-3494 #add-companion-modal:3495-3511 #companion-familiar-row:3512-3532 #mob-sheet:3533-3536 #mob-sheet-list:3537-3540 #confirm-modal:3541-3554 #avatar-modal:3555-3558 #avatar-modal-preview:3559-3586  
 #screen-builds:3587-3614 #bp-list:3615-3619 #screen-buildguide:3620-3622 #bg-body:3623-3627 #screen-buildplan:3628-3630 #bp-plan-body:3631-3635 #screen-abilityinfo:3636-3638 #ai-body:3639-3643  
 #screen-abilgen:3644-3646 #ag-body:3647-3651 #screen-books:3652-3654 #books-body:3655-3659 #screen-mclayout:3660-3662 #ml-body:3663-3667 #screen-featureinfo:3668-3670 #fi-body:3671-3675  
-#screen-creator:3676-3678 #cr-progress:3679-3679 #cr-body:3680-3690 #app-log-panel:3691-3710 #app-log-list:3711-3898 #notes-entry-modal:3899-3947  
+#screen-creator:3676-3678 #cr-progress:3679-3679 #cr-body:3680-3690 #app-log-panel:3691-3710 #app-log-list:3711-3899 #notes-entry-modal:3900-3948  
 
 ## Функции по файлам (`имя:строка`)
 
@@ -231,8 +238,8 @@ showRollModePopup:10 rollHintText:39 rollD20WithMode:52 formatRollMode:67 format
 **app-conditions.js** (515 строк, 28 функций)  
 renderResistances:9 addResistance:58 removeResistance:82 applyDamageResistance:91 conditionShortName:98 _condMatches:116 setConditionsSearch:121 toggleConditionsActiveOnly:122 renderConditionsGrid:128 toggleConditionDesc:181 toggleEffectDesc:189 initConditions:196 getExhaustionLevel:228 adjustExhaustion:235 updateExhaustionDisplay:261 toggleCondition:282 updateConditionsCount:310 loadConditions:319 refreshSaveBonuses:328 _fxMatches:345 setEffectsSearch:350 setEffectsType:351 toggleEffectsActiveOnly:359 renderEffectsGrid:365 initEffects:448 toggleEffect:468 updateEffectsCount:500 loadEffects:509
 
-**app-core.js** (1989 строк, 97 функций)  
-$:8 fmtNum:10 getCurrentChar:15 openModal:17 _syncModalOpenFlag:26 closeModal:35 debounce:46 localDateStamp:69 migrateToMulticlass:80 syncClassFields:94 isMulticlass:102 getClassLabel:107 getClassLine:116 checkMulticlassPrereqs:126 check:129 autoFillItemWeight:173 setItemQty:190 _openFromLaunchParams:271 _blockSaving:286 _loadCharsSafe:300 _onStorageChange:315 _stampCurrentCharUpdated:334 saveToLocal:348 initPersistentStorage:372 _formatStorageBytes:393 updateStorageStatus:401 currentScreenName:463 screenBack:469 _modalVisible:488 _closeOpenModals:491 headerBack:501 _rdScreenOpen:529 initRdScreens:532 _screenMotionOk:587 _screenGhostDrop:593 _screenGhostStart:605 _screenEnter:623 _purgeDraftChars:634 showScreen:647 updateHeaderTitle:762 syncDrawerHeader:816 switchTab:828 _rdSheetView:867 openDrawer:886 closeDrawer:899 showCharacterNav:911 hideCharacterNav:919 isInteractive:939 currentActiveTab:962 scrolledDown:1027 closeAction:1034 reset:1041 end:1074 createNewCharacter:1094 getClassColor:1117 getClassIcon:1133 getAbilityIcon:1140 getConditionIcon:1155 getConditionChipIcon:1179 getSpellClassIcon:1197 getSchoolSlug:1214 getSchoolIcon:1218 stripLeadingEmoji:1231 formatTimeAgo:1235 setCharSort:1249 setCharSearch:1256 duplicateCharacter:1260 exportOneCharacter:1272 toggleCharSelectMode:1284 _charSelectedList:1293 _updateCharSelectBar:1296 toggleCharSelected:1313 charSelectAll:1317 _charSelectEmptyToast:1322 exportSelectedCharacters:1325 duplicateSelectedCharacters:1332 deleteSelectedCharacters:1347 updateCharCounter:1365 onDragStart:1382 onDragOver:1383 onDrop:1384 renderCharacterList:1395 renderCharPlate:1489 deleteCharacter:1552 showConfirmModal:1566 safeSet:1620 safeSetChecked:1624 loadCharacter:1633 showToast:1826 showFieldError:1843 clearFieldError:1865 toastAddAction:1875 emptyStateHtml:1893 openHPHistory:1904 closeHPHistory:1932 updateVersionBlock:1937 forceAppUpdate:1971
+**app-core.js** (1986 строк, 97 функций)  
+$:8 fmtNum:10 getCurrentChar:15 openModal:17 _syncModalOpenFlag:26 closeModal:35 debounce:46 localDateStamp:69 migrateToMulticlass:80 syncClassFields:94 isMulticlass:102 getClassLabel:107 getClassLine:116 checkMulticlassPrereqs:126 check:129 autoFillItemWeight:173 setItemQty:190 _openFromLaunchParams:271 _blockSaving:286 _loadCharsSafe:300 _onStorageChange:315 _stampCurrentCharUpdated:334 saveToLocal:348 initPersistentStorage:372 _formatStorageBytes:393 updateStorageStatus:401 currentScreenName:463 screenBack:469 _modalVisible:488 _closeOpenModals:491 headerBack:501 _rdScreenOpen:529 initRdScreens:532 _screenMotionOk:587 _screenGhostDrop:593 _screenGhostStart:605 _screenEnter:623 _purgeDraftChars:634 showScreen:647 updateHeaderTitle:762 syncDrawerHeader:816 switchTab:828 _rdSheetView:867 openDrawer:886 closeDrawer:899 showCharacterNav:911 hideCharacterNav:919 isInteractive:939 currentActiveTab:962 scrolledDown:1027 closeAction:1034 reset:1041 end:1074 createNewCharacter:1094 getClassColor:1117 getClassIcon:1133 getAbilityIcon:1140 getConditionIcon:1155 getConditionChipIcon:1179 getSpellClassIcon:1197 getSchoolSlug:1214 getSchoolIcon:1218 stripLeadingEmoji:1231 formatTimeAgo:1235 setCharSort:1249 setCharSearch:1256 duplicateCharacter:1260 exportOneCharacter:1272 toggleCharSelectMode:1284 _charSelectedList:1293 _updateCharSelectBar:1296 toggleCharSelected:1313 charSelectAll:1317 _charSelectEmptyToast:1322 exportSelectedCharacters:1325 duplicateSelectedCharacters:1332 deleteSelectedCharacters:1347 updateCharCounter:1365 onDragStart:1382 onDragOver:1383 onDrop:1384 renderCharacterList:1395 renderCharPlate:1489 deleteCharacter:1552 showConfirmModal:1566 safeSet:1620 safeSetChecked:1624 loadCharacter:1633 showToast:1826 showFieldError:1843 clearFieldError:1865 toastAddAction:1875 emptyStateHtml:1893 openHPHistory:1904 closeHPHistory:1932 updateVersionBlock:1937 forceAppUpdate:1968
 
 **app-creator.js** (1149 строк, 111 функций)  
 _crChar:27 _crVisible:31 _crStepIndex:37 openCharOrCreator:43 openCreator:48 creatorRender:58 creatorRefresh:82 _crSyncNext:86 creatorHostsPanels:98 creatorSpellRoom:103 _crLockIndex:112 _crRenderFrozen:117 _crGo:122 creatorNext:136 creatorPrev:143 creatorExit:146 creatorManual:149 _crLeaveToSheet:151 _crSetField:165 _crValidBase:175 _crSeg:180 _crRenderBase:193 creatorSetEdition:214 creatorSetName:221 creatorRollName:226 creatorSetGender:234 creatorSetLevel:239 _crCard:253 _crSelectOptions:261 _crRaceData:277 _crSpeciesSingles:282 _crValidRace:286 _crRaceMeta:293 _crRaceDesc:307 _crRenderRaceList:313 _crRenderRace:335 creatorRaceSearch:369 creatorPickRace:376 creatorPickSpeciesOpt:383 _crClassMeta:407 _crSubclassOpen:418 _crValidClass:423 _crBuildsFor:428 _crRenderClass:435 creatorPickClass:479 creatorPickSubclass:489 creatorPickBuild:496 _crBgDef:506 _crFeatName:510 _crValidBg:515 _crBgMeta:524 _crRenderBg:536 _crRenderBgStats:558 _crChip:595 creatorPickBg:599 creatorBgStatMode:606 creatorBgStat:607 creatorBgCustomStat:608 creatorBgCustomFeat:609 _crRenderAbil:617 _crAfterAbil:621 _crValidAbil:627 _crLeaveAbil:631 _crTodo:658 _crValidChoices:662 _crRenderChoices:664 _crAfterChoices:672 _crMount:683 _crUnmountPanels:694 creatorChoicesSync:707 _crTodoGo:722 _crGoTo:726 _crRenderMastery:732 creatorToggleMastery:744 _crRenderClassChoices:757 _crTargetLevel:775 _crLevelPending:777 _crValidLevels:781 _crRenderLevels:785 _crAfterLevels:793 creatorLevelsSync:809 creatorHpMode:822 creatorLevelUp:824 _crRollLevelHp:837 _crSpellRows:853 _crSpellRow:870 _crValidSpells:874 _crListRoom:879 _crBuildSpells:889 push:893 _crHasSpell:903 _crRenderSpells:907 _crRenderMySpells:932 creatorRemoveSpell:954 creatorOpenSpells:963 creatorToggleSpellPrep:967 creatorAddBuildSpells:977 _crGearTodo:1003 _crValidGear:1007 _crRenderGear:1009 creatorGearSync:1015 _crBgEquip24:1029 _crRenderPersona:1049 creatorSetAlign:1066 creatorSetDeity:1073 creatorPersonaGen:1075 creatorPersonaVariant:1082 put:1091 _crRenderSummary:1104 _crSummaryTodo:1130 _crGoStep:1141
@@ -291,8 +298,8 @@ toggleSpellStatRow:9 toggleEmptySlotLevels:20 renderSpellSlots:27 rdSlotStripTog
 **app-sync.js** (696 строк, 46 функций)  
 _syncLog:22 _syncEnabled:26 _syncRedirectUri:30 _syncDevice:34 _syncGetAuth:41 _syncSetAuth:48 _syncTokenValid:55 syncSignIn:59 syncSignOut:76 syncTurnOff:87 _syncConsumeHash:110 _driveFetch:146 _driveList:160 _driveFind:167 _driveRead:171 _syncCheckDoc:180 _driveWrite:190 _syncLoadState:207 _syncSaveState:215 syncTombstone:219 _syncExpired:227 syncSchedule:233 _syncUserSpells:240 _syncHashes:245 _syncKeepLive:255 _syncNameDupes:275 _syncAskDupes:282 _syncDestructive:293 lost:294 _syncApply:302 _syncFixChar:332 _syncMergeExtra:337 _syncRun:348 syncNow:416 syncOverwrite:470 _syncStable:480 _syncHashStr:488 syncHashChar:497 _syncClone:499 _syncUnpackChar:501 _syncPackChar:507 _syncMergeList:513 syncMerge:545 _syncBtn:639 _syncTimeLabel:648 renderSyncRow:655
 
-**app-ui.js** (1579 строк, 98 функций)  
-injectSkeletons:12 firstLoadSkeleton:28 highlightMatch:39 renderDeityDatalist:58 openAvatarModal:76 closeAvatarModal:95 handleAvatarFile:98 applyAvatarFromUrl:124 applyAvatar:133 removeAvatar:151 renderSheetAvatar:170 prefersReducedMotion:186 animateCountUp:192 tick:200 _reportError:223 swProgressToast:254 swProgressToastRemove:267 swInstallFailed:271 swWatchFirstInstall:284 swRegister:314 swTelegramBlock:349 swSupportBlock:360 showUpdateModal:372 later:398 onKey:405 checkWhatsNew:415 showWhatsNewModal:427 toggleAccordion:469 initCharResources:489 getResourceMax:498 getCharResourceDefs:519 currentDieSize:549 crRow:561 crRestoreLabel:574 crResourceRow:590 crRecoveryHint:660 crResName:665 crFlexActs:674 _crFlexContext:693 _crFlexDone:703 flexSlotToPoints:710 flexPointsToSlot:724 crPointRecoveryAmount:743 crPointRecoveryActs:748 recoverPointsByResource:754 crPortentRolls:774 crPortentMeta:778 crPortentActs:784 _crPortentContext:790 crRollPortent:800 usePortent:807 crSlotRecoveryBudget:822 crSlotRecoveryActs:826 recoverSlotByResource:841 crPassiveNotes:867 rollSneakAttack:876 rollResourceDie:900 crManeuverRows:919 crRowsHtml:936 crSetRows:973 renderClassResources:988 spendResource:1006 resourceEffectOn:1027 resourceEffectOff:1035 resetResource:1042 toggleResourcePip:1052 resourceRollOnSpend:1077 resetResourcesByRest:1090 getJournal:1140 addJournalEntry:1145 filterJournal:1167 renderJournal:1174 deleteJournalEntry:1210 openAddJournalEntry:1219 closeAddJournalEntry:1224 saveJournalEntry:1227 getCompanions:1247 renderCompanions:1252 companionHP:1297 buildFamiliarFormOptions:1310 onCompanionTypeChange:1322 applyFamiliarForm:1330 openAddCompanionModal:1342 summonFamiliar:1359 openPrefilledCompanionModal:1369 openEditCompanionModal:1380 closeAddCompanionModal:1400 saveCompanion:1403 deleteCompanion:1428 switchProfilesTab:1444 clipChangelogText:1459 expandChangelogItem:1470 clCleanText:1482 renderChangelog:1488 openItemRef:1536 closeItemRef:1542 switchItemRef:1547 _syncHeaderHeight:1565
+**app-ui.js** (1574 строк, 98 функций)  
+injectSkeletons:12 firstLoadSkeleton:28 highlightMatch:39 renderDeityDatalist:58 openAvatarModal:76 closeAvatarModal:95 handleAvatarFile:98 applyAvatarFromUrl:124 applyAvatar:133 removeAvatar:151 renderSheetAvatar:170 prefersReducedMotion:186 animateCountUp:192 tick:200 _reportError:223 swProgressToast:254 swProgressToastRemove:267 swInstallFailed:271 swWatchFirstInstall:284 swRegister:314 swTelegramBlock:349 swSupportBlock:360 showUpdateModal:372 later:398 onKey:405 checkWhatsNew:415 showWhatsNewModal:427 toggleAccordion:464 initCharResources:484 getResourceMax:493 getCharResourceDefs:514 currentDieSize:544 crRow:556 crRestoreLabel:569 crResourceRow:585 crRecoveryHint:655 crResName:660 crFlexActs:669 _crFlexContext:688 _crFlexDone:698 flexSlotToPoints:705 flexPointsToSlot:719 crPointRecoveryAmount:738 crPointRecoveryActs:743 recoverPointsByResource:749 crPortentRolls:769 crPortentMeta:773 crPortentActs:779 _crPortentContext:785 crRollPortent:795 usePortent:802 crSlotRecoveryBudget:817 crSlotRecoveryActs:821 recoverSlotByResource:836 crPassiveNotes:862 rollSneakAttack:871 rollResourceDie:895 crManeuverRows:914 crRowsHtml:931 crSetRows:968 renderClassResources:983 spendResource:1001 resourceEffectOn:1022 resourceEffectOff:1030 resetResource:1037 toggleResourcePip:1047 resourceRollOnSpend:1072 resetResourcesByRest:1085 getJournal:1135 addJournalEntry:1140 filterJournal:1162 renderJournal:1169 deleteJournalEntry:1205 openAddJournalEntry:1214 closeAddJournalEntry:1219 saveJournalEntry:1222 getCompanions:1242 renderCompanions:1247 companionHP:1292 buildFamiliarFormOptions:1305 onCompanionTypeChange:1317 applyFamiliarForm:1325 openAddCompanionModal:1337 summonFamiliar:1354 openPrefilledCompanionModal:1364 openEditCompanionModal:1375 closeAddCompanionModal:1395 saveCompanion:1398 deleteCompanion:1423 switchProfilesTab:1439 clipChangelogText:1454 expandChangelogItem:1465 clCleanText:1477 renderChangelog:1483 openItemRef:1531 closeItemRef:1537 switchItemRef:1542 _syncHeaderHeight:1560
 
 **app-wiki.js** (856 строк, 71 функций)  
 _wikiPlural:33 _wikiLoreCount:37 wikiRegister:64 wikiCrumbs:71 _wikiCrumbGo:94 wikiExit:97 _wikiRecentGet:101 wikiRecentPush:105 _wikiRecentOpen:110 wikiEdition:118 wikiEdData:125 setWikiEdition:127 openWiki:132 _wikiNorm:142 _wikiHelpTabs:145 _wikiHelpHits:159 wikiUpdateHelpLink:180 openWikiLore:200 _wikiRow:202 _wikiGo:211 wikiJump:212 _wikiHubItems:217 renderWiki:226 _wikiClassNames:325 _wikiClassSource:333 _wikiProfList:339 _wikiToolsText:348 openWikiClasses:355 openWikiClass:361 wikiClassBack:371 setWikiClassEdition:375 _wikiCRow:383 _wikiCGo:391 _wikiFact:393 _wikiFeatureRows:400 renderWikiClass:411 _wikiSrcLabel:514 _wikiLoreList:519 _wikiFeatByName:530 _wikiLoreEnsure:537 _wikiLoreOpen:543 openWikiRaces:554 openWikiBackgrounds:555 openWikiFeats:556 wikiLoreBack:558 setWikiLoreEdition:562 _wikiLRow:570 _wikiLGo:578 _wikiStatsText:580 _wikiPara:585 _wikiRaceSource:594 _wikiMeters:598 _wikiRacePage:603 _wikiBgPage:626 _wikiFeatPage:646 renderWikiLore:657 _wikiLoreSearch:697 _wikiCondName:715 _wikiParaBr:718 _wikiCondPage:728 _wikiGlossMap:735 add:737 _wikiGlossPage:750 _wikiAbilPage:756 _wikiOptDict:765 _wikiOptGroup:778 _wikiOptReq:783 _wikiOptPage:793 wikiOpenGloss:805 wikiOpenMyClass:813 _wikiGlossSearch:821
@@ -300,10 +307,25 @@ _wikiPlural:33 _wikiLoreCount:37 wikiRegister:64 wikiCrumbs:71 _wikiCrumbGo:94 w
 **app-wildshape.js** (322 строк, 27 функций)  
 wsBeast:12 wsChargesLeft:18 wsSpeedText:27 wsCrText:36 wsLimitsText:40 wildShapeStatBlock:53 wsEnsureBeasts:72 wsFormLine:80 renderWildShape:89 wsSlotHeal:139 wsSlotHealRow:147 wildShapeSlotHeal:154 wsLimits:171 openPolymorphPicker:174 openWildShapePicker:180 wsOpenPicker:186 closeWildShapePicker:194 wsSetSearch:197 wsPickRow:199 wsBtn:204 renderWildShapePicker:208 wildShapeLearn:241 wildShapeForget:249 wildShapeAssume:257 polymorphAssume:275 polymorphEnd:291 wildShapeExit:303
 
+**bg-space.js** (341 строк, 1 функций)  
+initSpaceBg:19
+
+**dice-arena-bg.js** (545 строк, 23 функций)  
+detectLowFx:42 rememberLowFx:53 invalidateCaches:56 isLightTheme:108 V:111 col:115 running:119 rand:123 initScene:125 effectiveDpr:200 resize:208 getStaticLayer:229 drawGlow:260 drawPlanet:278 render:318 loop:443 start:467 stop:491 teardownObserver:495 pulse:499 setVariant:529 getVariant:539 isLowFx:542
+
+**history-stack.js** (273 строк, 13 функций)  
+pushLayer:23 syncCloseLayer:30 isShown:73 focusables:78 zOf:88 topLayer:91 rememberOpener:105 focusInto:111 restoreOpener:127 wrapPair:152 wrapShowScreen:184 wrapGenericModal:211 applyWraps:232
+
+**icons.js** (393 строк, 15 функций)  
+dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji:280 stripEmoji:281 emojiIconSvg:284 _skipEl:296 _fixText:302 _esc:332 _fixAttrs:333 deEmojiTree:341 _flush:356 startEmojiIcons:361
+
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**data.js** (3875 строк)  
-_ASI:7 _FEAT:8 SCHEMA_VERSION:29 DAMAGE_TYPES:32 DEFAULT_CHARACTER:39 FAMILIAR_FORMS:129 SAVES_DATA:151 CONDITIONS:160 EFFECTS_DATA:183 CLASS_FEATURES:238 SPELL_PREP_CLASSES:509 CANTRIPS_KNOWN_2014:518 SPELLS_KNOWN_2014:529 SPELL_SLOTS_BY_LEVEL:538 CLASS_HIT_DICE:622 SUBCLASSES:629 SOURCE_LABELS:650 SUBCLASS_SOURCE:677 SUBCLASS_CREDIT:737 BOOK_CODES:756 _booksOffCache:759 CLASS_SOURCE:812 SUBCLASS_LEVEL:828 SUBCLASS_FEATURES:845 WEAPON_PRESETS:1668 ITEM_ICONS:1712 CATEGORY_NAMES:1713 GEAR_PACKS:1722 RACE_DATA:1817 BACKGROUND_SKILLS:2434 BACKGROUND_ALIASES:2513 DEITY_ALIGN_LABELS:2526 DEITIES_DATA:2531 LANGUAGE_CATALOG:2599 RACE_LANGUAGES:2636 CLASS_LANGUAGES:2738 TOOL_CATALOG:2744 RACE_TOOLS:2800 CLASS_TOOLS:2812 SUBCLASS_LANGUAGES:2821 SUBCLASS_TOOLS:2844 RACE_ARMOR:2873 RACE_WEAPONS_SPECIFIC:2879 CLASS_WEAPONS_SPECIFIC:2895 RACE_NAME_POOLS:2908 RACE_NAME_GROUP:2950 SUBCLASS_ARMOR:2965 ARMOR_PRESETS:3001 skills:3018 ABILITY_INFO:3031 CLASS_SKILL_OPTIONS:3071 CLASS_SKILL_COUNT:3087 CLASS_SKILL_MC_COUNT:3088 CLASS_ARMOR_PROFS:3091 CLASS_RESOURCES:3112 ASI_LEVELS:3300 XP_THRESHOLDS:3308 APP_VERSION:3318 APP_VERSION_DATE:3319 APP_TELEGRAM_URL:3325 APP_BOOSTY_URL:3326 FEATS_DATA:3347 CASTER_TYPE:3673 THIRD_CASTER_SUBCLASSES:3683 THIRD_CASTER_SLOTS:3690 MULTICLASS_SPELL_SLOTS:3701 MULTICLASS_PREREQUISITES:3726 MULTICLASS_PROFICIENCIES:3745 EDITION_DATA:3775
+**version.js** (185 строк)  
+APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
+
+**data.js** (3869 строк)  
+_ASI:7 _FEAT:8 SCHEMA_VERSION:29 DAMAGE_TYPES:32 DEFAULT_CHARACTER:39 FAMILIAR_FORMS:129 SAVES_DATA:151 CONDITIONS:160 EFFECTS_DATA:183 CLASS_FEATURES:238 SPELL_PREP_CLASSES:509 CANTRIPS_KNOWN_2014:518 SPELLS_KNOWN_2014:529 SPELL_SLOTS_BY_LEVEL:538 CLASS_HIT_DICE:622 SUBCLASSES:629 SOURCE_LABELS:650 SUBCLASS_SOURCE:677 SUBCLASS_CREDIT:737 BOOK_CODES:756 _booksOffCache:759 CLASS_SOURCE:812 SUBCLASS_LEVEL:828 SUBCLASS_FEATURES:845 WEAPON_PRESETS:1668 ITEM_ICONS:1712 CATEGORY_NAMES:1713 GEAR_PACKS:1722 RACE_DATA:1817 BACKGROUND_SKILLS:2434 BACKGROUND_ALIASES:2513 DEITY_ALIGN_LABELS:2526 DEITIES_DATA:2531 LANGUAGE_CATALOG:2599 RACE_LANGUAGES:2636 CLASS_LANGUAGES:2738 TOOL_CATALOG:2744 RACE_TOOLS:2800 CLASS_TOOLS:2812 SUBCLASS_LANGUAGES:2821 SUBCLASS_TOOLS:2844 RACE_ARMOR:2873 RACE_WEAPONS_SPECIFIC:2879 CLASS_WEAPONS_SPECIFIC:2895 RACE_NAME_POOLS:2908 RACE_NAME_GROUP:2950 SUBCLASS_ARMOR:2965 ARMOR_PRESETS:3001 skills:3018 ABILITY_INFO:3031 CLASS_SKILL_OPTIONS:3071 CLASS_SKILL_COUNT:3087 CLASS_SKILL_MC_COUNT:3088 CLASS_ARMOR_PROFS:3091 CLASS_RESOURCES:3112 ASI_LEVELS:3300 XP_THRESHOLDS:3308 APP_TELEGRAM_URL:3319 APP_BOOSTY_URL:3320 FEATS_DATA:3341 CASTER_TYPE:3667 THIRD_CASTER_SUBCLASSES:3677 THIRD_CASTER_SLOTS:3684 MULTICLASS_SPELL_SLOTS:3695 MULTICLASS_PREREQUISITES:3720 MULTICLASS_PROFICIENCIES:3739 EDITION_DATA:3769
 
 **spells.js** (13819 строк)  
 SPELLS_BASE:7
@@ -311,9 +333,15 @@ SPELLS_BASE:7
 **spell-effects.js** (933 строк)  
 SPELL_EFFECTS:71 SPELL_EFFECT_NAMES_PH24:723
 
+**start-equip-2014.js** (433 строк)  
+CLASS_START_EQUIP_2014:9 BG_START_EQUIP_2014:76 CLASS_START_EQUIP_2024:123 _START_PICK_LABELS:140 _startSel:183
+
 **class-choices.js** (1000 строк)  
 FIGHTING_STYLES:10 SORCERER_METAMAGIC:20 WARLOCK_PACT_BOONS:32 WARLOCK_INVOCATIONS:40 FAVORED_ENEMIES:76 FAVORED_TERRAINS:94 ARTIFICER_INFUSIONS:106 ARTIFICER_REPLICA_ITEMS:125 CLASS_CHOICES:184 CC_REQ_SPELL_NAMES:462 ccModalState:654
 
 **subclass-choices-data.js** (1196 строк)  
 BATTLE_MASTER_MANEUVERS:6 HUNTER_PREY:26 HUNTER_DEFENSIVE:32 HUNTER_MULTIATTACK:38 HUNTER_SUPERIOR:43 TOTEM_SPIRIT:50 TOTEM_ASPECT:56 TOTEM_ATTUNEMENT:62 DRACONIC_ANCESTRY:69 ELEMENTAL_DISCIPLINES:83 STORM_HERALD_AURA:103 ARCANE_SHOTS:110 KENSEI_WEAPONS:122 LIVING_WEAPON_DISCIPLINES:134 LIVING_WEAPON_PERFECT_FORM:140 RUNE_KNIGHT_RUNES:148 ARCANA_CANTRIPS:166 ARCANA_MASTERY:167 GIANT_CANTRIPS:178 ARMORER_MODELS:182 SUBCLASS_CHOICES:187 SUBCLASS_RESOURCES:490
+
+**changelog-data.js** (4766 строк)  
+APP_CHANGELOG_OLD:5 APP_CHANGELOG:4765
 

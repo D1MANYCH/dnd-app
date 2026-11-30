@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // CLI: node tools/bump-version.js <patch|minor|major> "<changelog text>" [--type chore|feat|fix]
-// Синхронно бампает APP_VERSION + APP_VERSION_DATE + APP_CHANGELOG[0] в data.js + changelog-data.js
+// Синхронно бампает APP_VERSION + APP_VERSION_DATE + APP_CHANGELOG_RECENT[0] в version.js (ОБН-2)
 // и CACHE_NAME в sw.js. Без частичной записи: если что-то не парсится — exit 1.
 'use strict';
 
@@ -9,8 +9,12 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const DATA = path.join(ROOT, 'data.js');
-const CLOG = path.join(ROOT, 'changelog-data.js'); // РЕВ-5: APP_CHANGELOG живёт здесь
+const DATA = path.join(ROOT, 'version.js'); // ОБН-2: версия и свежий журнал — вне data.js
+const CLOG = path.join(ROOT, 'changelog-data.js'); // архив APP_CHANGELOG_OLD
+// Свежих версий в version.js держим до RECENT_MAX; сверх — хвост после RECENT_KEEP
+// уезжает в архив одной пачкой, так changelog-data.js меняется раз в ~20 релизов.
+const RECENT_KEEP = 20;
+const RECENT_MAX = 40;
 const SW = path.join(ROOT, 'sw.js');
 const INDEX = path.join(ROOT, 'index.html');
 
@@ -23,7 +27,8 @@ function usage() {
   console.log('Usage: node tools/bump-version.js <patch|minor|major> "<changelog text>" [--type chore|feat|fix]');
   console.log('');
   console.log('Bumps:');
-  console.log('  data.js:      APP_VERSION, APP_VERSION_DATE, APP_CHANGELOG[0] (prepend new, demote prior to badge:"old")');
+  console.log('  version.js:   APP_VERSION, APP_VERSION_DATE, APP_CHANGELOG_RECENT[0] (prepend new, demote prior to badge:"old")');
+  console.log('  changelog-data.js: хвост свежих версий сверх ' + RECENT_MAX + ' переносится в APP_CHANGELOG_OLD');
   console.log('  sw.js:        CACHE_NAME (dnd-sheet-vN -> vN+1)');
   console.log('  index.html:   все ?v= токены js/css → vN+1 (TOOL-2)');
   console.log('  CHANGELOG.md: перегенерируется из APP_CHANGELOG (через tools/gen-changelog.js)');
@@ -97,23 +102,23 @@ function escapeRegex(s) {
 function bumpData(src, clogSrc, level, text, type) {
   const verRe = /(const\s+APP_VERSION\s*=\s*")([^"]+)(";)/;
   const vm = src.match(verRe);
-  if (!vm) throw new Error('не найден APP_VERSION в data.js');
+  if (!vm) throw new Error('не найден APP_VERSION в version.js');
   const oldVer = vm[2];
   const newVer = bumpSemver(oldVer, level);
 
   const dateRe = /(const\s+APP_VERSION_DATE\s*=\s*")([^"]+)(";)/;
-  if (!dateRe.test(src)) throw new Error('не найден APP_VERSION_DATE в data.js');
+  if (!dateRe.test(src)) throw new Error('не найден APP_VERSION_DATE в version.js');
 
-  const changelogRe = /const\s+APP_CHANGELOG\s*=\s*\[/;
-  const cm = clogSrc.match(changelogRe);
-  if (!cm) throw new Error('не найден APP_CHANGELOG в changelog-data.js');
+  const changelogRe = /const\s+APP_CHANGELOG_RECENT\s*=\s*\[/;
+  const cm = src.match(changelogRe);
+  if (!cm) throw new Error('не найден APP_CHANGELOG_RECENT в version.js');
   const insertAt = cm.index + cm[0].length;
 
   // Найти первый объект и демотнуть badge: "new" -> "old"
   // Искать только в первом блоке (от insertAt до закрытия первого объекта)
-  const after = clogSrc.slice(insertAt);
+  const after = src.slice(insertAt);
   const firstObjEnd = after.indexOf('},');
-  if (firstObjEnd === -1) throw new Error('не найден первый блок APP_CHANGELOG');
+  if (firstObjEnd === -1) throw new Error('не найден первый блок APP_CHANGELOG_RECENT');
   const firstBlock = after.slice(0, firstObjEnd + 2);
   const demoted = firstBlock.replace(/(badge\s*:\s*")new(")/, '$1old$2');
 
@@ -127,11 +132,34 @@ function bumpData(src, clogSrc, level, text, type) {
     '    ]\n' +
     '  },';
 
-  const clogOut = clogSrc.slice(0, insertAt) + newEntry + demoted + after.slice(firstObjEnd + 2);
-  let out = src.replace(verRe, `$1${newVer}$3`);
+  let out = src.slice(0, insertAt) + newEntry + demoted + after.slice(firstObjEnd + 2);
+  out = out.replace(verRe, `$1${newVer}$3`);
   out = out.replace(dateRe, `$1${todayIso()}$3`);
+  const rolled = rollOver(out, clogSrc);
 
-  return { src: out, clogSrc: clogOut, oldVer, newVer };
+  return { src: rolled.src, clogSrc: rolled.clogSrc, moved: rolled.moved, oldVer, newVer };
+}
+
+// ОБН-2: записи массива — блоки, начинающиеся строкой «  {» (формат bump и архива).
+function rollOver(src, clogSrc) {
+  const head = src.match(/const\s+APP_CHANGELOG_RECENT\s*=\s*\[/);
+  const start = head.index + head[0].length;
+  const end = src.indexOf('\n];', start);
+  if (end === -1) throw new Error('не найден конец APP_CHANGELOG_RECENT в version.js');
+  const body = src.slice(start, end);
+  const entries = body.split(/(?=\r?\n  \{\r?\n)/).filter(function (p) { return p.trim(); });
+  if (entries.length <= RECENT_MAX) return { src, clogSrc, moved: 0 };
+  const om = clogSrc.match(/const\s+APP_CHANGELOG_OLD\s*=\s*\[/);
+  if (!om) throw new Error('не найден APP_CHANGELOG_OLD в changelog-data.js');
+  const keep = entries.slice(0, RECENT_KEEP).join('').replace(/,\s*$/, '');
+  let tail = entries.slice(RECENT_KEEP).join('').replace(/,\s*$/, '');
+  const at = om.index + om[0].length;
+  if (/^\s*\{/.test(clogSrc.slice(at))) tail += ',';
+  return {
+    src: src.slice(0, start) + keep + src.slice(end),
+    clogSrc: clogSrc.slice(0, at) + tail + clogSrc.slice(at),
+    moved: entries.length - RECENT_KEEP,
+  };
 }
 
 function bumpSw(src) {
@@ -167,7 +195,12 @@ function checkRemote() {
   let remoteData, remoteSw;
   try {
     execFileSync('git', ['fetch', 'origin', 'main', '--quiet'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
-    remoteData = execFileSync('git', ['show', 'origin/main:data.js'], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 }).toString('utf8');
+    // ОБН-2: до первого релиза с version.js версия на origin ещё в data.js.
+    try {
+      remoteData = execFileSync('git', ['show', 'origin/main:version.js'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 }).toString('utf8');
+    } catch (e) {
+      remoteData = execFileSync('git', ['show', 'origin/main:data.js'], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 }).toString('utf8');
+    }
     remoteSw   = execFileSync('git', ['show', 'origin/main:sw.js'],   { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 }).toString('utf8');
   } catch (e) {
     console.warn('WARN: пропуск remote-check (' + String(e.message || e).split('\n')[0] + ')');
@@ -218,16 +251,17 @@ function main() {
   }
 
   fs.writeFileSync(DATA, dataRes.src);
-  fs.writeFileSync(CLOG, dataRes.clogSrc);
+  if (dataRes.moved) fs.writeFileSync(CLOG, dataRes.clogSrc);
   fs.writeFileSync(SW, swRes.src);
   fs.writeFileSync(INDEX, indexRes.src);
 
-  console.log(`data.js:    ${dataRes.oldVer} → ${dataRes.newVer} (date ${todayIso()})`);
+  console.log(`version.js: ${dataRes.oldVer} → ${dataRes.newVer} (date ${todayIso()})`);
+  if (dataRes.moved) console.log(`changelog-data.js: ${dataRes.moved} версий перенесено в архив`);
   console.log(`sw.js:      v${swRes.oldN} → v${swRes.newN}`);
   console.log(`index.html: ${indexRes.count} ?v= токенов → v${swRes.newN}`);
   console.log(`changelog: [${type}] ${text}`);
 
-  // ОБН-1: хэши файлов прекеша — после записи data.js и index.html, они в списке.
+  // ОБН-1: хэши файлов прекеша — после записи version.js и index.html, они в списке.
   try {
     const hr = require('./file-hashes.js').writeHashes(ROOT);
     console.log(`sw.js:      FILE_HASHES — ${hr.count} файлов`);

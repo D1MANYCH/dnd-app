@@ -11,14 +11,21 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'map.md');
 
-const JS_FILES = ['rules.js'].concat(fs.readdirSync(ROOT).filter(function (f) {
-  return f.startsWith('app-') && f.endsWith('.js');
-}).sort());
-const DATA_FILES = [
-  'data.js', 'data-2024.js', 'spells.js', 'spell-effects.js', 'character-builds.js',
-  'build-notes-data.js', 'class-choices.js', 'subclass-choices-data.js',
-  'magic-items.js', 'gear-catalog.js', 'glossary-data.js', 'monsters-srd.js', 'npc-srd.js',
-];
+// Список файлов берём из index.html: все токены "файл.js?v=..." в корне — <script src>, loadScript и массивы (vendor/ не трогаем).
+function indexScripts() {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const seen = [];
+  const re = /["']([A-Za-z0-9_.-]+\.js)\?v=/g;
+  let m;
+  while ((m = re.exec(html))) if (seen.indexOf(m[1]) < 0 && fs.existsSync(path.join(ROOT, m[1]))) seen.push(m[1]);
+  return seen;
+}
+const ALL_JS = indexScripts();
+const IS_CODE = /^(app-|rules\.js$|history-stack\.js$|icons\.js$|bg-space\.js$|dice-arena-bg\.js$)/;
+const JS_FILES = ALL_JS.filter(function (f) { return IS_CODE.test(f); }).sort(function (a, b) {
+  return (a === 'rules.js' ? -1 : b === 'rules.js' ? 1 : a < b ? -1 : a > b ? 1 : 0);
+});
+const DATA_FILES = ALL_JS.filter(function (f) { return !IS_CODE.test(f); });
 
 function lines(file) {
   const p = path.join(ROOT, file);

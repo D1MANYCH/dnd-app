@@ -50,7 +50,7 @@ The stack is deliberately plain: vanilla **JavaScript + HTML + CSS**, no bundler
 
 ## Version
 
-Current: **v4.32.2** (October 8, 2026). Full changelog (in Russian) — [CHANGELOG.md](CHANGELOG.md).
+Current version — in the app (menu → «📜 История версий») and at the top of the changelog. Full changelog (in Russian) — [CHANGELOG.md](CHANGELOG.md).
 
 ## For developers
 

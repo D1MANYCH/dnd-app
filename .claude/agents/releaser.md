@@ -43,7 +43,7 @@ omitClaudeMd: true
 1. `node tests/headless-node.js` — должен быть зелёный. Красный → останавливайся,
    в отчёт вывод падений, ничего не бампить.
 2. `node tools/bump-version.js <уровень> "<changelog>" [--type ...]` — единственный
-   способ поднять версию. Правит `data.js`, `sw.js`, все `?v=` токены `index.html`,
+   способ поднять версию. Правит `version.js`, `sw.js`, все `?v=` токены `index.html`,
    перегенерирует `CHANGELOG.md` и `docs/RELEASES.md`.
 3. `node tools/check-invariant.js` + тесты (= `/preflight`).
 4. Коммит — **только если разрешён в задании**. Формат: `vX.Y.Z: тип(scope): описание`
@@ -78,7 +78,7 @@ omitClaudeMd: true
   юзера с другой машины. Проверь `git log --oneline HEAD..origin/main`: если там только
   `chore(docs):` / `docs/marketing/**` — `git pull --rebase origin main`, затем `git push`.
   **Merge-коммит не делать.** Если в origin что-то другое — стоп, спросить через отчёт.
-- Правка `sw.js` или `data.js` через Edit триггерит блокирующий хук (exit 2). Это
+- Правка `sw.js` или `version.js` через Edit триггерит блокирующий хук (exit 2). Это
   напоминание бампить скриптом; `bump-version.js` идёт через node и хуки не трогает.
 - `gh` установлен, но **не в PATH** — полный путь `C:\Program Files\GitHub CLI\gh.exe`.
 

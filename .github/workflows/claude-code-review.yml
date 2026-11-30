@@ -59,7 +59,7 @@ jobs:
                - правка sw.js или статики в assets/ требует бампа CACHE_NAME.
 
             B. Инвариант релиза — если PR трогает версию, пять величин меняются синхронно:
-               APP_VERSION ↔ APP_CHANGELOG[0].version ↔ CACHE_NAME (dnd-sheet-vN) ↔ все
+               APP_VERSION ↔ APP_CHANGELOG_RECENT[0].version (version.js) ↔ CACHE_NAME (dnd-sheet-vN) ↔ все
                токены ?v= в index.html ↔ CHANGELOG.md. Правит их только tools/bump-version.js,
                руками версии не редактируют.
 

@@ -26,32 +26,32 @@ function checkInvariant(root) {
     }
   }
 
-  const dataSrc = read('data.js');
-  const clogSrc = read('changelog-data.js'); // РЕВ-5
+  const dataSrc = read('version.js'); // ОБН-2: версия и свежий журнал
+  const clogSrc = dataSrc;
   const swSrc = read('sw.js');
   const indexSrc = read('index.html');
   const mdSrc = read('CHANGELOG.md');
   if (problems.length) return { ok: false, problems, summary };
 
-  // 1. data.js: APP_VERSION (SemVer)
+  // 1. version.js: APP_VERSION (SemVer)
   const appVersion = (dataSrc.match(/const\s+APP_VERSION\s*=\s*"([^"]+)"/) || [])[1];
   if (!appVersion) {
-    problems.push('data.js: не найден APP_VERSION');
+    problems.push('version.js: не найден APP_VERSION');
   } else if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
-    problems.push('data.js: APP_VERSION не SemVer: ' + appVersion);
+    problems.push('version.js: APP_VERSION не SemVer: ' + appVersion);
   }
 
-  // 2. data.js: APP_CHANGELOG[0].version — первый блок до "}," (как в bump-version.js)
+  // 2. version.js: APP_CHANGELOG_RECENT[0].version — первый блок до "}," (как в bump-version.js)
   let clogVersion = null;
-  const cm = clogSrc.match(/const\s+APP_CHANGELOG\s*=\s*\[/);
+  const cm = clogSrc.match(/const\s+APP_CHANGELOG_RECENT\s*=\s*\[/);
   if (!cm) {
-    problems.push('changelog-data.js: не найден APP_CHANGELOG');
+    problems.push('version.js: не найден APP_CHANGELOG_RECENT');
   } else {
     const after = clogSrc.slice(cm.index + cm[0].length);
     const firstObjEnd = after.indexOf('},');
     const firstBlock = firstObjEnd === -1 ? '' : after.slice(0, firstObjEnd + 2);
     clogVersion = (firstBlock.match(/version\s*:\s*"([^"]+)"/) || [])[1];
-    if (!clogVersion) problems.push('changelog-data.js: не найден version в первом блоке APP_CHANGELOG');
+    if (!clogVersion) problems.push('version.js: не найден version в первом блоке APP_CHANGELOG_RECENT');
   }
   if (appVersion && clogVersion && appVersion !== clogVersion) {
     problems.push('APP_VERSION (' + appVersion + ') != APP_CHANGELOG[0].version (' + clogVersion + ')');
