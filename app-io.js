@@ -930,6 +930,7 @@ function _importPackParsed(parsed) {
     if (!res.ok) { showToast(res.error, "error"); return; }
     if (window.AppLog) AppLog.action("packs", (idx >= 0 ? "обновлён" : "добавлен") + " пакет " + p.id + " v" + p.packVersion);
     showToast("Пакет «" + p.name + "» " + (idx >= 0 ? "обновлён" : "добавлен") + ". Храните файл пакета — данные живут только в этом браузере", "success");
+    if (typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
   }, old ? "Заменить" : "Добавить", { danger: !!old, icon: "import" });
 }
 // ХБП-2: пакет как книга HB:<id>. Метки в SOURCE_LABELS и кэш вида edData сверяются с PACKS
@@ -1080,4 +1081,104 @@ function exportPack(id) {
   a.click();
   a.remove();
   return true;
+}
+// ХБП-3: правка пакетов. Всегда новый массив и новый объект пакета — кэши ХБП-2 сверяются по ссылке.
+function packEdit(id, fn) {
+  var idx = PACKS.findIndex(function(x) { return x.id === id; });
+  if (idx < 0) return { ok: false, error: "Пакет не найден" };
+  var copy = JSON.parse(JSON.stringify(PACKS[idx]));
+  fn(copy);
+  var r = _normalizePack(copy);
+  if (r.error) return { ok: false, error: r.error };
+  var next = PACKS.slice();
+  next[idx] = r.pack;
+  return savePacks(next);
+}
+// kind: "spells" | "weapons" | "subclasses"; запись с тем же именем заменяется.
+function _packUpsert(list, entry) {
+  var i = list.findIndex(function(x) { return x && x.name === entry.name; });
+  if (i >= 0) list[i] = entry; else list.push(entry);
+}
+function packAddEntry(id, kind, entry) {
+  var p = PACKS.find(function(x) { return x.id === id; });
+  if (!p) return { ok: false, error: "Пакет не найден" };
+  var has = p[kind].some(function(x) { return x && x.name === entry.name; });
+  if (!has && p[kind].length >= PACK_LIMITS[kind]) return { ok: false, error: "В пакете «" + p.name + "» уже " + PACK_LIMITS[kind] + " записей этого вида — больше не помещается" };
+  var res = packEdit(id, function(c) { _packUpsert(c[kind], JSON.parse(JSON.stringify(entry))); });
+  if (res.ok && window.AppLog) AppLog.action("packs", "в пакет " + id + " сохранено: " + entry.name);
+  return res;
+}
+function packName(id) {
+  var p = PACKS.find(function(x) { return x.id === id; });
+  return p ? p.name : id;
+}
+function createPack(name, edition) {
+  name = _packStr(name, 120);
+  if (!name) return { ok: false, error: "Введите название пакета" };
+  var base = _packSlug(name) || "pack", id = base, n = 2;
+  while (PACKS.some(function(x) { return x.id === id; })) id = base + "-" + n++;
+  var r = _normalizePack({ format: PACK_FORMAT, version: PACK_FORMAT_VERSION, id: id, name: name, packVersion: "1", edition: edition });
+  if (r.error) return { ok: false, error: r.error };
+  var res = savePacks(PACKS.concat([r.pack]));
+  if (!res.ok) return res;
+  if (window.AppLog) AppLog.action("packs", "создан пакет " + id);
+  return { ok: true, pack: r.pack };
+}
+// Удаление с «Отменить» в тосте: пакет возвращается на прежнее место.
+function deletePack(id) {
+  var idx = PACKS.findIndex(function(x) { return x.id === id; });
+  if (idx < 0) return { ok: false, error: "Пакет не найден" };
+  var removed = PACKS[idx];
+  var res = savePacks(PACKS.filter(function(x) { return x.id !== id; }));
+  if (!res.ok) return res;
+  if (window.AppLog) AppLog.action("packs", "удалён пакет " + id);
+  showToast("Пакет «" + removed.name + "» удалён", "info", { label: "Отменить", onClick: function() {
+    if (PACKS.some(function(x) { return x.id === id; })) return;
+    var next = PACKS.slice();
+    next.splice(Math.min(idx, next.length), 0, removed);
+    var r = savePacks(next);
+    if (!r.ok) { showToast(r.error, "error"); return; }
+    if (typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
+  } });
+  return { ok: true };
+}
+// Селект «куда сохранить» в формах хоумбрю: первая опция (value "") остаётся из разметки,
+// дальше пакеты редакции ed (null — все). Без пакетов или при правке ряд прячется.
+function packTargetFill(selId, ed, hide) {
+  var sel = document.getElementById(selId);
+  if (!sel || !sel.options) return;
+  while (sel.options.length > 1) sel.remove(1);
+  sel.value = "";
+  var list = PACKS.filter(function(p) { return !ed || p.edition === ed; });
+  list.forEach(function(p) { sel.appendChild(new Option("в пакет «" + p.name + "»" + (ed ? "" : " · " + p.edition), p.id)); });
+  var row = document.getElementById(selId + "-row");
+  if (row) row.classList.toggle("hidden", !!hide || !list.length);
+}
+// Своё хоумбрю персонажа: подклассы, оружие каталога, свои заклинания из «Моих заклинаний».
+function charHomebrew(char) {
+  var spells = (char && char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
+  return {
+    subclasses: customSubclassesClean(char && char.customSubclasses),
+    weapons: customWeaponsClean(char && char.customWeapons),
+    spells: spells.filter(function(s) { return s && s.homebrew && _normalizeImportedSpell(s); })
+  };
+}
+// Копирует хоумбрю персонажа в пакет (у персонажа оно остаётся). Возвращает { ok, added, skipped } или { ok:false, error }.
+function extractCharHomebrew(char, packId) {
+  var hb = charHomebrew(char), p = PACKS.find(function(x) { return x.id === packId; });
+  if (!p) return { ok: false, error: "Пакет не найден" };
+  var added = 0, skipped = 0;
+  var res = packEdit(packId, function(c) {
+    ["subclasses", "weapons", "spells"].forEach(function(kind) {
+      hb[kind].forEach(function(e) {
+        var has = c[kind].some(function(x) { return x && x.name === e.name; });
+        if (!has && c[kind].length >= PACK_LIMITS[kind]) { skipped++; return; }
+        _packUpsert(c[kind], JSON.parse(JSON.stringify(e)));
+        added++;
+      });
+    });
+  });
+  if (!res.ok) return res;
+  if (window.AppLog) AppLog.action("packs", "хоумбрю персонажа вынесено в пакет " + packId + ": " + added);
+  return { ok: true, added: added, skipped: skipped };
 }

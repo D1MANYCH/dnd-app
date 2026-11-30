@@ -1074,6 +1074,7 @@ safeSet("new-weapon-cost", "");
 safeSet("weapon-edit-index", "-1");
 safeSetChecked("new-weapon-add-inv", true);
 safeSetChecked("new-weapon-save-catalog", false);
+packTargetFill("new-weapon-target", (getCurrentChar() || {}).edition === "2024" ? "2024" : "2014", false);
 var title = $("weapon-modal-title"); if (title) title.textContent = "Добавить оружие";
 var picker = $("weapon-picker-section"); if (picker) picker.classList.remove("hidden");
 var pickBar = $("weapon-pick-bar"); if (pickBar) pickBar.classList.add("hidden");
@@ -1121,6 +1122,7 @@ safeSet("weapon-edit-index", String(index));
 // и туда (запись в customWeapons идёт по имени, дубля не будет).
 var inCat = Array.isArray(char.customWeapons) && char.customWeapons.some(function(cw) { return cw && cw.name === w.name; });
 safeSetChecked("new-weapon-save-catalog", inCat);
+packTargetFill("new-weapon-target", null, true);
 var title = $("weapon-modal-title"); if (title) title.textContent = "Редактировать оружие";
 var picker = $("weapon-picker-section"); if (picker) picker.classList.add("hidden");
 var manLbl = $("weapon-manual-label"); if (manLbl) manLbl.classList.add("hidden");
@@ -1232,8 +1234,14 @@ if (saveCat) {
   var catEntry = { name: name, stat: stat, magicBonus: magicBonus,
     damage: damage, type: type, range: range, notes: notes,
     category: category, kind: kind, cost: cost, weight: weight, homebrew: true };
+  var wTarget = $("new-weapon-target") ? $("new-weapon-target").value : "";
+  if (wTarget) {
+    var wr = packAddEntry(wTarget, "weapons", catEntry);
+    if (!wr.ok) { showToast(wr.error, "error"); return; }
+  } else {
   var ci = char.customWeapons.findIndex(function(w) { return w && w.name === name; });
   if (ci >= 0) char.customWeapons[ci] = catEntry; else char.customWeapons.push(catEntry);
+  }
 }
 var proficient = checkWeaponProficiency(char, name);
 var weaponEntry = {
@@ -1272,8 +1280,8 @@ if (addInv && !isEdit) {
   }
   if (typeof renderInventory === "function") renderInventory();
 }
-if (window.AppLog) AppLog.action("inventory", (isEdit ? "оружие изменено: " : "оружие добавлено: ") + name + (proficient ? "" : " (без\u00a0владения)") + (saveCat ? " (+каталог)" : "") + (addInv && !isEdit ? " (+инвентарь)" : ""));
-showToast("⚔️ " + escapeHtml(name) + (isEdit ? " — изменено" : " — добавлено") + (saveCat ? " (в\u00a0каталог)" : "") + (addInv && !isEdit ? " (и\u00a0в инвентарь)" : ""), "success");
+if (window.AppLog) AppLog.action("inventory", (isEdit ? "оружие изменено: " : "оружие добавлено: ") + name + (proficient ? "" : " (без\u00a0владения)") + (saveCat ? (wTarget ? " (+пакет «" + packName(wTarget) + "»)" : " (+каталог)") : "") + (addInv && !isEdit ? " (+инвентарь)" : ""));
+showToast("⚔️ " + escapeHtml(name) + (isEdit ? " — изменено" : " — добавлено") + (saveCat ? (wTarget ? " (в пакет «" + escapeHtml(packName(wTarget)) + "»)" : " (в каталог)") : "") + (addInv && !isEdit ? " (и в инвентарь)" : ""), "success");
 saveToLocal();
 closeWeaponModal();
 renderWeapons();

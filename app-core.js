@@ -437,13 +437,13 @@ var SCREEN_DEPTH = { home: 0, characters: 1, character: 2, data: 3, settings: 3,
                      help: 3, wiki: 2.5, wikiclass: 3, wikilore: 3, builds: 3, buildguide: 4, buildplan: 4, abilityinfo: 3,
                      featureinfo: 4, levelup: 3, rest: 3, magiccatalog: 3, gearcatalog: 3,
                      hphistory: 3, spellsearch: 3, itemref: 3, dmref: 3, abilgen: 3, mclayout: 3,
-                     monsters: 3, monsterform: 3, books: 4, wildshape: 3, creator: 2 };
+                     monsters: 3, monsterform: 3, books: 4, homebrew: 4, wildshape: 3, creator: 2 };
 // Экраны-страницы: у них нет своего персонажа, currentId не трогаем — иначе
 // «Настройки» с листа выбрасывали бы из персонажа.
 var PAGE_SCREENS = ["data", "settings", "about", "help", "wiki", "wikiclass", "wikilore", "builds", "buildguide", "buildplan", "abilityinfo",
                     "featureinfo", "levelup", "rest", "magiccatalog", "gearcatalog",
                     "hphistory", "spellsearch", "itemref", "dmref", "abilgen", "mclayout",
-                    "monsters", "monsterform", "books", "wildshape", "creator"];
+                    "monsters", "monsterform", "books", "homebrew", "wildshape", "creator"];
 var PAGE_TITLES = { data: "Данные", settings: "Настройки", about: "О\u00a0версии",
                     help: "Справочник", wiki: "Справочник", wikiclass: "Классы", wikilore: "Справочник", builds: "Готовые билды",
                     buildguide: "Гайд по\u00a0билду", buildplan: "План развития",
@@ -451,7 +451,7 @@ var PAGE_TITLES = { data: "Данные", settings: "Настройки", about:
                     magiccatalog: "Каталог магических предметов", gearcatalog: "Каталог снаряжения",
                     hphistory: "История здоровья", spellsearch: "Поиск заклинаний", itemref: "Справка по\u00a0предметам", dmref: "Шпаргалка мастера",
                     abilgen: "Характеристики", mclayout: "Классы и\u00a0уровни",
-                    monsters: "Бестиарий", monsterform: "Свой монстр", books: "Книги и\u00a0дополнения", wildshape: "Дикий облик",
+                    monsters: "Бестиарий", monsterform: "Свой монстр", books: "Книги и\u00a0дополнения", homebrew: "Хоумбрю", wildshape: "Дикий облик",
                     creator: "Новый персонаж" };
 // STYLE-8M-3: повышение уровня и отдых — экраны поверх листа: они зовут
 // loadCharacter посреди своего сценария, и лист перерисовывается под ними,

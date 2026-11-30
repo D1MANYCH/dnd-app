@@ -729,6 +729,8 @@ if (modal) modal.classList.add("active");
 // имя/описание/«на больших», и прошлый черновик (уровень, школа, время, дистанция)
 // молча уезжал в следующее заклинание.
 safeSet("new-spell-edit-id", "");
+var _spCh = getCurrentChar();
+packTargetFill("new-spell-target", _spCh ? (_spCh.edition === "2024" ? "2024" : "2014") : null, false);
 safeSet("new-spell-name", "");
 safeSet("new-spell-level", "0");
 safeSet("new-spell-school", "воплощение");
@@ -760,6 +762,7 @@ var spell = _findHomebrewSpell(spellId);
 if (!spell) return;
 if (titleEl) titleEl.textContent = "Редактировать заклинание";
 safeSet("new-spell-edit-id", String(spell.id));
+packTargetFill("new-spell-target", null, true);
 safeSet("new-spell-name", spell.name || "");
 safeSet("new-spell-level", String(spell.level || 0));
 // Школа/источник — только из известного набора: чужое значение оставило бы
@@ -943,6 +946,18 @@ if (editing) {
 // Date.now() один на миллисекунду: два быстрых сохранения подряд (или сохранение
 // поверх импортированного хомбрю) дали бы одинаковый id, а addSpell/removeSpell/
 // isSpellPrepared резолвят заклинание строго по нему — второе стало бы призраком.
+var spTarget = $("new-spell-target") ? $("new-spell-target").value : "";
+if (spTarget) {
+  payload.id = Date.now();
+  var _pkT = PACKS.find(function(p) { return p.id === spTarget; });
+  while (_pkT && _pkT.spells.some(function(s) { return s && s.id === payload.id && s.name !== payload.name; })) payload.id++;
+  var pr = packAddEntry(spTarget, "spells", payload);
+  if (!pr.ok) { showToast(pr.error, "error"); return; }
+  closeAddSpellForm();
+  showToast("Заклинание сохранено в\u00a0пакет «" + packName(spTarget) + "»", "success");
+  renderSpellSearch();
+  return;
+}
 var id = Date.now();
 while (SPELL_DATABASE.some(function(s) { return s && s.id === id; })) id++;
 payload.id = id;

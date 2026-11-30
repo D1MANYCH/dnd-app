@@ -7112,6 +7112,55 @@
         return true;
       });
     });
+    if (typeof createPack === "function") {
+      t("[хбп-3] createPack: уникальный id, редакция; packAddEntry: замена по имени, новый массив PACKS", function(){
+        return _hbpWithPacks(function(){
+          _packsBroken = false; PACKS = [];
+          var a = createPack("Север", "2024"), b = createPack("Север", "2014");
+          if (!a.ok || !b.ok) return "создание";
+          if (a.pack.id === b.pack.id || a.pack.edition !== "2024") return "id/редакция: " + a.pack.id + " " + b.pack.id;
+          if (createPack("  ", "2014").ok) return "пустое имя принято";
+          var before = PACKS;
+          var r = packAddEntry(a.pack.id, "weapons", { name: "Гарпун", damage: "1к8" });
+          if (!r.ok || PACKS === before) return "оружие: " + r.error;
+          packAddEntry(a.pack.id, "weapons", { name: "Гарпун", damage: "1к10" });
+          var p = PACKS.find(function(x) { return x.id === a.pack.id; });
+          if (p.weapons.length !== 1 || p.weapons[0].damage !== "1к10") return "замена: " + JSON.stringify(p.weapons);
+          if (packAddEntry("нет", "weapons", { name: "X" }).ok) return "чужой id";
+          return true;
+        });
+      });
+      t("[хбп-3] deletePack: удаление и «Отменить» возвращает пакет на место", function(){
+        return _hbpWithPacks(function(){
+          _packsBroken = false; PACKS = [];
+          createPack("Один", "2014"); createPack("Два", "2014");
+          var act = null, saved = showToast;
+          showToast = function(m, t, a) { act = a; };
+          try { if (!deletePack("один").ok) return "удаление"; } finally { showToast = saved; }
+          if (PACKS.length !== 1) return "после удаления " + PACKS.length;
+          act.onClick();
+          if (PACKS.map(function(x) { return x.id; }).join() !== "один,два") return "отмена: " + PACKS.map(function(x) { return x.id; }).join();
+          return true;
+        });
+      });
+      t("[хбп-3] extractCharHomebrew: подклассы, оружие и свои заклинания копируются, у персонажа остаются", function(){
+        return _hbpWithPacks(function(){
+          _packsBroken = false; PACKS = [];
+          var id = createPack("Мой", "2014").pack.id;
+          var c = { edition: "2014",
+            customSubclasses: [{ name: "Клинок тумана", cls: "Воин", homebrew: true, features: [{ level: 3, name: "Шаг", desc: "" }] }],
+            customWeapons: [{ name: "Гарпун", damage: "1к8" }],
+            spells: { mySpells: [{ id: 777, name: "Ледяной шип", level: 1, homebrew: true }, { id: 1, name: "Книжное", level: 0 }] } };
+          var r = extractCharHomebrew(c, id);
+          if (!r.ok || r.added !== 3) return "добавлено: " + JSON.stringify(r);
+          var p = PACKS[0];
+          if (p.subclasses.length !== 1 || p.weapons.length !== 1 || p.spells.length !== 1) return "состав: " + _packSummary(p);
+          if (c.customSubclasses.length !== 1 || c.customWeapons.length !== 1) return "у персонажа удалено";
+          if (extractCharHomebrew(c, id).added !== 3 || PACKS[0].spells.length !== 1) return "повтор дублирует";
+          return true;
+        });
+      });
+    }
   }
 
   // ────────── HB-8: свои подклассы — схема 51, подмешивание в edData ──────────

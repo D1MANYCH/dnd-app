@@ -483,6 +483,120 @@ function _syncBooksSummary() {
   btn.setAttribute('aria-label', 'Книги и\u00a0дополнения: ' + _t);
 }
 document.addEventListener('DOMContentLoaded', _syncBooksSummary);
+// ХБП-3: экран «Хоумбрю» — пакеты (app-io.js): вкл/выкл как книга HB:<id>, экспорт, удаление,
+// импорт, новый пакет и вынос хоумбрю текущего персонажа в пакет.
+var _hbNewOpen = false;
+function openHomebrewScreen() {
+  _hbNewOpen = false;
+  _renderHomebrewScreen();
+  if (typeof showScreen === 'function') showScreen('homebrew');
+}
+function _hbCurrentChar() {
+  return (typeof currentId !== 'undefined' && currentId && typeof getCurrentChar === 'function') ? getCurrentChar() : null;
+}
+function _renderHomebrewScreen() {
+  var body = document.getElementById('homebrew-body');
+  if (!body || typeof PACKS === 'undefined') return;
+  var char = _hbCurrentChar();
+  var ed = char && char.edition === '2024' ? '2024' : '2014';
+  var html = '<div class="theme-picker-row list-row">' +
+    '<span class="theme-picker-label">Пакеты</span>' +
+    '<div class="theme-picker-btns seg-group">' +
+      '<button type="button" class="theme-picker-btn seg" onclick="hbImportPack()">Импорт пакета</button>' +
+      '<button type="button" class="theme-picker-btn seg' + (_hbNewOpen ? ' is-active' : '') + '" onclick="hbToggleNew()">Новый пакет</button>' +
+    '</div></div>';
+  if (_hbNewOpen) {
+    html += '<div class="theme-picker-row list-row hb-new-row">' +
+      '<input type="text" id="hb-new-name" maxlength="120" placeholder="Название пакета" aria-label="Название пакета" onkeydown="if(event.key===\'Enter\')hbCreatePack()">' +
+      '<select id="hb-new-ed" aria-label="Редакция"><option value="2014"' + (ed === '2014' ? ' selected' : '') + '>2014</option><option value="2024"' + (ed === '2024' ? ' selected' : '') + '>2024</option></select>' +
+      '<button type="button" class="hp-act" onclick="hbCreatePack()">Создать</button></div>';
+  }
+  if (!PACKS.length) {
+    html += '<p class="ag-note">Пакетов пока нет. Импортируйте файл от мастера или создайте пакет и сохраняйте в него своё из форм заклинания, оружия и подкласса.</p>';
+  } else {
+    if (typeof packByCode === 'function') packByCode('');
+    PACKS.forEach(function (p) {
+      var code = 'HB:' + p.id, on = bookGloballyOn(code);
+      var meta = [p.author, 'v' + p.packVersion, p.edition, _packSummary(p)].filter(Boolean).join(' · ');
+      html += '<div class="theme-picker-row list-row hb-pack-row">' +
+        '<span class="theme-picker-label">' + escapeHtml(p.name) + ' <span class="books-short">· ' + escapeHtml(meta) + '</span>' +
+          '<span class="hb-pack-acts"><button type="button" class="hp-act" onclick="exportPack(\'' + p.id + '\')">Экспорт</button>' +
+          '<button type="button" class="hp-act" onclick="hbDeletePack(\'' + p.id + '\')">Удалить</button></span></span>' +
+        '<div class="theme-picker-btns seg-group" role="radiogroup" aria-label="' + escapeHtml(p.name) + '">' +
+          '<button type="button" class="theme-picker-btn seg' + (on ? ' is-active' : '') + '" onclick="hbSetPackOn(\'' + p.id + '\',true)">Вкл</button>' +
+          '<button type="button" class="theme-picker-btn seg' + (on ? '' : ' is-active') + '" onclick="hbSetPackOn(\'' + p.id + '\',false)">Выкл</button>' +
+        '</div></div>';
+    });
+    var u = packsUsage();
+    html += '<p class="ag-note">Занято ' + Math.ceil(u.packs / 1024) + ' КБ из ' + (PACK_LIMITS.totalChars / 1024 / 1024) + ' МБ. Пакеты живут только в этом браузере — храните файлы экспорта.</p>';
+  }
+  if (char) {
+    var hb = charHomebrew(char), n = hb.subclasses.length + hb.weapons.length + hb.spells.length;
+    html += '<h3 class="books-group-title">Хоумбрю персонажа «' + escapeHtml(char.name || 'Без имени') + '»</h3>';
+    if (!n) {
+      html += '<p class="ag-note">У персонажа нет своих подклассов, оружия в каталоге и своих заклинаний.</p>';
+    } else {
+      var opts = '<option value="">в новый пакет</option>';
+      PACKS.forEach(function (p) { if (p.edition === ed) opts += '<option value="' + p.id + '">в пакет «' + escapeHtml(p.name) + '»</option>'; });
+      html += '<div class="theme-picker-row list-row hb-new-row">' +
+        '<span class="theme-picker-label">' + [hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : ''].filter(Boolean).join(', ') + '</span>' +
+        '<select id="hb-extract-target" aria-label="Куда вынести">' + opts + '</select>' +
+        '<button type="button" class="hp-act" onclick="hbExtract()">Вынести в пакет</button></div>' +
+        '<p class="ag-note">Копия: у персонажа всё остаётся. Пакет редакции ' + ed + '.</p>';
+    }
+  }
+  body.innerHTML = html;
+}
+function hbToggleNew() {
+  _hbNewOpen = !_hbNewOpen;
+  _renderHomebrewScreen();
+  var inp = document.getElementById('hb-new-name');
+  if (inp) inp.focus();
+}
+function hbCreatePack() {
+  var name = (document.getElementById('hb-new-name') || {}).value || '';
+  var ed = (document.getElementById('hb-new-ed') || {}).value || '2014';
+  var r = createPack(name, ed);
+  if (!r.ok) { showToast(r.error, 'warn'); return; }
+  _hbNewOpen = false;
+  _renderHomebrewScreen();
+  showToast('Пакет «' + r.pack.name + '» создан', 'success');
+}
+function hbSetPackOn(id, on) {
+  setBookOn('HB:' + id, on);
+  _renderHomebrewScreen();
+}
+function hbDeletePack(id) {
+  var r = deletePack(id);
+  if (!r.ok) { showToast(r.error, 'error'); return; }
+  _renderHomebrewScreen();
+}
+function hbImportPack() {
+  var inp = document.getElementById('pack-import-file');
+  if (inp) inp.click();
+}
+function hbImportPackFile(input) {
+  var f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () { importPackText(String(rd.result || '')); };
+  rd.readAsText(f);
+}
+function hbExtract() {
+  var char = _hbCurrentChar();
+  if (!char) return;
+  var target = (document.getElementById('hb-extract-target') || {}).value || '';
+  if (!target) {
+    var c = createPack('Хоумбрю ' + (char.name || 'персонажа'), char.edition === '2024' ? '2024' : '2014');
+    if (!c.ok) { showToast(c.error, 'error'); return; }
+    target = c.pack.id;
+  }
+  var r = extractCharHomebrew(char, target);
+  if (!r.ok) { showToast(r.error, 'error'); return; }
+  _renderHomebrewScreen();
+  showToast('В пакет «' + packName(target) + '» скопировано: ' + r.added + (r.skipped ? ', не поместилось: ' + r.skipped : ''), r.skipped ? 'warn' : 'success');
+}
 document.addEventListener('visibilitychange', _applyWakeLock);
 document.addEventListener('DOMContentLoaded', function () { _syncWakeLockButtons(); _applyWakeLock(); });
 

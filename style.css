@@ -856,6 +856,12 @@ html.glass-adjusting *::after {
 /* PT-029: Вкл/Выкл не уходят на вторую строку, подпись сжимается; экран книг — одна колонка */
 #books-body .theme-picker-btns { flex-wrap: nowrap; flex: 0 0 auto; }
 #books-body .theme-picker-btn { white-space: nowrap; }
+/* ХБП-3: экран «Хоумбрю» — одна колонка, действия пакета текстом под названием */
+#homebrew-body .theme-picker-btns { flex-wrap: nowrap; flex: 0 0 auto; }
+#homebrew-body .theme-picker-btn { white-space: nowrap; }
+.hb-pack-acts { display: flex; gap: var(--sp-3); margin-top: var(--sp-1); }
+.hb-new-row { flex-wrap: wrap; gap: var(--sp-2); }
+.hb-new-row input[type="text"] { flex: 1 1 12em; min-width: 0; }
 
 /* STYLE-8M: каскад появления строк. Перезапускается сам — у закрытой модалки
    .hidden даёт display:none, анимации на скрытом не крутятся. */
@@ -15839,7 +15845,7 @@ button.modal-close-bottom,
   /* PT-293: страницы сервиса — колонка не шире 1040, подпись рядом с действием */
   .page-stage:not(.page-stage--wide) { max-width: min(var(--pk-col), 1040px); }
   /* Настройки — группы в две колонки: «Вид» слева, «Игра» и «Книги» справа */
-  .settings-modal-body:not(#books-body) { column-count: 2; column-gap: 56px; }
+  .settings-modal-body:not(#books-body):not(#homebrew-body) { column-count: 2; column-gap: 56px; }
   .settings-modal-body > .theme-picker-row { break-inside: avoid; }
   .settings-modal-body > .books-group-title { break-after: avoid; }
   .settings-modal-body > .books-group-title:first-child { margin-top: 0; }

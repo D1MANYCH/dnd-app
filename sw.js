@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v636';
+const CACHE_NAME = 'dnd-sheet-v637';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'ada41169431c612fcfc9',
-  './index.html': 'ada41169431c612fcfc9',
-  './style.css': 'c79ef592b40eb89b0fd9',
+  './': 'f0226a2535748a1debb9',
+  './index.html': 'f0226a2535748a1debb9',
+  './style.css': 'a8e40b4fc7d6452be252',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '5a88ceb320e90799ed92',
+  './version.js': '6cf534893e185955f892',
   './data.js': 'b53c3c89ac37c8a93aba',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -166,8 +166,8 @@ const FILE_HASHES = {
   './rules.js': '977ca12a1ba55a50bdaa',
   './app-migrate.js': 'd5cf5a74617fa4661072',
   './app-builds.js': 'cb9968a55ce4c5a225b8',
-  './app-core.js': '70e447f703155749315b',
-  './app-io.js': '1bbbe499421091ef4d37',
+  './app-core.js': '9165f8266559268ca0fe',
+  './app-io.js': '4a402f9f4a0f7ae357ce',
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
   './app-combat.js': '327ea428af5e986b1fa8',
@@ -176,7 +176,7 @@ const FILE_HASHES = {
   './app-proficiencies.js': '6e0ffd4d1d9c1585d36f',
   './app-hp.js': '81171608512ace8d0a03',
   './app-wildshape.js': '80f74459f81c39336089',
-  './app-spells.js': '23ef78a3a3dc8d9f7960',
+  './app-spells.js': 'c307ec0d23a4a38fb8a3',
   './start-equip-2014.js': 'db43ddf7f29bad11cd8c',
   './class-choices.js': 'fcf9e6e83e1fe45a1e52',
   './subclass-choices-data.js': 'fd4c89d3780eb157ca4a',
@@ -233,7 +233,7 @@ const FILE_HASHES = {
   './assets/conditions/unconscious.webp': '48d48a5d637ee0b3edf0',
   './assets/d20-fab.webp': '16fa31348567bf909cbf',
   './assets/textures/dice-tray.jpg': '92822b7a73279a5fafbe',
-  './app-inventory.js': '6e06c57c1eade3f9e307',
+  './app-inventory.js': '3bd42cc6183404438997',
   './magic-items.js': '76df82a7548e225acf8a',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './app-party.js': '5097de4c7ccc3da0b9fe',
@@ -241,12 +241,12 @@ const FILE_HASHES = {
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': 'd023dfb70a3af70421db',
-  './app-settings.js': 'd13fa62028a30496a542',
+  './app-settings.js': 'f1d1de223eda09471498',
   './app-ui.js': '89516f9dff3af7ec754b',
   './app-home.js': 'e32f75f66e05b1b12741',
   './app-asi.js': '898257cfe1c12c28b6cc',
   './app-creator.js': 'f3eba4762936f05c0590',
-  './app-progress.js': 'c1eca9c1fc97aaaa2d86',
+  './app-progress.js': 'fb802e0422ba73b8a156',
   './app-desktop.js': '2159269b4b9e082de690',
   './history-stack.js': '8b4b8b208c65ccd9a571',
   './app-help.js': 'fbed99249dc6553d0222',

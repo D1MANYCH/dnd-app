@@ -733,6 +733,7 @@ function openSubclassForm(cls, name) {
     sel.disabled = !!rec && _subclassPicked(char, rec.name);
   }
   subclassFormClassChanged();
+  packTargetFill("subclass-target", char.edition === "2024" ? "2024" : "2014", !!rec);
   var box = $("subclass-features");
   if (box) box.innerHTML = "";
   ((rec && rec.features.length) ? rec.features : [null]).forEach(subclassAddFeature);
@@ -782,6 +783,14 @@ function submitSubclassForm() {
   if (!feats.length) { showToast("Добавьте хотя бы одно умение", "warn"); return; }
   feats.sort(function(a, b) { return a.level - b.level; });
   var entry = { name: name, cls: cls, features: feats, homebrew: true };
+  var target = (!oldName && $("subclass-target")) ? $("subclass-target").value : "";
+  if (target) {
+    var pr = packAddEntry(target, "subclasses", entry);
+    if (!pr.ok) { showToast(pr.error, "error"); return; }
+    _subclassFormDone(char);
+    showToast("Подкласс сохранён в\u00a0пакет «" + packName(target) + "»", "success");
+    return;
+  }
   if (!Array.isArray(char.customSubclasses)) char.customSubclasses = [];
   var i = char.customSubclasses.indexOf(_subclassRecord(char, oldName));
   if (i >= 0) char.customSubclasses[i] = entry; else char.customSubclasses.push(entry);
