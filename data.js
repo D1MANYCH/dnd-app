@@ -3849,10 +3849,10 @@ function _ensureEdition2014() {
 function edData(char) {
   var base = _ensureEdition2014();
   var ed = (char && char.edition) || '2014';
-  var set = EDITION_DATA[ed] || base;
+  var set = EDITION_DATA[ed] || base, book = set;
   if (typeof _edWithPacks === "function") set = _edWithPacks(set, ed === "2024" ? "2024" : "2014");
   if (char && Array.isArray(char.customClasses) && char.customClasses.length && typeof _edWithCustomClasses === "function") {
-    set = _edWithCustomClasses(set, char.customClasses);
+    set = _edWithCustomClasses(set, char.customClasses, book);
   }
   if (char && Array.isArray(char.customSubclasses) && char.customSubclasses.length) {
     return _edWithCustomSubclasses(set, char.customSubclasses);

@@ -7578,6 +7578,40 @@
           return edData(c).CLASS_SOURCE[c.class] === "HB:кампания-север" || "класс не из пакета: " + c.class;
         });
       });
+      t("[хбп-10в] свой класс перекрывает класс пакета с тем же именем, класс книги — нет", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ classes: [_hbpClass()] })).pack]; _packsSeen = null;
+          var c = { id: 95423, edition: "2014", class: "Странник", level: 1, classes: [{ class: "Странник", level: 1, hitDie: 12 }],
+            customClasses: [packClassClean({ name: "Странник", hitDie: 12 }), packClassClean({ name: "Воин", hitDie: 6 })] };
+          var ed = edData(c);
+          if (ed.CLASS_SOURCE["Странник"] !== "HB" || ed.CLASS_HIT_DICE["Странник"] !== 12) return "пакет не перекрыт: " + ed.CLASS_SOURCE["Странник"];
+          if (ed.CLASS_HIT_DICE["Воин"] !== 10 || ed.CLASS_SOURCE["Воин"]) return "перекрыт класс книги";
+          if (!classInBooks("Странник", c) || edData(c) !== ed) return "книги/кэш";
+          if (rulesClassNames(c).filter(function(n) { return n === "Странник"; }).length !== 1) return "дубль в списке";
+          if (edData({ edition: "2014" }).CLASS_SOURCE["Странник"] !== "HB:кампания-север") return "перекрытие протекло в общий вид";
+          PACKS = []; _packsSeen = null;
+          return edData(c).CLASS_SOURCE["Странник"] === "HB" || "без пакета";
+        });
+      });
+      t("[хбп-10в] переименование класса в пакете доходит до персонажей и подклассов пакета", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ subclasses: [{ name: "Тропа", cls: "Странник", features: [{ level: 3, name: "Шаг" }] }], classes: [_hbpClass()] })).pack];
+          _packsSeen = null;
+          var a = { id: 95424, edition: "2014", class: "Странник", subclass: "Тропа", level: 3, classes: [{ class: "Странник", level: 3, subclass: "Тропа" }], classChoices: { "Странник": { x: 1 } } };
+          var b = { id: 95425, edition: "2014", class: "Скиталец", level: 1, classes: [{ class: "Скиталец", level: 1 }], customClasses: [packClassClean({ name: "Скиталец", hitDie: 6 })] };
+          var w = { id: 95426, edition: "2014", class: "Воин", level: 1, classes: [{ class: "Воин", level: 1 }] };
+          window.characters = [a, b, w];
+          var id = PACKS[0].id;
+          var r = packEdit(id, function(pk) { pk.classes[0].name = "Скиталец"; });
+          if (!r.ok) return "правка: " + r.error;
+          if (PACKS[0].subclasses[0].cls !== "Скиталец") return "подкласс пакета остался у старого имени";
+          if (a.class !== "Скиталец" || a.classes[0].class !== "Скиталец" || !a.classChoices["Скиталец"] || a.classChoices["Странник"]) return "персонаж: " + JSON.stringify(a.classes);
+          if (edData(a).CLASS_SOURCE["Скиталец"] !== "HB:" + id || edData(a).SUBCLASSES["Скиталец"].indexOf("Тропа") < 0) return "таблицы после переименования";
+          if (b.class !== "Скиталец" || edData(b).CLASS_SOURCE["Скиталец"] !== "HB" || w.class !== "Воин") return "задеты чужие";
+          packEdit(id, function(pk) { pk.classes[0].name = "Воин"; });
+          return a.class === _packLabelName("Воин", PACKS[0]) || "имя книги: " + a.class;
+        });
+      });
     }
     if (window.__asyncTests && typeof packLinkDecode === "function") {
       var _hbp8 = function(desc, fn) {

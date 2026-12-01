@@ -1233,15 +1233,17 @@ function _edWithPacks(base, ed) {
   _packEdCache[ed] = { base: base, view: view };
   return view;
 }
-// ХБП-10в: свои классы персонажа поверх таблиц (книга "HB"); совпадение с классом книги или пакета
-// пропускается. Вид кэшируется по таблицам и ссылке на список — правка списка ставит новый массив.
+// ХБП-10в: свои классы персонажа поверх таблиц (книга "HB"); совпадение с классом книги редакции
+// пропускается, класс пакета с тем же именем перекрывается (решение 02.12). Вид кэшируется по таблицам
+// и ссылке на список — правка списка ставит новый массив.
 var _ownClassCache = [];
-function _edWithCustomClasses(base, list) {
+function _edWithCustomClasses(base, list, book) {
   for (var i = 0; i < _ownClassCache.length; i++) {
     var e = _ownClassCache[i];
     if (e.base === base && e.list === list && e.n === list.length) return e.view;
   }
-  var cls = packClassesClean(list).filter(function(c) { return !(c.name in base.CLASS_HIT_DICE); }), view = base;
+  var bookHD = (book || base).CLASS_HIT_DICE;
+  var cls = packClassesClean(list).filter(function(c) { return !(c.name in bookHD); }), view = base;
   if (cls.length) {
     view = Object.create(base);
     view.SUBCLASSES = Object.create(base.SUBCLASSES);
@@ -1758,15 +1760,49 @@ function _consumeLaunchPack() {
 function packEdit(id, fn) {
   var idx = PACKS.findIndex(function(x) { return x.id === id; });
   if (idx < 0) return { ok: false, error: "Пакет не\u00a0найден" };
-  var copy = JSON.parse(JSON.stringify(PACKS[idx]));
+  var prev = PACKS[idx], copy = JSON.parse(JSON.stringify(prev));
   fn(copy);
+  var ren = _packClassRenames(prev, copy);
   var r = _normalizePack(copy);
   if (r.error) return { ok: false, error: r.error };
+  var moves = _packClassMoves(prev, ren);
   var next = PACKS.slice();
   next[idx] = r.pack;
   var res = savePacks(next);
-  if (res.ok && _syncPackCopies(r.pack) && typeof saveToLocal === "function") saveToLocal();
+  if (res.ok) moves.forEach(function(m) {
+    var view = edData(m.c);
+    var to = [m.to, _packLabelName(m.to, r.pack)].filter(function(n) { return view.CLASS_SOURCE[n] === "HB:" + r.pack.id; })[0];
+    if (to) _charRenameClass(m.c, m.from, to);
+  });
+  if (res.ok && (_syncPackCopies(r.pack) || moves.length) && typeof saveToLocal === "function") saveToLocal();
   return res;
+}
+// Классы пакета, сменившие имя (тот же id): подклассы пакета переезжают за классом в копии пакета.
+function _packClassRenames(prev, copy) {
+  var out = [];
+  (prev.classes || []).forEach(function(o) {
+    var n = (copy.classes || []).find(function(k) { return k && k.id === o.id; });
+    if (!n || typeof n.name !== "string" || n.name === o.name) return;
+    out.push({ from: o.name, to: n.name });
+    (copy.subclasses || []).forEach(function(s) { if (s && s.cls === o.name) s.cls = n.name; });
+  });
+  return out;
+}
+// Персонажи, у которых выбран класс этого пакета под старым именем (с меткой или без), — до сохранения,
+// пока таблицы ещё старые. Свой класс персонажа с новым именем перекрывает пакет — такого не трогаем.
+function _packClassMoves(p, ren) {
+  var out = [], list = (ren.length && typeof characters !== "undefined" && Array.isArray(characters)) ? characters : [];
+  list.forEach(function(c) {
+    if (!c || (c.edition === "2024" ? "2024" : "2014") !== p.edition) return;
+    var view = edData(c), cn = [c.class].concat(Array.isArray(c.classes) ? c.classes.map(function(k) { return k && k.class; }) : []);
+    ren.forEach(function(x) {
+      if (isCustomClass(x.to, c)) return;
+      [x.from, _packLabelName(x.from, p)].forEach(function(n) {
+        if (cn.indexOf(n) >= 0 && view.CLASS_SOURCE[n] === "HB:" + p.id) out.push({ c: c, from: n, to: x.to });
+      });
+    });
+  });
+  return out;
 }
 // kind: "spells" | "weapons" | "subclasses"; запись с тем же именем заменяется.
 function _packUpsert(list, entry) {
