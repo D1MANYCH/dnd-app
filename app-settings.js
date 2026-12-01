@@ -512,7 +512,7 @@ function _renderHomebrewScreen() {
       '<button type="button" class="hp-act" onclick="hbCreatePack()">Создать</button></div>';
   }
   if (!PACKS.length) {
-    html += '<p class="ag-note">Пакетов пока нет. Импортируйте файл от мастера или создайте пакет и сохраняйте в него своё из форм заклинания, оружия и подкласса.</p>';
+    html += '<p class="ag-note">Пакетов пока нет. Импортируйте файл от мастера или\u00a0создайте пакет и сохраняйте в него своё из форм заклинания, оружия и подкласса.</p>';
   } else {
     if (typeof packByCode === 'function') packByCode('');
     PACKS.forEach(function (p) {
@@ -532,11 +532,11 @@ function _renderHomebrewScreen() {
   }
   if (char) {
     var hb = charHomebrew(char), n = hb.subclasses.length + hb.weapons.length + hb.spells.length;
-    html += '<h3 class="books-group-title">Хоумбрю персонажа «' + escapeHtml(char.name || 'Без имени') + '»</h3>';
+    html += '<h3 class="books-group-title">Хоумбрю персонажа «' + escapeHtml(char.name || 'Без\u00a0имени') + '»</h3>';
     if (!n) {
       html += '<p class="ag-note">У персонажа нет своих подклассов, оружия в каталоге и своих заклинаний.</p>';
     } else {
-      var opts = '<option value="">в новый пакет</option>';
+      var opts = '<option value="">в\u00a0новый пакет</option>';
       PACKS.forEach(function (p) { if (p.edition === ed) opts += '<option value="' + p.id + '">в пакет «' + escapeHtml(p.name) + '»</option>'; });
       html += '<div class="theme-picker-row list-row hb-new-row">' +
         '<span class="theme-picker-label">' + [hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : ''].filter(Boolean).join(', ') + '</span>' +

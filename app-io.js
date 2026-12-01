@@ -1085,7 +1085,7 @@ function exportPack(id) {
 // ХБП-3: правка пакетов. Всегда новый массив и новый объект пакета — кэши ХБП-2 сверяются по ссылке.
 function packEdit(id, fn) {
   var idx = PACKS.findIndex(function(x) { return x.id === id; });
-  if (idx < 0) return { ok: false, error: "Пакет не найден" };
+  if (idx < 0) return { ok: false, error: "Пакет не\u00a0найден" };
   var copy = JSON.parse(JSON.stringify(PACKS[idx]));
   fn(copy);
   var r = _normalizePack(copy);
@@ -1101,11 +1101,11 @@ function _packUpsert(list, entry) {
 }
 function packAddEntry(id, kind, entry) {
   var p = PACKS.find(function(x) { return x.id === id; });
-  if (!p) return { ok: false, error: "Пакет не найден" };
+  if (!p) return { ok: false, error: "Пакет не\u00a0найден" };
   var has = p[kind].some(function(x) { return x && x.name === entry.name; });
-  if (!has && p[kind].length >= PACK_LIMITS[kind]) return { ok: false, error: "В пакете «" + p.name + "» уже " + PACK_LIMITS[kind] + " записей этого вида — больше не помещается" };
+  if (!has && p[kind].length >= PACK_LIMITS[kind]) return { ok: false, error: "В\u00a0пакете «" + p.name + "» уже " + PACK_LIMITS[kind] + " записей этого вида — больше не\u00a0помещается" };
   var res = packEdit(id, function(c) { _packUpsert(c[kind], JSON.parse(JSON.stringify(entry))); });
-  if (res.ok && window.AppLog) AppLog.action("packs", "в пакет " + id + " сохранено: " + entry.name);
+  if (res.ok && window.AppLog) AppLog.action("packs", "в\u00a0пакет " + id + " сохранено: " + entry.name);
   return res;
 }
 function packName(id) {
@@ -1127,7 +1127,7 @@ function createPack(name, edition) {
 // Удаление с «Отменить» в тосте: пакет возвращается на прежнее место.
 function deletePack(id) {
   var idx = PACKS.findIndex(function(x) { return x.id === id; });
-  if (idx < 0) return { ok: false, error: "Пакет не найден" };
+  if (idx < 0) return { ok: false, error: "Пакет не\u00a0найден" };
   var removed = PACKS[idx];
   var res = savePacks(PACKS.filter(function(x) { return x.id !== id; }));
   if (!res.ok) return res;
@@ -1150,7 +1150,7 @@ function packTargetFill(selId, ed, hide) {
   while (sel.options.length > 1) sel.remove(1);
   sel.value = "";
   var list = PACKS.filter(function(p) { return !ed || p.edition === ed; });
-  list.forEach(function(p) { sel.appendChild(new Option("в пакет «" + p.name + "»" + (ed ? "" : " · " + p.edition), p.id)); });
+  list.forEach(function(p) { sel.appendChild(new Option("в\u00a0пакет «" + p.name + "»" + (ed ? "" : " · " + p.edition), p.id)); });
   var row = document.getElementById(selId + "-row");
   if (row) row.classList.toggle("hidden", !!hide || !list.length);
 }
@@ -1166,7 +1166,7 @@ function charHomebrew(char) {
 // Копирует хоумбрю персонажа в пакет (у персонажа оно остаётся). Возвращает { ok, added, skipped } или { ok:false, error }.
 function extractCharHomebrew(char, packId) {
   var hb = charHomebrew(char), p = PACKS.find(function(x) { return x.id === packId; });
-  if (!p) return { ok: false, error: "Пакет не найден" };
+  if (!p) return { ok: false, error: "Пакет не\u00a0найден" };
   var added = 0, skipped = 0;
   var res = packEdit(packId, function(c) {
     ["subclasses", "weapons", "spells"].forEach(function(kind) {
@@ -1179,6 +1179,6 @@ function extractCharHomebrew(char, packId) {
     });
   });
   if (!res.ok) return res;
-  if (window.AppLog) AppLog.action("packs", "хоумбрю персонажа вынесено в пакет " + packId + ": " + added);
+  if (window.AppLog) AppLog.action("packs", "хоумбрю персонажа вынесено в\u00a0пакет " + packId + ": " + added);
   return { ok: true, added: added, skipped: skipped };
 }
