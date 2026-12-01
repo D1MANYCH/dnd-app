@@ -460,18 +460,6 @@ function rulesSpellStats(char, level) {
   return { stat: stat, mod: statMod, dc: 8 + pb + statMod, attack: pb + statMod };
 }
 
-// AUD-5 (R17): у мультикласса своя заклинательная характеристика у каждого класса
-// (PHB стр. 164). Мистики (воин/плут) берут список и ИНТ волшебника.
-var CLASS_SPELL_STAT = {
-  "Волшебник": "ИНТ", "Жрец": "МУД", "Друид": "МУД", "Бард": "ХАР", "Паладин": "ХАР",
-  "Следопыт": "МУД", "Чародей": "ХАР", "Колдун": "ХАР", "Воин": "ИНТ", "Плут": "ИНТ",
-  "Изобретатель": "ИНТ"
-};
-var CLASS_SPELL_LIST_KEY = {
-  "Волшебник": "wizard", "Жрец": "cleric", "Друид": "druid", "Бард": "bard", "Паладин": "paladin",
-  "Следопыт": "ranger", "Чародей": "sorcerer", "Колдун": "warlock", "Воин": "wizard", "Плут": "wizard",
-  "Изобретатель": "artificer"
-};
 // ХБП-9: списки и свойства классов — из таблиц редакции (edData), не зашитыми массивами;
 // свои классы пакетов попадут в эти же таблицы.
 function rulesClassNames(char) {
@@ -480,7 +468,7 @@ function rulesClassNames(char) {
 // Ключ списка заклинаний класса, если класс сам заклинатель (треть-заклинатели — по подклассу, не здесь).
 function rulesClassSpellListKey(char, cls) {
   var ct = edData(char).CASTER_TYPE[cls];
-  return ct && ct !== "none" && ct !== "third" ? (CLASS_SPELL_LIST_KEY[cls] || null) : null;
+  return ct && ct !== "none" && ct !== "third" ? (edData(char).CLASS_SPELL_LIST_KEY[cls] || null) : null;
 }
 // "barbarian" | "monk" | "" — флаг passive.unarmoredDefense в CLASS_RESOURCES.
 function rulesClassUnarmored(char, cls) {
@@ -488,6 +476,13 @@ function rulesClassUnarmored(char, cls) {
   return (r && r.passive && r.passive.unarmoredDefense) || "";
 }
 // Умение «Ритуальное колдовство» класса — флаг passive.ritualCasting в CLASS_RESOURCES.
+// ХБП-10а: есть класс с магией договора (Колдун или класс пакета с caster "pact") — по CASTER_TYPE.
+function rulesHasPactCaster(char) {
+  if (!char) return false;
+  var ct = edData(char).CASTER_TYPE || {};
+  var list = (char.classes && char.classes.length) ? char.classes.map(function(c) { return c && c.class; }) : [char.class];
+  return list.some(function(n) { return n === "Колдун" || ct[n] === "pact"; });
+}
 function rulesClassRitualCaster(char, cls) {
   var r = edData(char).CLASS_RESOURCES[cls];
   return !!(r && r.passive && r.passive.ritualCasting);
@@ -506,9 +501,9 @@ function rulesSpellStatsByClass(char, level, spell) {
   var pb = getProficiencyBonus(level || char.level || 1);
   var spellCls = (spell && Array.isArray(spell.classes)) ? spell.classes : null;
   charCasterLevel(char).casters.forEach(function(c) {
-    var stat = CLASS_SPELL_STAT[c.cls];
+    var stat = edData(char).CLASS_SPELL_STAT[c.cls];
     if (!stat) return;
-    if (spellCls && spellCls.indexOf(CLASS_SPELL_LIST_KEY[c.cls]) === -1 && spellCls.indexOf("both") === -1) return;
+    if (spellCls && spellCls.indexOf(edData(char).CLASS_SPELL_LIST_KEY[c.cls]) === -1 && spellCls.indexOf("both") === -1) return;
     var mod = _spellStatMod(char, stat);
     out.push({ cls: c.cls, stat: stat, mod: mod, dc: 8 + pb + mod, attack: pb + mod });
   });
@@ -1029,7 +1024,8 @@ function rulesApplySpellSlots(char) {
     sp.slotsUsed[i] = Math.min(sp.slotsUsed[i] || 0, sp.slots[i]);
   }
   var pact = { cnt: 0, lvl: 0 };
-  var table = edData(char).SPELL_SLOTS_BY_LEVEL["Колдун"];
+  var _sbl = edData(char).SPELL_SLOTS_BY_LEVEL;  // ХБП-10б: своя таблица у pact-класса пакета
+  var table = (cl.pact && _sbl[cl.pact.cls]) || _sbl["Колдун"];
   if (cl.pact && table && table[cl.pact.level]) pact = resolvePactSlots(table[cl.pact.level]);
   sp.pactSlots = pact.cnt;
   sp.pactLevel = pact.lvl;
@@ -1084,7 +1080,7 @@ function rulesShortRest(char, opts) {
   var _sp = rulesSpendHitDice(char, dice, rolls);
   var conMod = _sp.conMod, hpBefore = _sp.hpBefore, hpHealed = _sp.hpHealed, rollLog = _sp.rollLog;
   // FIX: Warlock recovers spell slots on short rest
-  var isWarlock = (char.class === "Колдун") || (char.classes && char.classes.some(function(c){return c.class === "Колдун";}));
+  var isWarlock = rulesHasPactCaster(char);
   var isMulticlassChar = !!(char.classes && char.classes.length > 1);
   if (isWarlock && char.spells) {
     // У мультикласса slots — ячейки полного заклинателя, короткий отдых их не трогает (PHB стр.164)
@@ -1765,8 +1761,8 @@ function recalcLanguagesFromSources(char) {
   // Класс(ы) — учитываем мультикласс
   var classPairs = getCharClassPairs(char);
   classPairs.forEach(function(p){
-    if (typeof CLASS_LANGUAGES !== "undefined" && CLASS_LANGUAGES[p.cls]) {
-      (CLASS_LANGUAGES[p.cls].fixed || []).forEach(function(n){ add(n, "class"); });
+    if (edData(char).CLASS_LANGUAGES[p.cls]) {
+      (edData(char).CLASS_LANGUAGES[p.cls].fixed || []).forEach(function(n){ add(n, "class"); });
     }
     var cl = rulesClassLangChoice(char, p.cls);
     if (cl) ((char.proficiencies.languageChoices["class_" + p.cls]) || []).slice(0, cl.choice).forEach(function(n){ add(n, "class"); });
@@ -1924,7 +1920,7 @@ function recalcToolsFromSources(char) {
   getCharClassPairs(char).forEach(function(p, pi) {
     var cn = p.cls;
     var c = pi > 0 ? (edData(char).MULTICLASS_PROFICIENCIES[cn] || {}).tools
-      : (typeof CLASS_TOOLS !== "undefined" ? CLASS_TOOLS[cn] : null);
+      : edData(char).CLASS_TOOLS[cn];
     if (c) {
       (c.fixed || []).forEach(function(n){ add(n, "class"); });
       (c.choices || []).forEach(function(slot, idx) {

@@ -434,9 +434,13 @@ function _crBuildsFor(char) {
 
 function _crRenderClass(char) {
   var html = '<p class="cr-hint">Класс задаёт хиты, владения, спасброски и&nbsp;то, чем герой занят в&nbsp;бою.</p><div class="cr-cards">';
-  _crSelectOptions("char-class").forEach(function(o) {
+  var opts = _crSelectOptions("char-class"), seen = {};
+  opts.forEach(function(o) { seen[o.value] = true; });
+  rulesClassNames(char).forEach(function(c) { if (!seen[c]) opts.push({ value: c, text: c }); });  // ХБП-10б: классы пакетов
+  opts.forEach(function(o) {
     if (!classInBooks(o.value, char) && o.value !== char.class) return;
-    html += _crCard(o.value, o.value, _crClassMeta(char, o.value), _CR_CLASS_BLURB[o.value] || "", "creatorPickClass",
+    var src = edData(char).CLASS_SOURCE[o.value], lbl = src && src.indexOf("HB:") === 0 && SOURCE_LABELS[src];
+    html += _crCard(o.value, o.value, _crClassMeta(char, o.value), _CR_CLASS_BLURB[o.value] || (lbl ? lbl.full : ""), "creatorPickClass",
       o.value === char.class ? "selected" : "");
   });
   html += '</div>';

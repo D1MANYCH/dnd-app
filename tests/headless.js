@@ -7414,6 +7414,171 @@
         } finally { CLASS_RESOURCES["Воин"].passive = saved; }
       });
     }
+    if (typeof _hbp4Env === "function" && typeof packClassClean === "function") {
+      var _hbpClass = function(extra) {
+        return Object.assign({ id: "Strannik", name: "Странник", hitDie: 9, saves: ["dex", "wis", "cha", "xxx"], skills: { count: 2, from: ["Атлетика", "Скрытность"] },
+          armor: ["light", "plate"], weapons: ["simple"], asiLevels: [4, 8, 8, 25], subclassLevel: 2, caster: "half", spellStat: "wis", spellList: "ranger",
+          unarmoredDefense: "wis", multiclass: { requires: { dex: 13, wis: "13", luck: 5 } },
+          resources: [{ id: "ll_ki", name: "Ци", maxByLevel: { 1: 0, 2: "level+wis", 5: "evil()" }, restoreOn: "short" }, { name: "" }],
+          choices: [{ id: "tech", name: "Техники", type: "multi", minLevel: 2, countByLevel: { 1: 0, 2: 2, 5: 3 },
+            options: { a: { name: "Удар", desc: "" }, b: { name: "Поздний", desc: "", minLevel: 7 }, c: { desc: "без имени" } } }],
+          features: { 1: [{ name: "Путь", desc: "Текст" }, { desc: "без имени" }], 25: [{ name: "Лишнее" }] } }, extra || {});
+      };
+      t("[хбп-10] packClassClean: разреженные таблицы до 1–20, белые списки, Защита без доспехов по характеристике, дубли и лимит", function(){
+        var c = packClassClean(_hbpClass());
+        if (c.id !== "strannik" || c.hitDie !== 8 || c.saves.join() !== "dex,wis" || c.armor.join() !== "light") return "основа: " + JSON.stringify(c).slice(0, 300);
+        if (c.asiLevels.join() !== "4,8" || c.subclassLevel !== 2 || c.unarmoredDefense !== "monk" || JSON.stringify(c.multiclass.requires) !== '{"dex":13,"wis":13}') return "уровни/мультикласс";
+        var r = c.resources;
+        if (r.length !== 1 || r[0].maxByLevel[1] !== 0 || r[0].maxByLevel[5] !== "level+wis" || r[0].maxByLevel[20] !== "level+wis") return "ресурс: " + JSON.stringify(r);
+        var ch = c.choices[0];
+        if (Object.keys(ch.options).join() !== "a,b" || ch.options.b.minLevel !== 7 || ch.countByLevel[4] !== 2 || ch.countByLevel[20] !== 3) return "выбор: " + JSON.stringify(ch);
+        if (Object.keys(c.features).join() !== "1" || c.features[1].length !== 1) return "умения";
+        if (packClassClean({ name: "Маг", caster: "full", slots: { 1: [0, 2], 3: [0, 4, 2], 5: [0, 99] } }).slots[4].join() !== "0,4,2,0,0,0,0,0,0,0") return "ячейки";
+        var many = []; for (var i = 0; i < 12; i++) many.push({ name: "К" + i });
+        var p = _normalizePack(_hbpRaw({ classes: many.concat([{ name: "к0" }]) })).pack;
+        return p.classes.length === 10 && packClassesClean([{ name: "А" }, { name: "а" }]).length === 1 || "лимит/дубли " + p.classes.length;
+      });
+      t("[хбп-10] класс пакета в таблицах edData: имя с меткой при совпадении, свой подкласс, выборы, ресурс-формула, ячейки, книга", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ subclasses: [{ name: "Тропа", cls: "Странник", features: [{ level: 1, name: "Рано" }, { level: 2, name: "Шаг" }] }],
+            classes: [_hbpClass(), { name: "Воин", hitDie: 12 }] })).pack];
+          var c14 = { edition: "2014" }, ed = edData(c14);
+          if (rulesClassNames(c14).length !== 15 || ed.CLASS_HIT_DICE["Воин (Север)"] !== 12 || ed.CLASS_HIT_DICE["Воин"] !== 10) return "имена: " + rulesClassNames(c14).join();
+          if (typeof CLASS_HIT_DICE["Странник"] !== "undefined" || typeof CLASS_SAVE_PROFICIENCIES["Странник"] !== "undefined") return "тронуты общие таблицы";
+          if (ed.SUBCLASSES["Странник"].join() !== "Тропа" || Object.keys(ed.SUBCLASS_FEATURES["Тропа"]).join() !== "2") return "подкласс";
+          if (ed.CLASS_SAVE_PROFICIENCIES["Странник"].join() !== "dex,wis" || ed.CLASS_SOURCE["Странник"] !== "HB:кампания-север" || ed.CLASS_SPELL_STAT["Странник"] !== "МУД") return "таблицы";
+          if (ed.SPELL_SLOTS_BY_LEVEL["Странник"][5].join() !== ed.SPELL_SLOTS_BY_LEVEL["Паладин"][5].join()) return "ячейки полузаклинателя";
+          if (rulesClassNames({ edition: "2024" }).indexOf("Странник") >= 0) return "виден в 2024";
+          var ch = { id: 95410, edition: "2014", class: "Странник", level: 5, classes: [{ class: "Странник", level: 5 }],
+            stats: { str: 10, dex: 14, con: 10, int: 10, wis: 16, cha: 10 }, combat: { armorId: "none" }, effects: [] };
+          if (rulesClassSpellListKey(ch, "Странник") !== "ranger" || rulesClassUnarmored(ch, "Странник") !== "monk" || rulesAC(ch).ac !== 15) return "заклинатель/КД " + rulesAC(ch).ac;
+          var it = ccGetAllChoicesFor(ch).filter(function(x) { return x.className === "Странник"; })[0];
+          if (!it || it.count !== 3 || !/7/.test(ccOptionLock(it.choice, ch, "Странник", "b", it.choice.optionsDict.b))) return "выбор: " + JSON.stringify(it && it.count);
+          var res = getCharResourceDefs(ch).resources.filter(function(r) { return r.id === "ll_ki"; })[0];
+          if (!res || getResourceMax(res, ch) !== 8) return "ци: " + (res && getResourceMax(res, ch));
+          var low = Object.assign({}, ch, { stats: Object.assign({}, ch.stats, { wis: 6 }) });
+          if (getResourceMax({ maxByLevel: { 1: "wis" }, _clsLevel: 1 }, low) !== 1 || getResourceMax({ maxByLevel: { 1: "dex+wis" }, _clsLevel: 1 }, low) !== 1 || getResourceMax({ maxByLevel: { 1: "half" }, _clsLevel: 1 }, low) !== 0) return "минимумы формул";
+          PACKS[0].classes.push(packClassClean({ name: "Заключивший", caster: "pact", spellStat: "cha" }));
+          _packsSeen = null;
+          var pc = { edition: "2014", class: "Заключивший", level: 3, classes: [{ class: "Заключивший", level: 3 }], stats: ch.stats, hitDice: [] };
+          if (!rulesHasPactCaster(pc) || rulesHasPactCaster(ch)) return "магия договора";
+          PACKS = [_normalizePack(_hbpRaw({ edition: "2024", classes: [{ name: "Полу", caster: "half", spellStat: "wis" }] })).pack];
+          var e24 = edData({ edition: "2024" }).SPELL_SLOTS_BY_LEVEL;
+          if (!e24["Полу"] || e24["Полу"][1].join() !== e24["Паладин"][1].join() || !(e24["Полу"][1][1] > 0)) return "полузаклинатель 2024";
+          PACKS = [_normalizePack(_hbpRaw({ subclasses: [], classes: [_hbpClass()] })).pack];
+          if (!classInBooks("Странник", ch)) return "книга вкл";
+          setBookOn("HB:кампания-север", false);
+          var off = classInBooks("Странник", ch);
+          setBookOn("HB:кампания-север", true);
+          return off ? "пакет выключен, класс в книгах" : true;
+        });
+      });
+      t("[хбп-10б] класс пакета в packParts, слияние частей, кость хитов у копии, сводка пакета", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ subclasses: [], classes: [_hbpClass()] })).pack];
+          var ch = { id: 95411, edition: "2014", class: "Странник", level: 2, classes: [{ class: "Странник", level: 2, hitDie: 6 }] };
+          var parts = _charPackParts(ch);
+          if (parts.length !== 1 || (parts[0].classes || []).map(function(c) { return c.name; }).join() !== "Странник") return "parts: " + JSON.stringify(parts);
+          if (!ch.packs || ch.packs[0].id !== "кампания-север") return "char.packs";
+          var m = _mergePackParts([parts, _charPackParts(ch)]);
+          if (m.length !== 1 || m[0].classes.length !== 1) return "слияние";
+          if (_charPackParts({ edition: "2014", class: "Воин", classes: [{ class: "Воин", level: 1 }] }).length) return "чужой класс";
+          if (_syncPackCopies(PACKS[0], [ch]) !== 1 || ch.classes[0].hitDie !== PACKS[0].classes[0].hitDie) return "синхронизация: " + ch.classes[0].hitDie;
+          if (!/1 класс\./.test(_packSummary(PACKS[0]))) return "сводка: " + _packSummary(PACKS[0]);
+          return true;
+        });
+      });
+      t("[хбп-10б] хвосты: переименование класса при импорте, своя таблица пакта, известные заклинания, стартовое снаряжение", function(){
+        return _hbp4Env(function(){
+          var mk = function(extra) { return _normalizePack(_hbpRaw({ subclasses: [], classes: [Object.assign({ name: "Заклинатель", caster: "pact", spellStat: "cha",
+            slots: { 1: [0, 3], 5: [0, 0, 0, 4] }, cantripsKnown: { 1: 1, 4: 2 }, spellsKnown: [3, 4], equipment: ["Кинжал", "Мешок с подарками"] }, extra || {})] })).pack; };
+          var p = mk();
+          PACKS = [p, _normalizePack(_hbpRaw({ id: "другой", name: "Другой", subclasses: [], classes: [{ name: "Заклинатель" }] })).pack];
+          _packsSeen = null;
+          var lbl = _packLabelName("Заклинатель", PACKS[1]);
+          var ed = edData({ edition: "2014" });
+          if (ed.CLASS_SOURCE["Заклинатель"] !== "HB:кампания-север" || ed.CLASS_SOURCE[lbl] !== "HB:другой") return "имена: " + Object.keys(ed.CLASS_SOURCE).filter(function(n) { return /Закл/.test(n); }).join();
+          var c = { edition: "2014", class: "Заклинатель", level: 1, classes: [{ class: "Заклинатель", level: 1 }], classChoices: { "Заклинатель": { x: 1 } }, asiUsed: {} };
+          _packFixClassNames([c], PACKS[1], { classes: [PACKS[1].classes[0]] });
+          if (c.class !== lbl || c.classes[0].class !== lbl || !c.classChoices[lbl] || c.classChoices["Заклинатель"]) return "переименование: " + JSON.stringify(c);
+          var book = { edition: "2014", class: "Воин", classes: [{ class: "Воин", level: 1 }] };
+          PACKS.push(_normalizePack(_hbpRaw({ id: "третий", name: "Третий", subclasses: [], classes: [{ name: "Воин" }] })).pack);
+          _packsSeen = null;
+          _packFixClassNames([book], PACKS[2], { classes: [PACKS[2].classes[0]] });
+          if (book.class !== "Воин") return "тронут класс книги";
+          PACKS = [p]; _packsSeen = null;
+          var w = { edition: "2014", class: "Заклинатель", level: 5, classes: [{ class: "Заклинатель", level: 5 }], spells: {} };
+          rulesApplySpellSlots(w);
+          if (w.spells.pactSlots !== 4 || w.spells.pactLevel !== 3) return "пакт: " + w.spells.pactSlots + "/" + w.spells.pactLevel;
+          if (_luPactPart(w, 4, 5, "Заклинатель").join().indexOf("Пакт 3ур.") < 0) return "превью пакта";
+          if (calcMaxCantrips(w) !== 2 || calcMaxKnownSpells(w) !== 4) return "известные: " + calcMaxCantrips(w) + "/" + calcMaxKnownSpells(w);
+          if (!/\+1 заговор/.test(_luSpellGainParts(w, "Заклинатель", 4).join())) return "превью заговоров: " + _luSpellGainParts(w, "Заклинатель", 4).join();
+          var sd = _startClassDef(w);
+          if (!sd || sd.def.fixed.join() !== "Кинжал,Мешок с подарками") return "снаряжение 2014";
+          var _cc = window.currentId, _gc = window.getCurrentChar, _sl = window.isSheetLocked;
+          w.basicLocked = true; w.id = 95412; window.currentId = 95412; window.getCurrentChar = function() { return w; }; window.isSheetLocked = function() { return false; };
+          var eh; try { eh = renderClassEquip14(w); } finally { window.currentId = _cc; window.getCurrentChar = _gc; window.isSheetLocked = _sl; }
+          if (!/Выдать снаряжение/.test(eh) || /giveStartingGold14/.test(eh)) return "блок снаряжения 2014";
+          if (_startClassDef({ edition: "2014", class: "Воин" }).def === sd.def) return "снаряжение книги";
+          PACKS = [_normalizePack(_hbpRaw({ edition: "2024", subclasses: [], classes: [{ name: "Новый", caster: "full", spellStat: "int", prepare: "mod+level", cantripsKnown: [3], equipment: ["Посох"] }] })).pack];
+          _packsSeen = null;
+          var n = { edition: "2024", class: "Новый", level: 2, classes: [{ class: "Новый", level: 2 }], stats: { int: 14 } };
+          var s24 = _startClassDef24(n);
+          if (!s24 || s24.opts[0].items.join() !== "Посох") return "снаряжение 2024";
+          if (calcMaxCantrips(n) !== 3) return "заговоры 2024: " + calcMaxCantrips(n);
+          return packClassClean({ name: "Х", cantripsKnown: [2] }).cantripsKnown === null || "известные у незаклинателя";
+        });
+      });
+      t("[хбп-10в] свой класс персонажа: таблицы без пакета, книга HB, кэш вида, совпадение с книгой, сохранение и удаление", function(){
+        return _hbp4Env(function(){
+          PACKS = []; _packsSeen = null;
+          var fs = packClassFeaturesParse("1: Шаг — Быстрый\nвторая строка\n3) Рывок\nмусор без уровня\n21: Мимо");
+          if (fs[1][0].name !== "Шаг" || fs[1][0].desc !== "Быстрый\nвторая строка" || fs[3][0].name !== "Рывок" || fs[21]) return "разбор умений: " + JSON.stringify(fs);
+          if (fs[3][0].desc !== "мусор без уровня\n21: Мимо" || JSON.stringify(packClassFeaturesParse(packClassFeaturesText(fs))) !== JSON.stringify(fs)) return "текст умений";
+          var c = { id: 95420, edition: "2014", class: "Воин", level: 1, classes: [{ class: "Воин", level: 1, hitDie: 10 }] };
+          var r = charCustomClassSave(c, { name: "Скиталец", hitDie: 12, saves: ["str", "wis"], caster: "half", spellStat: "wis", features: fs });
+          if (!r.ok) return "сохранение: " + r.error;
+          var ed = edData(c);
+          if (ed.CLASS_HIT_DICE["Скиталец"] !== 12 || ed.CLASS_SOURCE["Скиталец"] !== "HB" || ed.CLASS_FEATURES["Скиталец"][3][0].name !== "Рывок") return "таблицы";
+          if (edData(c) !== ed) return "вид не кэшируется";
+          if (rulesClassNames(c).indexOf("Скиталец") < 0 || !classInBooks("Скиталец", c) || !isCustomClass("Скиталец", c)) return "список/книги";
+          if (rulesClassNames({ edition: "2014" }).indexOf("Скиталец") >= 0 || typeof CLASS_HIT_DICE["Скиталец"] !== "undefined") return "виден другим";
+          if (charCustomClassSave(c, { name: "Воин" }).ok) return "имя книги принято";
+          c.class = "Скиталец"; c.classes[0] = { class: "Скиталец", level: 1, hitDie: 12 };
+          c.classChoices = { "Скиталец": { a: 1 } };
+          r = charCustomClassSave(c, Object.assign({}, c.customClasses[0], { name: "Странник", hitDie: 8 }), "Скиталец");
+          if (!r.ok || c.class !== "Странник" || c.classes[0].hitDie !== 8 || !c.classChoices["Странник"] || c.customClasses.length !== 1) return "переименование: " + JSON.stringify(c.classes);
+          if (edData(c).CLASS_HIT_DICE["Скиталец"] || edData(c).CLASS_HIT_DICE["Странник"] !== 8) return "вид после правки";
+          if (charCustomClassDelete(c, "Странник").ok) return "удалён выбранный";
+          c.class = "Воин"; c.classes[0] = { class: "Воин", level: 1 };
+          if (!charCustomClassDelete(c, "Странник").ok || c.customClasses.length) return "удаление";
+          var m = migrateCharacter({ id: 95421, class: "Воин", level: 1, schemaVersion: 54, customClasses: [null, { name: "Х" }, { name: "Х" }] });
+          return (m.schemaVersion === SCHEMA_VERSION && m.customClasses.length === 1) || "миграция: " + JSON.stringify(m.customClasses);
+        });
+      });
+      t("[хбп-10в] импорт без пакета: класс пакета у персонажа своим, свой подкласс к нему, «Добавить» убирает копию", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ subclasses: [{ name: "Тропа", cls: "Странник", features: [{ level: 3, name: "Шаг" }] }], classes: [_hbpClass()] })).pack];
+          _packsSeen = null;
+          var ch = { id: 95422, name: "Ски", edition: "2014", class: "Странник", subclass: "Тропа", level: 3, classes: [{ class: "Странник", level: 3, subclass: "Тропа" }] };
+          var text = _buildCharEnvelope(ch);
+          PACKS = []; _packsSeen = null;
+          window.characters = []; window.hpHistory = [];
+          var titles = [], msgs = [], pending = null;
+          window.showToast = function(){};
+          window.showConfirmModal = function(ti, m, ok){ titles.push(ti); msgs.push(m); if (ti === "Импорт персонажа") ok(); else pending = ok; };
+          _importOneCharText(text);
+          var c = characters[0];
+          if (!c || !pending) return "нет вопроса о пакете: " + titles.join();
+          if (/кроме класса/.test(msgs.join())) return "старый текст";
+          if (!isCustomClass("Странник", c) || edData(c).CLASS_SOURCE["Странник"] !== "HB") return "класс без пакета не работает";
+          if (edData(c).SUBCLASSES["Странник"].indexOf("Тропа") < 0) return "свой подкласс не у своего класса";
+          pending();
+          if ((c.customClasses || []).length) return "копия класса не убрана";
+          return edData(c).CLASS_SOURCE[c.class] === "HB:кампания-север" || "класс не из пакета: " + c.class;
+        });
+      });
+    }
     if (window.__asyncTests && typeof packLinkDecode === "function") {
       var _hbp8 = function(desc, fn) {
         window.__asyncTests.push({ desc: desc, fn: function() {

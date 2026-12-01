@@ -1078,6 +1078,11 @@ function migrateCharacter(char) {
     }
     char.schemaVersion = 54;
   }
+  if (v < 55) {
+    // ХБП-10в: свои классы персонажа — новое поле; битые записи отбрасываем
+    char.customClasses = (typeof packClassesClean === "function") ? packClassesClean(char.customClasses).slice(0, 10) : (Array.isArray(char.customClasses) ? char.customClasses : []);
+    char.schemaVersion = 55;
+  }
   // Импорт-устойчивость: _isValidImportedChar проверяет только class+level,
   // поэтому валидный для импорта JSON может не содержать обязательных объектов
   // (combat, stats, …) — рендер падал на char.combat.hpCurrent. Достраиваем

@@ -204,6 +204,13 @@ function _pentOpen(type, i) {
   $(cfg.title).innerHTML = _pentLabel(isEdit ? cfg.editLabel : cfg.addLabel);
   $(cfg.idx).value = isEdit ? i : "-1";
   var item = isEdit ? cfg.list()[i] : null;
+  if (type === "ally") {  // ХБП-10б: классы пакетов и уже записанный класс, которого нет в списке
+    var sel = $("ally-class-sel"), have = {};
+    Array.prototype.forEach.call(sel.options, function(o) { have[o.value] = true; });
+    rulesClassNames(currentId ? getCurrentChar() : null).concat(item && item.cls ? [item.cls] : []).forEach(function(c) {
+      if (!have[c]) { sel.appendChild(new Option(c, c)); have[c] = true; }
+    });
+  }
   cfg.fields.forEach(function(f) { $(f.id).value = item ? (item[f.key] || "") : ""; });
   clearFieldError(cfg.fields[0].id);
   if (type === "monster") _monFormFill(item);

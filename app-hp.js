@@ -109,7 +109,7 @@ var li = function(ico, text, cls) { return "<li" + (cls ? " class='" + cls + "'"
 var sp = char.spells || {};
 var hasSlots = false;
 for (var i = 1; i <= 9; i++) { if (sp.slots && sp.slots[i]) hasSlots = true; }
-var isWarlock = (char.class === "Колдун") || !!(char.classes && char.classes.some(function(c) { return c.class === "Колдун"; }));
+var isWarlock = rulesHasPactCaster(char);
 var isMulti = !!(char.classes && char.classes.length > 1);
 var lvl = char.level || 1;
 var spent = char.combat.hpDiceSpent || 0;
@@ -532,12 +532,13 @@ function _showLevelUpPreview(char, className, hitDie, isNewClass, classEntry) {
         ? classSpellSlotRow(className, _luSub, totalLevel, char)
         : (edData(char).SPELL_SLOTS_BY_LEVEL[className] && edData(char).SPELL_SLOTS_BY_LEVEL[className][totalLevel])) || [];
       var slotParts = [];
-      for (var i = 1; className !== "Колдун" && i <= 9; i++) {
+      var _luPact = _luIsPact(char, className);
+      for (var i = 1; !_luPact && i <= 9; i++) {
         var n = newSlots[i] || 0;
         var o = oldSlots[i] || 0;
         if (n > 0) slotParts.push(_luSlotPart(i + "ур.", n, o));
       }
-      if (className === "Колдун") slotParts = slotParts.concat(_luPactPart(char, totalLevel, newTotalLevel));
+      if (_luPact) slotParts = slotParts.concat(_luPactPart(char, totalLevel, newTotalLevel, className));
       if (slotParts.length > 0) {
         slotsCard.style.display = "";
         slotsInfo.innerHTML = slotParts.join("  •  ");
@@ -563,8 +564,10 @@ function _showLevelUpPreview(char, className, hitDie, isNewClass, classEntry) {
       var ov = oldSlotsMC[j] || 0;
       if (nv > 0) slotPartsMC.push(_luSlotPart(j + "ур.", nv, ov));
     }
-    var _wl = function(list) { var w = 0; list.forEach(function(c) { if (c.class === "Колдун") w = c.level; }); return w; };
-    slotPartsMC = slotPartsMC.concat(_luPactPart(char, _wl(char.classes || []), _wl(tempClasses)));
+    var _wc = "";
+    var _wl = function(list) { var w = 0; list.forEach(function(c) { if (_luIsPact(char, c.class)) { w = c.level; _wc = c.class; } }); return w; };
+    var _wOld = _wl(char.classes || []), _wNew = _wl(tempClasses);
+    slotPartsMC = slotPartsMC.concat(_luPactPart(char, _wOld, _wNew, _wc));
     if (slotPartsMC.length > 0) {
       slotsCard.style.display = "";
       slotsInfo.innerHTML = slotPartsMC.join("  •  ");
@@ -1142,12 +1145,14 @@ function _luSpellGainParts(char, cn, clvl) {
     return (m10 === 1 && m100 !== 11) ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? few : many;
   }
   function delta(arr) { return arr ? (arr[clvl - 1] || 0) - (clvl > 1 ? (arr[clvl - 2] || 0) : 0) : 0; }
-  var cTab = is24 ? (prep && prep.cantrips) : (typeof CANTRIPS_KNOWN_2014 !== "undefined" ? CANTRIPS_KNOWN_2014[cn] : null);
+  var own = (edData(char).CLASS_KNOWN || {})[cn] || {};  // ХБП-10б: класс пакета
+  var sTab = is24 ? null : ((typeof SPELLS_KNOWN_2014 !== "undefined" && SPELLS_KNOWN_2014[cn]) || own.spells);
+  var cTab = is24 ? (prep && prep.cantrips) : ((typeof CANTRIPS_KNOWN_2014 !== "undefined" && CANTRIPS_KNOWN_2014[cn]) || own.cantrips);
   var dc = delta(cTab);
   if (dc > 0) parts.push("+" + dc + " " + pluralRu(dc, "заговор", "заговора", "заговоров") + " (всего " + cTab[clvl - 1] + ")");
-  if (!is24 && typeof SPELLS_KNOWN_2014 !== "undefined" && SPELLS_KNOWN_2014[cn]) {
-    var dk = delta(SPELLS_KNOWN_2014[cn]);
-    if (dk > 0) parts.push("+" + dk + " " + pluralRu(dk, "известное заклинание", "известных заклинания", "известных заклинаний") + " (всего " + SPELLS_KNOWN_2014[cn][clvl - 1] + ")");
+  if (sTab) {
+    var dk = delta(sTab);
+    if (dk > 0) parts.push("+" + dk + " " + pluralRu(dk, "известное заклинание", "известных заклинания", "известных заклинаний") + " (всего " + sTab[clvl - 1] + ")");
   }
   if (prep && typeof _prepLimit === "function") {
     var half14 = !is24 && edData(char).CASTER_TYPE[cn] === "half";
@@ -2111,8 +2116,9 @@ loadDeathSaves();
 function _luSlotPart(label, n, o) {
   return label + ": " + n + (n > o ? " <b>(+" + (n - o) + ")</b>" : "");
 }
-function _luPactPart(char, oldWl, newWl) {
-  var table = edData(char).SPELL_SLOTS_BY_LEVEL["Колдун"];
+function _luIsPact(char, cls) { return cls === "Колдун" || edData(char).CASTER_TYPE[cls] === "pact"; }
+function _luPactPart(char, oldWl, newWl, cls) {
+  var sbl = edData(char).SPELL_SLOTS_BY_LEVEL, table = (cls && sbl[cls]) || sbl["Колдун"];
   if (!table || !newWl || !table[newWl]) return [];
   var np = resolvePactSlots(table[newWl]), op = resolvePactSlots(oldWl ? table[oldWl] : null);
   if (!np.cnt) return [];

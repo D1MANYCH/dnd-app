@@ -1691,6 +1691,8 @@ const savedSubclass = char.subclass || "";
 safeSet("char-name", char.name);
 safeSet("char-level", char.level);
 safeSet("char-exp", char.exp || 0);
+if ($("char-class")) $("char-class").value = "";
+if (typeof syncClassSelectOptions === "function") syncClassSelectOptions(char);  // ХБП-10б: классы пакетов
 safeSet("char-class", char.class);
 updateSubclassOptions();
 safeSet("char-subclass", savedSubclass);

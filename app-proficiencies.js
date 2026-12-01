@@ -246,7 +246,7 @@ function getToolChoiceSlots(char) {
     var cn = p.cls;
     // AUD-7: второй и следующие классы — инструменты по таблице мультикласса
     var c = pi > 0 ? (edData(char).MULTICLASS_PROFICIENCIES[cn] || {}).tools
-      : (typeof CLASS_TOOLS !== "undefined" ? CLASS_TOOLS[cn] : null);
+      : edData(char).CLASS_TOOLS[cn];
     if (c) {
       (c.choices || []).forEach(function(slot, idx) {
         var key = "class_" + cn + "_" + idx;

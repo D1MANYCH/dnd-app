@@ -11,7 +11,7 @@
 
 (function(){
   // ХБП-9: свойства классов — из таблиц редакции (edData), не зашитыми списками.
-  function _spellStatExp(b) { return rulesClassSpellListKey(b, b.className) ? (CLASS_SPELL_STAT[b.className] || null) : null; }
+  function _spellStatExp(b) { return rulesClassSpellListKey(b, b.className) ? (edData(b).CLASS_SPELL_STAT[b.className] || null) : null; }
   // Владение бронёй не обязательно: класс без доспехов в таблице или с «Защитой без доспехов».
   function _noArmorRequired(b) { var p = edData(b).CLASS_ARMOR_PROFS[b.className]; return !(p && p.armor && p.armor.length) || !!rulesClassUnarmored(b, b.className); }
   function _classHD(b, cls) { return edData(b).CLASS_HIT_DICE[cls] || 8; }

@@ -326,12 +326,13 @@ function _wikiClassNames() {
   var ed = wikiEdData();
   var is24 = wikiEdition() === "2024";
   return Object.keys(ed.CLASS_HIT_DICE || {}).filter(function (c) {
-    return ed.CLASS_FEATURES[c] && !(is24 && typeof CLASS_SOURCE !== "undefined" && CLASS_SOURCE[c]);
+    var src = ed.CLASS_SOURCE && ed.CLASS_SOURCE[c];  // ХБП-10б: класс пакета — из таблиц редакции
+    return ed.CLASS_FEATURES[c] && !(is24 && src && src.indexOf("HB:") !== 0);
   });
 }
 
 function _wikiClassSource(cls) {
-  var code = (typeof CLASS_SOURCE !== "undefined" && CLASS_SOURCE[cls]) || (wikiEdition() === "2024" ? "PH24" : "PHB");
+  var code = (wikiEdData().CLASS_SOURCE || {})[cls] || (wikiEdition() === "2024" ? "PH24" : "PHB");
   var l = SOURCE_LABELS[code];
   return l ? l.short : code;
 }

@@ -226,8 +226,8 @@ SAVES_DATA.forEach(function(save) {
 });
 
 // Ставим спасброски нового класса
-if (CLASS_SAVE_PROFICIENCIES[className]) {
-  CLASS_SAVE_PROFICIENCIES[className].forEach(function(saveKey) {
+if (edData(char).CLASS_SAVE_PROFICIENCIES[className]) {
+  edData(char).CLASS_SAVE_PROFICIENCIES[className].forEach(function(saveKey) {
     const checkbox = $("save-prof-" + saveKey);
     if (checkbox) { checkbox.checked = true; }
     if (char.saves) char.saves[saveKey] = true;
@@ -811,10 +811,33 @@ function confirmExchange() {
   showToast(msg, "success");
   closeCoinExchange();
 }
+// ХБП-10б: классы пакетов в <select> — из таблиц редакции (rulesClassNames); встроенные остаются из разметки.
+// Класс персонажа, которого в таблицах нет (пакет удалён) или чей пакет выключен, остаётся с пометкой.
+function syncClassSelectOptions(char) {
+  var sel = $("char-class");
+  if (!sel || !sel.options) return;
+  var names = rulesClassNames(char), cur = sel.value || (char && char.class) || "";
+  Array.prototype.slice.call(sel.options).forEach(function(o) {
+    if (o.dataset.pack && o.value !== cur && names.indexOf(o.value) < 0) sel.removeChild(o);
+  });
+  var have = {};
+  Array.prototype.forEach.call(sel.options, function(o) { have[o.value] = o; });
+  names.concat(cur && !have[cur] && names.indexOf(cur) < 0 ? [cur] : []).forEach(function(n) {
+    var o = have[n];
+    if (!o) { o = new Option(n, n); o.dataset.pack = "1"; sel.appendChild(o); have[n] = o; }
+  });
+  Array.prototype.forEach.call(sel.options, function(o) {
+    if (!o.dataset.pack) return;
+    var mark = names.indexOf(o.value) < 0 ? " (пакета нет)" : !classInBooks(o.value, char) ? " (пакет отключён)" : "";
+    o.textContent = o.value + mark;
+  });
+  if (cur && sel.value !== cur && have[cur]) sel.value = cur;
+}
 function updateSubclassOptions() {
   const classSelect = $("char-class");
   const subclassSelect = $("char-subclass");
   if (!classSelect || !subclassSelect) return;
+  syncClassSelectOptions(currentId ? getCurrentChar() : null);
   const selectedClass = classSelect.value;
   const levelEl = $("char-level");
   const level = Math.max(1, parseInt(levelEl && levelEl.value, 10) || 1);
@@ -822,7 +845,7 @@ function updateSubclassOptions() {
   var _ed = edData(_uch);  // E24-7: классовые таблицы по редакции персонажа
   // Классы дополнений: в списке только доступные редакции и книгам персонажа
   Array.prototype.forEach.call(classSelect.options || [], function(o) {
-    if (!CLASS_SOURCE[o.value]) return;
+    if (!_ed.CLASS_SOURCE[o.value]) return;
     var off = o.value !== selectedClass && !classInBooks(o.value, _uch);
     o.hidden = off;
     o.disabled = off;
@@ -1977,7 +2000,7 @@ function _classSkillList(char) {
   var out = [];
   cls.forEach(function(c, i) {
     if (!c || !c.class || !opts[c.class]) return;
-    var n = i === 0 ? (CLASS_SKILL_COUNT[c.class] || 2) : (CLASS_SKILL_MC_COUNT[c.class] || 0);
+    var n = i === 0 ? (edData(char).CLASS_SKILL_COUNT[c.class] || 2) : (edData(char).CLASS_SKILL_MC_COUNT[c.class] || 0);
     if (n) out.push({ cls: c.class, count: n, from: opts[c.class], mc: i > 0 });
   });
   return out;

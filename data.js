@@ -26,7 +26,7 @@ function safeImageSrc(src) {
 }
 
 // ── Версия схемы персонажа — увеличивать при изменении структуры ──────────────
-const SCHEMA_VERSION = 54;
+const SCHEMA_VERSION = 55;
 
 // ── Типы урона PHB 5e ──────────────────────────────────────────────────────────
 const DAMAGE_TYPES = [
@@ -69,6 +69,7 @@ const DEFAULT_CHARACTER = {
   quickSlots: [], // РД-8: быстрый доступ — [{kind:"item"|"spell", ref}], до 4 (item.qid / id заклинания)
   customWeapons: [], // HB-5: своё (хомбрю) оружие персонажа; сливается с WEAPON_PRESETS на чтении (_weaponCatalog)
   customSubclasses: [], // HB-8: свои подклассы персонажа — [{name, cls, features:[{level,name,desc}], homebrew}]; подмешиваются в edData
+  customClasses: [], // ХБП-10в: свои классы персонажа — записи packClassClean; подмешиваются в edData
   packs: [], // ХБП-4: использованные пакеты хоумбрю — [{id, packVersion}], пересобирает _charPacksStamp
   inventory:  { weapon:[], armor:[], potion:[], scroll:[], tool:[], material:[], other:[] },
   equipState: { backpackOff: false },
@@ -818,11 +819,24 @@ function subclassInBooks(name, char) {
   if (isCustomSubclass(name, char)) return true;  // HB-8: метка HB, но выключатель книг к нему не относится
   return charHasBook(char, (char ? edData(char).SUBCLASS_SOURCE : SUBCLASS_SOURCE)[name]);
 }
+// AUD-5 (R17): у мультикласса своя заклинательная характеристика у каждого класса
+// (PHB стр. 164). Мистики (воин/плут) берут список и ИНТ волшебника.
+var CLASS_SPELL_STAT = {
+  "Волшебник": "ИНТ", "Жрец": "МУД", "Друид": "МУД", "Бард": "ХАР", "Паладин": "ХАР",
+  "Следопыт": "МУД", "Чародей": "ХАР", "Колдун": "ХАР", "Воин": "ИНТ", "Плут": "ИНТ",
+  "Изобретатель": "ИНТ"
+};
+var CLASS_SPELL_LIST_KEY = {
+  "Волшебник": "wizard", "Жрец": "cleric", "Друид": "druid", "Бард": "bard", "Паладин": "paladin",
+  "Следопыт": "ranger", "Чародей": "sorcerer", "Колдун": "warlock", "Воин": "wizard", "Плут": "wizard",
+  "Изобретатель": "artificer"
+};
 // Классы из дополнений: у них есть книга-источник, и они только в редакции 2014.
 const CLASS_SOURCE = { "Изобретатель": "TCoE" };
 function classInBooks(cls, char) {
-  var code = CLASS_SOURCE[cls];
-  if (!code) return true;
+  var code = edData(char).CLASS_SOURCE[cls];
+  if (!code || code === "HB") return true;  // ХБП-10в: свой класс персонажа
+  if (code.indexOf("HB:") === 0) return charHasBook(char, code);  // ХБП-10а: класс пакета
   if (char && char.edition === "2024") return false;
   return charHasBook(char, code);
 }
@@ -3806,6 +3820,15 @@ function _buildEdition2014() {
     CASTER_TYPE:               (typeof CASTER_TYPE              !== 'undefined') ? CASTER_TYPE              : {},
     SPELL_PREP_CLASSES:        (typeof SPELL_PREP_CLASSES       !== 'undefined') ? SPELL_PREP_CLASSES       : {},
     CLASS_SKILL_OPTIONS:       (typeof CLASS_SKILL_OPTIONS      !== 'undefined') ? CLASS_SKILL_OPTIONS      : {},
+    // ХБП-10а: классовые таблицы, куда пакет кладёт свой класс, — тоже через edData.
+    CLASS_SKILL_COUNT:         (typeof CLASS_SKILL_COUNT        !== 'undefined') ? CLASS_SKILL_COUNT        : {},
+    CLASS_SKILL_MC_COUNT:      (typeof CLASS_SKILL_MC_COUNT     !== 'undefined') ? CLASS_SKILL_MC_COUNT     : {},
+    CLASS_SAVE_PROFICIENCIES:  (typeof CLASS_SAVE_PROFICIENCIES !== 'undefined') ? CLASS_SAVE_PROFICIENCIES : {},
+    CLASS_SPELL_STAT:          (typeof CLASS_SPELL_STAT         !== 'undefined') ? CLASS_SPELL_STAT         : {},
+    CLASS_SPELL_LIST_KEY:      (typeof CLASS_SPELL_LIST_KEY     !== 'undefined') ? CLASS_SPELL_LIST_KEY     : {},
+    CLASS_SOURCE:              (typeof CLASS_SOURCE             !== 'undefined') ? CLASS_SOURCE             : {},
+    CLASS_TOOLS:               (typeof CLASS_TOOLS              !== 'undefined') ? CLASS_TOOLS              : {},
+    CLASS_LANGUAGES:           (typeof CLASS_LANGUAGES          !== 'undefined') ? CLASS_LANGUAGES          : {},
     // E24-7: словари по имени подкласса и по классу→подклассу (имена подклассов
     // совпадают между редакциями — читать только через edData).
     SUBCLASS_SOURCE:           (typeof SUBCLASS_SOURCE          !== 'undefined') ? SUBCLASS_SOURCE          : {},
@@ -3828,6 +3851,9 @@ function edData(char) {
   var ed = (char && char.edition) || '2014';
   var set = EDITION_DATA[ed] || base;
   if (typeof _edWithPacks === "function") set = _edWithPacks(set, ed === "2024" ? "2024" : "2014");
+  if (char && Array.isArray(char.customClasses) && char.customClasses.length && typeof _edWithCustomClasses === "function") {
+    set = _edWithCustomClasses(set, char.customClasses);
+  }
   if (char && Array.isArray(char.customSubclasses) && char.customSubclasses.length) {
     return _edWithCustomSubclasses(set, char.customSubclasses);
   }

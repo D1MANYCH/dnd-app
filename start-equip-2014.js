@@ -167,7 +167,9 @@ function _startOpt(o) { return Array.isArray(o) ? { items: o } : o; }
 
 function _startClassDef(char) {
   var cls = (char.classes && char.classes[0] && char.classes[0].class) || char.class;
-  return cls && CLASS_START_EQUIP_2014[cls] ? { cls: cls, def: CLASS_START_EQUIP_2014[cls] } : null;
+  if (cls && CLASS_START_EQUIP_2014[cls]) return { cls: cls, def: CLASS_START_EQUIP_2014[cls] };
+  var pe = cls && edData(char).CLASS_START_EQUIP;  // ХБП-10б: класс пакета — список строк
+  return pe && pe[cls] ? { cls: cls, def: { choices: [], fixed: pe[cls].slice() } } : null;
 }
 
 function _startBgDef(char) {
@@ -313,6 +315,7 @@ function giveStartingGold14() {
   var char = getCurrentChar(), cd = char && _startClassDef(char);
   if (!cd || char.classEquipGiven || char.bgEquipGiven) return;
   var g = cd.def.gold;
+  if (!g) return;  // ХБП-10б: у класса пакета золота вместо снаряжения нет
   var formula = g[0] + "к" + g[1] + (g[2] > 1 ? " × " + g[2] : "");
   // DS-5б: шторка вместо confirm(), кнопка называет последствие
   showConfirmModal("Золото вместо снаряжения",
@@ -368,7 +371,7 @@ function renderClassEquip14(char) {
   }
   var g = cd.def.gold;
   html += '<div class="race-extras-row"><button class="btn btn-text btn-sm race-extras-btn" onclick="giveClassEquipment14()">Выдать снаряжение</button>';
-  if (!char.bgEquipGiven) html += '<button class="btn btn-text btn-sm race-extras-btn" onclick="giveStartingGold14()" title="Вместо снаряжения класса и\u00a0предыстории (PHB, стр.\u00a0143)">Вместо снаряжения — ' +
+  if (!char.bgEquipGiven && g) html += '<button class="btn btn-text btn-sm race-extras-btn" onclick="giveStartingGold14()" title="Вместо снаряжения класса и\u00a0предыстории (PHB, стр.\u00a0143)">Вместо снаряжения — ' +
     g[0] + 'к' + g[1] + (g[2] > 1 ? ' × ' + g[2] : '') + ' зм</button>';
   return html + '</div>';
 }
@@ -390,7 +393,9 @@ function renderBgEquip14(char) {
 // ── МАСТ-6: снаряжение класса 2024 ──────────────
 function _startClassDef24(char) {
   var cls = (char.classes && char.classes[0] && char.classes[0].class) || char.class;
-  return cls && CLASS_START_EQUIP_2024[cls] ? { cls: cls, opts: CLASS_START_EQUIP_2024[cls] } : null;
+  if (cls && CLASS_START_EQUIP_2024[cls]) return { cls: cls, opts: CLASS_START_EQUIP_2024[cls] };
+  var pe = cls && edData(char).CLASS_START_EQUIP;  // ХБП-10б: класс пакета — один вариант из списка строк
+  return pe && pe[cls] ? { cls: cls, opts: [{ items: pe[cls].slice() }] } : null;
 }
 
 function giveClassEquipment24(oi) {

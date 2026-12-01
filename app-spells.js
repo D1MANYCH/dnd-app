@@ -1337,13 +1337,14 @@ function calcMaxPrepared(char) {
 }
 
 // AUD-9 (C38): сумма по таблице класса PHB 2014 для всех классов персонажа; null — ни один класс не в таблице.
-function _known2014(char, table) {
+function _known2014(char, table, key) {
   if (!char || char.edition === "2024" || !table) return null;
   var list = (Array.isArray(char.classes) && char.classes.length) ? char.classes
     : (char.class ? [{ class: char.class, level: char.level, subclass: char.subclass }] : []);
   var sum = null;
   list.forEach(function(c) {
-    var row = c ? (table[c.class] || (c.subclass ? table[c.subclass] : null)) : null;
+    var own = key && c && edData(char).CLASS_KNOWN && edData(char).CLASS_KNOWN[c.class];  // ХБП-10б: класс пакета
+    var row = c ? (table[c.class] || (c.subclass ? table[c.subclass] : null) || (own && own[key])) : null;
     if (!row) return;
     var lv = Math.max(1, Math.min(20, c.level || char.level || 1));
     sum = (sum || 0) + row[lv - 1];
@@ -1353,7 +1354,7 @@ function _known2014(char, table) {
 
 // Лимит известных заклинаний 2014 (бард, чародей, колдун, следопыт); 2024 — null.
 function calcMaxKnownSpells(char) {
-  return (typeof SPELLS_KNOWN_2014 !== "undefined") ? _known2014(char, SPELLS_KNOWN_2014) : null;
+  return (typeof SPELLS_KNOWN_2014 !== "undefined") ? _known2014(char, SPELLS_KNOWN_2014, "spells") : null;
 }
 
 // Известные заклинания 1+ уровня. Таинственный арканум (6–9 ур., по одному на 11/13/15/17 ур.
@@ -1370,7 +1371,7 @@ function _knownSpellCount(char) {
 // Лимит известных заговоров по таблице класса (2024 — SPELL_PREP_2024, 2014 — CANTRIPS_KNOWN_2014).
 function calcMaxCantrips(char) {
   if (char && char.edition !== "2024") {
-    return (typeof CANTRIPS_KNOWN_2014 !== "undefined") ? _known2014(char, CANTRIPS_KNOWN_2014) : null;
+    return (typeof CANTRIPS_KNOWN_2014 !== "undefined") ? _known2014(char, CANTRIPS_KNOWN_2014, "cantrips") : null;
   }
   var e = _prepEntries(char).filter(function(x) { return x.prep.cantrips; });
   if (!e.length) return null;
@@ -1450,7 +1451,7 @@ function spellNeedsPrep(char, spell) {
   var table = edData(char).SPELL_PREP_CLASSES || {};
   // Мистики (1/3) исключены: их список — волшебника, иначе волшебник терял бы подготовку.
   var known = charCasterLevel(char).casters.filter(function(c) { return !table[c.cls] && c.type !== "third"; })
-    .map(function(c) { return CLASS_SPELL_LIST_KEY[c.cls]; });
+    .map(function(c) { return edData(char).CLASS_SPELL_LIST_KEY[c.cls]; });
   if (known.length) {
     var sc = Array.isArray(spell.classes) ? spell.classes : null;
     if (!sc || sc.indexOf("both") !== -1) return false;
@@ -2299,7 +2300,7 @@ function canCastAsRitual(char, spell) {
     if (!cls) continue;
     if (!is2024 && !rulesClassRitualCaster(char, cls)) continue;
     if (is2024 && casters.indexOf(cls) === -1) continue;
-    if (spellCls && spellCls.indexOf(CLASS_SPELL_LIST_KEY[cls]) === -1 && spellCls.indexOf("both") === -1) continue;
+    if (spellCls && spellCls.indexOf(edData(char).CLASS_SPELL_LIST_KEY[cls]) === -1 && spellCls.indexOf("both") === -1) continue;
     if (cls === "Волшебник") return true;
     if (!prepTable[cls]) return true;
     if (isSpellPrepared(char, spell.id)) return true;

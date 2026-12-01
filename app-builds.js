@@ -458,8 +458,8 @@ function _applyBuildCore(buildId) {
   // BUILD-FIX-1: спасброски класса. Явно заполняем все 6 ключей,
   // иначе чекбоксы предыдущего чара в DOM могут "протекать" через onchange.
   newChar.saves = { str:false, dex:false, con:false, int:false, wis:false, cha:false };
-  if (typeof CLASS_SAVE_PROFICIENCIES !== "undefined" && CLASS_SAVE_PROFICIENCIES[b.className]) {
-    CLASS_SAVE_PROFICIENCIES[b.className].forEach(function(k){ newChar.saves[k] = true; });
+  if (edData(newChar).CLASS_SAVE_PROFICIENCIES[b.className]) {
+    edData(newChar).CLASS_SAVE_PROFICIENCIES[b.className].forEach(function(k){ newChar.saves[k] = true; });
   }
   // BUILD-FIX-1: навыки из предыстории + b.skills (индексы по массиву skills).
   // Явно заполняем все индексы, чтобы старые чекбоксы не сливались.
@@ -530,7 +530,7 @@ function _applyBuildCore(buildId) {
   var _knownLangs = {};
   var _rl = edData(newChar).RACE_LANGUAGES && edData(newChar).RACE_LANGUAGES[b.race];
   if (_rl) (_rl.fixed||[]).forEach(function(n){ _knownLangs[n] = true; });
-  var _cl = (typeof CLASS_LANGUAGES !== "undefined") && CLASS_LANGUAGES[b.className];
+  var _cl = edData(newChar).CLASS_LANGUAGES[b.className];
   if (_cl) (_cl.fixed||[]).forEach(function(n){ _knownLangs[n] = true; });
   var _pickLangs = function(count){
     var picks = [];
@@ -567,7 +567,7 @@ function _applyBuildCore(buildId) {
     });
   }
   // Класс: choices → автозаполнение
-  var _ct = (typeof CLASS_TOOLS !== "undefined") && CLASS_TOOLS[b.className];
+  var _ct = edData(newChar).CLASS_TOOLS[b.className];
   if (_ct) {
     (_ct.choices||[]).forEach(function(ch, idx){
       var pool = [];
@@ -624,7 +624,7 @@ function _applyBuildCore(buildId) {
   // BUILD-FIX-7: характеристика заклинаний по классу (PHB) — ru-uppercase,
   // как ожидают <select id="spell-stat">, calcSpellStats() и подсветка sc-btn-*.
   // Ранее BUILD-FIX-3 писал en-lowercase ("int"/"wis"/"cha") — select и atk/DC оставались пустыми.
-  var _spellAb = rulesClassSpellListKey(newChar, b.className) ? (CLASS_SPELL_STAT[b.className] || "") : "";
+  var _spellAb = rulesClassSpellListKey(newChar, b.className) ? (edData(newChar).CLASS_SPELL_STAT[b.className] || "") : "";
   if (_spellAb) newChar.spells.stat = _spellAb;
   // BUILD-FIX-3: ячейки заклинаний 1-го уровня (включая пактовые слоты колдуна)
   if (edData(newChar).SPELL_SLOTS_BY_LEVEL[b.className]) {

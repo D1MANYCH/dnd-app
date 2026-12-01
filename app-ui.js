@@ -503,6 +503,18 @@ function getResourceMax(res, char) {
   if (raw === "pb")          return getProficiencyBonus(char.level || level);  // Бронник: бонус мастерства
   if (raw === "level5")      return level * 5;  // Наложение рук — пул ХП
   if (raw === 99)            return 99; // Безлимит (Ярость 20 ур.)
+  // ХБП-10а: формула класса пакета — сумма слагаемых level / half / pb / характеристика / число («level+wis»)
+  if (typeof raw === "string" && /^(level|half|pb|str|dex|con|int|wis|cha|\d{1,2})(\+(level|half|pb|str|dex|con|int|wis|cha|\d{1,2}))*$/.test(raw)) {
+    var sum = 0, hasStat = false;
+    raw.split("+").forEach(function(t) {
+      if (t === "level") sum += level;
+      else if (t === "half") sum += Math.floor(level / 2);
+      else if (t === "pb") sum += getProficiencyBonus(char.level || level);
+      else if (/^\d+$/.test(t)) sum += parseInt(t, 10);
+      else { sum += rulesStatMod(char, t); hasStat = true; }
+    });
+    return hasStat ? Math.max(1, sum) : Math.max(0, sum);
+  }
   return parseInt(raw, 10) || 0;
 }
 
