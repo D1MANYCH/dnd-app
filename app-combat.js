@@ -140,7 +140,7 @@ function rollAbilityCheck(abilKey) {
   var hint = rulesConditionRollMods(char, "check", abilKey);
   showRollModePopup(function(mode) {
     // AUD-8 (L33): «Мастер на все руки» / «Выдающийся атлет» — к проверкам без владения
-    var bonus = getMod(char.stats[abilKey]) + rulesUntrainedCheckBonus(char, char.level || 1, abilKey) + hint.penalty;
+    var bonus = rulesStatMod(char, abilKey) + rulesUntrainedCheckBonus(char, char.level || 1, abilKey) + rulesItemEffects(char).check + hint.penalty;
     quickRoll({ label: "Проверка " + abil.name, sides: 20, mod: bonus, mode: mode });
   }, hint);
 }
@@ -315,10 +315,13 @@ function abilityBreakdown(char, key) {
   if (cls) rows.push({ label: "Умения класса", value: cls });
   var other = score - base - known;
   if (other) rows.push({ label: "Прочее", value: other });
+  // ХБП-6: эффекты предметов — поверх итога, в char.stats не пишутся
+  var eff = rulesStat(char, key);
+  if (eff !== score) rows.push({ label: "Предметы: " + (rulesItemEffects(char).statFrom[key] || []).join(", "), value: eff - score });
   var how = { pb: "покупка очков", std: "стандартный набор", roll: "броски 4к6" }[hasBase && char.abilGen.mode];
   var note = how ? "Основа — " + how + " до\u00a0бонусов расы и\u00a0предыстории."
     : "Основа — значение без\u00a0известных бонусов: характеристики вводились вручную, а\u00a0не через «Характеристики: покупка очков · набор · 4к6».";
-  return { rows: rows, total: score, note: note };
+  return { rows: rows, total: eff, note: note };
 }
 
 // DISC-2: экран описания характеристики. Текст — ABILITY_INFO (PHB 2014,
@@ -335,7 +338,7 @@ function openAbilityInfo(key) {
                   .map(function(s) { return s.name; });
   var html = '<p class="ai-lead">' + info.lead + "</p>";
   if (char) {
-    var score = char.stats[key];
+    var score = rulesStat(char, key);
     var mod = getMod(score);
     html += '<p class="ai-mine">' + (char.name || "Персонаж") + " — " + score +
             " · модификатор " + (mod >= 0 ? "+" : "") + mod + "</p>";
@@ -392,6 +395,70 @@ for (var i = 0; i < skills.length; i++) {
   }
 }
 }
+// ХБП-7: свои навыки пакетов — строки «cskill-row-N» рядом со стандартными; N — индекс в _customSkillRows.
+// Перестраиваются только при смене набора (пакет вкл/выкл, другой персонаж), иначе обновляются значения.
+var _customSkillRows = [], _customSkillSig = "";
+function renderCustomSkills(char, level) {
+  var rows = (typeof charCustomSkillRows === "function" && char) ? charCustomSkillRows(char) : [];
+  var sig = rows.map(function(r) { return r.key + "|" + r.title + "|" + r.stat + "|" + (r.off || "") + "|" + (r.passive ? 1 : 0); }).join("\n");
+  var legacy = $("skills-container");
+  if (sig !== _customSkillSig || !document.getElementById("cskill-row-0") !== !rows.length) {
+    document.querySelectorAll(".cskill-row").forEach(function(n) { n.remove(); });
+    rows.forEach(function(r, i) {
+      var row = document.createElement("div");
+      row.className = "skill-row-compact cskill-row" + (r.off ? " is-off" : "");
+      row.id = "cskill-row-" + i;
+      row.title = r.desc || "";
+      row.innerHTML =
+        '<input type="checkbox" id="cskill-prof-' + i + '" class="skill-cb" onchange="toggleCustomSkill(' + i + ',\'prof\')">' +
+        '<label for="cskill-prof-' + i + '" class="skill-name-compact">' + escapeHtml(r.title) + '</label>' +
+        '<span class="prof-chip-src skill-src" title="' + escapeHtml("Пакет «" + r.packName + "»" + (r.off ? " · " + r.off : "")) + '">' +
+          escapeHtml(r.off || r.packName) + '</span>' +
+        '<span class="skill-stat-compact">' + escapeHtml(r.stat.toUpperCase().slice(0, 3)) + '</span>' +
+        '<button type="button" class="skill-expertise-btn" id="cskill-exp-' + i + '" title="Компетентность (×2 бонус)" onclick="toggleCustomSkill(' + i + ',\'expert\')">E</button>' +
+        '<button type="button" class="skill-bonus-compact skill-bonus-clickable" id="cskill-bonus-' + i + '" onclick="rollCustomSkill(' + i + ')" title="Бросить проверку навыка">+0</button>';
+      var target = (typeof _statsRowTarget === "function" ? _statsRowTarget("skill", r.stat) : null) || legacy;
+      if (target) target.appendChild(row);
+    });
+    _customSkillSig = sig;
+  }
+  _customSkillRows = rows;
+  var locked = typeof isSheetLocked === "function" && isSheetLocked(char);
+  rows.forEach(function(r, i) {
+    var e = rulesCustomSkill(char, r.key), prof = !!(e && e.prof), exp = prof && !!e.expert;
+    var cb = $("cskill-prof-" + i), btn = $("cskill-exp-" + i), bonusEl = $("cskill-bonus-" + i);
+    if (cb) { cb.checked = prof; cb.disabled = locked; }
+    if (btn) btn.classList.toggle("active", exp);
+    var b = rulesCustomSkillBonus(char, r.key, level, r.stat);
+    if (bonusEl) {
+      bonusEl.innerText = formatMod(b);
+      bonusEl.title = "Бросить проверку навыка" + (r.passive ? " · пассивное значение " + (10 + b) : "");
+    }
+  });
+}
+function _customSkillAt(i) {
+  var char = getCurrentChar(), r = _customSkillRows[i];
+  return char && r ? { char: char, row: r } : null;
+}
+function toggleCustomSkill(i, field) {
+  var x = _customSkillAt(i);
+  if (!x) return;
+  var e = rulesCustomSkill(x.char, x.row.key);
+  if (sheetLockGuard()) { calcStats(); return; }
+  if (field === "expert" && !(e && e.prof)) { showToast("Сначала отметьте владение навыком", "error"); return; }
+  setCustomSkill(x.char, x.row, field, !(e && e[field]));
+  calcStats();
+  updateSkillProfCount();
+}
+function rollCustomSkill(i) {
+  var x = _customSkillAt(i);
+  if (!x) return;
+  var hint = rulesConditionRollMods(x.char, "check", x.row.stat);
+  showRollModePopup(function(mode) {
+    var lvl = parseInt($("char-level")?.value, 10) || x.char.level || 1;
+    quickRoll({ label: x.row.title, sides: 20, mod: rulesCustomSkillBonus(x.char, x.row.key, lvl, x.row.stat) + hint.penalty, mode: mode });
+  }, hint);
+}
 function updateSkillProfCount() {
 const countEl = $("skills-prof-count");
 if (!countEl) return;
@@ -399,6 +466,10 @@ var count = 0;
 for (var i = 0; i < skills.length; i++) {
   var cb = $("skill-prof-" + i);
   if (cb && cb.checked) count++;
+}
+for (var j = 0; j < _customSkillRows.length; j++) {
+  var ccb = $("cskill-prof-" + j);
+  if (ccb && ccb.checked) count++;
 }
 countEl.textContent = count > 0 ? count + " ✓" : "";
 updateSkillSources();
@@ -851,7 +922,7 @@ const hpDiceEl = $("hp-dice");
 const hpDiceAvailableEl = $("hp-dice-available");
 if (!levelEl || !conEl || !classEl) return;
 const level = parseInt(levelEl.value, 10) || 1;
-const conMod = getMod(parseInt(conEl.value, 10) || 10);
+const conMod = getMod(rulesStat(char, "con", parseInt(conEl.value, 10) || 10));
 const className = classEl.value;
 if (resetManual === true) char.combat.hpMaxManual = null;
 // AUD-4 (R2): одноклассовый — класс и уровень из формы, мультикласс — char.classes
@@ -999,9 +1070,10 @@ const stats = ["str", "dex", "con", "int", "wis", "cha"];
 stats.forEach(function(s) {
 const val = parseInt($("val-" + s)?.value, 10) || 10;
 char.stats[s] = val;
-const mod = getMod(val);
+const effVal = rulesStat(char, s, val);
+const mod = getMod(effVal);
 const modEl = $("mod-" + s);
-if (modEl) modEl.innerText = formatMod(mod);
+if (modEl) { modEl.innerText = formatMod(mod); modEl.title = effVal !== val ? "С предметами: " + effVal : ""; }
 });
 var initBonus = getInitiativeMod(char, level);
 const initEl = $("combat-init");
@@ -1045,6 +1117,7 @@ if (expBtn) {
 }
 }
 });
+renderCustomSkills(char, level);
 var perceptionCheckbox = $("skill-prof-3");
 let passivePerception = rulesPassivePerception(char, level, !!(perceptionCheckbox && perceptionCheckbox.checked));
 const passiveEl = $("passive-perception");

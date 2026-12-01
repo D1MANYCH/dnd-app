@@ -145,7 +145,7 @@ function rulesHitDieHeal(roll, conMod) {
 // Тратит кости: rolls[i] — бросок кости dice[i] (из rulesPickHitDice).
 // Мутирует ХП и потраченные кости, возвращает сводку.
 function rulesSpendHitDice(char, dice, rolls) {
-  var conMod = getMod(char.stats.con);
+  var conMod = rulesStatMod(char, "con");
   var by = rulesHitDiceSpentBy(char);
   var hpBefore = parseInt(char.combat.hpCurrent, 10) || 0;
   var hpHealed = 0, rollLog = [];
@@ -327,7 +327,7 @@ function rulesHasExpertise(char, skillIndex) {
 function getInitiativeMod(char, level) {
   if (!char) return 0;
   var lvl = level || char.level || 1;
-  var mod = char.stats ? getMod(char.stats.dex) : 0;
+  var mod = char.stats ? rulesStatMod(char, "dex") : 0;
   // Пол-БМ Барда: порог 2 — по уровню Барда, сам БМ — по суммарному уровню (PHB)
   // AUD-8 (R15): у Чемпиона 7 ур. — пол-БМ вверх («Выдающийся атлет»), не складывается
   // АУД4-5 (R3): в 2024 «Мастер на все руки» тоже идёт к инициативе (проверка ЛОВ),
@@ -337,6 +337,7 @@ function getInitiativeMod(char, level) {
   if (char.bonuses && char.bonuses.initiative) mod += char.bonuses.initiative;
   // E24-3: «Бдительный» 2024 — БМ к инициативе (char.bonuses.initiativeProf)
   if (_initProf) mod += getProficiencyBonus(lvl);
+  mod += rulesItemEffects(char).check;
   return mod;
 }
 
@@ -348,7 +349,7 @@ function rulesAuraOfProtection(char) {
   var off = char.edition === "2024" ? CONC_BREAK_CONDITIONS : ["unconscious"];
   var c = char.conditions || [];
   for (var i = 0; i < off.length; i++) if (c.indexOf(off[i]) !== -1) return 0;
-  return Math.max(1, getMod(char.stats.cha || 10));
+  return Math.max(1, rulesStatMod(char, "cha"));
 }
 
 // PLAY3-4: Скользкий ум плута 15 ур. — владение спасброском МУД (2024 — ещё ХАР)
@@ -374,9 +375,9 @@ function rulesSoulOfArtifice(char) {
 
 function rulesSaveBonus(char, key, level, isProficient) {
   if (!isProficient && rulesClassSaveProf(char, key)) isProficient = true;
-  var bonus = getMod(char.stats[key]);
+  var bonus = rulesStatMod(char, key);
   if (isProficient) bonus += getProficiencyBonus(level);
-  return bonus + rulesAuraOfProtection(char) + rulesSoulOfArtifice(char);
+  return bonus + rulesAuraOfProtection(char) + rulesSoulOfArtifice(char) + rulesItemEffects(char).save;
 }
 
 // PLAY2-2 (PT-153/167): Божественная кара — 2к8 за ячейку 1 круга и +1к8 за каждый
@@ -415,14 +416,28 @@ function rulesSkillBonus(char, skillIndex, level, isProficient) {
   var list = (typeof skills !== "undefined") ? skills : [];
   var skill = list[skillIndex];
   if (!skill) return 0;
+  return _rulesCheckBonus(char, skill.stat, level, isProficient, isProficient && rulesHasExpertise(char, skillIndex));
+}
+function _rulesCheckBonus(char, stat, level, isProficient, isExpert) {
   var pb = getProficiencyBonus(level);
-  var bonus = getMod(char.stats[skill.stat]);
-  if (isProficient) {
-    bonus += rulesHasExpertise(char, skillIndex) ? pb * 2 : pb;
-  } else {
-    bonus += rulesUntrainedCheckBonus(char, level, skill.stat);
-  }
-  return bonus;
+  var bonus = rulesStatMod(char, stat);
+  if (isProficient) bonus += isExpert ? pb * 2 : pb;
+  else bonus += rulesUntrainedCheckBonus(char, level, stat);
+  return bonus + rulesItemEffects(char).check;
+}
+// ХБП-7: свой навык пакета — char.customSkills["<packId>:<skillId>"] = {prof, expert, stat, ...},
+// не индексом в char.skills (выключенный пакет не сдвигает владения).
+function rulesCustomSkill(char, key) {
+  var cs = char && char.customSkills;
+  var e = cs && typeof cs === "object" && Object.prototype.hasOwnProperty.call(cs, key) ? cs[key] : null;
+  return e && typeof e === "object" ? e : null;
+}
+function rulesCustomSkillBonus(char, key, level, stat) {
+  var e = rulesCustomSkill(char, key);
+  var st = (e && e.stat) || stat;
+  if (["str", "dex", "con", "int", "wis", "cha"].indexOf(st) < 0) return 0;
+  var prof = !!(e && e.prof);
+  return _rulesCheckBonus(char, st, level, prof, prof && !!e.expert);
 }
 
 // AUD-8 (R13): черта «Внимательный» (2014) — +5 к пассивной Внимательности (PHB стр.168)
@@ -438,9 +453,9 @@ function rulesSpellStats(char, level) {
     if (rows.length && rows.every(function(r) { return r.stat === rows[0].stat; })) stat = rows[0].stat;
   }
   var statMod = 0;
-  if (stat === "ИНТ") statMod = getMod(char.stats.int);
-  else if (stat === "МУД") statMod = getMod(char.stats.wis);
-  else if (stat === "ХАР") statMod = getMod(char.stats.cha);
+  if (stat === "ИНТ") statMod = rulesStatMod(char, "int");
+  else if (stat === "МУД") statMod = rulesStatMod(char, "wis");
+  else if (stat === "ХАР") statMod = rulesStatMod(char, "cha");
   var pb = getProficiencyBonus(level);
   return { stat: stat, mod: statMod, dc: 8 + pb + statMod, attack: pb + statMod };
 }
@@ -458,9 +473,9 @@ var CLASS_SPELL_LIST_KEY = {
   "Изобретатель": "artificer"
 };
 function _spellStatMod(char, stat) {
-  if (stat === "ИНТ") return getMod(char.stats.int);
-  if (stat === "МУД") return getMod(char.stats.wis);
-  if (stat === "ХАР") return getMod(char.stats.cha);
+  if (stat === "ИНТ") return rulesStatMod(char, "int");
+  if (stat === "МУД") return rulesStatMod(char, "wis");
+  if (stat === "ХАР") return rulesStatMod(char, "cha");
   return 0;
 }
 /** Строки {cls, stat, mod, dc, attack} по классам-заклинателям персонажа; со spell —
@@ -484,7 +499,8 @@ function rulesSpellStatsByClass(char, level, spell) {
 // AUD-8 (L10, L21): модификаторы атаки и урона оружия. Фехтовальное — лучшая из
 // СИЛ и ЛОВ (PHB стр.147), магический бонус (+1…+3) — и к атаке, и к урону (DMG).
 function rulesWeaponMods(char, weapon, level) {
-  var stats = (char && char.stats) || {};
+  var stats = {};
+  ITEM_EFFECT_STATS.forEach(function(k) { stats[k] = rulesStat(char, k); });
   var statKey = (weapon && weapon.stat) || "str";
   if (weapon && (weapon.martialArts || String(weapon.notes || "").toLowerCase().indexOf("фехтовальн") !== -1)) {
     statKey = getMod(stats.dex || 10) > getMod(stats.str || 10) ? "dex" : "str";
@@ -569,7 +585,7 @@ function armorPenalties(char, preset) {
   if (!preset || preset.id === "none" || preset.id === "custom") {
     return { slowed: false, stealthDisadv: false };
   }
-  var strScore = (char && char.stats && typeof char.stats.str === "number") ? char.stats.str : 10;
+  var strScore = (char && char.stats && typeof char.stats.str === "number") ? rulesStat(char, "str") : 10;
   var slowed = !!(preset.strReq && strScore < preset.strReq);
   // AUD-8: дварфа тяжёлый доспех не замедляет (PHB 2014 стр.20)
   if (slowed && char && char.edition !== "2024" && String(char.race || "").toLowerCase().indexOf("дварф") !== -1) slowed = false;
@@ -601,12 +617,66 @@ function rulesArmorItem(char, name, base) {
   return null;
 }
 
+// ХБП-6: эффекты магических предметов — строки item.effects { kind, value, stat? }:
+// "ac" +N к КД, "save" +N ко всем спасброскам, "stat" — значение становится N, если ниже
+// (Перчатки силы огра, DMG с.171), "statAdd" +N до максимума 20 (Камень Иоун, DMG с.176),
+// "check" +N ко всем проверкам характеристик (Камень удачи, DMG с.205).
+// Действуют у настроенного предмета, у предмета без настройки — надетого или в руках
+// (DMG с.136). Одноимённые предметы не складываются. КД доспеха и щита — их acBonus.
+var ITEM_EFFECT_STATS = ["str", "dex", "con", "int", "wis", "cha"];
+function rulesItemEffectActive(item) {
+  if (!item || !Array.isArray(item.effects) || !item.effects.length) return false;
+  if (item.attunable) return !!item.attuned;
+  return item.location === "worn" || item.location === "wielded";
+}
+function rulesItemEffects(char) {
+  var out = { ac: 0, save: 0, check: 0, set: {}, add: {}, acParts: [], saveParts: [], statFrom: {} };
+  var inv = char && char.inventory;
+  if (!inv || typeof inv !== "object") return out;
+  var seen = {};
+  Object.keys(inv).forEach(function(cat) {
+    if (!Array.isArray(inv[cat])) return;
+    inv[cat].forEach(function(it) {
+      if (!rulesItemEffectActive(it) || seen[it.name]) return;
+      seen[it.name] = true;
+      var armored = cat === "armor" && !!rulesItemArmor(it).base;
+      it.effects.forEach(function(e) {
+        var v = parseInt(e && e.value, 10) || 0;
+        if (!v) return;
+        if (e.kind === "ac" && !armored) { out.ac += v; out.acParts.push({ name: it.name, value: v }); }
+        else if (e.kind === "save") { out.save += v; out.saveParts.push({ name: it.name, value: v }); }
+        else if (e.kind === "check") out.check += v;
+        else if ((e.kind === "stat" || e.kind === "statAdd") && ITEM_EFFECT_STATS.indexOf(e.stat) !== -1) {
+          if (e.kind === "stat") out.set[e.stat] = Math.max(out.set[e.stat] || 0, Math.min(30, v));
+          else out.add[e.stat] = (out.add[e.stat] || 0) + v;
+          (out.statFrom[e.stat] = out.statFrom[e.stat] || []).push(it.name);
+        }
+      });
+    });
+  });
+  return out;
+}
+// Значение характеристики с эффектами предметов; base — своё значение вместо char.stats[key]
+// (поле ввода при наборе). Правки персонажа пишут в char.stats, расчёты читают отсюда.
+function rulesStat(char, key, base) {
+  var b = (typeof base === "number") ? base : ((char && char.stats && char.stats[key]) || 10);
+  var fx = rulesItemEffects(char);
+  var v = b;
+  if (fx.add[key]) v = b + Math.max(0, Math.min(fx.add[key], 20 - b));
+  if (fx.set[key] && fx.set[key] > v) v = fx.set[key];
+  return v;
+}
+function rulesStatMod(char, key) { return getMod(rulesStat(char, key)); }
+function _rulesItemAcInto(char, add) {
+  rulesItemEffects(char).acParts.forEach(function(p) { add(p.value, p.name); });
+}
+
 // Режимы: "preset" — доспех из ARMOR_PRESETS, "manual" — КД введён вручную,
 // "unarmored" — без доспехов (варвар/монах/доспех мага/база 10+ЛОВ).
 function rulesAC(char) {
-  var dexMod = getMod(char.stats.dex);
-  var conMod = getMod(char.stats.con);
-  var wisMod = getMod(char.stats.wis);
+  var dexMod = rulesStatMod(char, "dex");
+  var conMod = rulesStatMod(char, "con");
+  var wisMod = rulesStatMod(char, "wis");
   var armorId = char.combat && char.combat.armorId;
   var hasShieldSelected = char.combat && char.combat.hasShield;
   var shieldItem = hasShieldSelected ? rulesArmorItem(char, char.combat.shieldItem, "shield") : null;
@@ -630,7 +700,7 @@ function rulesAC(char) {
         pAc = 13 + dexMod; pFormula = ["13 (природный доспех)", (dexMod >= 0 ? "+" : "") + dexMod + " (ЛОВ)"]; pMods = [{name:"Природный доспех",value:pAc - 10,type:"active"}];
       }
       // DOP-9: локсодон — природный доспех 12 + ТЕЛ, если надетый даёт меньше (GGR)
-      var loxCon = getMod(char.stats.con);
+      var loxCon = rulesStatMod(char, "con");
       if (char.race === "Локсодон" && char.edition !== "2024" && 12 + loxCon > pAc) {
         pAc = 12 + loxCon; pFormula = ["12 (природный доспех)", (loxCon >= 0 ? "+" : "") + loxCon + " (ТЕЛ)"]; pMods = [{name:"Природный доспех",value:pAc - 10,type:"active"}];
       }
@@ -658,6 +728,7 @@ function rulesAC(char) {
           }
         });
       }
+      _rulesItemAcInto(char, function(v, n) { pAc += v; pFormula.push((v > 0 ? "+" : "") + v + " (" + n + ")"); pMods.push({name: n, value: v, type: v > 0 ? "active" : "negative"}); });
       // FIN-3: бейджи помех брони (Скрытность / скорость по СИЛ) — не влияют на КД,
       // информируют игрока. Тип "note" рендерится с иконкой ⚠️ без числа.
       var pen = armorPenalties(char, preset);
@@ -707,7 +778,7 @@ function rulesAC(char) {
   }
   if (rulesHasDraconicResilience(char)) {
     if (char.edition === "2024") {
-      var chaMod = getMod(char.stats.cha);
+      var chaMod = rulesStatMod(char, "cha");
       ways.push({ ac: 10 + dexMod + chaMod, formula: ["10 (база)", sgn(dexMod) + " (ЛОВ)", sgn(chaMod) + " (ХАР)"], mod: "Драконья устойчивость" });
     } else {
       ways.push({ ac: 13 + dexMod, formula: ["13 (драконья чешуя)", sgn(dexMod) + " (ЛОВ)"], mod: "Драконья устойчивость" });
@@ -719,7 +790,7 @@ function rulesAC(char) {
   }
   // DOP-9: «Природный доспех» локсодона — 12 + ТЕЛ, щит работает (GGR)
   if (char.race === "Локсодон" && char.edition !== "2024") {
-    var loxConMod = getMod(char.stats.con);
+    var loxConMod = rulesStatMod(char, "con");
     ways.push({ ac: 12 + loxConMod, formula: ["12 (природный доспех)", sgn(loxConMod) + " (ТЕЛ)"], mod: "Природный доспех" });
   }
   // DOP-10: природный доспех локатаха 12 + ЛОВ (LR), тортла — 17 без ЛОВ (TTP); щит работает
@@ -734,7 +805,7 @@ function rulesAC(char) {
     ways.push({ ac: 13 + dexMod, formula: ["13 (панцирь)", sgn(dexMod) + " (ЛОВ)"], mod: char.race === "Автогном" ? "Бронированный корпус" : "Хамелеонов панцирь" });
   }
   if (rulesHasDazzlingFootwork(char) && !hasShieldSelected) {
-    var chaModDance = getMod(char.stats.cha);
+    var chaModDance = rulesStatMod(char, "cha");
     ways.push({ ac: 10 + dexMod + chaModDance, formula: ["10 (база)", sgn(dexMod) + " (ЛОВ)", sgn(chaModDance) + " (ХАР)"], mod: "Блистательная подтанцовка" });
   }
   if (hasMageArmor) {
@@ -772,6 +843,7 @@ function rulesAC(char) {
       }
     });
   }
+  _rulesItemAcInto(char, function(v, n) { ac += v; formulaParts.push((v > 0 ? "+" : "") + v + " (" + n + ")"); modifiers.push({name: n, value: v, type: v > 0 ? "active" : "negative"}); });
   return { mode: "unarmored", ac: ac, formula: formulaParts, modifiers: modifiers };
 }
 
@@ -1412,7 +1484,8 @@ function concSaveParams(char, dmg) {
   char = char || {};
   var stats = char.stats || {};
   // РОСТ-6: в облике — ТЕЛ зверя, владение спасброском — своё
-  var mod = (typeof getMod === "function") ? getMod(char.form && char.form.con ? char.form.con : stats.con) : 0;
+  var mod = (typeof getMod === "function") ? getMod(char.form && char.form.con ? char.form.con : rulesStat(char, "con")) : 0;
+  if (!char.form) mod += rulesItemEffects(char).save;
   // РОСТ-7: «Превращение» заменяет все характеристики — своих владений спасбросками нет
   var poly = !!(char.form && char.form.kind === "poly");
   // Круг луны 2024, 6 ур. (PHB24 стр.96): в облике +МДР к спасброскам ТЕЛ

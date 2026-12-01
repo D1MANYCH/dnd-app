@@ -327,7 +327,7 @@ function _pgNext(char, list) {
   if (!list.length) return "";
   var total = char.level || 0;
   if (total >= 20) return "";
-  var conMod = (typeof getMod === "function" && char.stats) ? getMod(char.stats.con) : 0;
+  var conMod = char.stats ? rulesStatMod(char, "con") : 0;
   var rows = "";
 
   list.forEach(function(e) {

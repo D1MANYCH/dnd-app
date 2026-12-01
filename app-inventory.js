@@ -86,7 +86,7 @@ function updateSlotsDisplay() {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
-  var str = char.stats.str || 10;
+  var str = rulesStat(char, "str");
   var total = getSlotsTotal(str);
   var used = calcUsedSlots(char);
   var usedEl = $("inv-slots-used");
@@ -131,7 +131,7 @@ function renderPouches() {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
-  var str = char.stats.str || 10;
+  var str = rulesStat(char, "str");
   var container = $("inv-pouches");
   if (!container) return;
   var totalCoins = (parseInt($("coin-cp")?.value, 10)||0) +
@@ -196,6 +196,9 @@ var _attuneTagHtml = item.attunable
 var _attuneBtnHtml = item.attunable
   ? '<button class="btn btn-secondary btn-sm inv-attune-btn' + (item.attuned ? ' attuned' : '') + '" onclick="event.stopPropagation(); toggleAttuned(\'' + data.category + '\',' + data.index + ')">' + dndIcoHtml("settings", 13) + ' ' + (item.attuned ? 'Снять настройку' : 'Настроить') + '</button>'
   : '';
+// ХБП-6: эффекты предмета; неактивный (не настроен / не надет) — приглушён
+var _fxLabel = item.effects ? itemEffectsLabel(item.effects) : "";
+var _fxTagHtml = _fxLabel ? "<span class=\"inv-meta-tag inv-fx-tag" + (rulesItemEffectActive(item) ? " on" : "") + "\" title=\"" + (rulesItemEffectActive(item) ? "Эффекты действуют" : (item.attunable ? "Действуют после настройки" : "Действуют, когда предмет надет или в руке")) + "\">" + escapeHtml(_fxLabel) + "</span>" : "";
 // FIN-8: заряды предмета — бейдж «⚡ N/M» в мете + счётчик с кнопками ± в actions
 var _maxCh = parseInt(item.maxCharges, 10) || 0;
 var _curCh = _maxCh > 0 ? Math.max(0, Math.min(_maxCh, parseInt(item.charges, 10) || 0)) : 0;
@@ -227,6 +230,7 @@ div.innerHTML =
         _locTagHtml +
         _attuneTagHtml +
         _chargesTagHtml +
+        _fxTagHtml +
       '</div>' +
     '</div>' +
     (rdInvStatus(data.category, item)
@@ -296,6 +300,7 @@ showConfirmModal(
     if (!c) return;
     c.inventory[category].splice(index, 1);
     syncWornArmor(c, item, category, null, category);
+    if (item && item.effects) itemEffectsRefresh();
     if (window.AppLog) AppLog.action("inventory", "предмет удалён: " + name, { cat: category });
     saveToLocal();
     renderInventory();
@@ -320,7 +325,7 @@ const pp = parseInt(char.coins.pp, 10) || 0;
 const coinWeight = (cp + sp + ep + gp + pp) / 50;
 totalWeight += coinWeight;
 totalWeight = parseFloat(totalWeight.toFixed(1));
-const strMod = char.stats.str || 10;
+const strMod = rulesStat(char, "str");
 const carryCapacity = strMod * 15;
 // Update weight display
 const totalWeightEl = $("total-weight");
@@ -373,7 +378,8 @@ function toggleAttuned(category, index) {
   if (window.AppLog) AppLog.action("inventory", (item.attuned ? "настроен: " : "снята настройка: ") + item.name);
   saveToLocal();
   renderInventory();
-  if (rulesSoulOfArtifice(char) || charClassLevel(char, "Изобретатель") >= 20) calcStats();
+  if (item.effects && item.effects.length) itemEffectsRefresh();
+  else if (rulesSoulOfArtifice(char) || charClassLevel(char, "Изобретатель") >= 20) calcStats();
 }
 // Обновить счётчик «⚙ N/3» в шапке вкладки (скрыт, если нет attunable-предметов и настроек).
 function updateAttuneCount() {
@@ -451,6 +457,7 @@ if (category === "armor" && !_arm.base && typeof window.ensureMagicItems === "fu
     }
   }).catch(function () {});
 }
+itemEffectsRender(item.effects);
 if (descEl) descEl.value = item.desc || "";
 } else {
 if (titleEl) titleEl.textContent = "Добавить предмет";
@@ -472,8 +479,10 @@ const rechInpNew = $("new-item-recharge");
 if (rechInpNew) rechInpNew.value = "dawn";
 safeSet("new-item-armorbase", "");
 safeSet("new-item-acbonus", "");
+itemEffectsRender([]);
 if (descEl) descEl.value = "";
 }
+packTargetFill("new-item-target", char.edition === "2024" ? "2024" : "2014", slotIndex >= 0);
 const modal = $("item-modal");
 if (modal) modal.classList.add("active");
 }
@@ -564,7 +573,23 @@ var _acBonus = parseInt($("new-item-acbonus")?.value, 10) || 0;
 if (_armBase) newItem.armorBase = _armBase;
 if (_acBonus) newItem.acBonus = _acBonus;
 }
+var _fx = itemEffectsRead();
+if (_fx.length) newItem.effects = _fx;
 var _isEdit = !!(slotIndex >= 0 && char.inventory[origCategory] && char.inventory[origCategory][slotIndex]);
+// ХБП-6б: «сохранить в пакет» — запись в пакет, предмет у персонажа становится копией пакета;
+// предмет из каталога пакета (или прежняя копия с тем же именем) помнит пакет.
+var _iTarget = (!_isEdit && $("new-item-target")) ? $("new-item-target").value : "";
+if (_iTarget) {
+  var _pe = packItemFromInv(newItem, category);
+  var _ir = _pe ? packAddEntry(_iTarget, "items", _pe) : { ok: false, error: "Предмет не сохранён в пакет" };
+  if (!_ir.ok) { showToast(_ir.error, "error"); return; }
+  newItem.pack = _iTarget;
+} else if (_prevItem && _prevItem.pack && _prevItem.name === name) {
+  newItem.pack = _prevItem.pack;
+} else {
+  var _pkI = packItems(char, window.MAGIC_ITEMS).find(function(x) { return x.name === name; });
+  if (_pkI) newItem.pack = _pkI.pack;
+}
 if (!char.inventory[category]) char.inventory[category] = [];
 if (slotIndex >= 0 && char.inventory[origCategory] && char.inventory[origCategory][slotIndex]) {
 // Редактирование существующего предмета
@@ -581,10 +606,85 @@ char.inventory[category].push(newItem);
 char.inventory[category].push(newItem);
 }
 syncWornArmor(char, _prevItem, origCategory, newItem, category);
-if (window.AppLog) AppLog.action("inventory", (_isEdit ? "предмет изменён: " : "предмет добавлен: ") + name, { cat: category, qty: newItem.qty });
+var _fxChanged = (_prevItem && _prevItem.effects) || newItem.effects;
+if (window.AppLog) AppLog.action("inventory", (_isEdit ? "предмет изменён: " : "предмет добавлен: ") + name + (_iTarget ? " (+пакет «" + packName(_iTarget) + "»)" : ""), { cat: category, qty: newItem.qty });
+if (_iTarget) showToast(escapeHtml(name) + " — сохранено и в пакет «" + escapeHtml(packName(_iTarget)) + "»", "success");
 saveToLocal();
 closeItemModal();
 renderInventory();
+if (_fxChanged) itemEffectsRefresh();
+}
+
+// ХБП-6: таблица эффектов предмета (rulesItemEffects в rules.js) — строки { kind, value, stat? }.
+var ITEM_EFFECT_KINDS = [["ac", "+N к КД"], ["save", "+N к спасброскам"], ["check", "+N к проверкам характеристик"], ["stat", "Характеристика = N"], ["statAdd", "Характеристика +N (до 20)"]];
+var ITEM_EFFECT_STAT_LABELS = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МУД", cha: "ХАР" };
+function itemEffectsClean(list) {
+  if (!Array.isArray(list)) return [];
+  var out = [];
+  list.forEach(function(e) {
+    if (!e || out.length >= 8) return;
+    var kind = ITEM_EFFECT_KINDS.some(function(k) { return k[0] === e.kind; }) ? e.kind : "";
+    var v = Math.round(Number(e.value)) || 0;
+    if (!kind || !v) return;
+    var row = { kind: kind };
+    if (kind === "stat" || kind === "statAdd") {
+      if (ITEM_EFFECT_STATS.indexOf(e.stat) === -1) return;
+      row.stat = e.stat;
+      v = kind === "stat" ? Math.max(1, Math.min(30, v)) : Math.max(-5, Math.min(10, v));
+    } else v = Math.max(-5, Math.min(5, v));
+    row.value = v;
+    out.push(row);
+  });
+  return out;
+}
+// Подпись эффектов для строки инвентаря: «+1 КД · +1 спасброски · СИЛ 19».
+function itemEffectsLabel(list) {
+  return itemEffectsClean(list).map(function(e) {
+    var sv = (e.value > 0 ? "+" : "") + e.value;
+    if (e.kind === "ac") return sv + " КД";
+    if (e.kind === "save") return sv + " спасброски";
+    if (e.kind === "check") return sv + " проверки";
+    return ITEM_EFFECT_STAT_LABELS[e.stat] + (e.kind === "stat" ? " " + e.value : " " + sv);
+  }).join(" · ");
+}
+function _itemEffectRowHtml(e) {
+  e = e || { kind: "ac", value: 1 };
+  var isStat = e.kind === "stat" || e.kind === "statAdd";
+  return "<div class=\"item-charges-row item-effect-row\">" +
+    "<select class=\"ie-kind\" onchange=\"_itemEffectSync(this)\" title=\"Эффект\">" + ITEM_EFFECT_KINDS.map(function(k) {
+      return "<option value=\"" + k[0] + "\"" + (k[0] === e.kind ? " selected" : "") + ">" + k[1] + "</option>";
+    }).join("") + "</select>" +
+    "<select class=\"ie-stat\" title=\"Характеристика\"" + (isStat ? "" : " style=\"display:none\"") + ">" + ITEM_EFFECT_STATS.map(function(k) {
+      return "<option value=\"" + k + "\"" + (k === e.stat ? " selected" : "") + ">" + ITEM_EFFECT_STAT_LABELS[k] + "</option>";
+    }).join("") + "</select>" +
+    "<input type=\"number\" class=\"ie-value\" value=\"" + (parseInt(e.value, 10) || 0) + "\" title=\"N\">" +
+    "<button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"this.parentNode.remove()\" title=\"Убрать эффект\" aria-label=\"Убрать эффект\">✕</button></div>";
+}
+function itemEffectsRender(list) {
+  var box = $("item-effects-rows");
+  if (box) box.innerHTML = itemEffectsClean(list).map(_itemEffectRowHtml).join("");
+}
+function itemEffectAddRow() {
+  var box = $("item-effects-rows");
+  if (box) box.insertAdjacentHTML("beforeend", _itemEffectRowHtml());
+}
+function _itemEffectSync(sel) {
+  var st = sel.parentNode.querySelector(".ie-stat");
+  if (st) st.style.display = (sel.value === "stat" || sel.value === "statAdd") ? "" : "none";
+}
+function itemEffectsRead() {
+  var box = $("item-effects-rows");
+  if (!box) return [];
+  return itemEffectsClean(Array.prototype.map.call(box.querySelectorAll(".item-effect-row"), function(row) {
+    return { kind: row.querySelector(".ie-kind").value, stat: row.querySelector(".ie-stat").value, value: row.querySelector(".ie-value").value };
+  }));
+}
+// Эффекты предмета изменились — пересчитать характеристики, спасброски, КД и максимум ХП.
+function itemEffectsRefresh() {
+  if (typeof calcStats === "function") calcStats();
+  if (typeof calculateAC === "function") calculateAC();
+  if (typeof recalculateHP === "function") recalculateHP();
+  if (typeof updateSlotsDisplay === "function") updateSlotsDisplay();
 }
 
 // REQ-4b: пикер магических предметов из каталога (magic-items.js, грузится лениво).
@@ -617,8 +717,13 @@ function closeMagicCatalog() {
   screenBack();
   openModal("item-modal");
 }
+// ХБП-6б: каталог книг + магпредметы включённых пакетов персонажа (с меткой пакета).
+function _magicCatalogAll() {
+  var base = window.MAGIC_ITEMS || [];
+  return base.concat(packItems(getCurrentChar(), base));
+}
 function renderMagicCatalog() {
-  var items = window.MAGIC_ITEMS || [];
+  var items = _magicCatalogAll();
   var q = ((document.getElementById("magic-catalog-search") || {}).value || "").toLowerCase().trim();
   var ft = (document.getElementById("magic-catalog-type") || {}).value || "";
   var fr = (document.getElementById("magic-catalog-rarity") || {}).value || "";
@@ -641,16 +746,18 @@ function renderMagicCatalog() {
   if (!filtered.length) { listEl.innerHTML = '<div class="magic-catalog-empty">Ничего не\u00a0найдено</div>'; return; }
   listEl.innerHTML = filtered.map(function (it) {
     var attune = it.attune ? ' · ' + dndIcoHtml("settings", 12) + ' настройка' : '';
+    var pkL = it.pack && typeof SOURCE_LABELS !== "undefined" ? SOURCE_LABELS["HB:" + it.pack] : null;
+    var tail = it.pack ? dndIcoHtml("home", 12) + ' ' + escapeHtml(pkL ? pkL.short : packName(it.pack)) : escapeHtml(it.nameEn || '');
     return '<button type="button" class="magic-catalog-item list-row rarity-' + it.rarity + '" onclick="fillFromMagicItem(\'' + it.id + '\')">' +
       '<div class="mci-top"><span class="mci-name">' + escapeHtml(it.name) + '</span>' +
       '<span class="mci-rarity">' + escapeHtml(R[it.rarity] || it.rarity) + '</span></div>' +
-      '<div class="mci-meta">' + escapeHtml(T[it.type] || it.type) + attune + ' · ' + escapeHtml(it.nameEn || '') + '</div>' +
+      '<div class="mci-meta">' + escapeHtml(T[it.type] || it.type) + attune + ' · ' + tail + '</div>' +
       '<div class="mci-desc">' + escapeHtml(it.desc || '') + '</div>' +
       '</button>';
   }).join("");
 }
 function fillFromMagicItem(id) {
-  var items = window.MAGIC_ITEMS || [];
+  var items = _magicCatalogAll();
   var it = null;
   for (var i = 0; i < items.length; i++) { if (items[i].id === id) { it = items[i]; break; } }
   if (!it) return;
@@ -668,6 +775,7 @@ function fillFromMagicItem(id) {
   // FIN-6: перенос флага настройки из каталога в чекбокс модалки
   var aEl = document.getElementById("new-item-attune");
   if (aEl) aEl.checked = !!it.attune;
+  itemEffectsRender(it.effects);
   // FIN-8: перенос зарядов из каталога (палочки/посохи/жезлы) — полный запас
   var _catCh = parseInt(it.charges, 10) || 0;
   var chEl = document.getElementById("new-item-charges");
@@ -678,7 +786,7 @@ function fillFromMagicItem(id) {
   if (rechEl) rechEl.value = (it.recharge === "none") ? "none" : "dawn";
   if (dEl) {
     var meta = (R[it.rarity] || it.rarity) + (it.attune ? ", требует настройки" : "");
-    dEl.value = (it.desc || "") + "\n(" + meta + ". " + (it.nameEn || "") + ")";
+    dEl.value = (it.desc || "") + "\n(" + meta + ". " + (it.pack ? "Пакет «" + packName(it.pack) + "»" : (it.nameEn || "")) + ")";
   }
   closeMagicCatalog();
   if (typeof showToast === "function") showToast("Выбрано: " + it.name + " — проверьте и\u00a0сохраните", "success");

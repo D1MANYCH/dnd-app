@@ -242,6 +242,13 @@ function _placeStatRows() {
       if (node && target && node.parentNode !== target) target.appendChild(node);
     });
   }
+  if (typeof _customSkillRows !== 'undefined') {
+    _customSkillRows.forEach(function(r, i) {
+      var node = document.getElementById('cskill-row-' + i);
+      var target = _statsRowTarget('skill', r.stat);
+      if (node && target && node.parentNode !== target) target.appendChild(node);
+    });
+  }
 }
 function setStatsLayout(name) {
   if (STATS_LAYOUTS.indexOf(name) === -1) return;
@@ -512,7 +519,7 @@ function _renderHomebrewScreen() {
       '<button type="button" class="hp-act" onclick="hbCreatePack()">Создать</button></div>';
   }
   if (!PACKS.length) {
-    html += '<p class="ag-note">Пакетов пока нет. Импортируйте файл от мастера или\u00a0создайте пакет и сохраняйте в него своё из форм заклинания, оружия и подкласса.</p>';
+    html += '<p class="ag-note">Пакетов пока нет. Импортируйте файл от мастера или\u00a0создайте пакет и сохраняйте в него своё из форм заклинания, оружия, подкласса и предмета.</p>';
   } else {
     if (typeof packByCode === 'function') packByCode('');
     PACKS.forEach(function (p) {
@@ -527,19 +534,23 @@ function _renderHomebrewScreen() {
           '<button type="button" class="theme-picker-btn seg' + (on ? '' : ' is-active') + '" onclick="hbSetPackOn(\'' + p.id + '\',false)">Выкл</button>' +
         '</div></div>';
     });
+    html += _hbSkillFormHtml(ed);
     var u = packsUsage();
     html += '<p class="ag-note">Занято ' + Math.ceil(u.packs / 1024) + ' КБ из ' + (PACK_LIMITS.totalChars / 1024 / 1024) + ' МБ. Пакеты живут только в этом браузере — храните файлы экспорта.</p>';
   }
   if (char) {
-    var hb = charHomebrew(char), n = hb.subclasses.length + hb.weapons.length + hb.spells.length;
+    if (!window.MAGIC_ITEMS && typeof window.ensureMagicItems === 'function') {
+      window.ensureMagicItems().then(function () { if (window.MAGIC_ITEMS) _renderHomebrewScreen(); }).catch(function () {});
+    }
+    var hb = charHomebrew(char), n = hb.subclasses.length + hb.weapons.length + hb.spells.length + hb.items.length;
     html += '<h3 class="books-group-title">Хоумбрю персонажа «' + escapeHtml(char.name || 'Без\u00a0имени') + '»</h3>';
     if (!n) {
-      html += '<p class="ag-note">У персонажа нет своих подклассов, оружия в каталоге и своих заклинаний.</p>';
+      html += '<p class="ag-note">У персонажа нет своих подклассов, оружия в каталоге, своих заклинаний и магпредметов (с настройкой, зарядами или эффектами).</p>';
     } else {
       var opts = '<option value="">в\u00a0новый пакет</option>';
       PACKS.forEach(function (p) { if (p.edition === ed) opts += '<option value="' + p.id + '">в пакет «' + escapeHtml(p.name) + '»</option>'; });
       html += '<div class="theme-picker-row list-row hb-new-row">' +
-        '<span class="theme-picker-label">' + [hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : ''].filter(Boolean).join(', ') + '</span>' +
+        '<span class="theme-picker-label">' + [hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : '', hb.items.length ? hb.items.length + ' предм.' : ''].filter(Boolean).join(', ') + '</span>' +
         '<select id="hb-extract-target" aria-label="Куда вынести">' + opts + '</select>' +
         '<button type="button" class="hp-act" onclick="hbExtract()">Вынести в пакет</button></div>' +
         '<p class="ag-note">Копия: у персонажа всё остаётся. Пакет редакции ' + ed + '.</p>';
@@ -547,6 +558,52 @@ function _renderHomebrewScreen() {
     html += _hbBuildFormHtml(char, ed);
   }
   body.innerHTML = html;
+}
+// ХБП-7: свой навык в пакет — название, характеристика, пассивная версия, описание; то же имя заменяет запись.
+var _hbSkillOpen = false;
+function _hbSkillFormHtml(ed) {
+  if (!_hbSkillOpen) return '<div class="list-row"><button type="button" class="hp-act" onclick="hbSkillToggle()">Свой навык в пакет</button></div>';
+  var stats = '';
+  [['str', 'СИЛ'], ['dex', 'ЛОВ'], ['con', 'ТЕЛ'], ['int', 'ИНТ'], ['wis', 'МУД'], ['cha', 'ХАР']].forEach(function (s) {
+    stats += '<option value="' + s[0] + '"' + (s[0] === 'int' ? ' selected' : '') + '>' + s[1] + '</option>';
+  });
+  var opts = '', sel = PACKS.find(function (p) { return p.edition === ed; });
+  PACKS.forEach(function (p) { opts += '<option value="' + p.id + '"' + (p === sel ? ' selected' : '') + '>в пакет «' + escapeHtml(p.name) + '» · ' + p.edition + '</option>'; });
+  return '<h3 class="books-group-title">Свой навык</h3>' +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<input type="text" id="hb-skill-name" maxlength="60" placeholder="Название, например Мореходство" aria-label="Название навыка">' +
+      '<select id="hb-skill-stat" aria-label="Характеристика">' + stats + '</select></div>' +
+    '<div class="list-row hb-new-row"><textarea id="hb-skill-desc" rows="2" maxlength="1000" placeholder="Описание: когда делают проверку" aria-label="Описание навыка"></textarea></div>' +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<label><input type="checkbox" id="hb-skill-passive"> Пассивная версия</label>' +
+      '<select id="hb-skill-target" aria-label="Куда сохранить">' + opts + '</select>' +
+      '<button type="button" class="hp-act" onclick="hbSkillSave()">Сохранить навык</button>' +
+      '<button type="button" class="hp-act" onclick="hbSkillToggle()">Отмена</button></div>' +
+    '<p class="ag-note">Навык появится на листе у персонажей редакции пакета, пока пакет включён; владение отмечается в строке навыка.</p>';
+}
+function hbSkillToggle() {
+  _hbSkillOpen = !_hbSkillOpen;
+  _renderHomebrewScreen();
+  var inp = document.getElementById('hb-skill-name');
+  if (inp) inp.focus();
+}
+function hbSkillSave() {
+  var val = function (id) { return (document.getElementById(id) || {}).value || ''; };
+  var name = val('hb-skill-name').trim(), target = val('hb-skill-target');
+  if (!name) { showToast('Введите название навыка', 'warn'); return; }
+  var std = (typeof skills !== 'undefined' ? skills : []).some(function (s) { return s.name.toLowerCase() === name.toLowerCase(); });
+  if (std) { showToast('Навык «' + name + '» уже есть в книге — выберите другое название', 'warn'); return; }
+  var e = packSkillsClean([{ name: name, stat: val('hb-skill-stat'), desc: val('hb-skill-desc'), passive: !!(document.getElementById('hb-skill-passive') || {}).checked }])[0];
+  var p = PACKS.find(function (x) { return x.id === target; });
+  var old = p && (p.skills || []).find(function (s) { return s.name.toLowerCase() === name.toLowerCase(); });
+  if (old) { e.id = old.id; e.name = old.name; }
+  else if (p) { var base = e.id, n = 2; while ((p.skills || []).some(function (s) { return s.id === e.id; })) e.id = base + '-' + n++; }
+  var r = packAddEntry(target, 'skills', e);
+  if (!r.ok) { showToast(r.error, 'error'); return; }
+  _hbSkillOpen = false;
+  _renderHomebrewScreen();
+  if (typeof calcStats === 'function') calcStats();
+  showToast('Навык «' + e.name + '» ' + (old ? 'обновлён' : 'сохранён') + ' в пакете «' + packName(target) + '»', 'success');
 }
 // ХБП-5: билд из персонажа — черновик (charBuildDraft), название, роль, описание и план по уровням дописываются.
 var _hbBuildDraft = null;

@@ -154,14 +154,14 @@
     // ── Характеристики + спасброски
     h.push("<div class='s2-two'><div><h3>Характеристики</h3><table><tr><th>Хар.</th><th class='n'>Значение</th><th class='n'>Мод.</th></tr>");
     AB.forEach(function (a) {
-      var v = (c.stats && c.stats[a.k]) || 10;
+      var v = rulesStat(c, a.k);
       h.push("<tr class='s2-row' tabindex='0' data-t='Проверка: " + a.n + "' data-v='" + fm(getMod(v)) + "' data-b='" + v + " → " + fm(getMod(v)) + " " + a.s + "' onclick=\"sheet2Roll(this,'rollAbilityCheck','" + a.k + "')\"><td>" + a.n + "</td><td class='n v'>" + v + "</td><td class='n m'>" + fm(getMod(v)) + "</td></tr>");
     });
     h.push("</table></div><div><h3>Спасброски</h3><table><tr><th>Хар.</th><th class='n'>Бонус</th></tr>");
     AB.forEach(function (a) {
       var prof = !!(c.saves && c.saves[a.k]) || rulesClassSaveProf(c, a.k);
       var b = rulesSaveBonus(c, a.k, lvl, prof);
-      var tip = fm(getMod((c.stats && c.stats[a.k]) || 10)) + " " + a.s + (prof ? " · " + fm(pb) + " мастерство" : "") + (rulesAuraOfProtection(c) ? " · " + fm(rulesAuraOfProtection(c)) + " аура защиты" : "");
+      var tip = fm(rulesStatMod(c, a.k)) + " " + a.s + (prof ? " · " + fm(pb) + " мастерство" : "") + (rulesAuraOfProtection(c) ? " · " + fm(rulesAuraOfProtection(c)) + " аура защиты" : "");
       h.push("<tr class='s2-row' tabindex='0' data-t='Спасбросок: " + a.n + "' data-v='" + fm(b) + "' data-b='" + esc(tip) + "' onclick=\"sheet2Roll(this,'rollSavingThrow','" + a.k + "')\"><td>" + (prof ? "<span class='s2-prof'>◆</span>" : "<span class='s2-noprof'>◇</span>") + a.n + "</td><td class='n'>" + fm(b) + "</td></tr>");
     });
     h.push("</table></div><div>");
@@ -170,16 +170,27 @@
 
     // ── Навыки по характеристикам
     h.push("<h3>Навыки</h3><div class='s2-skills'>");
-    SKILL_GROUPS.forEach(function (k) {
+    var cRows = typeof charCustomSkillRows === "function" ? charCustomSkillRows(c) : [];
+    var groups = SKILL_GROUPS.concat(cRows.some(function (r) { return r.stat === "con"; }) ? ["con"] : []);
+    groups.forEach(function (k) {
       var rows = [];
       skills.forEach(function (s, i) {
         if (s.stat !== k) return;
         var prof = !!(c.skills && c.skills[i]);
         var exp = prof && rulesHasExpertise(c, i);
         var b = rulesSkillBonus(c, i, lvl, prof);
-        var mod = getMod((c.stats && c.stats[k]) || 10);
+        var mod = rulesStatMod(c, k);
         var tip = fm(mod) + " " + abName(k).s + (prof ? " · " + fm(exp ? pb * 2 : pb) + (exp ? " компетентность" : " мастерство") : (b !== mod ? " · " + fm(b - mod) + " мастер на все руки" : ""));
         rows.push("<div class='s2-sk s2-row' tabindex='0' data-t='" + esc(s.name) + "' data-v='" + fm(b) + "' data-b='" + esc(tip) + "' onclick=\"sheet2Roll(this,'rollSkillCheck'," + i + ")\"><span>" + (prof ? "<span class='s2-prof'>" + (exp ? "◆◆" : "◆") + "</span>" : "<span class='s2-noprof'>◇</span>") + s.name + "</span><span>" + fm(b) + "</span></div>");
+      });
+      // ХБП-7: свои навыки пакетов (индекс строки — как в _customSkillRows листа)
+      cRows.forEach(function (r, i) {
+        if (r.stat !== k) return;
+        var e = rulesCustomSkill(c, r.key), prof = !!(e && e.prof), exp = prof && !!e.expert;
+        var b = rulesCustomSkillBonus(c, r.key, lvl, r.stat), mod = rulesStatMod(c, k);
+        var tip = fm(mod) + " " + abName(k).s + (prof ? " · " + fm(exp ? pb * 2 : pb) + (exp ? " компетентность" : " мастерство") : "") +
+          " · пакет «" + r.packName + "»" + (r.off ? " · " + r.off : "") + (r.passive ? " · пассивное " + (10 + b) : "");
+        rows.push("<div class='s2-sk s2-row' tabindex='0' data-t='" + esc(r.title) + "' data-v='" + fm(b) + "' data-b='" + esc(tip) + "' onclick=\"sheet2Roll(this,'rollCustomSkill'," + i + ")\"><span>" + (prof ? "<span class='s2-prof'>" + (exp ? "◆◆" : "◆") + "</span>" : "<span class='s2-noprof'>◇</span>") + esc(r.title) + "</span><span>" + fm(b) + "</span></div>");
       });
       h.push("<div class='s2-sg'><h4>" + abName(k).n + "</h4>" + rows.join("") + "</div>");
     });

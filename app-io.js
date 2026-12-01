@@ -759,12 +759,12 @@ function exportSessionLog() {
 // ============================================================
 // ХБП-1: хоумбрю-пакеты — формат dnd-sheet-pack v1, хранилище dnd_packs,
 // импорт/экспорт файла. Подмешивание в списки выбора — ХБП-2, экран — ХБП-3.
-// Неизвестные разделы (items, builds, classes…) хранятся как есть до своих фаз.
+// Неизвестные разделы (classes…) хранятся как есть до своих фаз.
 // ============================================================
 var PACK_FORMAT = "dnd-sheet-pack";
 var PACK_FORMAT_VERSION = 1;
 var PACKS_KEY = "dnd_packs";
-var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
+var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, items: 100, skills: 50, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
 var PACKS = [];
 var _packsBroken = false;
 
@@ -793,6 +793,55 @@ function customWeaponsClean(list) {
     seen[w.name] = true;
     return true;
   });
+}
+// ХБП-6б: магпредмет пакета — поля как у записи magic-items.js (charges = максимум зарядов).
+var PACK_ITEM_TYPES = ["weapon", "armor", "shield", "potion", "scroll", "ring", "rod", "staff", "wand", "wondrous"];
+var PACK_ITEM_RARITIES = ["common", "uncommon", "rare", "very_rare", "legendary", "artifact"];
+function packItemsClean(list) {
+  if (!Array.isArray(list)) return [];
+  var seen = {};
+  var bases = (typeof ARMOR_PRESETS !== "undefined") ? ARMOR_PRESETS.map(function(a) { return a.id; }).filter(function(x) { return x !== "none"; }).concat("shield") : null;
+  return list.filter(function(it) { return it && typeof it.name === "string" && it.name.trim(); }).map(function(it) {
+    var weight = Number(it.weight), ch = Math.round(Number(it.charges)) || 0, acb = Math.round(Number(it.acBonus)) || 0;
+    var base = _packStr(it.armorBase, 30);
+    if (base && bases && bases.indexOf(base) < 0) base = "";
+    var out = { name: _packStr(it.name, 80), type: PACK_ITEM_TYPES.indexOf(it.type) >= 0 ? it.type : "wondrous",
+      rarity: PACK_ITEM_RARITIES.indexOf(it.rarity) >= 0 ? it.rarity : "uncommon", attune: !!it.attune,
+      weight: isFinite(weight) && weight > 0 ? Math.min(weight, 1000) : 0, desc: _packStr(it.desc, 2000), homebrew: true };
+    if (ch > 0) { out.charges = Math.min(ch, 100); out.recharge = it.recharge === "none" ? "none" : "dawn"; }
+    if (base) { out.armorBase = base; if (acb > 0) out.acBonus = Math.min(acb, 3); }
+    var fx = typeof itemEffectsClean === "function" ? itemEffectsClean(it.effects) : [];
+    if (fx.length) out.effects = fx;
+    return out;
+  }).filter(function(it) {
+    if (seen[it.name]) return false;
+    seen[it.name] = true;
+    return true;
+  });
+}
+// ХБП-7: свой навык пакета — { id, name, stat, desc, passive }; id из имени, если не задан.
+function packSkillsClean(list) {
+  if (!Array.isArray(list)) return [];
+  var ids = {}, names = {};
+  return list.filter(function(s) { return s && typeof s.name === "string" && s.name.trim(); }).map(function(s) {
+    var name = _packStr(s.name, 60);
+    return { id: _packSlug(s.id) || _packSlug(name) || "skill", name: name,
+      stat: ["str", "dex", "con", "int", "wis", "cha"].indexOf(s.stat) >= 0 ? s.stat : "int",
+      desc: _packStr(s.desc, 1000), passive: !!s.passive };
+  }).filter(function(s) {
+    if (ids[s.id] || names[s.name.toLowerCase()]) return false;
+    ids[s.id] = names[s.name.toLowerCase()] = true;
+    return true;
+  });
+}
+// Предмет инвентаря (категория cat) → запись пакета; null, если без имени.
+var PACK_ITEM_CAT_TYPE = { weapon: "weapon", armor: "armor", potion: "potion", scroll: "scroll" };
+function packItemFromInv(it, cat) {
+  var base = (it && it.armorBase) || "";
+  var type = cat === "armor" && base === "shield" ? "shield" : (PACK_ITEM_CAT_TYPE[cat] || "wondrous");
+  return packItemsClean([{ name: it && it.name, type: type, rarity: it && it.rarity, attune: !!(it && it.attunable), weight: it && it.weight,
+    charges: it && it.maxCharges, recharge: it && it.recharge, armorBase: base, acBonus: it && it.acBonus,
+    effects: it && it.effects, desc: it && it.desc }])[0] || null;
 }
 function _packNameList(list) {
   if (!Array.isArray(list)) return [];
@@ -824,6 +873,8 @@ function _normalizePack(raw) {
   out.spells.forEach(function(s) { s.homebrew = true; });
   out.weapons = customWeaponsClean(Array.isArray(raw.weapons) ? raw.weapons.slice(0, PACK_LIMITS.weapons) : []);
   out.subclasses = customSubclassesClean(Array.isArray(raw.subclasses) ? raw.subclasses.slice(0, PACK_LIMITS.subclasses) : []);
+  out.items = packItemsClean(Array.isArray(raw.items) ? raw.items.slice(0, PACK_LIMITS.items) : []);
+  out.skills = packSkillsClean(Array.isArray(raw.skills) ? raw.skills.slice(0, PACK_LIMITS.skills) : []);
   var pr = (raw.profs && typeof raw.profs === "object") ? raw.profs : {};
   out.profs = { languages: _packNameList(pr.languages), tools: _packNameList(pr.tools) };
   var bIds = {};
@@ -864,6 +915,8 @@ function _packSummary(p) {
   if (p.spells.length) parts.push(p.spells.length + " закл.");
   if (p.subclasses.length) parts.push(p.subclasses.length + " подкл.");
   if (p.weapons.length) parts.push(p.weapons.length + " оруж.");
+  if (p.items && p.items.length) parts.push(p.items.length + " предм.");
+  if (p.skills && p.skills.length) parts.push(p.skills.length + " навык.");
   var pn = p.profs.languages.length + p.profs.tools.length;
   if (pn) parts.push(pn + " яз./инстр.");
   if (p.builds && p.builds.length) parts.push(p.builds.length + " билд.");
@@ -1030,6 +1083,29 @@ function packWeapons(char, taken) {
   });
   return out;
 }
+// ХБП-6б: магпредметы включённых для персонажа пакетов — копии для каталога; taken — записи каталога книг
+// (совпадение имени — метка пакета). id «pk-<хэш id пакета>-<номер>» только для выбора в каталоге.
+function packItems(char, taken) {
+  _packsSync();
+  var seen = {}, out = [];
+  (taken || []).forEach(function(it) { if (it && it.name) seen[it.name] = true; });
+  PACKS.forEach(function(p) {
+    if (!p.items || !p.items.length || !charHasBook(char, "HB:" + p.id)) return;
+    if (!char && p.edition !== "2014") return;
+    var h = _packIdHash(p.id);
+    p.items.forEach(function(it, i) {
+      var name = seen[it.name] ? _packLabelName(it.name, p) : it.name;
+      if (seen[name]) return;
+      seen[name] = true;
+      var c = JSON.parse(JSON.stringify(it));
+      c.name = name;
+      c.id = "pk-" + h + "-" + i;
+      c.pack = p.id;
+      out.push(c);
+    });
+  });
+  return out;
+}
 // Заклинания включённых для персонажа пакетов. id — ASCII (_spellIdArg вырезает остальное):
 // «pk-<хэш id пакета>-<id в пакете>». Совпадение имени с базой или другим пакетом — метка пакета,
 // запись с уже известным id (копия из файла персонажа) не дублируется.
@@ -1071,6 +1147,49 @@ function packSpells(char) {
   return _packSpellsAll().filter(function(s) {
     return charHasBook(char, "HB:" + s.pack) && (char || packByCode("HB:" + s.pack).edition === "2014");
   });
+}
+// ХБП-7: свои навыки для листа — навыки включённых для персонажа пакетов и всё, чем персонаж уже владеет
+// (выключенный или удалённый пакет — по копии в char.customSkills, с пометкой off). Совпадение имени
+// со стандартным навыком или другим пакетом — метка пакета.
+function charCustomSkillRows(char) {
+  _packsSync();
+  var std = {}, rows = [], byKey = {};
+  ((typeof skills !== "undefined" && Array.isArray(skills)) ? skills : []).forEach(function(s) { std[s.name.toLowerCase()] = true; });
+  var push = function(r) {
+    if (byKey[r.key]) return;
+    r.title = std[r.name.toLowerCase()] ? _packLabelName(r.name, { name: r.packName }) : r.name;
+    std[r.title.toLowerCase()] = true;
+    byKey[r.key] = r;
+    rows.push(r);
+  };
+  var ed = char && char.edition === "2024" ? "2024" : "2014";
+  PACKS.forEach(function(p) {
+    if (!p.skills || !p.skills.length || p.edition !== ed || !charHasBook(char, "HB:" + p.id)) return;
+    p.skills.forEach(function(s) {
+      push({ key: p.id + ":" + s.id, pack: p.id, packName: p.name, name: s.name, stat: s.stat, desc: s.desc, passive: s.passive });
+    });
+  });
+  var cs = char && char.customSkills;
+  if (cs && typeof cs === "object") Object.keys(cs).forEach(function(k) {
+    var e = cs[k];
+    if (!e || !e.prof || byKey[k] || typeof e.name !== "string" || ["str", "dex", "con", "int", "wis", "cha"].indexOf(e.stat) < 0) return;
+    var pid = k.split(":")[0], p = PACKS.find(function(x) { return x.id === pid; });
+    push({ key: k, pack: pid, packName: p ? p.name : (e.packName || pid), name: e.name, stat: e.stat, desc: e.desc || "",
+      passive: !!e.passive, off: p ? "пакет отключён" : "пакета нет" });
+  });
+  return rows;
+}
+// Владение/компетентность своим навыком; запись хранит копию имени и характеристики.
+function setCustomSkill(char, row, field, on) {
+  if (!char || !row) return;
+  if (!char.customSkills || typeof char.customSkills !== "object" || Array.isArray(char.customSkills)) char.customSkills = {};
+  var e = char.customSkills[row.key] || {};
+  e[field] = !!on;
+  if (field === "prof" && !on) e.expert = false;
+  if (!e.prof && !e.expert) { delete char.customSkills[row.key]; return; }
+  e.name = row.name; e.stat = row.stat; e.passive = !!row.passive; e.packName = row.packName;
+  if (row.desc) e.desc = row.desc; else delete e.desc;
+  char.customSkills[row.key] = e;
 }
 // Языки/инструменты (kind: "languages" | "tools") включённых для персонажа пакетов, кроме имён из каталога.
 function packProfNames(char, kind) {
@@ -1350,13 +1469,27 @@ function packTargetFill(selId, ed, hide) {
   var row = document.getElementById(selId + "-row");
   if (row) row.classList.toggle("hidden", !!hide || !list.length);
 }
-// Своё хоумбрю персонажа: подклассы, оружие каталога, свои заклинания из «Моих заклинаний».
+// Своё хоумбрю персонажа: подклассы, оружие каталога, свои заклинания из «Моих заклинаний»,
+// предметы инвентаря с настройкой, зарядами, эффектами или бонусом доспеха — кроме копий пакетов
+// и имён каталога книг (если он загружен).
 function charHomebrew(char) {
   var spells = (char && char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
+  var book = {}, items = [], inv = char && char.inventory;
+  ((typeof window !== "undefined" && window.MAGIC_ITEMS) || []).forEach(function(m) { if (m && m.name) book[m.name] = true; });
+  if (inv && typeof inv === "object") Object.keys(inv).forEach(function(cat) {
+    if (!Array.isArray(inv[cat])) return;
+    inv[cat].forEach(function(it) {
+      if (!it || it.pack || book[it.name]) return;
+      var magic = it.attunable || (parseInt(it.maxCharges, 10) || 0) > 0 || (Array.isArray(it.effects) && it.effects.length) || (it.armorBase && it.acBonus);
+      var e = magic && packItemFromInv(it, cat);
+      if (e) items.push(e);
+    });
+  });
   return {
     subclasses: customSubclassesClean(char && char.customSubclasses),
     weapons: customWeaponsClean(char && char.customWeapons),
-    spells: spells.filter(function(s) { return s && s.homebrew && _normalizeImportedSpell(s); })
+    spells: spells.filter(function(s) { return s && s.homebrew && _normalizeImportedSpell(s); }),
+    items: packItemsClean(items)
   };
 }
 // Копирует хоумбрю персонажа в пакет (у персонажа оно остаётся). Возвращает { ok, added, skipped } или { ok:false, error }.
@@ -1365,7 +1498,8 @@ function extractCharHomebrew(char, packId) {
   if (!p) return { ok: false, error: "Пакет не\u00a0найден" };
   var added = 0, skipped = 0;
   var res = packEdit(packId, function(c) {
-    ["subclasses", "weapons", "spells"].forEach(function(kind) {
+    ["subclasses", "weapons", "spells", "items"].forEach(function(kind) {
+      if (!Array.isArray(c[kind])) c[kind] = [];
       hb[kind].forEach(function(e) {
         var has = c[kind].some(function(x) { return x && x.name === e.name; });
         if (!has && c[kind].length >= PACK_LIMITS[kind]) { skipped++; return; }
@@ -1397,6 +1531,28 @@ function _charRenameSubclass(c, from, to) {
 function _packWeaponFor(p, name) {
   return p.weapons.find(function(w) { return w.name === name || _packLabelName(w.name, p) === name; }) || null;
 }
+function _packItemFor(p, name) {
+  return (p.items || []).find(function(it) { return it.name === name || _packLabelName(it.name, p) === name; }) || null;
+}
+// Копия магпредмета пакета в инвентаре ← механика записи пакета; имя, количество, место, настройка
+// (attuned), текущие заряды и описание остаются персонажа. Возвращает true, если что-то изменилось.
+function _packItemSync(it, pe) {
+  var before = JSON.stringify(it);
+  it.weight = pe.weight;
+  if (pe.attune) it.attunable = true; else { delete it.attunable; delete it.attuned; }
+  if (pe.charges) {
+    var cur = it.charges == null || it.charges === "" ? pe.charges : (parseInt(it.charges, 10) || 0);
+    it.maxCharges = pe.charges;
+    it.charges = Math.max(0, Math.min(pe.charges, cur));
+    it.recharge = pe.recharge;
+  } else { delete it.maxCharges; delete it.charges; delete it.recharge; }
+  if (pe.armorBase) {
+    it.armorBase = pe.armorBase;
+    if (pe.acBonus) it.acBonus = pe.acBonus; else delete it.acBonus;
+  } else { delete it.armorBase; delete it.acBonus; }
+  if (pe.effects) it.effects = JSON.parse(JSON.stringify(pe.effects)); else delete it.effects;
+  return JSON.stringify(it) !== before;
+}
 // Что персонаж берёт из установленных пакетов: { id: { p, spells, weapons, subclasses } } — записи пакета.
 function _charPackUse(char) {
   _packsSync();
@@ -1404,7 +1560,7 @@ function _charPackUse(char) {
   var get = function(id) {
     if (use[id]) return use[id];
     var p = PACKS.find(function(x) { return x.id === id; });
-    return p ? (use[id] = { p: p, spells: [], weapons: [], subclasses: [], builds: [] }) : null;
+    return p ? (use[id] = { p: p, spells: [], weapons: [], subclasses: [], builds: [], items: [], skills: [] }) : null;
   };
   var add = function(list, e) { if (e && list.indexOf(e) < 0) list.push(e); };
   var my = (char && char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
@@ -1417,6 +1573,18 @@ function _charPackUse(char) {
   ((char && Array.isArray(char.weapons)) ? char.weapons : []).forEach(function(w) {
     var u = w && w.pack && get(w.pack);
     if (u) add(u.weapons, _packWeaponFor(u.p, w.name));
+  });
+  var inv = char && char.inventory;
+  if (inv && typeof inv === "object") Object.keys(inv).forEach(function(cat) {
+    if (Array.isArray(inv[cat])) inv[cat].forEach(function(it) {
+      var u = it && it.pack && get(it.pack);
+      if (u) add(u.items, _packItemFor(u.p, it.name));
+    });
+  });
+  var cs = char && char.customSkills;
+  if (cs && typeof cs === "object") Object.keys(cs).forEach(function(k) {
+    var i = k.indexOf(":"), u = i > 0 && cs[k] && cs[k].prof && get(k.slice(0, i));
+    if (u) add(u.skills, (u.p.skills || []).find(function(s) { return s.id === k.slice(i + 1); }));
   });
   var names = _charSubclassNames(char);
   if (names.length) {
@@ -1434,7 +1602,7 @@ function _charPackUse(char) {
   });
   Object.keys(use).forEach(function(id) {
     var u = use[id];
-    if (!u.spells.length && !u.weapons.length && !u.subclasses.length && !u.builds.length) delete use[id];
+    if (!u.spells.length && !u.weapons.length && !u.subclasses.length && !u.builds.length && !u.items.length && !u.skills.length) delete use[id];
   });
   return use;
 }
@@ -1468,7 +1636,7 @@ function _charPackParts(char) {
     var u = use[id], p = u.p, cp = function(x) { return JSON.parse(JSON.stringify(x)); };
     return { id: p.id, name: p.name, author: p.author, packVersion: p.packVersion, edition: p.edition,
       spells: u.spells.map(function(s) { var c = cp(s); c.id = _packSpellSuffix(s, p.spells.indexOf(s)); return c; }),
-      weapons: u.weapons.map(cp), subclasses: u.subclasses.map(cp), builds: u.builds.map(cp) };
+      weapons: u.weapons.map(cp), subclasses: u.subclasses.map(cp), builds: u.builds.map(cp), items: u.items.map(cp), skills: u.skills.map(cp) };
   });
 }
 function _mergePackParts(lists) {
@@ -1477,10 +1645,10 @@ function _mergePackParts(lists) {
     list.forEach(function(part) {
       var m = byId[part.id];
       if (!m) { byId[part.id] = part; out.push(part); return; }
-      ["spells", "weapons", "subclasses", "builds"].forEach(function(k) {
+      ["spells", "weapons", "subclasses", "builds", "items", "skills"].forEach(function(k) {
         if (!m[k]) m[k] = [];
         (part[k] || []).forEach(function(e) {
-          if (!m[k].some(function(x) { return k === "builds" ? x.id === e.id : x.name === e.name; })) m[k].push(e);
+          if (!m[k].some(function(x) { return k === "builds" || k === "skills" ? x.id === e.id : x.name === e.name; })) m[k].push(e);
         });
       });
     });
@@ -1515,6 +1683,26 @@ function _syncPackCopies(p, chars) {
       if (!pw) return;
       _PACK_WEAPON_SYNC.forEach(function(k) { if (w[k] !== pw[k]) { w[k] = pw[k]; hit = true; } });
       w.statName = w.stat === "dex" ? "ЛОВ" : "СИЛ";
+    });
+    var inv = c.inventory;
+    if (inv && typeof inv === "object") Object.keys(inv).forEach(function(cat) {
+      if (Array.isArray(inv[cat])) inv[cat].forEach(function(it) {
+        if (!it || it.pack !== p.id) return;
+        used = true;
+        var pe = _packItemFor(p, it.name);
+        if (pe && _packItemSync(it, pe)) hit = true;
+      });
+    });
+    var cs = c.customSkills;
+    if (cs && typeof cs === "object") Object.keys(cs).forEach(function(k) {
+      if (k.indexOf(p.id + ":") !== 0 || !cs[k]) return;
+      used = true;
+      var ps = (p.skills || []).find(function(s) { return s.id === k.slice(p.id.length + 1); }), e = cs[k];
+      if (!ps) return;
+      var before = JSON.stringify(e);
+      e.name = ps.name; e.stat = ps.stat; e.passive = ps.passive; e.packName = p.name;
+      if (ps.desc) e.desc = ps.desc; else delete e.desc;
+      if (JSON.stringify(e) !== before) hit = true;
     });
     if (hit) touched++;
     if (used || (Array.isArray(c.packs) && c.packs.some(function(r) { return r && r.id === p.id; }))) _charPacksStamp(c);

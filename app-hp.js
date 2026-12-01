@@ -189,7 +189,7 @@ const char = getCurrentChar();
 if (!char) return;
 const maxHitDice = char.level || 1;
 const availableHitDice = maxHitDice - (char.combat.hpDiceSpent || 0);
-const conMod = getMod(char.stats.con);
+const conMod = rulesStatMod(char, "con");
 var _pool = rulesHitDicePool(char), _by = rulesHitDiceSpentBy(char);
 var _sizes = Object.keys(_pool).map(Number).sort(function(a, b) { return b - a; });
 var _multi = _sizes.length > 1;
@@ -475,7 +475,7 @@ function _showLevelUpPreview(char, className, hitDie, isNewClass, classEntry) {
   var newTotalLevel = totalLevel + 1;
   var classLevel = isNewClass ? 1 : (classEntry ? classEntry.level + 1 : totalLevel + 1);
 
-  var conMod = getMod(char.stats.con);
+  var conMod = rulesStatMod(char, "con");
   // AUD-4 (L1): та же прибавка, что в confirmLevelUp — разница авто-базы на копии классов + черты
   var simBefore = { classes: (char.classes && char.classes.length) ? char.classes : [{ class: char.class, level: totalLevel, subclass: char.subclass }], race: char.race, edition: char.edition, combat: char.combat };
   var simAfter = JSON.parse(JSON.stringify(simBefore));
@@ -677,7 +677,7 @@ try {
 } catch(e) { console.error("[UI-9] snapshot failed:", e); }
 const oldMaxHP = parseInt(char.combat.hpMax, 10) || 0;
 const oldProf = getProficiencyBonus(oldLevel);
-const conMod = getMod(char.stats.con);
+const conMod = rulesStatMod(char, "con");
 var oldHpBase = rulesMaxHPBase(char, conMod);
 var oldSlots = Object.assign({}, (char.spells && char.spells.slots) || {});
 var oldRes = _luResMap(char);
@@ -729,7 +729,7 @@ var featStatGains = rulesApplyFeatureStats(char, className, classLevel);
 
 // HP gain
 // AUD-4 (L1): прибавка = разница авто-базы (кость, дварф, драконья устойчивость) + черты за уровень
-var baseGain = rulesMaxHPBase(char, getMod(char.stats.con)) - oldHpBase;
+var baseGain = rulesMaxHPBase(char, rulesStatMod(char, "con")) - oldHpBase;
 if (parseInt(char.combat.hpMaxManual, 10) > 0) char.combat.hpMaxManual = parseInt(char.combat.hpMaxManual, 10) + baseGain;
 var hpGain = baseGain + (typeof featHpPerLevel === "function" ? featHpPerLevel(char) : 0);
 var newMaxHP = oldMaxHP + hpGain;

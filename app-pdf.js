@@ -269,12 +269,12 @@ function _pdfStatsAndCombat(doc, y, char) {
   var profBonus = (typeof getProficiencyBonus === 'function') ? getProficiencyBonus(char.level || 1) : 2;
 
   var statRows = [
-    ['СИЛ', stats.str || 10],
-    ['ЛОВ', stats.dex || 10],
-    ['ТЕЛ', stats.con || 10],
-    ['ИНТ', stats.int || 10],
-    ['МУД', stats.wis || 10],
-    ['ХАР', stats.cha || 10]
+    ['СИЛ', rulesStat(char, 'str')],
+    ['ЛОВ', rulesStat(char, 'dex')],
+    ['ТЕЛ', rulesStat(char, 'con')],
+    ['ИНТ', rulesStat(char, 'int')],
+    ['МУД', rulesStat(char, 'wis')],
+    ['ХАР', rulesStat(char, 'cha')]
   ];
 
   doc.setFontSize(9);
@@ -310,7 +310,7 @@ function _pdfStatsAndCombat(doc, y, char) {
     'КД: ' + (combat.ac || 10),
     'Хиты: ' + (combat.hpCurrent || 0) + ' / ' + (combat.hpMax || 0) + (combat.hpTemp ? ' (+' + combat.hpTemp + ' врем.)' : ''),
     'Кости хитов: ' + (combat.hpDice || '—') + (combat.hpDiceSpent ? ' (исп. ' + combat.hpDiceSpent + ')' : ''),
-    'Инициатива: ' + _pdfFormatMod(combat.init || Math.floor(((stats.dex || 10) - 10) / 2)),
+    'Инициатива: ' + _pdfFormatMod(combat.init || rulesStatMod(char, 'dex')),
     'Скорость: ' + (combat.speed || char.speed || '—'),
     'Бонус мастерства: ' + _pdfFormatMod(profBonus),
     (char.edition === '2024' ? 'Героическое вдохновение: ' : 'Вдохновение: ') + (char.inspiration ? 'да' : 'нет')

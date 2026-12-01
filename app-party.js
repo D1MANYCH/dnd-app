@@ -1099,7 +1099,7 @@ function _participantCombatMeta(p) {
   if (p.type === "self") {
     var char = getCurrentChar();
     if (char) {
-      if (char.stats) dexMod = getMod(char.stats.dex);
+      if (char.stats) dexMod = rulesStatMod(char, "dex");
       initBonus = getInitiativeMod(char) - dexMod; // FIN-1
       if (char.combat) { hp = char.combat.hpCurrent || 0; hpMax = char.combat.hpMax || 0; }
     }

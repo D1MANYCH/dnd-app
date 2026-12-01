@@ -7321,6 +7321,162 @@
         });
       });
     }
+    if (typeof packItemsClean === "function" && typeof _hbp4Env === "function") {
+      t("[хбп-6б] packItemsClean: тип/редкость/заряды/доспех/эффекты по белому списку, дубли имён, лимит 100", function(){
+        var l = packItemsClean([{ name: " Плащ тумана ", type: "cloak", rarity: "epic", attune: 1, weight: -3, charges: 500, recharge: "x",
+          armorBase: "плита!", acBonus: 9, effects: [{ kind: "ac", value: 1 }, { kind: "fly", value: 2 }], desc: "Д", junk: 1 },
+          { name: "Плащ тумана" }, { name: "" }, null]);
+        if (l.length !== 1) return "дубли/пустые: " + l.length;
+        var it = l[0];
+        if (it.name !== "Плащ тумана" || it.type !== "wondrous" || it.rarity !== "uncommon" || it.attune !== true || it.weight !== 0) return "основа: " + JSON.stringify(it);
+        if (it.charges !== 100 || it.recharge !== "dawn") return "заряды: " + JSON.stringify(it);
+        if (typeof ARMOR_PRESETS !== "undefined" && it.armorBase) return "чужая основа доспеха: " + it.armorBase;
+        if (it.junk || !it.effects || it.effects.length !== 1) return "эффекты/мусор: " + JSON.stringify(it);
+        var many = [];
+        for (var i = 0; i < 150; i++) many.push({ name: "П" + i });
+        if (_normalizePack(_hbpRaw({ items: many })).pack.items.length !== PACK_LIMITS.items) return "лимит";
+        var pi = packItemFromInv({ name: "Щит веры", armorBase: "shield", acBonus: 1, attunable: true, maxCharges: 3, recharge: "none" }, "armor");
+        if (pi.type !== "shield" || pi.armorBase !== "shield" || pi.acBonus !== 1 || pi.charges !== 3 || pi.recharge !== "none") return "из инвентаря: " + JSON.stringify(pi);
+        return true;
+      });
+      t("[хбп-6б] предметы пакета: каталог с меткой, вынос из инвентаря, копия в файл персонажа, синхронизация", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ items: [{ name: "Кольцо севера", type: "ring", rarity: "rare", attune: true, effects: [{ kind: "save", value: 1 }] }] })).pack];
+          var c = _hbp4Char();
+          var cat = packItems(c, [{ name: "Кольцо севера" }]);
+          if (cat.length !== 1 || cat[0].pack !== "кампания-север" || cat[0].name === "Кольцо севера" || cat[0].id.indexOf("pk-") !== 0) return "каталог: " + JSON.stringify(cat);
+          c.inventory = { other: [{ name: "Кольцо севера", qty: 1, pack: "кампания-север", attunable: true, attuned: true }, { name: "Верёвка" },
+            { name: "Амулет своего", attunable: true, effects: [{ kind: "ac", value: 1 }] }] };
+          var hb = charHomebrew(c);
+          if (hb.items.length !== 1 || hb.items[0].name !== "Амулет своего") return "вынос: " + JSON.stringify(hb.items);
+          var pt = JSON.parse(_buildCharEnvelope(c)).packParts[0];
+          if (!pt.items || pt.items.length !== 1 || pt.items[0].name !== "Кольцо севера") return "части: " + JSON.stringify(pt.items);
+          window.characters = [c];
+          var r = packEdit("кампания-север", function(p) { p.items[0].effects = [{ kind: "save", value: 2 }]; p.items[0].charges = 3; });
+          if (!r.ok) return "правка: " + r.error;
+          var it = c.inventory.other[0];
+          if (!it.effects || it.effects[0].value !== 2 || it.maxCharges !== 3 || it.charges !== 3 || !it.attuned) return "синхр.: " + JSON.stringify(it);
+          var ex = extractCharHomebrew(c, "кампания-север");
+          if (!ex.ok || PACKS[0].items.length !== 2 || !_packSummary(PACKS[0]).match(/2 предм/)) return "extract: " + JSON.stringify(ex) + " " + _packSummary(PACKS[0]);
+          return true;
+        });
+      });
+      t("[хбп-7] packSkillsClean: id из имени, характеристика по белому списку, дубли id/имён, лимит 50", function(){
+        var l = packSkillsClean([{ name: " Мореходство ", stat: "wis", passive: 1 }, { name: "мореходство" }, { name: "Торговля", stat: "xxx", id: "trade" },
+          { name: "Другое", id: "trade" }, { name: "" }, null]);
+        if (l.length !== 2 || l[0].id !== "мореходство" || l[0].stat !== "wis" || l[0].passive !== true || l[1].stat !== "int" || l[1].id !== "trade") return JSON.stringify(l);
+        var many = [];
+        for (var i = 0; i < 60; i++) many.push({ name: "Н" + i });
+        var p = _normalizePack(_hbpRaw({ skills: many })).pack;
+        return p.skills.length === 50 && /50 навык/.test(_packSummary(p)) ? true : p.skills.length + " " + _packSummary(p);
+      });
+      t("[хбп-7] свои навыки: строки листа, бонус по customSkills, выключенный пакет не теряет владение, копия в файл и синхронизация", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ skills: [{ name: "Мореходство", stat: "wis", passive: true }, { name: "Скрытность", stat: "dex" }] })).pack];
+          var c = _hbp4Char();
+          c.stats = { str: 10, dex: 14, con: 10, int: 10, wis: 16, cha: 10 };
+          var rows = charCustomSkillRows(c);
+          if (rows.length !== 2 || rows[0].key !== "кампания-север:мореходство" || rows[1].title === "Скрытность") return "строки: " + JSON.stringify(rows);
+          if (rulesCustomSkillBonus(c, rows[0].key, 5, "wis") !== 3) return "без владения: " + rulesCustomSkillBonus(c, rows[0].key, 5, "wis");
+          setCustomSkill(c, rows[0], "prof", true);
+          setCustomSkill(c, rows[0], "expert", true);
+          if (rulesCustomSkillBonus(c, rows[0].key, 5) !== 9) return "компетентность: " + rulesCustomSkillBonus(c, rows[0].key, 5);
+          if (c.skills && c.skills.some(Boolean)) return "попало в char.skills";
+          var pt = JSON.parse(_buildCharEnvelope(c)).packParts[0];
+          if (!pt || !pt.skills || pt.skills.length !== 1 || pt.skills[0].id !== "мореходство") return "части: " + JSON.stringify(pt);
+          window.characters = [c];
+          if (!packEdit("кампания-север", function(p) { p.skills[0].stat = "int"; }).ok) return "правка";
+          if (c.customSkills[rows[0].key].stat !== "int") return "синхр.: " + JSON.stringify(c.customSkills);
+          setBookOn("HB:кампания-север", false);
+          var off = charCustomSkillRows(c);
+          setBookOn("HB:кампания-север", true);
+          if (off.length !== 1 || off[0].off !== "пакет отключён" || off[0].stat !== "int") return "выключен: " + JSON.stringify(off);
+          setCustomSkill(c, rows[0], "prof", false);
+          return c.customSkills[rows[0].key] ? "снятие владения: " + JSON.stringify(c.customSkills) : true;
+        });
+      });
+    }
+    if (typeof rulesItemEffects === "function") {
+      var _fxChar = function(inv, stats) {
+        return { name: "Т", class: "Воин", level: 1, classes: [{ class: "Воин", level: 1 }], race: "Человек", effects: [], feats: [], saves: {},
+          stats: stats || { str: 15, dex: 14, con: 17, int: 10, wis: 10, cha: 10 }, combat: { armorId: "none" }, inventory: inv || {} };
+      };
+      var _ring = function(o) { var r = { name: "Кольцо защиты", attunable: true, effects: [{ kind: "ac", value: 1 }, { kind: "save", value: 1 }] }; for (var k in o) r[k] = o[k]; return r; };
+      t("[хбп-6] эффекты предмета: только настроенный (без настройки — надетый), одноимённые не складываются", function(){
+        if (rulesItemEffects(_fxChar({ other: [_ring({})] })).ac !== 0) return "не настроенное кольцо действует";
+        var fx = rulesItemEffects(_fxChar({ other: [_ring({ attuned: true }), _ring({ attuned: true })] }));
+        if (fx.ac !== 1 || fx.save !== 1) return "два одинаковых: " + fx.ac + "/" + fx.save;
+        var free = { name: "Брошь", effects: [{ kind: "save", value: 2 }], location: "backpack" };
+        if (rulesItemEffects(_fxChar({ other: [free] })).save !== 0) return "в рюкзаке действует";
+        free.location = "worn";
+        if (rulesItemEffects(_fxChar({ other: [free] })).save !== 2) return "надетая не действует";
+        return true;
+      });
+      t("[хбп-6] rulesStat: «= N» только если ниже, «+N» до 20, сверх 20 не трогает; char.stats не меняется", function(){
+        var c = _fxChar({ other: [{ name: "Рукавицы", attunable: true, attuned: true, effects: [{ kind: "stat", stat: "str", value: 19 }] },
+          { name: "Камень", attunable: true, attuned: true, effects: [{ kind: "statAdd", stat: "con", value: 2 }] }] });
+        if (rulesStat(c, "str") !== 19 || c.stats.str !== 15) return "СИЛ: " + rulesStat(c, "str") + " / " + c.stats.str;
+        if (rulesStat(c, "con") !== 19) return "ТЕЛ 17+2: " + rulesStat(c, "con");
+        c.stats.str = 20; c.stats.con = 19;
+        if (rulesStat(c, "str") !== 20 || rulesStat(c, "con") !== 20) return "потолки: " + rulesStat(c, "str") + " " + rulesStat(c, "con");
+        c.stats.con = 21;
+        if (rulesStat(c, "con") !== 21) return "ТЕЛ 21: " + rulesStat(c, "con");
+        if (rulesStat(c, "con", 15) !== 17) return "base из поля: " + rulesStat(c, "con", 15);
+        if (rulesSkillBonus(c, 2, 1, false) !== getMod(20)) return "Атлетика: " + rulesSkillBonus(c, 2, 1, false);
+        return true;
+      });
+      t("[хбп-6] КД и спасброски: +1 кольца без доспеха, у надетого доспеха «ac» эффектов не считается дважды", function(){
+        var c = _fxChar({ other: [_ring({ attuned: true })] });
+        var base = rulesAC(_fxChar()).ac, ac = rulesAC(c).ac;
+        if (ac !== base + 1) return "КД " + base + " → " + ac;
+        if (rulesSaveBonus(c, "dex", 1, false) !== getMod(14) + 1) return "спас ЛОВ: " + rulesSaveBonus(c, "dex", 1, false);
+        var mail = { name: "Кольчуга +1", armorBase: "chain_mail", acBonus: 1, location: "worn", effects: [{ kind: "ac", value: 1 }] };
+        var c2 = _fxChar({ armor: [mail] });
+        c2.combat = { armorId: "chain_mail", armorItem: "Кольчуга +1" };
+        if (rulesAC(c2).ac !== 17) return "кольчуга +1: " + rulesAC(c2).ac;
+        return true;
+      });
+      if (typeof itemEffectsClean === "function") t("[хбп-6] itemEffectsClean: неизвестный вид, ноль, без характеристики — отброшены; рамки значений; до 8 строк", function(){
+        var r = itemEffectsClean([{ kind: "fly", value: 1 }, { kind: "ac", value: 0 }, { kind: "stat", value: 19 }, { kind: "ac", value: 9 }, { kind: "stat", stat: "str", value: 99 }]);
+        if (JSON.stringify(r) !== JSON.stringify([{ kind: "ac", value: 5 }, { kind: "stat", stat: "str", value: 30 }])) return JSON.stringify(r);
+        var many = []; for (var i = 0; i < 12; i++) many.push({ kind: "save", value: 1 });
+        if (itemEffectsClean(many).length !== 8) return "лимит";
+        if (itemEffectsLabel([{ kind: "ac", value: 1 }, { kind: "stat", stat: "str", value: 19 }]) !== "+1 КД · СИЛ 19") return itemEffectsLabel([{ kind: "ac", value: 1 }, { kind: "stat", stat: "str", value: 19 }]);
+        return true;
+      });
+      if (window.MAGIC_ITEMS) t("[хбп-6] каталог: эффекты Кольца защиты, Рукавиц силы огра, Пояса дварфов проходят чистку без потерь", function(){
+        var bad = MAGIC_ITEMS.filter(function(it) { return it.effects && (typeof itemEffectsClean !== "function" || itemEffectsClean(it.effects).length !== it.effects.length); });
+        if (bad.length) return bad.map(function(x) { return x.id; }).join();
+        var g = MAGIC_ITEMS.find(function(x) { return x.id === "gauntlets-ogre-power"; });
+        return (g && g.effects[0].value === 19) || "рукавицы без эффекта";
+      });
+      t("[хбп-6] спасбросок концентрации: Кольцо защиты даёт +1 к mod", function(){
+        var base = concSaveParams(_fxChar(), 10).mod, withRing = concSaveParams(_fxChar({ other: [_ring({ attuned: true })] }), 10).mod;
+        return withRing === base + 1 || "концентрация " + base + " → " + withRing;
+      });
+      t("[хбп-6] ХП: Амулет здоровья (ТЕЛ 19) меняет мод ТЕЛ в rulesMaxHPBase", function(){
+        var c = _fxChar({ other: [{ name: "Амулет здоровья", attunable: true, attuned: true, effects: [{ kind: "stat", stat: "con", value: 19 }] }] });
+        var hp = rulesMaxHPBase(c, rulesStatMod(c, "con")), hp0 = rulesMaxHPBase(_fxChar(), rulesStatMod(_fxChar(), "con"));
+        return (hp === hp0 + 1 && rulesStatMod(c, "con") === 4) || "ХП " + hp0 + " → " + hp;
+      });
+      t("[хбп-6] Пояс дварфов (+2 ТЕЛ) и Амулет здоровья (ТЕЛ 19) при ТЕЛ 13 — 19", function(){
+        var c = _fxChar({ other: [
+          { name: "Пояс дварфов", attunable: true, attuned: true, effects: [{ kind: "statAdd", stat: "con", value: 2 }] },
+          { name: "Амулет здоровья", attunable: true, attuned: true, effects: [{ kind: "stat", stat: "con", value: 19 }] }] },
+          { str: 15, dex: 14, con: 13, int: 10, wis: 10, cha: 10 });
+        return rulesStat(c, "con") === 19 || "ТЕЛ: " + rulesStat(c, "con");
+      });
+      t("[хбп-6] Камень удачи: +1 к навыку, пассивной Внимательности и инициативе; спасброски +1", function(){
+        var stone = { name: "Камень удачи", attunable: true, attuned: true, effects: [{ kind: "check", value: 1 }, { kind: "save", value: 1 }] };
+        var c = _fxChar({ other: [stone] }), c0 = _fxChar();
+        if (rulesSkillBonus(c, 2, 1, false) !== rulesSkillBonus(c0, 2, 1, false) + 1) return "Атлетика: " + rulesSkillBonus(c, 2, 1, false);
+        if (rulesPassivePerception(c, 1, false) !== rulesPassivePerception(c0, 1, false) + 1) return "пассивная: " + rulesPassivePerception(c, 1, false);
+        if (getInitiativeMod(c, 1) !== getInitiativeMod(c0, 1) + 1) return "инициатива: " + getInitiativeMod(c, 1);
+        if (rulesSaveBonus(c, "dex", 1, false) !== rulesSaveBonus(c0, "dex", 1, false) + 1) return "спас: " + rulesSaveBonus(c, "dex", 1, false);
+        if (typeof itemEffectsLabel === "function" && itemEffectsLabel(stone.effects) !== "+1 проверки · +1 спасброски") return itemEffectsLabel(stone.effects);
+        return true;
+      });
+    }
   }
 
   // ────────── HB-8: свои подклассы — схема 51, подмешивание в edData ──────────

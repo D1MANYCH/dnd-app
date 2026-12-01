@@ -495,11 +495,11 @@ function getResourceMax(res, char) {
     ? res._clsLevel : (char.level || 1);
   var raw = res.maxByLevel ? (res.maxByLevel[level] !== undefined ? res.maxByLevel[level] : 0) : 0;
   if (raw === "level")       return level;
-  if (raw === "cha")         return Math.max(1, getMod(char.stats.cha));
-  if (raw === "cha_plus1")   return Math.max(1, getMod(char.stats.cha) + 1);
-  if (raw === "wis")         return Math.max(1, getMod(char.stats.wis));
-  if (raw === "con")         return Math.max(1, getMod(char.stats.con));  // DOP-4: Рыцарь Эха
-  if (raw === "int")         return Math.max(1, getMod(char.stats.int));  // DOP-4: хронургия/гравитургия
+  if (raw === "cha")         return Math.max(1, rulesStatMod(char, "cha"));
+  if (raw === "cha_plus1")   return Math.max(1, rulesStatMod(char, "cha") + 1);
+  if (raw === "wis")         return Math.max(1, rulesStatMod(char, "wis"));
+  if (raw === "con")         return Math.max(1, rulesStatMod(char, "con"));  // DOP-4: Рыцарь Эха
+  if (raw === "int")         return Math.max(1, rulesStatMod(char, "int"));  // DOP-4: хронургия/гравитургия
   if (raw === "pb")          return getProficiencyBonus(char.level || level);  // Бронник: бонус мастерства
   if (raw === "level5")      return level * 5;  // Наложение рук — пул ХП
   if (raw === 99)            return 99; // Безлимит (Ярость 20 ур.)

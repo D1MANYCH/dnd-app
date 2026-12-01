@@ -1319,7 +1319,7 @@ function _prepLimit(char, e) {
   var prep = e.prep, level = e.level;
   if (prep.prepared) return prep.prepared[level - 1];
   var statKey = prep.stat; // "wis", "cha", "int"
-  var statVal = char.stats ? (char.stats[statKey] || 10) : 10;
+  var statVal = char.stats ? rulesStat(char, statKey) : 10;
   var mod = Math.floor((statVal - 10) / 2);
   var max;
   if (prep.formula === "mod+halfLevel") {
@@ -2138,9 +2138,9 @@ function castStatMod(char, spell) {
     if (rows.length) return Math.max.apply(null, rows.map(function(r) { return r.mod; }));
   }
   var stat = char.spells.stat || "";
-  if (stat === "ИНТ") return getMod(char.stats.int);
-  if (stat === "МУД") return getMod(char.stats.wis);
-  if (stat === "ХАР") return getMod(char.stats.cha);
+  if (stat === "ИНТ") return rulesStatMod(char, "int");
+  if (stat === "МУД") return rulesStatMod(char, "wis");
+  if (stat === "ХАР") return rulesStatMod(char, "cha");
   // PLAY3-5 (PT-308, 346): характеристика не выбрана — лучшая из классов-заклинателей
   if (typeof rulesSpellStatsByClass === "function") {
     var all = rulesSpellStatsByClass(char, char.level);
@@ -2158,7 +2158,7 @@ function _agonizingBonus(char, spellName, formula, cb) {
   var sp = (char.spells.mySpells || []).find(function(s) { return s && s.name === spellName; });
   if (!sp || sp.level !== 0) return cb(0);
   var beams = spellName === "Мистический заряд" ? (parseInt(formula, 10) || 1) : 1;
-  var bonus = getMod(char.stats.cha) * beams;
+  var bonus = rulesStatMod(char, "cha") * beams;
   if (char.edition !== "2024") return cb(spellName === "Мистический заряд" ? bonus : 0);
   var target = ccGetStored(char, "Колдун", "agonizing-cantrip");
   if (target) return cb(target === spellName ? bonus : 0);
