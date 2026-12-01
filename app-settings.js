@@ -544,8 +544,77 @@ function _renderHomebrewScreen() {
         '<button type="button" class="hp-act" onclick="hbExtract()">Вынести в пакет</button></div>' +
         '<p class="ag-note">Копия: у персонажа всё остаётся. Пакет редакции ' + ed + '.</p>';
     }
+    html += _hbBuildFormHtml(char, ed);
   }
   body.innerHTML = html;
+}
+// ХБП-5: билд из персонажа — черновик (charBuildDraft), название, роль, описание и план по уровням дописываются.
+var _hbBuildDraft = null;
+function _hbBuildFormHtml(char, ed) {
+  if (!char.class) return '<p class="ag-note">Чтобы сделать билд из персонажа, выберите ему класс.</p>';
+  if (!_hbBuildDraft || _hbBuildDraft.charId !== char.id) {
+    return '<div class="list-row"><button type="button" class="hp-act" onclick="hbBuildOpen()">Сделать билд из этого персонажа</button></div>';
+  }
+  var d = _hbBuildDraft.build;
+  var roles = '';
+  PACK_BUILD_ROLES.forEach(function (r) { roles += '<option value="' + r + '"' + (r === d.role ? ' selected' : '') + '>' + escapeHtml(bpRoleLabel(r)) + '</option>'; });
+  var opts = '<option value="">в новый пакет</option>';
+  PACKS.forEach(function (p) { if (p.edition === ed) opts += '<option value="' + p.id + '">в пакет «' + escapeHtml(p.name) + '»</option>'; });
+  var meta = [d.className, d.subclass, d.race, d.background].filter(Boolean).join(' · ');
+  return '<h3 class="books-group-title">Билд из персонажа</h3>' +
+    '<p class="ag-note">' + escapeHtml(meta) + '. Характеристики без бонусов расы, предыстории и черт; навыки, снаряжение, заклинания и выборы класса — как у персонажа.</p>' +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<input type="text" id="hb-build-title" maxlength="80" placeholder="Название билда" aria-label="Название билда" value="' + escapeHtml(d.title) + '">' +
+      '<select id="hb-build-role" aria-label="Роль">' + roles + '</select></div>' +
+    '<div class="list-row hb-new-row"><textarea id="hb-build-summary" rows="2" maxlength="500" placeholder="Коротко: чем билд хорош" aria-label="Описание билда">' + escapeHtml(d.summary) + '</textarea></div>' +
+    '<div class="list-row hb-new-row"><textarea id="hb-build-plan" rows="6" placeholder="План по уровням, строка на уровень: 4: +2 СИЛ" aria-label="План по уровням">' + escapeHtml(packBuildPlanText(d.levelUp)) + '</textarea></div>' +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<select id="hb-build-target" aria-label="Куда сохранить">' + opts + '</select>' +
+      '<button type="button" class="hp-act" onclick="hbBuildSave()">Сохранить билд</button>' +
+      '<button type="button" class="hp-act" onclick="hbBuildClose()">Отмена</button></div>' +
+    '<p class="ag-note">Билд появится в «Создать по билду» и в мастере создания с меткой пакета.</p>';
+}
+function hbBuildOpen() {
+  var char = _hbCurrentChar();
+  if (!char) return;
+  var b = charBuildDraft(char);
+  if (!b) { showToast('Не удалось собрать билд — у персонажа нет класса', 'warn'); return; }
+  _hbBuildDraft = { charId: char.id, build: b };
+  _renderHomebrewScreen();
+  var inp = document.getElementById('hb-build-title');
+  if (inp) inp.focus();
+}
+function hbBuildClose() {
+  _hbBuildDraft = null;
+  _renderHomebrewScreen();
+}
+function hbBuildSave() {
+  var char = _hbCurrentChar();
+  if (!char || !_hbBuildDraft) return;
+  var val = function (id) { return (document.getElementById(id) || {}).value || ''; };
+  var b = JSON.parse(JSON.stringify(_hbBuildDraft.build));
+  b.title = val('hb-build-title').trim();
+  if (!b.title) { showToast('Введите название билда', 'warn'); return; }
+  b.id = '';
+  b.role = val('hb-build-role');
+  b.summary = val('hb-build-summary');
+  b.levelUp = packBuildPlanParse(val('hb-build-plan'), _hbBuildDraft.build.levelUp);
+  var target = val('hb-build-target'), made = false;
+  if (!target) {
+    var c = createPack('Билды ' + (char.name || 'персонажа'), char.edition === '2024' ? '2024' : '2014');
+    if (!c.ok) { showToast(c.error, 'error'); return; }
+    target = c.pack.id;
+    made = true;
+  }
+  var r = packAddBuild(target, b);
+  if (!r.ok) {
+    if (made) savePacks(PACKS.filter(function (p) { return p.id !== target; }));
+    showToast(r.error, 'error');
+    return;
+  }
+  _hbBuildDraft = null;
+  _renderHomebrewScreen();
+  showToast('Билд «' + b.title + '» ' + (r.replaced ? 'обновлён' : 'сохранён') + ' в пакете «' + packName(target) + '»', 'success');
 }
 function hbToggleNew() {
   _hbNewOpen = !_hbNewOpen;

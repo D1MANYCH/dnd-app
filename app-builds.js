@@ -19,7 +19,7 @@ function openBuildPicker() {
   var sel = $("bp-class-filter");
   if (sel && sel.options.length <= 1) {
     var classes = [];
-    (window.CHARACTER_BUILDS || []).forEach(function(b){
+    (window.CHARACTER_BUILDS || []).concat(typeof packBuilds === "function" ? packBuilds() : []).forEach(function(b){
       if (classes.indexOf(b.className) === -1) classes.push(b.className);
     });
     classes.sort();
@@ -73,11 +73,11 @@ function renderBuildPicker() {
   if (edGroup) edGroup.hidden = edSplit;
   // Счётчик редакции учитывает остальные фильтры, но не саму редакцию.
   var edCounts = { "2014": 0, "2024": 0 };
-  var builds = (window.CHARACTER_BUILDS || []).filter(function(b){
+  var builds = (window.CHARACTER_BUILDS || []).concat(typeof packBuilds === "function" ? packBuilds() : []).filter(function(b){
     if (filter && b.className !== filter) return false;
     if (roleFilter && b.role !== roleFilter) return false;
     if (q) {
-      var hay = ((b.title||"") + " " + (b.className||"") + " " + (b.subclass||"") + " " + (b.race||"") + " " + (b.summary||"")).toLowerCase();
+      var hay = ((b.title||"") + " " + (b.className||"") + " " + (b.subclass||"") + " " + (b.race||"") + " " + (b.summary||"") + " " + (b.packName||"")).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     var ed = b.edition || "2014";
@@ -122,7 +122,7 @@ function renderBuildPicker() {
           '<span class="bp-card-title">' + highlightMatch(b.title, q) + '</span>' +
           '<span class="bp-role-badge">' + escapeHtml(bpRoleLabel(b.role)) + '</span>' +
         '</div>' +
-        '<div class="bp-card-sub">' + highlightMatch(b.className, q) + (b.subclass ? ' · ' + highlightMatch(b.subclass, q) : '') + '</div>' +
+        '<div class="bp-card-sub">' + highlightMatch(b.className, q) + (b.subclass ? ' · ' + highlightMatch(b.subclass, q) : '') + (b.pack ? ' · пакет «' + highlightMatch(b.packName, q) + '»' : '') + '</div>' +
         '<div class="bp-card-summary">' + highlightMatch(b.summary || "", q) + '</div>' +
         guideHtml +
         '<div class="bp-card-meta">' +

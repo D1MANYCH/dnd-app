@@ -6906,7 +6906,7 @@
       if (p.id !== "кампания-север") return "id=" + p.id;
       if (p.name !== "Север" || p.author !== "Мастер" || p.packVersion !== "1.2") return "поля: " + p.name + "/" + p.author + "/" + p.packVersion;
       if (p.edition !== "2014") return "edition=" + p.edition;
-      if (!Array.isArray(p.builds) || p.builds[0].name !== "Будущий билд") return "раздел builds потерян";
+      if (!Array.isArray(p.builds) || p.builds.length !== 0) return "билд без названия и класса не отброшен";
       return true;
     });
     t("[хбп-1] разделы чистятся: заклинания, оружие, подклассы, владения", function(){
@@ -7157,6 +7157,166 @@
           if (p.subclasses.length !== 1 || p.weapons.length !== 1 || p.spells.length !== 1) return "состав: " + _packSummary(p);
           if (c.customSubclasses.length !== 1 || c.customWeapons.length !== 1) return "у персонажа удалено";
           if (extractCharHomebrew(c, id).added !== 3 || PACKS[0].spells.length !== 1) return "повтор дублирует";
+          return true;
+        });
+      });
+      // ХБП-4: персонаж ↔ пакет
+      var _hbp4Char = function() {
+        var c = { id: 95401, name: "Норд", class: "Воин", subclass: "Клинок севера", level: 3, edition: "2014",
+          weapons: [{ name: "Гарпун", damage: "1к6", magicBonus: 1, pack: "кампания-север" }, { name: "Меч", damage: "1к8" }],
+          spells: { mySpells: [], prepared: [] } };
+        c.spells.mySpells.push(JSON.parse(JSON.stringify(packSpells(c)[0])));
+        return c;
+      };
+      var _hbp4Env = function(fn) {
+        var sc = window.showConfirmModal, st = window.showToast, savedChars = window.characters, savedHp = window.hpHistory, savedLsC = localStorage.getItem("dnd_chars");
+        try { return _hbp2(function() { _packsBroken = false; return fn(); }); } finally {
+          window.showConfirmModal = sc; window.showToast = st; window.characters = savedChars; window.hpHistory = savedHp;
+          if (savedLsC === null) localStorage.removeItem("dnd_chars"); else localStorage.setItem("dnd_chars", savedLsC);
+        }
+      };
+      t("[хбп-4] экспорт: в файл едет только нужная часть пакета, char.packs с версией, userSpells без заклинаний пакета", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw()).pack, _normalizePack(_hbpRaw({ id: "другой", name: "Другой" })).pack];
+          var c = _hbp4Char();
+          if (!c.spells.mySpells[0] || c.spells.mySpells[0].pack !== "кампания-север") return "нет копии заклинания";
+          var env = JSON.parse(_buildCharEnvelope(c));
+          var parts = env.packParts;
+          if (!Array.isArray(parts) || parts.length !== 1 || parts[0].id !== "кампания-север") return "части: " + JSON.stringify(parts && parts.map(function(x) { return x.id; }));
+          var pt = parts[0];
+          if (pt.spells.length !== 1 || String(pt.spells[0].id) !== "990001" || pt.weapons.length !== 1 || pt.subclasses.length !== 1) return "состав: " + JSON.stringify([pt.spells.length, pt.weapons.length, pt.subclasses.length]);
+          if (pt.packVersion !== "1.2" || pt.edition !== "2014") return "версия/редакция";
+          var cp = env.characters[0].packs;
+          if (!Array.isArray(cp) || cp.length !== 1 || cp[0].packVersion !== "1.2") return "char.packs: " + JSON.stringify(cp);
+          if (env.userSpells.length) return "заклинание пакета в userSpells";
+          return true;
+        });
+      });
+      t("[хбп-4] импорт без пакета: хоумбрю у персонажа своим, «Добавить пакет» ставит части и убирает копии", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw()).pack];
+          var text = _buildCharEnvelope(_hbp4Char());
+          PACKS = [];
+          window.characters = []; window.hpHistory = [];
+          var titles = [], pending = null;
+          window.showToast = function(){};
+          window.showConfirmModal = function(ti, m, ok){ titles.push(ti); if (ti === "Импорт персонажа") ok(); else pending = ok; };
+          _importOneCharText(text);
+          var c = characters[0];
+          if (!c || titles[1] !== "Пакет хоумбрю" || !pending) return "нет вопроса о пакете: " + titles.join();
+          if (!isCustomSubclass("Клинок севера", c) || !edData(c).SUBCLASS_FEATURES["Клинок севера"]) return "подкласс без пакета не работает";
+          if (!(c.customWeapons || []).some(function(w) { return w.name === "Гарпун"; })) return "оружие не в каталоге персонажа";
+          if (c.spells.mySpells.length !== 1) return "копия заклинания потеряна";
+          pending();
+          if (PACKS.length !== 1 || PACKS[0].spells.length !== 1 || PACKS[0].weapons.length !== 1) return "пакет из частей: " + (PACKS[0] ? _packSummary(PACKS[0]) : "нет");
+          if (c.customSubclasses.length || c.customWeapons.length) return "копии не убраны";
+          if (edData(c).SUBCLASS_SOURCE[c.subclass] !== "HB:кампания-север") return "подкласс не из пакета: " + c.subclass;
+          if (!c.packs || c.packs[0].id !== "кампания-север") return "char.packs: " + JSON.stringify(c.packs);
+          return true;
+        });
+      });
+      t("[хбп-4] синхронизация: правка и новая версия пакета обновляют копии, бонус и владение персонажа остаются", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw()).pack];
+          var c = _hbp4Char();
+          window.characters = [c];
+          var r = packEdit("кампания-север", function(p) { p.spells[0].desc = "Новый текст"; p.weapons[0].damage = "1к12"; });
+          if (!r.ok) return "правка: " + r.error;
+          if (c.spells.mySpells[0].desc !== "Новый текст") return "заклинание не обновлено";
+          if (c.weapons[0].damage !== "1к12" || c.weapons[0].magicBonus !== 1 || c.weapons[1].damage !== "1к8") return "оружие: " + JSON.stringify(c.weapons);
+          window.showToast = function(){};
+          window.showConfirmModal = function(ti, m, ok){ ok(); };
+          var raw = _hbpRaw({ packVersion: "2.0" });
+          raw.spells[0].level = 3;
+          importPackText(JSON.stringify(raw));
+          if (c.spells.mySpells[0].level !== 3) return "новая версия не дошла: " + c.spells.mySpells[0].level;
+          if (c.packs[0].packVersion !== "2.0") return "char.packs: " + JSON.stringify(c.packs);
+          return true;
+        });
+      });
+    }
+    if (typeof packBuildClean === "function") {
+      t("[хбп-5] packBuildClean: без названия/класса — null, роль/сложность в рамках, поля 2024 только у 2024", function(){
+        if (packBuildClean({ title: "X" }) !== null || packBuildClean({ className: "Воин" }) !== null || packBuildClean([]) !== null) return "пустой принят";
+        var b = packBuildClean({ title: "Гарпунщик Севера", className: "Воин", role: "Взлом", difficulty: 9, stats: { str: 25 },
+          levelUp: { 0: { headline: "ноль" }, 4: { headline: "+2 СИЛ", feat: "great weapon!" }, 5: { why: "без заголовка" } },
+          speciesChoices: { a: "b" } }, "2014");
+        if (b.role !== "Utility" || b.difficulty !== 3) return "роль/сложность: " + b.role + " " + b.difficulty;
+        if (!b.id || /[^\wа-яё\-]/i.test(b.id)) return "id: " + b.id;
+        if (Object.keys(b.levelUp).join() !== "4" || b.levelUp[4].feat !== "greatweapon") return "levelUp: " + JSON.stringify(b.levelUp);
+        if (b.edition || b.speciesChoices || b.bgStatChoice) return "поля 2024 у 2014";
+        var b2 = packBuildClean({ title: "Т", className: "Воин", bgStatChoice: { mode: "1+1+1" } }, "2024");
+        if (b2.edition !== "2024" || b2.bgStatChoice.mode !== "1+1+1" || !Array.isArray(b2.weaponMastery)) return "2024: " + JSON.stringify(b2);
+        return true;
+      });
+      t("[хбп-5] packBuildPlanParse: строки «N: текст», мусор и уровни вне 1–20 отброшены, feat черновика сохранён", function(){
+        var lu = packBuildPlanParse("3: Подкласс\nпросто строка\n4 ур. +2 СИЛ\n4) и ещё\n21: нет\n0: нет\n  8 — Черта", { 8: { headline: "x", feat: "alert" } });
+        if (Object.keys(lu).join() !== "3,4,8") return "уровни: " + Object.keys(lu).join();
+        if (lu[4].headline !== "+2 СИЛ; и ещё") return "склейка: " + lu[4].headline;
+        if (lu[8].feat !== "alert" || lu[3].feat) return "feat: " + JSON.stringify(lu);
+        if (packBuildPlanText(lu) !== "3: Подкласс\n4: +2 СИЛ; и ещё\n8: Черта") return "обратно: " + packBuildPlanText(lu);
+        return true;
+      });
+      t("[хбп-5] charBuildDraft: класс, подкласс в план, черта по уровню, снаряжение без дублей, заклинания по спискам", function(){
+        var c = { name: "Норд", class: "Воин", subclass: "Мастер боевых искусств", level: 5, edition: "2014", race: "", background: "",
+          stats: { str: 16, dex: 12, con: 14, int: 8, wis: 10, cha: 10 }, skills: [],
+          feats: [{ id: "alert", name: "Бдительный", level: 4 }],
+          weapons: [{ name: "Меч" }, { name: "Меч" }], inventory: { other: [{ name: "Верёвка" }] },
+          spells: { mySpells: [{ id: 1, name: "Свет", level: 0 }, { id: 2, name: "Щит", level: 1 }, { id: 3, name: "Сон", level: 1 }], prepared: [2] } };
+        var b = charBuildDraft(c);
+        if (!b || b.title !== "Норд" || b.className !== "Воин") return "основа: " + JSON.stringify(b);
+        var subLv = edData(c).SUBCLASS_LEVEL && edData(c).SUBCLASS_LEVEL["Воин"];
+        if (subLv && (!b.levelUp[subLv] || b.levelUp[subLv].headline.indexOf("Мастер боевых искусств") < 0)) return "подкласс: " + JSON.stringify(b.levelUp);
+        if (!b.levelUp[4] || b.levelUp[4].feat !== "alert") return "черта: " + JSON.stringify(b.levelUp[4]);
+        if (b.startingEquipment.join() !== "Меч,Верёвка") return "снаряжение: " + b.startingEquipment.join();
+        var ss = b.startingSpells;
+        if (ss.cantrips.join() !== "Свет" || ss.known.join() !== "Щит,Сон" || ss.prepared.join() !== "Щит") return "заклинания: " + JSON.stringify(ss);
+        if (b.stats.str < 3 || b.stats.str > 16) return "сила: " + b.stats.str;
+        return true;
+      });
+      t("[хбп-5] packAddBuild: замена по id, лимит 30, чужой пакет, id для пикера, getBuildById находит", function(){
+        return _hbpWithPacks(function(){
+          _packsBroken = false; PACKS = [];
+          var id = createPack("Билды", "2014").pack.id;
+          if (packAddBuild("нет", { title: "А", className: "Воин" }).ok) return "чужой пакет";
+          if (packAddBuild(id, { title: "А" }).ok) return "без класса принят";
+          var r = packAddBuild(id, { id: "a", title: "А", className: "Воин" });
+          if (!r.ok || r.replaced || r.id.indexOf("pk-") !== 0) return "добавление: " + JSON.stringify(r);
+          var r2 = packAddBuild(id, { id: "a", title: "А2", className: "Воин" });
+          if (!r2.ok || !r2.replaced || PACKS[0].builds.length !== 1 || PACKS[0].builds[0].title !== "А2") return "замена";
+          var found = packBuildById(r.id);
+          if (!found || found.title !== "А2" || found.pack !== id) return "packBuildById: " + JSON.stringify(found);
+          if (typeof getBuildById === "function" && (!getBuildById(r.id) || getBuildById(r.id).title !== "А2")) return "getBuildById";
+          for (var i = 1; i < PACK_LIMITS.builds; i++) packAddBuild(id, { id: "b" + i, title: "Б" + i, className: "Воин" });
+          if (PACKS[0].builds.length !== PACK_LIMITS.builds) return "заполнение: " + PACKS[0].builds.length;
+          if (packAddBuild(id, { id: "lishniy", title: "Лишний", className: "Воин" }).ok) return "лимит не сработал";
+          if (!packAddBuild(id, { id: "a", title: "А3", className: "Воин" }).ok) return "замена при полном пакете";
+          return true;
+        });
+      });
+      if (typeof _hbp4Env === "function") t("[хбп-5] билд пакета едет в файл персонажа; «Добавить пакет» ставит его, buildId находит билд", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw()).pack];
+          packAddBuild("кампания-север", { id: "drugoy", title: "Другой", className: "Воин" });
+          var r = packAddBuild("кампания-север", { id: "nord", title: "Норд", className: "Воин" });
+          var c = _hbp4Char();
+          c.buildId = r.id;
+          var env = JSON.parse(_buildCharEnvelope(c));
+          var pb = env.packParts[0].builds;
+          if (!pb || pb.length !== 1 || pb[0].id !== "nord") return "части: " + JSON.stringify(pb);
+          if (JSON.parse(_buildCharEnvelope(_hbp4Char())).packParts[0].builds.length) return "чужой билд в файле";
+          var text = JSON.stringify(env);
+          PACKS = [];
+          window.characters = []; window.hpHistory = [];
+          var pending = null;
+          window.showToast = function(){};
+          window.showConfirmModal = function(ti, m, ok){ if (ti === "Импорт персонажа") ok(); else pending = ok; };
+          _importOneCharText(text);
+          if (!pending) return "нет вопроса о пакете";
+          pending();
+          if (!PACKS[0] || PACKS[0].builds.length !== 1) return "билд в пакете из частей: " + (PACKS[0] ? PACKS[0].builds.length : "нет пакета");
+          var b = packBuildById(characters[0].buildId);
+          if (!b || b.title !== "Норд") return "buildId: " + characters[0].buildId;
           return true;
         });
       });

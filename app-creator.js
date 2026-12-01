@@ -427,7 +427,7 @@ function _crValidClass(char) {
 
 function _crBuildsFor(char) {
   var ed = char.edition === "2024" ? "2024" : "2014";
-  return (window.CHARACTER_BUILDS || []).filter(function(b) {
+  return (window.CHARACTER_BUILDS || []).concat(typeof packBuilds === "function" ? packBuilds() : []).filter(function(b) {
     return b.className === char.class && (b.edition || "2014") === ed;
   });
 }
@@ -470,7 +470,7 @@ function _crRenderClass(char) {
   if (!builds.length) return html + '<p class="cr-hint">Для этого класса билдов пока нет.</p>';
   html += '<p class="cr-hint">Билд необязателен: он подскажет подкласс, характеристики, черты и&nbsp;заклинания на&nbsp;следующих шагах.</p><div class="cr-cards">';
   builds.forEach(function(b) {
-    var meta = [b.subclass, b.race, b.background].filter(Boolean).map(escapeHtml).join(" · ");
+    var meta = [b.subclass, b.race, b.background, b.pack ? "пакет «" + b.packName + "»" : ""].filter(Boolean).map(escapeHtml).join(" · ");
     html += _crCard(b.id, b.title, meta, b.summary || "", "creatorPickBuild", char.buildId === b.id ? "selected" : "");
   });
   return html + '</div>';

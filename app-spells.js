@@ -1074,6 +1074,7 @@ if (!char._wizStep && spell.level === 0) {
   if (_cMax !== null && _cHave >= _cMax) { showToast("Достигнут лимит заговоров (" + _cMax + ")", "warn"); return; }
 }
 char.spells.mySpells.push(spell);
+if (spell.pack && typeof _charPacksStamp === "function") _charPacksStamp(char);  // ХБП-4
 // PLAY5-7 (PT-473): чужой список — предупреждение (Тайны магии и т. п. разрешают), не блок
 var _ownCls = (typeof _charSpellClassKey === "function") ? _charSpellClassKey(char) : null;
 var _spCls = Array.isArray(spell.classes) ? spell.classes : [spell.class || "both"];

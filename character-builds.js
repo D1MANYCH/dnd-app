@@ -2426,7 +2426,7 @@ window.getBuildById = function(buildId) {
   for (var i = 0; i < list.length; i++) {
     if (list[i].id === buildId) return list[i];
   }
-  return null;
+  return typeof packBuildById === "function" ? packBuildById(buildId) : null;
 };
 
 window.getBuildRecommendationForLevel = function(buildId, level) {

@@ -69,6 +69,7 @@ const DEFAULT_CHARACTER = {
   quickSlots: [], // РД-8: быстрый доступ — [{kind:"item"|"spell", ref}], до 4 (item.qid / id заклинания)
   customWeapons: [], // HB-5: своё (хомбрю) оружие персонажа; сливается с WEAPON_PRESETS на чтении (_weaponCatalog)
   customSubclasses: [], // HB-8: свои подклассы персонажа — [{name, cls, features:[{level,name,desc}], homebrew}]; подмешиваются в edData
+  packs: [], // ХБП-4: использованные пакеты хоумбрю — [{id, packVersion}], пересобирает _charPacksStamp
   inventory:  { weapon:[], armor:[], potion:[], scroll:[], tool:[], material:[], other:[] },
   equipState: { backpackOff: false },
   coins:      { cp:0, sp:0, ep:0, gp:0, pp:0 },

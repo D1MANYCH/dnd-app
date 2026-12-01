@@ -1251,6 +1251,9 @@ var weaponEntry = {
   category: category, kind: kind, weight: weight, cost: cost,   // HB-6: раньше терялись
   proficient: proficient
 };
+// ХБП-4: оружие из каталога пакета помнит пакет — по нему идут вложение в файл и синхронизация
+var _pkW = _weaponCatalog(char).find(function(w) { return w && w.pack && w.name === name; });
+if (_pkW) weaponEntry.pack = _pkW.pack;
 // HB-6: режим правки — заменяем строку по индексу вместо push (правка без дубля).
 var editIdxEl = $("weapon-edit-index");
 var editIdx = editIdxEl ? parseInt(editIdxEl.value, 10) : -1;

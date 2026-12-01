@@ -53,6 +53,7 @@ function _sanitizeImportedChar(c) {
   });
   c.avatar = safeImageSrc(c.avatar) || null;
   if (c.customSubclasses !== undefined) c.customSubclasses = customSubclassesClean(c.customSubclasses);  // HB-8
+  if (c.packs !== undefined) c.packs = _charPacksClean(c.packs);  // ХБП-4
   var obj = function(x) { return x && typeof x === "object"; };
   // АУД4-1 (I4): числа листа, редакция из списка
   var clamp = function(v, def, lo, hi) { v = _importNum(v, def); return Math.max(lo, Math.min(hi, v)); };
@@ -130,7 +131,7 @@ function _collectCharUserSpells(char) {
   var out = [], seen = {};
   var list = (char && char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
   list.forEach(function(s) {
-    if (!s || !s.homebrew) return;
+    if (!s || !s.homebrew || s.pack) return;  // ХБП-4: заклинания пакета едут в packParts
     var key = String(s.id);
     if (seen[key]) return;
     seen[key] = true;
@@ -276,6 +277,7 @@ function _buildCharEnvelope(char) {
     appVersion: (typeof APP_VERSION !== 'undefined') ? APP_VERSION : "",
     schemaVersion: (typeof SCHEMA_VERSION !== 'undefined') ? SCHEMA_VERSION : (char.schemaVersion || 0),
     exportedAt: new Date().toISOString(),
+    packParts: _charPackParts(char),
     characters: [_packCharForExport(char)],
     hpHistory: charHp,
     userSpells: _collectCharUserSpells(char)
@@ -302,6 +304,7 @@ function _buildCharsEnvelope(list) {
     appVersion: (typeof APP_VERSION !== 'undefined') ? APP_VERSION : "",
     schemaVersion: (typeof SCHEMA_VERSION !== 'undefined') ? SCHEMA_VERSION : 0,
     exportedAt: new Date().toISOString(),
+    packParts: _mergePackParts(list.map(_charPackParts)),
     characters: list.map(_packCharForExport),
     hpHistory: hp,
     userSpells: spells
@@ -606,11 +609,12 @@ showConfirmModal("Импорт персонажа", msg, function() {
     rawUserSpells = harvested;
   }
   var addedSpells = _ingestImportedUserSpells(rawUserSpells, addedChars).added;
+  var packNote = _importCharPackParts(parsed, addedChars);  // ХБП-4: может открыть «Добавить пакет?»
   saveToLocal();
   renderCharacterList();
   showToast("Добавлено: " + addedChars.length + (skipped > 0 ? " (пропущено " + skipped + ")" : "") +
             (addedHp ? " · HP-история: " + addedHp : "") +
-            (addedSpells ? " · свои заклинания: " + addedSpells : "") + _unresolvedNote(addedChars), "success");
+            (addedSpells ? " · свои заклинания: " + addedSpells : "") + _unresolvedNote(addedChars) + packNote, "success");
   _warnEditionMix(addedChars);
 }, "Импортировать", { danger: false, icon: "import" });
 }
@@ -760,7 +764,7 @@ function exportSessionLog() {
 var PACK_FORMAT = "dnd-sheet-pack";
 var PACK_FORMAT_VERSION = 1;
 var PACKS_KEY = "dnd_packs";
-var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
+var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
 var PACKS = [];
 var _packsBroken = false;
 
@@ -822,6 +826,15 @@ function _normalizePack(raw) {
   out.subclasses = customSubclassesClean(Array.isArray(raw.subclasses) ? raw.subclasses.slice(0, PACK_LIMITS.subclasses) : []);
   var pr = (raw.profs && typeof raw.profs === "object") ? raw.profs : {};
   out.profs = { languages: _packNameList(pr.languages), tools: _packNameList(pr.tools) };
+  var bIds = {};
+  out.builds = (Array.isArray(raw.builds) ? raw.builds.slice(0, PACK_LIMITS.builds) : []).map(function(b) {
+    var c = packBuildClean(b, out.edition);
+    if (!c) return null;
+    var base = c.id, n = 2;
+    while (bIds[c.id]) c.id = base + "-" + n++;
+    bIds[c.id] = true;
+    return c;
+  }).filter(Boolean);
   return { pack: out };
 }
 function _packsClean(list) {
@@ -853,6 +866,7 @@ function _packSummary(p) {
   if (p.weapons.length) parts.push(p.weapons.length + " оруж.");
   var pn = p.profs.languages.length + p.profs.tools.length;
   if (pn) parts.push(pn + " яз./инстр.");
+  if (p.builds && p.builds.length) parts.push(p.builds.length + " билд.");
   return parts.length ? parts.join(", ") : "пусто";
 }
 function _packVersionCmp(a, b) {
@@ -929,7 +943,9 @@ function _importPackParsed(parsed) {
     var res = savePacks(next);
     if (!res.ok) { showToast(res.error, "error"); return; }
     if (window.AppLog) AppLog.action("packs", (idx >= 0 ? "обновлён" : "добавлен") + " пакет " + p.id + " v" + p.packVersion);
-    showToast("Пакет «" + p.name + "» " + (idx >= 0 ? "обновлён" : "добавлен") + ". Храните файл пакета — данные живут только в этом браузере", "success");
+    var synced = _syncPackCopies(p);
+    if (synced) saveToLocal();
+    showToast("Пакет «" + p.name + "» " + (idx >= 0 ? "обновлён" : "добавлен") + (synced ? " · обновлён у персонажей: " + synced : "") + ". Храните файл пакета — данные живут только в этом браузере", "success");
     if (typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
   }, old ? "Заменить" : "Добавить", { danger: !!old, icon: "import" });
 }
@@ -960,7 +976,7 @@ function packBookCodes(char) {
   return PACKS.filter(function(p) { return !ed || p.edition === ed; })
     .map(function(p) { return "HB:" + p.id; }).filter(bookGloballyOn);
 }
-function _packLabelName(name, p) { return name + " (" + SOURCE_LABELS["HB:" + p.id].short + ")"; }
+function _packLabelName(name, p) { return name + " (" + (p.name.length > 24 ? p.name.slice(0, 23) + "…" : p.name) + ")"; }
 // Подклассы пакетов редакции поверх таблиц: все установленные, выбор фильтрует subclassInBooks —
 // выключенный пакет прячет подкласс из списка, а уже выбранный остаётся с пометкой.
 // Совпадение имени с книгой или другим пакетом — метка пакета в скобках.
@@ -1018,6 +1034,7 @@ function packWeapons(char, taken) {
 // «pk-<хэш id пакета>-<id в пакете>». Совпадение имени с базой или другим пакетом — метка пакета,
 // запись с уже известным id (копия из файла персонажа) не дублируется.
 var _packSpellCache = null;
+function _packSpellSuffix(s, i) { return String(s.id == null ? "" : s.id).replace(/[^\w\-]/g, "") || "n" + i; }
 function _packIdHash(s) {
   var h = 5381;
   for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
@@ -1033,7 +1050,7 @@ function _packSpellsAll() {
   PACKS.forEach(function(p) {
     var h = _packIdHash(p.id);
     p.spells.forEach(function(s, i) {
-      var id = "pk-" + h + "-" + (String(s.id == null ? "" : s.id).replace(/[^\w\-]/g, "") || "n" + i);
+      var id = "pk-" + h + "-" + _packSpellSuffix(s, i);
       if (ids[id]) return;
       var name = names[s.name] ? _packLabelName(s.name, p) : s.name;
       if (names[name]) return;
@@ -1071,6 +1088,183 @@ function packProfNames(char, kind) {
   });
   return out;
 }
+// ХБП-5: билды пакета — формат character-builds.js, поля чистятся по белому списку.
+var _PACK_STATS = ["str", "dex", "con", "int", "wis", "cha"];
+var PACK_BUILD_ROLES = ["DPS", "Tank", "Support", "Control", "Utility"];
+function _packStrList(v, n, max) {
+  if (!Array.isArray(v)) return [];
+  return v.filter(function(x) { return typeof x === "string" && x.trim(); }).slice(0, n).map(function(x) { return _packStr(x, max); });
+}
+function _packStatMap(v, lo, hi) {
+  if (!v || typeof v !== "object") return null;
+  var out = {}, any = false;
+  _PACK_STATS.forEach(function(k) {
+    var n = Math.round(Number(v[k]));
+    if (v[k] != null && isFinite(n)) { out[k] = Math.max(lo, Math.min(hi, n)); any = true; }
+  });
+  return any ? out : null;
+}
+function _packStrMap(v, n, max) {
+  var out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  Object.keys(v).slice(0, n).forEach(function(k) {
+    var key = _packStr(k, 60), x = v[k];
+    if (!key) return;
+    if (typeof x === "string" && x.trim()) out[key] = _packStr(x, max);
+    else if (Array.isArray(x)) { var l = _packStrList(x, 20, max); if (l.length) out[key] = l; }
+  });
+  return out;
+}
+function packBuildClean(b, ed) {
+  if (!b || typeof b !== "object" || Array.isArray(b)) return null;
+  var title = _packStr(b.title, 80), cls = _packStr(b.className, 60);
+  if (!title || !cls) return null;
+  var diff = Math.round(Number(b.difficulty)) || 1;
+  var ss = (b.startingSpells && typeof b.startingSpells === "object") ? b.startingSpells : {};
+  var out = { id: _packSlug(b.id) || _packSlug(title) || "build", title: title, className: cls,
+    subclass: _packStr(b.subclass, 80), race: _packStr(b.race, 80), background: _packStr(b.background, 80),
+    role: PACK_BUILD_ROLES.indexOf(b.role) >= 0 ? b.role : "Utility", difficulty: Math.max(1, Math.min(3, diff)),
+    summary: _packStr(b.summary, 500), skills: _packStrList(b.skills, 12, 60),
+    startingEquipment: _packStrList(b.startingEquipment, 40, 80),
+    startingSpells: { cantrips: _packStrList(ss.cantrips, 40, 80), known: _packStrList(ss.known, 60, 80), prepared: _packStrList(ss.prepared, 60, 80) },
+    recommendedChoices: _packStrMap(b.recommendedChoices, 30, 60), levelUp: {} };
+  if (ed === "2024") out.edition = "2024";
+  var st = _packStatMap(b.stats, 3, 20);
+  if (st) out.stats = st;
+  if (typeof b.alignment === "string" && b.alignment.trim()) out.alignment = _packStr(b.alignment, 60);
+  var gp = Number(b.startingMoney && b.startingMoney.gp);
+  if (b.startingMoney && isFinite(gp) && gp >= 0) out.startingMoney = { gp: Math.min(Math.round(gp), 100000) };
+  var lu = (b.levelUp && typeof b.levelUp === "object") ? b.levelUp : {};
+  for (var lv = 1; lv <= 20; lv++) {
+    var r = lu[lv];
+    if (!r || typeof r !== "object") continue;
+    var e = { headline: _packStr(r.headline, 200) };
+    if (!e.headline) continue;
+    if (typeof r.why === "string" && r.why.trim()) e.why = _packStr(r.why, 500);
+    var feat = _packStr(r.feat, 60).replace(/[^\w\-]/g, "");
+    if (feat) e.feat = feat;
+    var asi = _packStatMap(r.asi, 1, 4);
+    if (asi) e.asi = asi;
+    var sa = _packStrList(r.spellsAdd, 10, 80);
+    if (sa.length) e.spellsAdd = sa;
+    out.levelUp[lv] = e;
+  }
+  if (ed === "2024") {
+    out.speciesChoices = _packStrMap(b.speciesChoices, 20, 60);
+    var bsc = (b.bgStatChoice && typeof b.bgStatChoice === "object") ? b.bgStatChoice : {};
+    out.bgStatChoice = { mode: bsc.mode === "1+1+1" ? "1+1+1" : "2+1", alloc: _packStatMap(bsc.alloc, 0, 2) || {} };
+    out.weaponMastery = _packStrList(b.weaponMastery, 10, 60);
+  }
+  var g = (b.guide && typeof b.guide === "object") ? b.guide : null;
+  if (g && typeof g.pitch === "string" && g.pitch.trim()) {
+    out.guide = { pitch: _packStr(g.pitch, 300), playstyle: _packStr(g.playstyle, 1000), synergy: _packStr(g.synergy, 500),
+      strengths: _packStrList(g.strengths, 6, 200), weaknesses: _packStrList(g.weaknesses, 6, 200), tips: _packStrList(g.tips, 10, 300) };
+  }
+  return out;
+}
+// Билды всех установленных пакетов: id «pk-<хэш id пакета>-<id в пакете>», pack/packName — для метки.
+var _packBuildCache = null;
+function _packBuildsAll() {
+  _packsSync();
+  if (_packBuildCache && _packBuildCache.packs === PACKS) return _packBuildCache.list;
+  var list = [];
+  PACKS.forEach(function(p) {
+    var h = _packIdHash(p.id);
+    (p.builds || []).forEach(function(b) {
+      var c = JSON.parse(JSON.stringify(b));
+      c.id = "pk-" + h + "-" + b.id;
+      c.pack = p.id;
+      c.packName = p.name;
+      if (p.edition === "2024") c.edition = "2024"; else delete c.edition;
+      list.push(c);
+    });
+  });
+  _packBuildCache = { packs: PACKS, list: list };
+  return list;
+}
+// Списки выбора — только включённые пакеты; поиск по id (привязанный билд) — по всем установленным.
+function packBuilds() {
+  return _packBuildsAll().filter(function(b) { return bookGloballyOn("HB:" + b.pack); });
+}
+function packBuildById(id) {
+  if (typeof id !== "string" || id.indexOf("pk-") !== 0) return null;
+  return _packBuildsAll().find(function(b) { return b.id === id; }) || null;
+}
+// Черновик билда из персонажа: характеристики — без бонусов расы/предыстории/АСИ/черт (как в генераторе),
+// навыки, снаряжение, заклинания, выборы класса; подкласс и черты — в план по уровням.
+function charBuildDraft(char) {
+  var ed = char.edition === "2024" ? "2024" : "2014";
+  var stats = {};
+  _PACK_STATS.forEach(function(k) {
+    var bonus = typeof _agBonus === "function" ? _agBonus(char, k) : 0;
+    stats[k] = Math.max(3, Math.min(20, ((char.stats && char.stats[k]) || 10) - bonus));
+  });
+  var sk = [];
+  if (typeof skills !== "undefined" && char.skills) skills.forEach(function(s, i) { if (char.skills[i]) sk.push(s.name); });
+  var eq = [], seenEq = {};
+  var addEq = function(it) { var n = it && typeof it.name === "string" ? it.name.trim() : ""; if (n && !seenEq[n]) { seenEq[n] = true; eq.push(n); } };
+  (char.weapons || []).forEach(addEq);
+  if (char.inventory) Object.keys(char.inventory).forEach(function(k) { if (Array.isArray(char.inventory[k])) char.inventory[k].forEach(addEq); });
+  var my = (char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
+  var prep = (char.spells && Array.isArray(char.spells.prepared)) ? char.spells.prepared : [];
+  var ss = { cantrips: [], known: [], prepared: [] };
+  my.forEach(function(s) {
+    if (!s || !s.name) return;
+    if (!s.level) ss.cantrips.push(s.name);
+    else { ss.known.push(s.name); if (prep.indexOf(s.id) >= 0) ss.prepared.push(s.name); }
+  });
+  var levelUp = {};
+  var subLv = (typeof edData === "function" && edData(char).SUBCLASS_LEVEL) ? edData(char).SUBCLASS_LEVEL[char.class] : 0;
+  if (char.subclass && subLv) levelUp[subLv] = { headline: "Подкласс: " + char.subclass };
+  (char.feats || []).forEach(function(f) {
+    var lv = Math.round(Number(f && f.level));
+    if (!f || !f.name || !(lv >= 1 && lv <= 20) || levelUp[lv]) return;
+    levelUp[lv] = { headline: "Черта «" + f.name + "»", feat: f.id };
+  });
+  var cc = char.classChoices && char.classChoices[char.class];
+  var raw = { title: char.name || char.class, className: char.class, subclass: char.subclass, race: char.race,
+    background: char.background, alignment: char.alignment, stats: stats, skills: sk, startingEquipment: eq,
+    startingSpells: ss, recommendedChoices: cc || {}, levelUp: levelUp, role: "Utility", difficulty: 2,
+    speciesChoices: char.speciesChoices, bgStatChoice: char.bgStatChoice, weaponMastery: char.weaponMastery };
+  return packBuildClean(raw, ed);
+}
+// План по уровням текстом: строка «4: +2 СИЛ» → levelUp[4].headline; feat черновика на том же уровне сохраняется.
+function packBuildPlanText(levelUp) {
+  return Object.keys(levelUp || {}).map(Number).sort(function(a, b) { return a - b; }).map(function(lv) {
+    return lv + ": " + levelUp[lv].headline;
+  }).join("\n");
+}
+function packBuildPlanParse(text, draftLevelUp) {
+  var out = {};
+  String(text || "").split(/\r?\n/).forEach(function(line) {
+    var m = /^\s*(\d{1,2})\s*(?:[:.)\-—–]|ур\.?)\s*(.+)$/.exec(line);
+    if (!m) return;
+    var lv = parseInt(m[1], 10), h = m[2].trim();
+    if (!(lv >= 1 && lv <= 20) || !h) return;
+    var e = { headline: out[lv] ? out[lv].headline + "; " + h : h };
+    var d = draftLevelUp && draftLevelUp[lv];
+    if (d && d.feat) e.feat = d.feat;
+    out[lv] = e;
+  });
+  return out;
+}
+// Сохранить билд в пакет: тот же id заменяет запись. Возвращает { ok, replaced, id } или { ok:false, error }.
+function packAddBuild(packId, build) {
+  var p = PACKS.find(function(x) { return x.id === packId; });
+  if (!p) return { ok: false, error: "Пакет не найден" };
+  var b = packBuildClean(build, p.edition);
+  if (!b) return { ok: false, error: "У билда нет названия или класса" };
+  var replaced = (p.builds || []).some(function(x) { return x.id === b.id; });
+  if (!replaced && (p.builds || []).length >= PACK_LIMITS.builds) return { ok: false, error: "В пакете «" + p.name + "» уже " + PACK_LIMITS.builds + " билдов — больше не помещается" };
+  var res = packEdit(packId, function(c) {
+    if (!Array.isArray(c.builds)) c.builds = [];
+    var i = c.builds.findIndex(function(x) { return x && x.id === b.id; });
+    if (i >= 0) c.builds[i] = b; else c.builds.push(b);
+  });
+  if (!res.ok) return res;
+  if (window.AppLog) AppLog.action("packs", "в пакет " + packId + " сохранён билд " + b.id);
+  return { ok: true, replaced: replaced, id: "pk-" + _packIdHash(packId) + "-" + b.id };
+}
 function exportPack(id) {
   var p = PACKS.find(function(x) { return x.id === id; });
   if (!p) { showToast("Пакет не найден", "error"); return false; }
@@ -1092,7 +1286,9 @@ function packEdit(id, fn) {
   if (r.error) return { ok: false, error: r.error };
   var next = PACKS.slice();
   next[idx] = r.pack;
-  return savePacks(next);
+  var res = savePacks(next);
+  if (res.ok && _syncPackCopies(r.pack) && typeof saveToLocal === "function") saveToLocal();
+  return res;
 }
 // kind: "spells" | "weapons" | "subclasses"; запись с тем же именем заменяется.
 function _packUpsert(list, entry) {
@@ -1181,4 +1377,233 @@ function extractCharHomebrew(char, packId) {
   if (!res.ok) return res;
   if (window.AppLog) AppLog.action("packs", "хоумбрю персонажа вынесено в\u00a0пакет " + packId + ": " + added);
   return { ok: true, added: added, skipped: skipped };
+}
+
+// ХБП-4: персонаж ↔ пакет. Копии у персонажа — заклинания в mySpells и оружие листа с полем pack;
+// подкласс берётся из пакета по имени. char.packs — [{id, packVersion}] использованных пакетов.
+function _charSubclassNames(c) {
+  var out = [];
+  if (c && typeof c.subclass === "string" && c.subclass) out.push(c.subclass);
+  if (c && Array.isArray(c.classes)) c.classes.forEach(function(k) {
+    if (k && typeof k.subclass === "string" && k.subclass && out.indexOf(k.subclass) < 0) out.push(k.subclass);
+  });
+  return out;
+}
+function _charRenameSubclass(c, from, to) {
+  if (from === to) return;
+  if (c.subclass === from) c.subclass = to;
+  if (Array.isArray(c.classes)) c.classes.forEach(function(k) { if (k && k.subclass === from) k.subclass = to; });
+}
+function _packWeaponFor(p, name) {
+  return p.weapons.find(function(w) { return w.name === name || _packLabelName(w.name, p) === name; }) || null;
+}
+// Что персонаж берёт из установленных пакетов: { id: { p, spells, weapons, subclasses } } — записи пакета.
+function _charPackUse(char) {
+  _packsSync();
+  var use = {};
+  var get = function(id) {
+    if (use[id]) return use[id];
+    var p = PACKS.find(function(x) { return x.id === id; });
+    return p ? (use[id] = { p: p, spells: [], weapons: [], subclasses: [], builds: [] }) : null;
+  };
+  var add = function(list, e) { if (e && list.indexOf(e) < 0) list.push(e); };
+  var my = (char && char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
+  my.forEach(function(s) {
+    var u = s && s.pack && get(s.pack);
+    if (!u) return;
+    var h = _packIdHash(u.p.id);
+    add(u.spells, u.p.spells.find(function(ps, i) { return "pk-" + h + "-" + _packSpellSuffix(ps, i) === String(s.id); }));
+  });
+  ((char && Array.isArray(char.weapons)) ? char.weapons : []).forEach(function(w) {
+    var u = w && w.pack && get(w.pack);
+    if (u) add(u.weapons, _packWeaponFor(u.p, w.name));
+  });
+  var names = _charSubclassNames(char);
+  if (names.length) {
+    var view = edData(char);
+    names.forEach(function(n) {
+      var src = view.SUBCLASS_SOURCE[n];
+      var u = typeof src === "string" && src.indexOf("HB:") === 0 && get(src.slice(3));
+      if (u) add(u.subclasses, u.p.subclasses.find(function(s) { return s.name === n || _packLabelName(s.name, u.p) === n; }));
+    });
+  }
+  var bid = char && typeof char.buildId === "string" && char.buildId.indexOf("pk-") === 0 ? char.buildId : "";
+  if (bid) PACKS.forEach(function(p) {
+    var h = _packIdHash(p.id), b = (p.builds || []).find(function(x) { return "pk-" + h + "-" + x.id === bid; });
+    if (b) add(get(p.id).builds, b);
+  });
+  Object.keys(use).forEach(function(id) {
+    var u = use[id];
+    if (!u.spells.length && !u.weapons.length && !u.subclasses.length && !u.builds.length) delete use[id];
+  });
+  return use;
+}
+function _charPacksClean(list) {
+  if (!Array.isArray(list)) return [];
+  var seen = {};
+  return list.filter(function(r) { return r && typeof r === "object"; }).map(function(r) {
+    return { id: _packSlug(r.id), packVersion: _packStr(r.packVersion, 20) || "1" };
+  }).filter(function(r) {
+    if (!r.id || seen[r.id]) return false;
+    seen[r.id] = true;
+    return true;
+  }).slice(0, 50);
+}
+// Пересобирает char.packs: установленные пакеты — по использованию и с их версией, неустановленные — как были.
+function _charPacksStamp(char) {
+  if (!char) return [];
+  var use = _charPackUse(char);
+  var out = Object.keys(use).map(function(id) { return { id: id, packVersion: use[id].p.packVersion }; });
+  _charPacksClean(char.packs).forEach(function(r) {
+    if (!use[r.id] && !PACKS.some(function(p) { return p.id === r.id; })) out.push(r);
+  });
+  char.packs = out;
+  return out;
+}
+// Нужная часть пакетов для файла персонажа: только записи, которые он использует.
+function _charPackParts(char) {
+  _charPacksStamp(char);
+  var use = _charPackUse(char);
+  return Object.keys(use).map(function(id) {
+    var u = use[id], p = u.p, cp = function(x) { return JSON.parse(JSON.stringify(x)); };
+    return { id: p.id, name: p.name, author: p.author, packVersion: p.packVersion, edition: p.edition,
+      spells: u.spells.map(function(s) { var c = cp(s); c.id = _packSpellSuffix(s, p.spells.indexOf(s)); return c; }),
+      weapons: u.weapons.map(cp), subclasses: u.subclasses.map(cp), builds: u.builds.map(cp) };
+  });
+}
+function _mergePackParts(lists) {
+  var byId = {}, out = [];
+  lists.forEach(function(list) {
+    list.forEach(function(part) {
+      var m = byId[part.id];
+      if (!m) { byId[part.id] = part; out.push(part); return; }
+      ["spells", "weapons", "subclasses", "builds"].forEach(function(k) {
+        if (!m[k]) m[k] = [];
+        (part[k] || []).forEach(function(e) {
+          if (!m[k].some(function(x) { return k === "builds" ? x.id === e.id : x.name === e.name; })) m[k].push(e);
+        });
+      });
+    });
+  });
+  return out;
+}
+// Копии пакета у персонажей → текущее содержимое пакета. Заклинание заменяется целиком (id тот же);
+// у оружия листа — поля каталога, имя, магический бонус и владение остаются персонажа.
+// Записи, которых в пакете больше нет, остаются как есть. Возвращает число изменённых персонажей.
+var _PACK_WEAPON_SYNC = ["stat", "damage", "type", "range", "notes", "category", "kind", "cost", "weight"];
+function _syncPackCopies(p, chars) {
+  var list = chars || ((typeof characters !== "undefined" && Array.isArray(characters)) ? characters : []);
+  var fresh = _packSpellsAll().filter(function(s) { return s.pack === p.id; });
+  var touched = 0;
+  list.forEach(function(c) {
+    if (!c) return;
+    var hit = false, used = false;
+    var my = c.spells && c.spells.mySpells;
+    if (Array.isArray(my)) my.forEach(function(s, i) {
+      if (!s || s.pack !== p.id) return;
+      used = true;
+      var ns = fresh.find(function(x) { return x.id === s.id; });
+      if (!ns) return;
+      var cp = JSON.parse(JSON.stringify(ns));
+      if (s.grantedBy) cp.grantedBy = s.grantedBy;
+      if (JSON.stringify(cp) !== JSON.stringify(s)) { my[i] = cp; hit = true; }
+    });
+    if (Array.isArray(c.weapons)) c.weapons.forEach(function(w) {
+      if (!w || w.pack !== p.id) return;
+      used = true;
+      var pw = _packWeaponFor(p, w.name);
+      if (!pw) return;
+      _PACK_WEAPON_SYNC.forEach(function(k) { if (w[k] !== pw[k]) { w[k] = pw[k]; hit = true; } });
+      w.statName = w.stat === "dex" ? "ЛОВ" : "СИЛ";
+    });
+    if (hit) touched++;
+    if (used || (Array.isArray(c.packs) && c.packs.some(function(r) { return r && r.id === p.id; }))) _charPacksStamp(c);
+  });
+  return touched;
+}
+// Части пакетов из файла персонажа (после добавления персонажей). Известный пакет не старее файла —
+// копии подтягиваются к установленному. Неизвестный — подкласс и оружие сразу кладутся персонажу
+// своими (лист работает без пакета), и спрашиваем «Добавить пакет?»: согласие ставит пакет из частей
+// и убирает эти копии. Возвращает хвост тоста.
+function _importCharPackParts(parsed, chars) {
+  var parts = (parsed && Array.isArray(parsed.packParts)) ? parsed.packParts : [];
+  var fresh = [], newer = [];
+  parts.forEach(function(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+    var r = _normalizePack(Object.assign({}, raw, { format: PACK_FORMAT, version: PACK_FORMAT_VERSION }));
+    if (!r.pack || _packChars(r.pack) > PACK_LIMITS.packChars) return;
+    var p = r.pack, have = PACKS.find(function(x) { return x.id === p.id; });
+    if (!have) { if (!fresh.some(function(x) { return x.id === p.id; })) fresh.push(p); return; }
+    _packFixSubclassNames(chars, have, p);
+    if (_packVersionCmp(p.packVersion, have.packVersion) > 0) newer.push("«" + have.name + "» v" + p.packVersion);
+    else _syncPackCopies(have, chars);
+  });
+  var note = newer.length ? " · у персонажа пакет новее установленного: " + newer.join(", ") : "";
+  if (!fresh.length) return note;
+  var local = [];
+  fresh.forEach(function(p) {
+    chars.forEach(function(c) {
+      if ((c.edition === "2024" ? "2024" : "2014") !== p.edition) return;
+      var rec = { c: c, subs: [], weps: [] }, names = _charSubclassNames(c);
+      p.subclasses.forEach(function(s) {
+        var lbl = _packLabelName(s.name, p);
+        var nm = names.indexOf(s.name) >= 0 ? s.name : names.indexOf(lbl) >= 0 ? lbl : null;
+        if (!nm || isCustomSubclass(nm, c)) return;
+        var to = nm;
+        if (to in edData(c).SUBCLASS_FEATURES) to = lbl;
+        if (to in edData(c).SUBCLASS_FEATURES) return;
+        if (!Array.isArray(c.customSubclasses)) c.customSubclasses = [];
+        c.customSubclasses.push({ name: to, cls: s.cls, homebrew: true, features: JSON.parse(JSON.stringify(s.features)) });
+        _charRenameSubclass(c, nm, to);
+        rec.subs.push(to);
+      });
+      (Array.isArray(c.weapons) ? c.weapons : []).forEach(function(w) {
+        var pw = w && w.pack === p.id && _packWeaponFor(p, w.name);
+        if (!pw) return;
+        if (!Array.isArray(c.customWeapons)) c.customWeapons = [];
+        if (c.customWeapons.some(function(x) { return x && x.name === w.name; })) return;
+        var e = JSON.parse(JSON.stringify(pw));
+        e.name = w.name;
+        c.customWeapons.push(e);
+        rec.weps.push(w.name);
+      });
+      local.push(rec);
+    });
+  });
+  var many = fresh.length > 1;
+  var list = fresh.map(function(p) { return "«" + p.name + "»" + (p.author ? " от " + p.author : "") + " (" + _packSummary(p) + ")"; }).join(", ");
+  showConfirmModal(many ? "Пакеты хоумбрю" : "Пакет хоумбрю",
+    "В файле хоумбрю из " + (many ? "пакетов, которых" : "пакета, которого") + " у вас нет: " + list +
+    ". Добавить " + (many ? "их" : "его") + " — только части, нужные персонажу? Без пакета персонаж тоже работает: хоумбрю останется у него своим.",
+    function() {
+      var res = savePacks(PACKS.concat(fresh));
+      if (!res.ok) { showToast(res.error, "error"); return; }
+      local.forEach(function(r) {
+        var c = r.c;
+        if (Array.isArray(c.customSubclasses)) c.customSubclasses = c.customSubclasses.filter(function(s) { return !s || r.subs.indexOf(s.name) < 0; });
+        if (Array.isArray(c.customWeapons)) c.customWeapons = c.customWeapons.filter(function(w) { return !w || r.weps.indexOf(w.name) < 0; });
+      });
+      fresh.forEach(function(p) { _packFixSubclassNames(chars, p, p); _syncPackCopies(p, chars); });
+      if (window.AppLog) AppLog.action("packs", "из файла персонажа добавлены пакеты: " + fresh.map(function(p) { return p.id; }).join(", "));
+      saveToLocal();
+      if (typeof renderCharacterList === "function") renderCharacterList();
+      showToast((many ? "Пакеты добавлены" : "Пакет добавлен") + " — только части из файла. Полный пакет — у его автора", "success");
+    }, "Добавить", { danger: false, icon: "import" });
+  return note;
+}
+// Подкласс пакета у персонажа — под тем именем, под которым он виден здесь (с меткой пакета или без).
+// part — записи из файла: их имена у персонажа означают именно подкласс пакета.
+function _packFixSubclassNames(chars, p, part) {
+  chars.forEach(function(c) {
+    if ((c.edition === "2024" ? "2024" : "2014") !== p.edition) return;
+    var names = _charSubclassNames(c);
+    if (!names.length) return;
+    var view = edData(c);
+    part.subclasses.forEach(function(s) {
+      var lbl = _packLabelName(s.name, p);
+      var to = [s.name, lbl].filter(function(n) { return view.SUBCLASS_SOURCE[n] === "HB:" + p.id; })[0];
+      if (!to) return;
+      names.forEach(function(n) { if (n === s.name || n === lbl) _charRenameSubclass(c, n, to); });
+    });
+  });
 }
