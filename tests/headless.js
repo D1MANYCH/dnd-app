@@ -7396,6 +7396,72 @@
         });
       });
     }
+    if (typeof rulesClassNames === "function") {
+      t("[хбп-9] классы из таблиц: 13 классов по алфавиту, ключ списка только у заклинателей, «Защита без доспехов» по флагу", function(){
+        var c14 = { edition: "2014" }, names = rulesClassNames(c14);
+        if (names.length !== 13 || names[0] !== "Бард" || names.indexOf("Изобретатель") < 0) return names.join(",");
+        if (rulesClassSpellListKey(c14, "Изобретатель") !== "artificer" || rulesClassSpellListKey(c14, "Воин") !== null || rulesClassSpellListKey(c14, "Монах") !== null) return "ключ списка";
+        if (rulesClassUnarmored(c14, "Варвар") !== "barbarian" || rulesClassUnarmored({ edition: "2024" }, "Монах") !== "monk" || rulesClassUnarmored(c14, "Воин")) return "unarmored";
+        if (!rulesClassRitualCaster(c14, "Изобретатель") || !rulesClassRitualCaster(c14, "Бард") || rulesClassRitualCaster(c14, "Колдун")) return "ритуалы";
+        // варвар 1 / монах 1, без щита: 2014 — КД первого класса (стр. 164), 2024 — лучший из двух (стр. 42)
+        var bm = function(ed) { return { edition: ed, class: "Варвар", classes: [{ class: "Варвар", level: 1 }, { class: "Монах", level: 1 }], stats: { str: 10, dex: 14, con: 12, int: 10, wis: 18, cha: 10 }, combat: { armorId: "none" }, effects: [] }; };
+        if (rulesAC(bm("2014")).ac !== 13 || rulesAC(bm("2024")).ac !== 16) return "варвар+монах " + rulesAC(bm("2014")).ac + "/" + rulesAC(bm("2024")).ac;
+        var saved = CLASS_RESOURCES["Воин"].passive;
+        try {
+          CLASS_RESOURCES["Воин"].passive = { unarmoredDefense: "monk" };
+          var ch = { edition: "2014", class: "Воин", classes: [{ class: "Воин", level: 1 }], stats: { str: 10, dex: 14, con: 10, int: 10, wis: 16, cha: 10 }, combat: { armorId: "none" }, effects: [] };
+          return rulesAC(ch).ac === 15 ? true : "КД по флагу " + rulesAC(ch).ac;
+        } finally { CLASS_RESOURCES["Воин"].passive = saved; }
+      });
+    }
+    if (window.__asyncTests && typeof packLinkDecode === "function") {
+      var _hbp8 = function(desc, fn) {
+        window.__asyncTests.push({ desc: desc, fn: function() {
+          var sp = PACKS, sl = localStorage.getItem("dnd_packs"), sb = _packsBroken, sc = window.showConfirmModal, st = window.showToast,
+            loc = window.location, sh = history.replaceState, env = { toasts: [], confirms: 0, url: null };
+          window.showToast = function(m, k) { env.toasts.push(k + ":" + m); };
+          window.showConfirmModal = function(t, m, ok) { env.confirms++; ok(); };
+          history.replaceState = function(s, t, u) { env.url = u; };
+          PACKS = []; _packsBroken = false;
+          var done = function() {
+            PACKS = sp; _packsBroken = sb; window.showConfirmModal = sc; window.showToast = st; window.location = loc; history.replaceState = sh;
+            if (sl === null) localStorage.removeItem("dnd_packs"); else localStorage.setItem("dnd_packs", sl);
+          };
+          return Promise.resolve().then(function() { return fn(env); }).then(function(v) { done(); return v; }, function(e) { done(); throw e; });
+        } });
+      };
+      _hbp8("[хбп-8] packLinkEncode/Decode: туда-обратно сжатым и несжатым, мусор и обрезка отклоняются", function() {
+        var p = _normalizePack(_hbpRaw({})).pack;
+        return packLinkEncode(p).then(function(code) {
+          if (code.charAt(0) !== "1" || !/^[A-Za-z0-9_-]+$/.test(code)) return "код " + code.slice(0, 20);
+          return packLinkDecode(code).then(function(back) {
+            if (JSON.stringify(back) !== JSON.stringify(p)) return "сжатый не совпал";
+            var raw = "0" + _b64urlFromBytes(new TextEncoder().encode(JSON.stringify(p)));
+            return packLinkDecode(raw).then(function(b2) {
+              if (b2.id !== p.id) return "несжатый не совпал";
+              var bad = ["", "2abc", "1a+b", code.slice(0, code.length - 10), "1" + new Array(PACK_LINK_MAX + 2).join("A")];
+              return Promise.all(bad.map(function(c) { return packLinkDecode(c).then(function() { return c.slice(0, 12); }, function() { return null; }); }))
+                .then(function(r) { var ok = r.filter(Boolean); return ok.length ? "принят мусор: " + ok.join(" | ") : true; });
+            });
+          });
+        });
+      });
+      _hbp8("[хбп-8] ?pack= при запуске: параметр снят из адреса, пакет почищен и добавлен после подтверждения; битая ссылка — тост", function(env) {
+        var dirty = _hbpRaw({});
+        return packLinkEncode(dirty).then(function(code) {
+          window.location = { search: "?open=dice&pack=" + code, pathname: "/app/", hash: "#x", origin: "http://localhost" };
+          return _consumeLaunchPack().then(function() {
+            if (env.url !== "/app/?open=dice#x") return "адрес " + env.url;
+            if (env.confirms !== 1 || PACKS.length !== 1) return "не добавлен " + env.confirms + " " + PACKS.length + " " + env.toasts.join(";");
+            if (PACKS[0].id !== _normalizePack(dirty).pack.id || PACKS[0].spells.length !== _normalizePack(dirty).pack.spells.length) return "не почищен";
+            window.location = { search: "?pack=1zzzz", pathname: "/", hash: "", origin: "http://localhost" };
+            return _consumeLaunchPack().then(function() {
+              return PACKS.length === 1 && /^error:Ссылка/.test(env.toasts[env.toasts.length - 1]) ? true : env.toasts.join(";");
+            });
+          });
+        });
+      });
+    }
     if (typeof rulesItemEffects === "function") {
       var _fxChar = function(inv, stats) {
         return { name: "Т", class: "Воин", level: 1, classes: [{ class: "Воин", level: 1 }], race: "Человек", effects: [], feats: [], saves: {},

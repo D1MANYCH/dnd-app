@@ -528,6 +528,7 @@ function _renderHomebrewScreen() {
       html += '<div class="theme-picker-row list-row hb-pack-row">' +
         '<span class="theme-picker-label">' + escapeHtml(p.name) + ' <span class="books-short">· ' + escapeHtml(meta) + '</span>' +
           '<span class="hb-pack-acts"><button type="button" class="hp-act" onclick="exportPack(\'' + p.id + '\')">Экспорт</button>' +
+          '<button type="button" class="hp-act" onclick="hbPackLink(\'' + p.id + '\')">Ссылка</button>' +
           '<button type="button" class="hp-act" onclick="hbDeletePack(\'' + p.id + '\')">Удалить</button></span></span>' +
         '<div class="theme-picker-btns seg-group" role="radiogroup" aria-label="' + escapeHtml(p.name) + '">' +
           '<button type="button" class="theme-picker-btn seg' + (on ? ' is-active' : '') + '" onclick="hbSetPackOn(\'' + p.id + '\',true)">Вкл</button>' +
@@ -696,6 +697,36 @@ function hbDeletePack(id) {
   var r = deletePack(id);
   if (!r.ok) { showToast(r.error, 'error'); return; }
   _renderHomebrewScreen();
+}
+// ХБП-8: ссылка ?pack= в буфер обмена; большой пакет — только файлом.
+function hbPackLink(id) {
+  var p = PACKS.find(function (x) { return x.id === id; });
+  if (!p) return;
+  var urlP = packLinkEncode(p).then(function (code) {
+    if (code.length > PACK_LINK_MAX) throw new Error('big');
+    return packLinkUrl(code);
+  });
+  var cb = navigator.clipboard, copied;
+  // Safari теряет жест после await — запись начинаем синхронно, текст отдаём промисом.
+  if (cb && typeof cb.write === 'function' && typeof ClipboardItem === 'function') {
+    var blobP = urlP.then(function (u) { return new Blob([u], { type: 'text/plain' }); });
+    blobP.catch(function () {});
+    copied = cb.write([new ClipboardItem({ 'text/plain': blobP })]);
+  } else if (cb && typeof cb.writeText === 'function') {
+    copied = urlP.then(function (u) { return cb.writeText(u); });
+  } else {
+    copied = urlP.then(function () { throw new Error('noclip'); });
+  }
+  copied.then(function () {
+    showToast('Ссылка на пакет «' + p.name + '» скопирована. Открывший её получит предложение добавить пакет', 'success');
+  }, function () {
+    urlP.then(function () {
+      showToast(cb ? 'Не удалось скопировать в буфер обмена' : 'Браузер не даёт писать в буфер обмена — отправьте файлом через «Экспорт»', 'error');
+    }, function (e) {
+      if (e && e.message === 'big') showToast('Пакет «' + p.name + '» слишком большой для ссылки — отправьте файлом через «Экспорт»', 'warn');
+      else showToast('Не удалось собрать ссылку — отправьте файлом', 'error');
+    });
+  });
 }
 function hbImportPack() {
   var inp = document.getElementById('pack-import-file');

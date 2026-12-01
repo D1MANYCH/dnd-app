@@ -390,7 +390,7 @@ function _pgAvailableClasses(char, list) {
   var out = [];
   if (typeof checkMulticlassPrereqs !== "function") return out;
   var have = (list || []).map(function(e) { return e.cls; });
-  ["Варвар", "Бард", "Воин", "Волшебник", "Друид", "Жрец", "Изобретатель", "Колдун", "Монах", "Паладин", "Плут", "Следопыт", "Чародей"]
+  rulesClassNames(char)
     .forEach(function(c) {
       if (have.indexOf(c) !== -1 || !classInBooks(c, char)) return;
       var chk = checkMulticlassPrereqs(char, c);
@@ -901,7 +901,6 @@ function _fiRuleNotes(desc, ed) {
 // выводятся из char.classes, поэтому экран пишет раскладку и зовёт те же
 // пересчёты, что и лист. Требование 13 — предупреждение, не запрет (NPC,
 // домашние правила); после фиксации основы остаётся обычное повышение.
-var ML_CLASSES = ["Варвар", "Бард", "Воин", "Волшебник", "Друид", "Жрец", "Изобретатель", "Колдун", "Монах", "Паладин", "Плут", "Следопыт", "Чародей"];
 var _ml = null; // [{ cls, level, sub }]
 
 function _mlTotal(rows) {
@@ -950,7 +949,7 @@ function mlSetSub(i, v) {
 }
 
 function mlAdd() {
-  if (!_ml || _ml.length >= ML_CLASSES.length) return;
+  if (!_ml || _ml.length >= rulesClassNames(getCurrentChar()).length) return;
   _ml.push({ cls: "", level: 1, sub: "" });
   _mlRender();
 }
@@ -975,7 +974,7 @@ function _mlRender() {
   _ml.forEach(function(r, i) {
     var taken = _ml.map(function(x, j) { return j === i ? "" : x.cls; });
     var opts = '<option value="">Выберите класс</option>';
-    ML_CLASSES.forEach(function(c) {
+    rulesClassNames(getCurrentChar()).forEach(function(c) {
       if (taken.indexOf(c) !== -1 || (c !== r.cls && !classInBooks(c, getCurrentChar()))) return;
       opts += '<option value="' + c + '"' + (r.cls === c ? " selected" : "") + ">" + c + "</option>";
     });
@@ -1011,7 +1010,7 @@ function _mlRender() {
     html += "</div>";
   });
 
-  if (_ml.length < ML_CLASSES.length && total < 20) {
+  if (_ml.length < rulesClassNames(getCurrentChar()).length && total < 20) {
     html += '<div class="ag-foot"><button type="button" class="hp-act" onclick="mlAdd()">+ Ещё класс →</button></div>';
   }
   html += '<p class="ag-note">Хиты считаются по\u00a0среднему: полная кость первого класса на\u00a01 уровне, дальше среднее по\u00a0кости каждого класса плюс модификатор Телосложения. ' +

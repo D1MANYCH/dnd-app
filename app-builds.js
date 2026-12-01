@@ -624,11 +624,7 @@ function _applyBuildCore(buildId) {
   // BUILD-FIX-7: характеристика заклинаний по классу (PHB) — ru-uppercase,
   // как ожидают <select id="spell-stat">, calcSpellStats() и подсветка sc-btn-*.
   // Ранее BUILD-FIX-3 писал en-lowercase ("int"/"wis"/"cha") — select и atk/DC оставались пустыми.
-  var _spellAbilityByClass = {
-    "Волшебник":"ИНТ","Жрец":"МУД","Друид":"МУД","Бард":"ХАР",
-    "Паладин":"ХАР","Следопыт":"МУД","Чародей":"ХАР","Колдун":"ХАР"
-  };
-  var _spellAb = _spellAbilityByClass[b.className] || "";
+  var _spellAb = rulesClassSpellListKey(newChar, b.className) ? (CLASS_SPELL_STAT[b.className] || "") : "";
   if (_spellAb) newChar.spells.stat = _spellAb;
   // BUILD-FIX-3: ячейки заклинаний 1-го уровня (включая пактовые слоты колдуна)
   if (edData(newChar).SPELL_SLOTS_BY_LEVEL[b.className]) {
@@ -874,9 +870,7 @@ function _applyBuildCore(buildId) {
     // если в билде не указан prepared, авто-подготавливаем известные заклинания.
     // Заговоры в prepared не нужны — они всегда подготовлены. Имена канонизируем.
     // E24-15: в 2024 готовят все 8 заклинателей (у волшебника prepared в билде задан явно)
-    var _preparedCasters = _is24 ? { "Волшебник":1, "Жрец":1, "Друид":1, "Паладин":1, "Бард":1, "Следопыт":1, "Чародей":1, "Колдун":1 }
-      : { "Волшебник":1, "Жрец":1, "Друид":1, "Паладин":1 };
-    if (_preparedCasters[b.className] &&
+    if (edData(newChar).SPELL_PREP_CLASSES[b.className] &&
         (!Array.isArray(b.startingSpells.prepared) || b.startingSpells.prepared.length === 0) &&
         Array.isArray(b.startingSpells.known)) {
       b.startingSpells.known.forEach(function(n){

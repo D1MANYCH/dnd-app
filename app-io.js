@@ -1395,6 +1395,61 @@ function exportPack(id) {
   a.remove();
   return true;
 }
+// ХБП-8: обмен ссылкой ?pack=. Пакет — JSON, сжатый deflate-raw (CompressionStream), в base64url
+// с префиксом «1»; браузер без сжатия кладёт несжатый с префиксом «0». Длину режут мессенджеры и сервер.
+var PACK_LINK_MAX = 6000;
+function _b64urlFromBytes(bytes) {
+  var s = "";
+  for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function _bytesFromB64url(str) {
+  var s = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
+  var out = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function _packStreamBytes(bytes, Ctor) {
+  var stream = new Blob([bytes]).stream().pipeThrough(new Ctor("deflate-raw"));
+  return new Response(stream).arrayBuffer().then(function(b) { return new Uint8Array(b); });
+}
+function packLinkEncode(p) {
+  var bytes = new TextEncoder().encode(JSON.stringify(p));
+  if (typeof CompressionStream !== "function") return Promise.resolve("0" + _b64urlFromBytes(bytes));
+  return _packStreamBytes(bytes, CompressionStream).then(function(z) { return "1" + _b64urlFromBytes(z); });
+}
+// Отклоняется с Error("nozip") — браузер не умеет распаковывать, иначе — ссылка повреждена.
+function packLinkDecode(code) {
+  return Promise.resolve().then(function() {
+    code = String(code || "");
+    if (code.length > PACK_LINK_MAX + 1 || !/^[01][A-Za-z0-9_-]+$/.test(code)) throw new Error("bad");
+    var bytes = _bytesFromB64url(code.slice(1));
+    if (code.charAt(0) === "0") return bytes;
+    if (typeof DecompressionStream !== "function") throw new Error("nozip");
+    return _packStreamBytes(bytes, DecompressionStream);
+  }).then(function(b) {
+    if (b.length > PACK_LIMITS.packChars) throw new Error("bad");
+    return JSON.parse(new TextDecoder().decode(b));
+  });
+}
+function packLinkUrl(code) {
+  return location.origin + location.pathname + "?pack=" + code;
+}
+// Открытие ссылки: параметр снимаем из адреса (перезагрузка не спросит снова), дальше — как импорт файла.
+function _consumeLaunchPack() {
+  var m = /[?&]pack=([^&#]*)/.exec(location.search || "");
+  if (!m) return null;
+  try {
+    var rest = location.search.replace(/([?&])pack=[^&]*&?/, "$1").replace(/[?&]$/, "");
+    history.replaceState(history.state, "", location.pathname + rest + location.hash);
+  } catch (e) {}
+  var code = m[1];
+  try { code = decodeURIComponent(code); } catch (e) {}
+  return packLinkDecode(code).then(_importPackParsed, function(e) {
+    showToast(e && e.message === "nozip" ? "Браузер не умеет распаковывать ссылку — попросите файл пакета"
+      : "Ссылка на пакет повреждена или обрезана — попросите файл пакета", "error");
+  });
+}
 // ХБП-3: правка пакетов. Всегда новый массив и новый объект пакета — кэши ХБП-2 сверяются по ссылке.
 function packEdit(id, fn) {
   var idx = PACKS.findIndex(function(x) { return x.id === id; });

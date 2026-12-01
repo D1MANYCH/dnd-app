@@ -274,12 +274,11 @@ function _charIsThirdCaster(char) {
 }
 // BUILD-LVL: ключ класса заклинаний персонажа (ru→en). Для мультикласса — первый класс-заклинатель.
 function _charSpellClassKey(char) {
-  var ruToKey = { "Волшебник":"wizard", "Чародей":"sorcerer", "Колдун":"warlock", "Бард":"bard",
-                  "Жрец":"cleric", "Паладин":"paladin", "Друид":"druid", "Следопыт":"ranger", "Изобретатель":"artificer" };
   if (!char) return null;
-  if (ruToKey[char.class]) return ruToKey[char.class];
+  var k = rulesClassSpellListKey(char, char.class);
+  if (k) return k;
   if (Array.isArray(char.classes)) {
-    for (var i = 0; i < char.classes.length; i++) { if (ruToKey[char.classes[i].class]) return ruToKey[char.classes[i].class]; }
+    for (var i = 0; i < char.classes.length; i++) { k = rulesClassSpellListKey(char, char.classes[i].class); if (k) return k; }
   }
   if (_charIsThirdCaster(char)) return "wizard";
   return null;
@@ -2298,7 +2297,7 @@ function canCastAsRitual(char, spell) {
   for (var i = 0; i < list.length; i++) {
     var cls = list[i];
     if (!cls) continue;
-    if (!is2024 && ["Волшебник", "Жрец", "Друид", "Бард", "Изобретатель"].indexOf(cls) === -1) continue;
+    if (!is2024 && !rulesClassRitualCaster(char, cls)) continue;
     if (is2024 && casters.indexOf(cls) === -1) continue;
     if (spellCls && spellCls.indexOf(CLASS_SPELL_LIST_KEY[cls]) === -1 && spellCls.indexOf("both") === -1) continue;
     if (cls === "Волшебник") return true;

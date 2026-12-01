@@ -217,6 +217,8 @@ const sandbox = {
   parseInt, parseFloat, isNaN, isFinite, Set, Map, Proxy, Symbol, Promise,
   setTimeout, clearTimeout, setInterval, clearInterval,
   URL: typeof URL !== 'undefined' ? URL : undefined,
+  // ХБП-8: ссылка ?pack= — сжатие и base64url
+  TextEncoder, TextDecoder, Blob, Response, CompressionStream, DecompressionStream, atob, btoa,
 };
 sandbox.window = sandbox;
 sandbox.self = sandbox;

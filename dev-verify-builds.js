@@ -10,22 +10,13 @@
 // AC>=10, spells.stat (по классу→ИНТ/МУД/ХАР), slots[1]>=1, mySpells, proficiencies, inventory, backstory.
 
 (function(){
-  var SPELL_CASTERS = ["Волшебник","Жрец","Друид","Бард","Паладин","Следопыт","Чародей","Колдун"];
-  var EXPECTED_SPELL_STAT = {
-    "Волшебник":"ИНТ","Жрец":"МУД","Друид":"МУД","Бард":"ХАР",
-    "Паладин":"ХАР","Следопыт":"МУД","Чародей":"ХАР","Колдун":"ХАР"
-  };
-  // Классы, где владение бронёй НЕ обязательно (PHB): волшебник/чародей/колдун без любой брони,
-  // монах не использует броню как основу AC.
-  var NO_ARMOR_REQUIRED = { "Волшебник":1,"Чародей":1,"Колдун":1,"Монах":1 };
-  // Hit dice по PHB (CLASS_HIT_DICE не доступен через window — хардкод).
-  var CLASS_HD = {
-    "Варвар":12, "Воин":10, "Паладин":10, "Следопыт":10,
-    "Бард":8, "Жрец":8, "Друид":8, "Монах":8, "Плут":8, "Колдун":8,
-    "Волшебник":6, "Чародей":6
-  };
-  // Классы, у которых заклинания/слоты появляются только с 2-го уровня — на 1 ур. slots[1]=0 норма.
-  var SPELLS_FROM_LVL_2 = { "Паладин":1, "Следопыт":1 };
+  // ХБП-9: свойства классов — из таблиц редакции (edData), не зашитыми списками.
+  function _spellStatExp(b) { return rulesClassSpellListKey(b, b.className) ? (CLASS_SPELL_STAT[b.className] || null) : null; }
+  // Владение бронёй не обязательно: класс без доспехов в таблице или с «Защитой без доспехов».
+  function _noArmorRequired(b) { var p = edData(b).CLASS_ARMOR_PROFS[b.className]; return !(p && p.armor && p.armor.length) || !!rulesClassUnarmored(b, b.className); }
+  function _classHD(b, cls) { return edData(b).CLASS_HIT_DICE[cls] || 8; }
+  // Ячеек 1-го круга на 1 уровне нет по таблице (паладин/следопыт 2014) — slots[1]=0 норма.
+  function _noSlotsAtLvl1(b) { var r = (edData(b).SPELL_SLOTS_BY_LEVEL[b.className] || {})[1] || []; return !r[1]; }
   // AUD-3 (P27): законность билда. b.stats — база покупки очков ДО расового бонуса (PHB 13).
   var POINT_BUY_COST = { 8:0, 9:1, 10:2, 11:3, 12:4, 13:5, 14:7, 15:9 };
   var SPELL_LIST_KEY = {
@@ -155,7 +146,7 @@
     checks.push(_check("skills count >0", trueSkills.length > 0, trueSkills.length, ">0"));
 
     // === HP / AC ===
-    var hd = CLASS_HD[b.className] || 8;
+    var hd = _classHD(b, b.className);
     var conMod = Math.floor(((ch.stats.con||10)-10)/2);
     // AUD-4: +1 холмовому дварфу (PHB 20) и «Драконьей устойчивости» (PHB 102).
     // E24-15: у 2024 бонусы вида/подкласса к ХП приходят после фиксации основы и с 3 ур.
@@ -165,8 +156,8 @@
     checks.push(_check("ac >= 10", ch.combat.ac >= 10, ch.combat.ac, ">=10"));
 
     // === SPELLS (только для caster-классов) ===
-    if (SPELL_CASTERS.indexOf(b.className) >= 0) {
-      var expStat = EXPECTED_SPELL_STAT[b.className];
+    var expStat = _spellStatExp(b);
+    if (expStat) {
       checks.push(_check("spells.stat", ch.spells.stat === expStat, ch.spells.stat, expStat));
       var selVal = document.getElementById("spell-stat") ? document.getElementById("spell-stat").value : "";
       checks.push(_check("<select spell-stat> sync", selVal === expStat, selVal, expStat));
@@ -176,7 +167,7 @@
       checks.push(_check("spell-attack computed", !!atk && atk !== "+0", atk, "non-zero"));
       var slot1 = (ch.spells.slots && ch.spells.slots[1]) || 0;
       // Паладин/Следопыт получают первые слоты только с 2 ур (PHB) — допускается 0.
-      if (!is24 && SPELLS_FROM_LVL_2[b.className]) {
+      if (_noSlotsAtLvl1(b)) {
         checks.push(_check("slots[1] (lvl 2+ class)", true, slot1, "0 ok @lvl 1"));
       } else {
         checks.push(_check("slots[1] >= 1", slot1 >= 1, slot1, ">=1"));
@@ -191,7 +182,7 @@
 
     // === PROFICIENCIES ===
     var armorCount = (ch.proficiencies.armor||[]).length;
-    if (NO_ARMOR_REQUIRED[b.className]) {
+    if (_noArmorRequired(b)) {
       checks.push(_check("armor profs (опц.)", true, armorCount, "0+"));
     } else {
       checks.push(_check("armor profs >0", armorCount > 0, armorCount, ">0"));
@@ -349,22 +340,8 @@
   //   verifyAllLevelUpData()                    — таблица всех билдов
   // ════════════════════════════════════════════════════════════════════════
 
-  // PHB-2014 уровни ASI/черт (fallback, если CLASS_FEATURES недоступен).
-  var ASI_LEVELS_PHB = {
-    "Воин": [4,6,8,12,14,16,19], "Плут": [4,8,10,12,16,19],
-    "Варвар":[4,8,12,16,19], "Бард":[4,8,12,16,19], "Жрец":[4,8,12,16,19],
-    "Друид":[4,8,12,16,19], "Монах":[4,8,12,16,19], "Паладин":[4,8,12,16,19],
-    "Следопыт":[4,8,12,16,19], "Чародей":[4,8,12,16,19], "Колдун":[4,8,12,16,19],
-    "Волшебник":[4,8,12,16,19]
-  };
-  // PHB-2014 уровень открытия подкласса (fallback).
-  var SUBCLASS_LEVEL_PHB = {
-    "Жрец":1, "Колдун":1, "Чародей":1, "Волшебник":2, "Друид":2,
-    "Варвар":3, "Бард":3, "Воин":3, "Монах":3, "Паладин":3, "Следопыт":3, "Плут":3
-  };
-
-  // ASI-уровни по PHB — авторитет для проверки билдов (билды следуют PHB).
-  function _asiLevelsPHB(className) { return (ASI_LEVELS_PHB[className] || []).slice(); }
+  // ASI-уровни и уровень подкласса — таблицы ASI_LEVELS / SUBCLASS_LEVEL редакции (2014 по умолчанию).
+  function _asiLevelsPHB(className, b) { var t = edData(b || {}).ASI_LEVELS; return (t[className] || t["default"] || []).slice(); }
   // ASI-уровни как закодированы в CLASS_FEATURES (фича "Увеличение характеристик") —
   // для отдельной проверки целостности данных класса. null, если CLASS_FEATURES недоступен.
   function _asiLevelsCF(className, b) {
@@ -385,7 +362,7 @@
       var ks = Object.keys(SUBCLASS_FEATURES[subclass]).map(function(k){ return parseInt(k,10); }).filter(function(n){ return n>0; });
       if (ks.length) return Math.min.apply(null, ks);
     }
-    return SUBCLASS_LEVEL_PHB[className] || null;
+    return edData(b || {}).SUBCLASS_LEVEL[className] || null;
   }
 
   function verifyLevelUpData(buildId) {
@@ -411,7 +388,7 @@
 
     // 3. ASI: на уровнях ASI класса (PHB) headline должен упоминать ASI/характеристики/черту.
     var is24 = b.edition === "2024";
-    var asiLevels = is24 ? (_asiLevelsCF(b.className, b) || []) : _asiLevelsPHB(b.className);
+    var asiLevels = is24 ? (_asiLevelsCF(b.className, b) || []) : _asiLevelsPHB(b.className, b);
     var asiRe = /ASI|характеристик|\bчерт/i;
     var asiMiss = [];
     asiLevels.forEach(function(lv){
@@ -482,7 +459,7 @@
   // должны совпадать с таблицей PHB. Ловит, напр., лишний _FEAT() у Монаха на 10 ур.
   function verifyClassFeaturesIntegrity() {
     var out = [];
-    Object.keys(ASI_LEVELS_PHB).forEach(function(cls){
+    rulesClassNames({}).forEach(function(cls){
       var cf = _asiLevelsCF(cls);
       if (!cf) return;
       var phb = _asiLevelsPHB(cls);
@@ -515,10 +492,10 @@
     var b = window.getBuildById && window.getBuildById(buildId);
     if (!b) return { buildId: buildId, error: "build not found" };
     var cls = b.className;
-    var hd = CLASS_HD[cls] || 8;
+    var hd = _classHD(b, cls);
     var char = { buildId: b.id, class: cls };
     var is24 = b.edition === "2024";
-    var asiLevels = _asiLevelsCF(cls, b) || _asiLevelsPHB(cls);
+    var asiLevels = _asiLevelsCF(cls, b) || _asiLevelsPHB(cls, b);
     if (is24) asiLevels = asiLevels.concat([19]); // эпический дар — черта из плана
     var checks = [];
 

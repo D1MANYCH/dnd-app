@@ -472,6 +472,26 @@ var CLASS_SPELL_LIST_KEY = {
   "Следопыт": "ranger", "Чародей": "sorcerer", "Колдун": "warlock", "Воин": "wizard", "Плут": "wizard",
   "Изобретатель": "artificer"
 };
+// ХБП-9: списки и свойства классов — из таблиц редакции (edData), не зашитыми массивами;
+// свои классы пакетов попадут в эти же таблицы.
+function rulesClassNames(char) {
+  return Object.keys(edData(char).CLASS_HIT_DICE || {}).sort(function(a, b) { return a.localeCompare(b, "ru"); });
+}
+// Ключ списка заклинаний класса, если класс сам заклинатель (треть-заклинатели — по подклассу, не здесь).
+function rulesClassSpellListKey(char, cls) {
+  var ct = edData(char).CASTER_TYPE[cls];
+  return ct && ct !== "none" && ct !== "third" ? (CLASS_SPELL_LIST_KEY[cls] || null) : null;
+}
+// "barbarian" | "monk" | "" — флаг passive.unarmoredDefense в CLASS_RESOURCES.
+function rulesClassUnarmored(char, cls) {
+  var r = edData(char).CLASS_RESOURCES[cls];
+  return (r && r.passive && r.passive.unarmoredDefense) || "";
+}
+// Умение «Ритуальное колдовство» класса — флаг passive.ritualCasting в CLASS_RESOURCES.
+function rulesClassRitualCaster(char, cls) {
+  var r = edData(char).CLASS_RESOURCES[cls];
+  return !!(r && r.passive && r.passive.ritualCasting);
+}
 function _spellStatMod(char, stat) {
   if (stat === "ИНТ") return rulesStatMod(char, "int");
   if (stat === "МУД") return rulesStatMod(char, "wis");
@@ -753,18 +773,22 @@ function rulesAC(char) {
   var hasBarbarianUnarmored = char.effects && char.effects.includes('barbarian_unarmored');
   // PHB 2014 стр. 164: «Защиту без доспехов» нельзя получить второй раз от другого
   // класса — работает версия того класса, который дал её ПЕРВЫМ (порядок в classes[]).
-  var udClass = "";
+  // PHB 2024 стр. 42: ограничения нет — из нескольких способов расчёта КД выбирается один (лучший, ниже).
+  var udKinds = {};
   if (char.classes && char.classes.length) {
     for (var udI = 0; udI < char.classes.length; udI++) {
-      var udName = char.classes[udI] && char.classes[udI].class;
-      if (udName === "Варвар" || udName === "Монах") { udClass = udName; break; }
+      var udKind = char.classes[udI] ? rulesClassUnarmored(char, char.classes[udI].class) : "";
+      if (!udKind) continue;
+      udKinds[udKind] = true;
+      if (char.edition !== "2024") break;
     }
-  } else if (char.class === "Варвар" || char.class === "Монах") {
-    udClass = char.class;
+  } else if (char.class) {
+    var udKind1 = rulesClassUnarmored(char, char.class);
+    if (udKind1) udKinds[udKind1] = true;
   }
-  var isBarbarian = udClass === "Варвар";
+  var isBarbarian = !!udKinds.barbarian;
   // Варвар щит разрешает явно (стр. 48), монаху щит отключает умение целиком (стр. 77).
-  var isMonk = udClass === "Монах" && !hasShieldSelected;
+  var isMonk = !!udKinds.monk && !hasShieldSelected;
   if (hasMonkUnarmored && hasShieldSelected) hasMonkUnarmored = false;
   // AUD-8 (R10, R16): способы расчёта КД не складываются — берём лучший из доступных
   // (PHB стр.14). «Драконья устойчивость» чародея: 13 + ЛОВ (стр.102).

@@ -265,6 +265,7 @@ try {
 } catch (e) {}
 _openFromLaunchParams();
 if (typeof _consumeLaunchFiles === "function") _consumeLaunchFiles();
+if (typeof _consumeLaunchPack === "function") _consumeLaunchPack();
 });
 
 // INST-1: ярлыки manifest (shortcuts) запускают ./index.html?open=dice|characters.
