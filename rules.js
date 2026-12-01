@@ -1907,8 +1907,8 @@ function recalcToolsFromSources(char) {
     result.push({ name: name, source: source, category: info ? info.category : "custom" });
   }
   // Раса
-  if (char.race && char.edition !== "2024" && typeof RACE_TOOLS !== "undefined" && RACE_TOOLS[char.race]) {
-    var r = RACE_TOOLS[char.race];
+  if (char.race && char.edition !== "2024" && typeof edData === "function" && edData(char).RACE_TOOLS[char.race]) {
+    var r = edData(char).RACE_TOOLS[char.race];
     (r.fixed || []).forEach(function(n){ add(n, "race"); });
     (r.choices || []).forEach(function(slot, idx) {
       var key = "race_" + idx;
@@ -1988,8 +1988,8 @@ function recalcArmorWeaponFromSources(char) {
   function addWeapon(t, src){ if (wp[t] && wp[t].indexOf(src) === -1) wp[t].push(src); }
 
   // Раса
-  if (char.race && char.edition !== "2024" && typeof RACE_ARMOR !== "undefined" && RACE_ARMOR[char.race]) {
-    var r = RACE_ARMOR[char.race];
+  if (char.race && char.edition !== "2024" && typeof edData === "function" && edData(char).RACE_ARMOR[char.race]) {
+    var r = edData(char).RACE_ARMOR[char.race];
     (r.armor  || []).forEach(function(t){ addArmor(t,  "race"); });
     (r.weapon || []).forEach(function(t){ addWeapon(t, "race"); });
   }
@@ -2039,8 +2039,8 @@ function recalcArmorWeaponFromSources(char) {
     seen[name] = true;
     specs.push({ name: name, source: source });
   }
-  if (char.race && char.edition !== "2024" && typeof RACE_WEAPONS_SPECIFIC !== "undefined" && RACE_WEAPONS_SPECIFIC[char.race]) {
-    RACE_WEAPONS_SPECIFIC[char.race].forEach(function(n){ addSpec(n, "race"); });
+  if (char.race && char.edition !== "2024" && typeof edData === "function" && edData(char).RACE_WEAPONS_SPECIFIC[char.race]) {
+    edData(char).RACE_WEAPONS_SPECIFIC[char.race].forEach(function(n){ addSpec(n, "race"); });
   }
   // FIN-2: конкретные владения классов (скимитар друида, короткий меч монаха…)
   getCharClassPairs(char).forEach(function(pair, pi) {

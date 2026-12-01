@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html privacy.html manifest.json style.css LICENSE *.js _site/
-          cp -r assets icons vendor _site/
+          cp -r assets icons vendor packs _site/
           rm -f _site/dev-verify-builds.js
           touch _site/.nojekyll
           # Каждый файл из FILES_TO_CACHE в sw.js обязан попасть в артефакт.

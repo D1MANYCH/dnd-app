@@ -1263,7 +1263,7 @@ function onRaceChange() {
           charApply.stats[k] = Math.max(1, (charApply.stats[k] || 10) - prev[k]);
         });
         // 2) Если меняем расу с Полуэльфа — откатываем его +1/+1 выбор
-        if (RACE_STAT_PICKS[appliedRace] && Array.isArray(charApply.raceStatChoice) && charApply.raceStatChoice.length) {
+        if (edData(charApply).RACE_STAT_PICKS[appliedRace] && Array.isArray(charApply.raceStatChoice) && charApply.raceStatChoice.length) {
           charApply.raceStatChoice.forEach(function(k) {
             charApply.stats[k] = Math.max(1, (charApply.stats[k] || 10) - 1);
           });
@@ -1276,7 +1276,7 @@ function onRaceChange() {
           charApply.raceSkillChoice = [];
         }
         if (charApply.edition !== "2024") {
-          var oldFx = RACE_FIXED_SKILLS[appliedRace], newFx = RACE_FIXED_SKILLS[race];
+          var oldFx = edData(charApply).RACE_FIXED_SKILLS[appliedRace], newFx = edData(charApply).RACE_FIXED_SKILLS[race];
           if (oldFx && oldFx !== newFx && !_skillTakenElsewhere(charApply, oldFx, "race")) _raceSkillSet(charApply, oldFx, false);
           if (newFx) _raceSkillSet(charApply, newFx, true);
         }
@@ -1596,57 +1596,6 @@ function rollRandomName() {
   if (typeof showToast === "function") showToast("🎲 " + name, "success");
 }
 
-// ============================================
-// РАСОВЫЕ ДОП. ВЫБОРЫ — Человек (вариант): черта и +1+1, Полуэльф (+1+1)
-// ============================================
-var RACE_BONUS_FEATS = { "Человек (вариант)": 1, "Своё происхождение": 1 };
-var RACE_BONUS_FEATS_2024 = { "Человек": 1 };
-var RACE_STAT_PICKS = {
-  "Полуэльф": ["str","dex","con","int","wis"],
-  "Полуэльф (лесное происхождение)": ["str","dex","con","int","wis"],
-  "Полуэльф (лунное или солнечное происхождение)": ["str","dex","con","int","wis"],
-  "Полуэльф (происхождение дроу)": ["str","dex","con","int","wis"],
-  "Полуэльф (водное происхождение)": ["str","dex","con","int","wis"],
-  "Человек (вариант)": ["str","dex","con","int","wis","cha"]
-};
-var RACE_SKILL_PICKS = { "Человек (вариант)": 1, "Полуэльф": 2, "Дампир": 2, "Ведьмовская кровь": 2, "Возрождённый": 2, "Кенку": 2, "Людоящер": 2, "Гитьянки": 1, "Чейнджлинг": 2, "Кованый": 1,
-  "Кентавр": 1, "Минотавр": 1, "Ведалкен": 1, "Леонинец": 1, "Кендер": 1 };
-// DOP-5: расы Воло выбирают навыки только из своего списка
-var RACE_SKILL_FROM = {
-  "Кенку": ["Акробатика", "Обман", "Скрытность", "Ловкость рук"],
-  "Людоящер": ["Уход за животными", "Природа", "Внимательность", "Скрытность", "Выживание"],
-  "Чейнджлинг": ["Запугивание", "Обман", "Проницательность", "Убеждение"],
-  "Кентавр": ["Уход за животными", "Медицина", "Природа", "Выживание"],
-  "Минотавр": ["Запугивание", "Убеждение"],
-  "Ведалкен": ["Магия", "История", "Анализ", "Медицина", "Выступление", "Ловкость рук"],
-  "Леонинец": ["Атлетика", "Запугивание", "Внимательность", "Выживание"],
-  "Кендер": ["Проницательность", "Анализ", "Ловкость рук", "Скрытность", "Выживание"]
-};
-// DOP-2: гибкое происхождение — шаблоны прибавок: "21" = +2 и +1, "111" = +1 к трём, "2" = +2 к одной
-var RACE_FLEX_STATS = {
-  "Своё происхождение": ["2"],
-  "Дампир": ["21", "111"], "Ведьмовская кровь": ["21", "111"], "Возрождённый": ["21", "111"],
-  // DOP-8: Эберрон — фиксированная +2 в RACE_DATA, здесь +1 к одной другой
-  "Чейнджлинг": ["1"], "Кованый": ["1"],
-  // DOP-9: Гибрид Симиков — +2 ТЕЛ и +1 к одной другой; драконорождённые FTD — гибкие прибавки
-  "Гибрид Симиков": ["1"],
-  "Драконорождённый (хроматический)": ["21", "111"], "Драконорождённый (металлический)": ["21", "111"], "Драконорождённый (самоцветный)": ["21", "111"],
-  // DOP-10: WBtW, SCC, DSotDQ, AAG — гибкие прибавки
-  "Фея": ["21", "111"], "Харенгон": ["21", "111"], "Совлин": ["21", "111"], "Кендер": ["21", "111"],
-  "Астральный эльф": ["21", "111"], "Автогном": ["21", "111"], "Гифф": ["21", "111"],
-  "Хадози": ["21", "111"], "Плазмоид": ["21", "111"], "Три-крин": ["21", "111"]
-};
-// Своё происхождение: выборочная особенность — тёмное зрение 60 фт или навык
-var RACE_VARIABLE_TRAIT = { "Своё происхождение": 1 };
-// PLAY3-3: навык, который раса 2014 даёт без выбора («Обострённые чувства» эльфа и т.п.)
-var RACE_FIXED_SKILLS = {
-  "Эльф": "Внимательность", "Высший эльф": "Внимательность", "Лесной эльф": "Внимательность", "Дроу": "Внимательность",
-  "Эладрин": "Внимательность", "Морской эльф": "Внимательность", "Шадар-кай": "Внимательность", "Бледный эльф": "Внимательность",
-  "Полуорк": "Запугивание", "Орк": "Запугивание", "Голиаф": "Атлетика", "Багбир": "Скрытность",
-  "Шифтер (зверошкур)": "Атлетика", "Шифтер (длиннозуб)": "Запугивание", "Шифтер (быстроног)": "Акробатика", "Шифтер (дикий охотник)": "Выживание",
-  "Харенгон": "Внимательность", "Совлин": "Скрытность", "Тортл": "Выживание", "Грунг": "Внимательность", "Вердан": "Убеждение"
-};
-
 function _raceSkillAllowance(char, race) {
   if (!char) return 0;
   if (char.edition === "2024") {
@@ -1654,7 +1603,7 @@ function _raceSkillAllowance(char, race) {
     return (sp24 && sp24.skillPicks) || 0;
   }
   if (RACE_VARIABLE_TRAIT[race]) return char.raceVariableTrait === "skill" ? 1 : 0;
-  return RACE_SKILL_PICKS[race] || 0;
+  return edData(char).RACE_SKILL_PICKS[race] || 0;
 }
 
 function _raceFlexCount(m) {
@@ -1700,11 +1649,11 @@ function renderRaceExtras() {
   // Расовые выборы открываются только после фиксации основы — до неё только подсказка, что они будут
   if (!char.basicLocked) {
     var pending = [];
-    if ((char.edition === "2024" ? RACE_BONUS_FEATS_2024 : RACE_BONUS_FEATS)[race]) pending.push("расовая черта");
-    if (RACE_STAT_PICKS[race] && char.edition !== "2024") pending.push("+1 к\u00a0двум характеристикам");
-    if (RACE_FLEX_STATS[race] && char.edition !== "2024") pending.push("характеристики на\u00a0выбор");
+    if ((char.edition === "2024" ? RACE_BONUS_FEATS_2024 : edData(char).RACE_BONUS_FEATS)[race]) pending.push("расовая черта");
+    if (edData(char).RACE_STAT_PICKS[race] && char.edition !== "2024") pending.push("+1 к\u00a0двум характеристикам");
+    if (edData(char).RACE_FLEX_STATS[race] && char.edition !== "2024") pending.push("характеристики на\u00a0выбор");
     if (RACE_VARIABLE_TRAIT[race] && char.edition !== "2024") pending.push("тёмное зрение или\u00a0навык");
-    if (RACE_SKILL_PICKS[race] && char.edition !== "2024") pending.push(RACE_SKILL_PICKS[race] > 1 ? "навыки на\u00a0выбор" : "навык на\u00a0выбор");
+    if (edData(char).RACE_SKILL_PICKS[race] && char.edition !== "2024") pending.push(edData(char).RACE_SKILL_PICKS[race] > 1 ? "навыки на\u00a0выбор" : "навык на\u00a0выбор");
     var rl0 = (typeof edData === "function") && edData(char).RACE_LANGUAGES && edData(char).RACE_LANGUAGES[race];
     if (rl0 && rl0.choice > 0) pending.push(char.edition === "2024" ? "языки персонажа (" + rl0.choice + " на выбор, не от вида)" : rl0.choice > 1 ? rl0.choice + " языка на\u00a0выбор" : "язык на\u00a0выбор");
     if (char.edition === "2024" && typeof edData === "function") {
@@ -1721,7 +1670,7 @@ function renderRaceExtras() {
   var html = "";
 
   // Человек (вариант), в 2024 — человек: 1 расовая черта
-  var featAllowance = (char.edition === "2024" ? RACE_BONUS_FEATS_2024 : RACE_BONUS_FEATS)[race] || 0;
+  var featAllowance = (char.edition === "2024" ? RACE_BONUS_FEATS_2024 : edData(char).RACE_BONUS_FEATS)[race] || 0;
   if (featAllowance > 0) {
     if (!Array.isArray(char.raceFeats)) char.raceFeats = [];
     var taken = char.raceFeats.length;
@@ -1740,14 +1689,14 @@ function renderRaceExtras() {
   }
 
   // Полуэльф: +1 к двум характеристикам (кроме ХАР); Человек (вариант): +1 к двум любым
-  if (RACE_STAT_PICKS[race] && char.edition !== "2024") {
+  if (edData(char).RACE_STAT_PICKS[race] && char.edition !== "2024") {
     if (!Array.isArray(char.raceStatChoice)) char.raceStatChoice = [];
     var statLabels = {str:"СИЛ",dex:"ЛОВ",con:"ТЕЛ",int:"ИНТ",wis:"МУД",cha:"ХАР"};
     var chosen = char.raceStatChoice;
     html += '<div class="race-extras-title">' + dndIcoHtml("trend", 14) + ' ' + escapeHtml(race) + ': +1 к\u00a0двум характеристикам' + (race.indexOf("Полуэльф") === 0 ? ' (кроме ХАР)' : '') + '</div>';
     html += '<div class="race-extras-row">';
     var stHide = _pickHide("racestat", chosen.length >= 2);
-    RACE_STAT_PICKS[race].forEach(function(k) {
+    edData(char).RACE_STAT_PICKS[race].forEach(function(k) {
       var sel = chosen.indexOf(k) !== -1;
       if (stHide && !sel) return;
       html += '<button type="button" class="race-extras-stat-pick' + (sel ? " selected" : "") +
@@ -1760,13 +1709,13 @@ function renderRaceExtras() {
   }
 
   // DOP-2: гибкое происхождение — +2/+1 или +1/+1/+1 (VRGR), +2 к одной (Своё происхождение)
-  var flexModes = char.edition !== "2024" ? RACE_FLEX_STATS[race] : null;
+  var flexModes = char.edition !== "2024" ? edData(char).RACE_FLEX_STATS[race] : null;
   if (flexModes) {
     var flex = char.raceFlexStats || {};
     var fLabels = {str:"СИЛ",dex:"ЛОВ",con:"ТЕЛ",int:"ИНТ",wis:"МУД",cha:"ХАР"};
     var hasOne = flexModes.some(function(p) { return p.indexOf("1") !== -1; });
     var hasTwo = flexModes.some(function(p) { return p.indexOf("2") !== -1; });
-    var fixedSt = (RACE_DATA[race] && RACE_DATA[race].stats) || {};
+    var fixedSt = (edData(char).RACE_DATA[race] && edData(char).RACE_DATA[race].stats) || {};
     html += '<div class="race-extras-title">' + dndIcoHtml("trend", 14) + ' ' + escapeHtml(race) + ': ' +
       (!hasTwo ? '+1 к\u00a0одной другой характеристике' : hasOne ? '+2 к\u00a0одной характеристике и\u00a0+1 к\u00a0другой или\u00a0+1 к\u00a0трём разным' : '+2 к\u00a0одной характеристике') + '</div>';
     [2, 1].forEach(function(v) {
@@ -1803,7 +1752,7 @@ function renderRaceExtras() {
     var skHide = _pickHide("race", skChosen.length >= skillAllowance);
     _skillsByName().forEach(function(s) {
       var si = s.si;
-      if (RACE_SKILL_FROM[race] && RACE_SKILL_FROM[race].indexOf(s.name) === -1) return;
+      if (edData(char).RACE_SKILL_FROM[race] && edData(char).RACE_SKILL_FROM[race].indexOf(s.name) === -1) return;
       var sel = skChosen.indexOf(s.name) !== -1;
       if (skHide && !sel) return;
       var busy = !sel && _skillTakenElsewhere(char, s.name, "race");
@@ -1890,7 +1839,7 @@ function toggleRaceFlexStat(key, val) {
   if (!currentId || sheetLockGuard()) return;
   var char = getCurrentChar();
   if (!char) return;
-  var modes = RACE_FLEX_STATS[char.race];
+  var modes = edData(char).RACE_FLEX_STATS[char.race];
   if (!modes) return;
   var cur = char.raceFlexStats || {}, next = {};
   Object.keys(cur).forEach(function(k) { next[k] = cur[k]; });
@@ -1973,7 +1922,7 @@ function toggleRaceSkill(si) {
   if (!limit) return;
   if (!Array.isArray(char.raceSkillChoice)) char.raceSkillChoice = [];
   var name = skills[si].name;
-  if (RACE_SKILL_FROM[char.race] && RACE_SKILL_FROM[char.race].indexOf(name) === -1) return;
+  if (edData(char).RACE_SKILL_FROM[char.race] && edData(char).RACE_SKILL_FROM[char.race].indexOf(name) === -1) return;
   var pos = char.raceSkillChoice.indexOf(name);
   if (pos !== -1) {
     char.raceSkillChoice.splice(pos, 1);
@@ -2025,7 +1974,7 @@ function _skillsByName() {
 // СОЗД-5: навык уже дан другим источником (except — "race" | "bg"): второй раз его не выбрать
 function _skillTakenElsewhere(char, name, except) {
   if (except !== "race" && (char.raceSkillChoice || []).indexOf(name) !== -1) return true;
-  if (except !== "race" && char.edition !== "2024" && RACE_FIXED_SKILLS[char.race] === name) return true;
+  if (except !== "race" && char.edition !== "2024" && edData(char).RACE_FIXED_SKILLS[char.race] === name) return true;
   if (except !== "feat" && (char.feats || []).some(function(f) { return (f.skillPicks || []).indexOf(name) !== -1; })) return true;
   if (except !== "bg") {
     var bg = [].concat(char.bgSkillPicks || [], (char.bgCustom && char.bgCustom.skills) || []);
@@ -2405,10 +2354,10 @@ function _creationTodo(char) {
   function add(name, note, go) { out.push([escapeHtml(name) + (note ? " <u>· " + escapeHtml(note) + "</u>" : ""), go, name + (note ? " (" + note + ")" : "")]); }
   function src(label) { return String(label || "").replace(/<[^>]*>/g, "").trim(); }
   var goRace = "creationTodoGo('race-extras-panel')", goBg = "creationTodoGo('bg-extras-panel')";
-  if (((is24 ? RACE_BONUS_FEATS_2024 : RACE_BONUS_FEATS)[race] || 0) > (char.raceFeats || []).length) add("Расовая черта", race, goRace);
+  if (((is24 ? RACE_BONUS_FEATS_2024 : edData(char).RACE_BONUS_FEATS)[race] || 0) > (char.raceFeats || []).length) add("Расовая черта", race, goRace);
   if (!is24) {
-    if (RACE_STAT_PICKS[race] && (char.raceStatChoice || []).length < 2) add("+1 к\u00a0двум характеристикам", race, goRace);
-    if (RACE_FLEX_STATS[race] && !_raceFlexFits(char.raceFlexStats || {}, RACE_FLEX_STATS[race], true)) add("Прибавки к\u00a0характеристикам", race, goRace);
+    if (edData(char).RACE_STAT_PICKS[race] && (char.raceStatChoice || []).length < 2) add("+1 к\u00a0двум характеристикам", race, goRace);
+    if (edData(char).RACE_FLEX_STATS[race] && !_raceFlexFits(char.raceFlexStats || {}, edData(char).RACE_FLEX_STATS[race], true)) add("Прибавки к\u00a0характеристикам", race, goRace);
     if (RACE_VARIABLE_TRAIT[race] && !char.raceVariableTrait) add("Выборочная особенность", race, goRace);
   }
   var rs = _raceSkillAllowance(char, race) - (char.raceSkillChoice || []).length;

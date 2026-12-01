@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v643';
+const CACHE_NAME = 'dnd-sheet-v645';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,32 +148,32 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'f3248ffb7669ed043991',
-  './index.html': 'f3248ffb7669ed043991',
-  './style.css': 'ced337dd27cb5b98b128',
+  './': '96c9db208d61f3983e02',
+  './index.html': '96c9db208d61f3983e02',
+  './style.css': '764b967ea043b2b36bbc',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'a9177faef3364a57774c',
-  './data.js': 'a1862d7330d569fdf50b',
+  './version.js': '6c9d7d708cefd0051015',
+  './data.js': '7a445c724e14652364fa',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
   './character-builds.js': '199deceae62a5d76fb1a',
   './glossary-data.js': '9527a894523806e106db',
   './spells.js': 'f70109447863fd16c82b',
   './spell-effects.js': '0edfb261b98ad2e0556d',
-  './rules.js': '74dd49157c08508c2505',
+  './rules.js': '645d4b969f89a7461f00',
   './app-migrate.js': 'a7cae5921c7593f1b0de',
-  './app-builds.js': '115794a6a52f76d84cf9',
+  './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': '6a6bc32eed2407b03ac2',
-  './app-io.js': '22709e0cb59a57032659',
+  './app-io.js': '9a15c729be151b68d357',
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
-  './app-combat.js': 'b6a41e8d4ac3481a4f94',
+  './app-combat.js': 'cac3f955a1ddde800ec9',
   './app-conditions.js': '087d7bd445ed0721d124',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
-  './app-proficiencies.js': '70078b1e182642e79fdf',
+  './app-proficiencies.js': '26cd62fe4aee84aaf53c',
   './app-hp.js': '6e4859f42187f2540528',
   './app-wildshape.js': '80f74459f81c39336089',
   './app-spells.js': 'b0cfe8f3914342d5b96a',
@@ -241,11 +241,11 @@ const FILE_HASHES = {
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': 'd023dfb70a3af70421db',
-  './app-settings.js': 'fcfc7b823a25ce8bbbcb',
+  './app-settings.js': 'c5c87ecfdf6a89eb8e35',
   './app-ui.js': 'ec485c6a3a8c16a5c8a6',
   './app-home.js': 'e32f75f66e05b1b12741',
   './app-asi.js': '898257cfe1c12c28b6cc',
-  './app-creator.js': '33897ac203ad335b7a21',
+  './app-creator.js': '979c10de9bae11b5e226',
   './app-progress.js': '989b813171175cd8a123',
   './app-desktop.js': '2159269b4b9e082de690',
   './history-stack.js': '8b4b8b208c65ccd9a571',
@@ -470,6 +470,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(receiveSharedFile(event.request));
     return;
   }
+  // ХБП-11: каталог пакетов — всегда из сети, не из кеша (иначе застынет до следующего релиза).
+  if (new URL(url).pathname.indexOf('/packs/') >= 0) return;
 
   event.respondWith(
     // ignoreSearch: запросы идут с ?v=vN-токенами (index.html), а ключи прекеша —

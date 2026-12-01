@@ -508,12 +508,12 @@ function _applyBuildCore(buildId) {
     (_ca.weapon||[]).forEach(function(t){ _addProf(newChar.proficiencies.weapon, t); });
   }
   // E24-15: у видов 2024 нет владений бронёй/оружием/инструментами — таблицы 2014 не читаем
-  var _ra = !_is24 && (typeof RACE_ARMOR !== "undefined") && RACE_ARMOR[b.race];
+  var _ra = !_is24 && edData(newChar).RACE_ARMOR[b.race];
   if (_ra) {
     (_ra.armor||[]).forEach(function(t){ _addProf(newChar.proficiencies.armor, t); });
     (_ra.weapon||[]).forEach(function(t){ _addProf(newChar.proficiencies.weapon, t); });
   }
-  var _rw = !_is24 && (typeof RACE_WEAPONS_SPECIFIC !== "undefined") && RACE_WEAPONS_SPECIFIC[b.race];
+  var _rw = !_is24 && edData(newChar).RACE_WEAPONS_SPECIFIC[b.race];
   if (Array.isArray(_rw)) _rw.forEach(function(w){ _addProf(newChar.proficiencies.specificWeapons, w); });
   // FIN-2: конкретные владения класса (recalcArmorWeaponFromSources пересоберёт их же)
   var _cw = edData(newChar).CLASS_WEAPONS_SPECIFIC[b.className];
@@ -582,7 +582,7 @@ function _applyBuildCore(buildId) {
     });
   }
   // Раса: choices → автозаполнение
-  var _rt = !_is24 && (typeof RACE_TOOLS !== "undefined") && RACE_TOOLS[b.race];
+  var _rt = !_is24 && edData(newChar).RACE_TOOLS[b.race];
   if (_rt) {
     (_rt.choices||[]).forEach(function(ch, idx){
       var picks = [];

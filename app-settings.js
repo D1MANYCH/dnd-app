@@ -493,8 +493,57 @@ document.addEventListener('DOMContentLoaded', _syncBooksSummary);
 // ХБП-3: экран «Хоумбрю» — пакеты (app-io.js): вкл/выкл как книга HB:<id>, экспорт, удаление,
 // импорт, новый пакет и вынос хоумбрю текущего персонажа в пакет.
 var _hbNewOpen = false;
+// ХБП-11: вкладки «Мои пакеты» / «Каталог»; каталог грузится при первом открытии вкладки.
+var _hbTab = 'mine', _hbCatalog = null, _hbCatalogErr = '';
+var PACK_SUBMIT_ISSUE_URL = 'https://github.com/D1MANYCH/dnd-app/issues/new?template=pack.yml';
+var PACK_SUBMIT_TG_URL = 'https://t.me/dndlistru';
+function hbSetTab(tab) {
+  _hbTab = tab === 'catalog' ? 'catalog' : 'mine';
+  if (_hbTab === 'catalog' && !_hbCatalog) hbCatalogLoad();
+  else _renderHomebrewScreen();
+}
+function hbCatalogLoad() {
+  _hbCatalog = 'loading'; _hbCatalogErr = '';
+  _renderHomebrewScreen();
+  loadPackCatalog().then(function (list) { _hbCatalog = list; }, function () {
+    _hbCatalog = null;
+    _hbCatalogErr = navigator.onLine === false ? 'Нет сети — каталог откроется, когда появится интернет.' : 'Каталог не загрузился.';
+  }).then(function () { if (_hbTab === 'catalog') _renderHomebrewScreen(); });
+}
+function hbCatalogInstall(id) {
+  var e = Array.isArray(_hbCatalog) && _hbCatalog.find(function (x) { return x.id === id; });
+  if (!e) return;
+  installCatalogPack(e).catch(function (err) {
+    showToast(err && err.message && err.message !== 'net' ? err.message : 'Пакет «' + e.name + '» не загрузился — проверьте сеть', 'error');
+  });
+}
+function _hbCatalogHtml(ed) {
+  var html = '';
+  if (_hbCatalog === 'loading') html += '<p class="ag-note">Загружаем каталог…</p>';
+  else if (!Array.isArray(_hbCatalog)) {
+    html += '<div class="theme-picker-row list-row"><span class="theme-picker-label">' + escapeHtml(_hbCatalogErr || 'Каталог не загрузился.') + '</span>' +
+      '<button type="button" class="hp-act" onclick="hbCatalogLoad()">Повторить</button></div>';
+  } else if (!_hbCatalog.length) html += '<p class="ag-note">В каталоге пока пусто.</p>';
+  else {
+    var list = _hbCatalog.slice().sort(function (a, b) { return (a.edition === ed ? 0 : 1) - (b.edition === ed ? 0 : 1); });
+    list.forEach(function (e) {
+      var st = packCatalogState(e);
+      var meta = [e.author, 'v' + e.packVersion, e.edition, e.summary].filter(Boolean).join(' · ');
+      var act = st === 'installed' ? '<span class="books-short">Установлен</span>'
+        : '<button type="button" class="hp-act" onclick="hbCatalogInstall(\'' + e.id + '\')">' + (st === 'update' ? 'Обновить' : 'Установить') + '</button>';
+      html += '<div class="theme-picker-row list-row hb-pack-row">' +
+        '<span class="theme-picker-label">' + escapeHtml(e.name) + ' <span class="books-short">· ' + escapeHtml(meta) + '</span>' +
+          (e.description ? '<span class="hb-cat-desc">' + escapeHtml(e.description) + '</span>' : '') + '</span>' + act + '</div>';
+    });
+  }
+  html += '<p class="ag-note">Пакеты каталога проверены вручную. Установленный пакет живёт в этом браузере, как импортированный файл. ' +
+    'Прислать свой: <a href="' + PACK_SUBMIT_ISSUE_URL + '" target="_blank" rel="noopener">заявка на GitHub</a> или <a href="' + PACK_SUBMIT_TG_URL + '" target="_blank" rel="noopener">Telegram</a>. ' +
+    'Берём только своё или SRD — тексты книг WotC не принимаем.</p>';
+  return html;
+}
 function openHomebrewScreen() {
   _hbNewOpen = false;
+  _hbTab = 'mine';
   _renderHomebrewScreen();
   if (typeof showScreen === 'function') showScreen('homebrew');
 }
@@ -506,7 +555,12 @@ function _renderHomebrewScreen() {
   if (!body || typeof PACKS === 'undefined') return;
   var char = _hbCurrentChar();
   var ed = char && char.edition === '2024' ? '2024' : '2014';
-  var html = '<div class="theme-picker-row list-row">' +
+  var html = '<div class="theme-picker-btns seg-group hb-tabs" role="tablist" aria-label="Хоумбрю">' +
+    '<button type="button" role="tab" aria-selected="' + (_hbTab === 'mine') + '" class="theme-picker-btn seg' + (_hbTab === 'mine' ? ' is-active' : '') + '" onclick="hbSetTab(\'mine\')">Мои пакеты</button>' +
+    '<button type="button" role="tab" aria-selected="' + (_hbTab === 'catalog') + '" class="theme-picker-btn seg' + (_hbTab === 'catalog' ? ' is-active' : '') + '" onclick="hbSetTab(\'catalog\')">Каталог</button>' +
+    '</div>';
+  if (_hbTab === 'catalog') { body.innerHTML = html + _hbCatalogHtml(ed); return; }
+  html += '<div class="theme-picker-row list-row">' +
     '<span class="theme-picker-label">Пакеты</span>' +
     '<div class="theme-picker-btns seg-group">' +
       '<button type="button" class="theme-picker-btn seg" onclick="hbImportPack()">Импорт пакета</button>' +

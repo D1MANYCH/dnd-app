@@ -354,8 +354,8 @@ function _crRenderRace(char) {
       html += '</div>';
     });
     var rest = [];
-    if (typeof RACE_STAT_PICKS !== "undefined" && RACE_STAT_PICKS[char.race] && !is24) rest.push("+1 к&nbsp;двум характеристикам");
-    if (typeof RACE_SKILL_PICKS !== "undefined" && RACE_SKILL_PICKS[char.race] && !is24) rest.push("навыки");
+    if (edData(char).RACE_STAT_PICKS[char.race] && !is24) rest.push("+1 к&nbsp;двум характеристикам");
+    if (edData(char).RACE_SKILL_PICKS[char.race] && !is24) rest.push("навыки");
     var rl = edData(char).RACE_LANGUAGES && edData(char).RACE_LANGUAGES[char.race];
     if (rl && rl.choice > 0) rest.push("языки");
     if (rest.length) html += '<p class="cr-hint">Остальные выборы расы (' + rest.join(", ") + ') — на&nbsp;шаге «Выборы».</p>';

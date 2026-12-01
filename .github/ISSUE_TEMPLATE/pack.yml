@@ -1,0 +1,44 @@
+name: Пакет хоумбрю в каталог
+description: Предложить свой пакет для вкладки «Каталог» на экране «Хоумбрю»
+title: "Пакет: "
+labels: ["пакет"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Пакет попадёт в каталог после ручной проверки. Файл пакета — «Экспорт» на экране «Хоумбрю».
+        **Принимаем только своё или SRD.** Тексты книг WotC (PHB, DMG, Xanathar, Tasha и др.) и переводы чужого хоумбрю без разрешения автора — нет.
+  - type: input
+    id: name
+    attributes:
+      label: Название пакета
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Редакция
+      options: ["2014", "2024"]
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Описание для каталога
+      description: 1–3 предложения — что внутри и для какой игры.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Файл пакета
+      description: Перетащите сюда .json из «Экспорта» (GitHub принимает .json как вложение) или вставьте ссылку из кнопки «Ссылка».
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Права
+      options:
+        - label: Всё в пакете написано мной или взято из SRD, и я согласен на публикацию в открытом репозитории.
+          required: true

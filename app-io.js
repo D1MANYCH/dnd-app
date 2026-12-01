@@ -765,7 +765,7 @@ function exportSessionLog() {
 var PACK_FORMAT = "dnd-sheet-pack";
 var PACK_FORMAT_VERSION = 1;
 var PACKS_KEY = "dnd_packs";
-var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, items: 100, skills: 50, classes: 10, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
+var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, items: 100, skills: 50, classes: 10, races: 30, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
 var PACKS = [];
 var _packsBroken = false;
 
@@ -989,6 +989,73 @@ function packClassesClean(list) {
     return true;
   });
 }
+// ХБП-13а: своя раса пакета — поля повторяют расовые таблицы data.js (RACE_DATA, RACE_LANGUAGES,
+// RACE_STAT_PICKS, RACE_FLEX_STATS, RACE_SKILL_*, RACE_TOOLS, RACE_ARMOR…). Особые умения — текстом.
+var PACK_RACE_SIZES = ["Крошечный", "Маленький", "Средний", "Большой"];
+var PACK_RACE_FLEX = ["21", "111", "2", "1"];
+function _packFeet(v, max) { var n = Math.round(Number(v)); return n >= 0 && n <= max ? Math.round(n / 5) * 5 : 0; }
+function packRaceClean(r) {
+  if (!r || typeof r !== "object" || typeof r.name !== "string" || !r.name.trim()) return null;
+  var name = _packStr(r.name, 60);
+  var sk = (r.skills && typeof r.skills === "object") ? r.skills : {};
+  var lang = (r.languages && typeof r.languages === "object") ? r.languages : {};
+  var stats = _packStatMap(r.stats, -3, 3) || {};
+  Object.keys(stats).forEach(function(k) { if (!stats[k]) delete stats[k]; });
+  var picks = _packStatList(r.statPicks, 6);
+  var fixedSkill = _packStr(sk.fixed, 60);
+  return {
+    id: _packSlug(r.id) || _packSlug(name) || "race", name: name, nameEn: _packStr(r.nameEn, 60),
+    size: PACK_RACE_SIZES.indexOf(r.size) >= 0 ? r.size : "Средний",
+    speed: _packFeet(r.speed, 120) || 30, darkvision: _packFeet(r.darkvision, 300),
+    stats: stats, statPicks: picks.length >= 2 ? picks : [],
+    flexStats: _packStrList(r.flexStats, 4, 3).filter(function(m, i, a) { return PACK_RACE_FLEX.indexOf(m) >= 0 && a.indexOf(m) === i; }),
+    skills: { fixed: fixedSkill, count: Math.max(0, Math.min(4, Math.round(Number(sk.count)) || 0)),
+      from: _packStrList(sk.from, 20, 60).filter(function(s) { return s !== fixedSkill; }) },
+    languages: { fixed: _packStrList(lang.fixed, 5, 60), choice: Math.max(0, Math.min(5, Math.round(Number(lang.choice)) || 0)) },
+    tools: _packTools(r.tools),
+    armor: _packArmorList(r.armor), weapons: _packWeaponList(r.weapons),
+    weaponsSpecific: _packStrList(r.weaponsSpecific, 20, 60),
+    feat: !!r.feat,
+    traits: _packStr(r.traits, 3000),
+    features: (Array.isArray(r.features) ? r.features : []).slice(0, 12).filter(function(f) { return f && typeof f.name === "string" && f.name.trim(); })
+      .map(function(f) { return { name: _packStr(f.name, 80), desc: _packStr(f.desc, 3000) }; })
+  };
+}
+function packRacesClean(list) {
+  var ids = {}, names = {};
+  return (Array.isArray(list) ? list : []).map(packRaceClean).filter(function(r) {
+    if (!r || ids[r.id] || names[r.name.toLowerCase()]) return false;
+    ids[r.id] = names[r.name.toLowerCase()] = true;
+    return true;
+  });
+}
+var PACK_RACE_TABLES = ["RACE_DATA", "RACE_LANGUAGES", "RACE_TOOLS", "RACE_ARMOR", "RACE_WEAPONS_SPECIFIC", "RACE_BONUS_FEATS",
+  "RACE_STAT_PICKS", "RACE_SKILL_PICKS", "RACE_SKILL_FROM", "RACE_FLEX_STATS", "RACE_FIXED_SKILLS"];
+// Раса в вид таблиц: 2014 — описание строкой, владения и выборы в своих таблицах; 2024 — вид
+// (умения списком, навыки — skillPicks, без характеристик и владений, как у видов PHB24).
+function _packRaceToTables(view, name, r, code, ed) {
+  view.RACE_LANGUAGES[name] = { fixed: r.languages.fixed.slice(), choice: r.languages.choice };
+  if (ed === "2024") {
+    view.RACE_LANGUAGES[name] = { fixed: ["Общий"], choice: 2 };
+    var tr = r.features.map(function(f) { return { name: f.name, desc: f.desc }; });
+    if (r.traits) tr.unshift({ name: "Особенности", desc: r.traits });
+    view.RACE_DATA[name] = { size: r.size, speed: r.speed, darkvision: r.darkvision, traits: tr, source: code };
+    if (r.skills.count) view.RACE_DATA[name].skillPicks = r.skills.count;
+    if (r.skills.count && r.skills.from.length) view.RACE_SKILL_FROM[name] = r.skills.from.slice();
+    return;
+  }
+  var text = [r.traits].concat(r.features.map(function(f) { return f.name + (f.desc ? ". " + f.desc : ""); })).filter(Boolean).join("\n");
+  view.RACE_DATA[name] = { stats: Object.assign({}, r.stats), speed: r.speed, size: r.size, darkvision: r.darkvision, traits: text, source: code };
+  if (r.statPicks.length) view.RACE_STAT_PICKS[name] = r.statPicks.slice();
+  if (r.flexStats.length) view.RACE_FLEX_STATS[name] = r.flexStats.slice();
+  if (r.skills.count) view.RACE_SKILL_PICKS[name] = r.skills.count;
+  if (r.skills.count && r.skills.from.length) view.RACE_SKILL_FROM[name] = r.skills.from.slice();
+  if (r.skills.fixed) view.RACE_FIXED_SKILLS[name] = r.skills.fixed;
+  if (r.tools.fixed.length || r.tools.choices.length) view.RACE_TOOLS[name] = JSON.parse(JSON.stringify(r.tools));
+  if (r.armor.length || r.weapons.length) view.RACE_ARMOR[name] = { armor: r.armor.slice(), weapon: r.weapons.slice() };
+  if (r.weaponsSpecific.length) view.RACE_WEAPONS_SPECIFIC[name] = r.weaponsSpecific.slice();
+  if (r.feat) view.RACE_BONUS_FEATS[name] = 1;
+}
 // Предмет инвентаря (категория cat) → запись пакета; null, если без имени.
 var PACK_ITEM_CAT_TYPE = { weapon: "weapon", armor: "armor", potion: "potion", scroll: "scroll" };
 function packItemFromInv(it, cat) {
@@ -1031,6 +1098,7 @@ function _normalizePack(raw) {
   out.items = packItemsClean(Array.isArray(raw.items) ? raw.items.slice(0, PACK_LIMITS.items) : []);
   out.skills = packSkillsClean(Array.isArray(raw.skills) ? raw.skills.slice(0, PACK_LIMITS.skills) : []);
   out.classes = packClassesClean(Array.isArray(raw.classes) ? raw.classes.slice(0, PACK_LIMITS.classes) : []);
+  out.races = packRacesClean(Array.isArray(raw.races) ? raw.races.slice(0, PACK_LIMITS.races) : []);
   var pr = (raw.profs && typeof raw.profs === "object") ? raw.profs : {};
   out.profs = { languages: _packNameList(pr.languages), tools: _packNameList(pr.tools) };
   var bIds = {};
@@ -1159,6 +1227,50 @@ function _importPackParsed(parsed) {
     if (typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
   }, old ? "Заменить" : "Добавить", { danger: !!old, icon: "import" });
 }
+// ХБП-11: каталог готовых пакетов — packs/index.json рядом с приложением (собирает tools/gen-packs-index.js).
+var PACK_CATALOG_DIR = "packs/";
+function packCatalogClean(raw) {
+  if (!raw || typeof raw !== "object" || raw.format !== "dnd-sheet-pack-index" || !Array.isArray(raw.packs)) return null;
+  var seen = {};
+  return raw.packs.map(function(e) {
+    if (!e || typeof e !== "object") return null;
+    var id = _packSlug(e.id), file = typeof e.file === "string" ? e.file : "";
+    if (!id || seen[id] || !/^[a-z0-9][a-z0-9._-]*\.json$/.test(file) || file === "index.json") return null;
+    seen[id] = true;
+    return { id: id, file: file, name: _packStr(e.name, 120) || id, author: _packStr(e.author, 80),
+      packVersion: _packStr(e.packVersion, 20) || "1", edition: String(e.edition) === "2024" ? "2024" : "2014",
+      description: _packStr(e.description, 1000), summary: _packStr(e.summary, 200) };
+  }).filter(Boolean);
+}
+// "new" — не установлен, "update" — в каталоге версия новее, "installed" — та же или старее.
+function packCatalogState(e) {
+  var old = PACKS.find(function(x) { return x.id === e.id; });
+  if (!old) return "new";
+  return _packVersionCmp(e.packVersion, old.packVersion) > 0 ? "update" : "installed";
+}
+function _packCatalogGet(file) {
+  if (typeof fetch !== "function") return Promise.reject(new Error("net"));
+  return fetch(PACK_CATALOG_DIR + file, { cache: "no-cache" }).then(function(r) {
+    if (!r.ok) throw new Error("net");
+    return r.json();
+  });
+}
+function loadPackCatalog() {
+  return _packCatalogGet("index.json").then(function(j) {
+    var list = packCatalogClean(j);
+    if (!list) throw new Error("format");
+    return list;
+  });
+}
+// Установка — тот же путь, что импорт файла: чистка, подтверждение, обновление копий у персонажей.
+function installCatalogPack(e) {
+  return _packCatalogGet(e.file).then(function(raw) {
+    var r = _normalizePack(raw);
+    if (r.error) throw new Error(r.error);
+    if (r.pack.id !== e.id) throw new Error("Файл пакета не совпадает с каталогом");
+    _importPackParsed(raw);
+  });
+}
 // ХБП-2: пакет как книга HB:<id>. Метки в SOURCE_LABELS и кэш вида edData сверяются с PACKS
 // по ссылке на массив: savePacks/loadPacks и восстановление бэкапа ставят новый массив.
 var _packsSeen = null, _packEdCache = {};
@@ -1194,14 +1306,15 @@ function _edWithPacks(base, ed) {
   _packsSync();
   var c = _packEdCache[ed];
   if (c && c.base === base) return c.view;
-  var subs = [], classes = [];
+  var subs = [], classes = [], races = [];
   PACKS.forEach(function(p) {
     if (p.edition !== ed) return;
     p.subclasses.forEach(function(s) { subs.push({ p: p, s: s }); });
     (p.classes || []).forEach(function(c) { classes.push({ p: p, c: c }); });
+    (p.races || []).forEach(function(r) { races.push({ p: p, r: r }); });
   });
   var view = base;
-  if (subs.length || classes.length) {
+  if (subs.length || classes.length || races.length) {
     view = Object.create(base);
     view.SUBCLASSES = Object.create(base.SUBCLASSES);
     view.SUBCLASS_FEATURES = Object.create(base.SUBCLASS_FEATURES);
@@ -1215,6 +1328,15 @@ function _edWithPacks(base, ed) {
         if (name in view.CLASS_HIT_DICE) return;
         _packClassToTables(view, name, x.c, "HB:" + x.p.id);
         clsName[x.p.id + "\n" + x.c.name] = name;
+      });
+    }
+    if (races.length) {
+      PACK_RACE_TABLES.forEach(function(k) { view[k] = Object.assign({}, base[k] || {}); });
+      races.forEach(function(x) {
+        var name = x.r.name;
+        if (name in view.RACE_DATA) name = _packLabelName(x.r.name, x.p);
+        if (name in view.RACE_DATA) return;
+        _packRaceToTables(view, name, x.r, "HB:" + x.p.id, ed);
       });
     }
     subs.forEach(function(x) {

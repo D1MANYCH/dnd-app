@@ -7612,6 +7612,45 @@
           return a.class === _packLabelName("Воин", PACKS[0]) || "имя книги: " + a.class;
         });
       });
+      t("[хбп-13а] packRaceClean: белые списки, кламп, выбор +1 не меньше двух, гибкие прибавки, навык без дубля, дубли рас", function(){
+        var r = packRaceClean({ name: " Ящер ", stats: { con: 9, wis: 1, str: 0, xx: 2 }, statPicks: ["dex"], flexStats: ["21", "7", "21"], speed: 33, darkvision: 999,
+          size: "Огромный", skills: { fixed: "Выживание", count: 9, from: ["Выживание", "Природа"] }, armor: ["light", "plate"], weapons: ["martial", "exotic"],
+          feat: 1, features: [{ name: "Укус", desc: "1к6" }, { desc: "без имени" }] });
+        if (r.name !== "Ящер" || JSON.stringify(r.stats) !== '{"con":3,"wis":1}' || r.statPicks.length || r.flexStats.join() !== "21") return "характеристики " + JSON.stringify(r);
+        if (r.speed !== 35 || r.darkvision !== 0 || r.size !== "Средний") return "скорость/зрение/размер";
+        if (r.skills.count !== 4 || r.skills.from.join() !== "Природа" || r.armor.join() !== "light" || r.weapons.join() !== "martial" || !r.feat || r.features.length !== 1) return "владения";
+        if (packRaceClean({ name: "" }) || packRacesClean([{ name: "А" }, { name: "а" }, { name: "Б", id: "а" }]).length !== 1) return "дубли";
+        var n = _normalizePack(_hbpRaw({ races: [{ name: "Ящер" }] })).pack;
+        return (n.races.length === 1 && _normalizePack(_hbpRaw({})).pack.races.length === 0) || "раздел races";
+      });
+      t("[хбп-13а] раса пакета в таблицах edData: 2014 — характеристики, выборы, владения; метка при совпадении; 2024 — вид; общие таблицы не тронуты", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ races: [
+            { name: "Ящер", stats: { con: 2 }, flexStats: ["1"], speed: 30, darkvision: 60, traits: "Чешуя.", features: [{ name: "Укус", desc: "1к6" }],
+              skills: { fixed: "Выживание", count: 1, from: ["Природа", "Скрытность"] }, languages: { fixed: ["Общий", "Драконий"], choice: 1 },
+              tools: { fixed: ["Набор травника"] }, armor: ["light", "medium"], weaponsSpecific: ["Копьё"], feat: true },
+            { name: "Эльф", statPicks: ["str", "dex"] }] })).pack];
+          var c = { edition: "2014", race: "Ящер", skills: [], proficiencies: {} }, ed = edData(c);
+          var d = ed.RACE_DATA["Ящер"];
+          if (!d || d.stats.con !== 2 || d.source !== "HB:кампания-север" || !/Чешуя\.\nУкус\. 1к6/.test(d.traits)) return "RACE_DATA " + JSON.stringify(d);
+          if (ed.RACE_FLEX_STATS["Ящер"].join() !== "1" || ed.RACE_FIXED_SKILLS["Ящер"] !== "Выживание" || ed.RACE_SKILL_FROM["Ящер"].length !== 2) return "выборы";
+          if (_raceSkillAllowance(c, "Ящер") !== 1 || ed.RACE_BONUS_FEATS["Ящер"] !== 1 || ed.RACE_LANGUAGES["Ящер"].choice !== 1) return "навыки/черта/языки";
+          var label = _packLabelName("Эльф", PACKS[0]);
+          if (!ed.RACE_STAT_PICKS[label] || ed.RACE_DATA["Эльф"].stats.dex !== 2) return "метка при совпадении";
+          if (typeof RACE_DATA["Ящер"] !== "undefined" || typeof RACE_FIXED_SKILLS["Ящер"] !== "undefined" || typeof RACE_ARMOR["Ящер"] !== "undefined") return "тронуты общие таблицы";
+          recalcArmorWeaponFromSources(c);
+          if (c.proficiencies.armor.join() !== "light,medium" || !c.proficiencies.specificWeapons.some(function(w) { return w.name === "Копьё"; })) return "доспехи/оружие " + JSON.stringify(c.proficiencies);
+          recalcToolsFromSources(c);
+          if (!c.proficiencies.tools.some(function(t) { return t.name === "Набор травника" && t.source === "race"; })) return "инструменты";
+          if (edData({ edition: "2024" }).RACE_DATA["Ящер"]) return "раса 2014 видна в 2024";
+          PACKS = [_normalizePack(_hbpRaw({ edition: "2024", races: [{ name: "Ящер", stats: { con: 2 }, traits: "Чешуя.", skills: { count: 2, from: ["Природа", "Скрытность", "Выживание"] }, darkvision: 60 }] })).pack];
+          var e24 = edData({ edition: "2024" }), v = e24.RACE_DATA["Ящер"];
+          if (!v || v.stats || v.skillPicks !== 2 || v.traits[0].desc !== "Чешуя." || v.darkvision !== 60) return "вид 2024 " + JSON.stringify(v);
+          if (e24.RACE_LANGUAGES["Ящер"].fixed.join() !== "Общий" || e24.RACE_LANGUAGES["Ящер"].choice !== 2) return "языки 2024 " + JSON.stringify(e24.RACE_LANGUAGES["Ящер"]);
+          if ((e24.RACE_SKILL_FROM["Ящер"] || []).length !== 3) return "навыки на выбор 2024";
+          return _raceSkillAllowance({ edition: "2024" }, "Ящер") === 2 || "skillPicks 2024";
+        });
+      });
     }
     if (window.__asyncTests && typeof packLinkDecode === "function") {
       var _hbp8 = function(desc, fn) {
@@ -7660,6 +7699,30 @@
           });
         });
       });
+      if (typeof packCatalogClean === "function") {
+        t("[хбп-11] packCatalogClean: чужой формат, дубли id, пути с ../ и index.json отсекаются; packCatalogState по версии", function() {
+          if (packCatalogClean({ format: "dnd-sheet-pack", packs: [] }) !== null) return "чужой формат принят";
+          var l = packCatalogClean({ format: "dnd-sheet-pack-index", packs: [
+            { id: "a", file: "a.json", name: "А", edition: "2024", packVersion: "1.2" }, { id: "a", file: "a2.json" },
+            { id: "b", file: "../b.json" }, { id: "c", file: "index.json" }, { id: "", file: "d.json" }, null, { id: "e", file: "e.json" }] });
+          if (!l || l.length !== 2 || l[0].edition !== "2024" || l[1].name !== "e" || l[1].packVersion !== "1") return JSON.stringify(l);
+          var sp = PACKS;
+          PACKS = [{ id: "a", packVersion: "1.1" }];
+          var s = [packCatalogState(l[0]), packCatalogState({ id: "a", packVersion: "1.1" }), packCatalogState(l[1])].join(",");
+          PACKS = sp;
+          return s === "update,installed,new" ? true : s;
+        });
+        _hbp8("[хбп-11] installCatalogPack: файл из packs/ проходит импорт с подтверждением; id не как в каталоге — отказ", function(env) {
+          var sf = window.fetch, asked = [], raw = _hbpRaw({});
+          var id = _normalizePack(raw).pack.id;
+          window.fetch = function(u) { asked.push(u); return Promise.resolve({ ok: true, json: function() { return Promise.resolve(JSON.parse(JSON.stringify(raw))); } }); };
+          var fin = function(v) { window.fetch = sf; return v; };
+          return installCatalogPack({ id: id, file: "x.json", name: "X" }).then(function() {
+            if (asked[0] !== "packs/x.json" || env.confirms !== 1 || PACKS.length !== 1 || PACKS[0].id !== id) return "не установлен " + asked.join() + " " + env.confirms + " " + PACKS.length;
+            return installCatalogPack({ id: "other", file: "x.json", name: "X" }).then(function() { return "чужой id принят"; }, function() { return env.confirms === 1 ? true : "лишнее подтверждение"; });
+          }).then(fin, function(e) { fin(); throw e; });
+        });
+      }
     }
     if (typeof rulesItemEffects === "function") {
       var _fxChar = function(inv, stats) {

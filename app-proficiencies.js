@@ -228,8 +228,8 @@ var TOOL_CAT_TITLES = {
 function getToolChoiceSlots(char) {
   var out = [];
   // Раса
-  if (char.race && char.edition !== "2024" && typeof RACE_TOOLS !== "undefined" && RACE_TOOLS[char.race]) {
-    var r = RACE_TOOLS[char.race];
+  if (char.race && char.edition !== "2024" && edData(char).RACE_TOOLS[char.race]) {
+    var r = edData(char).RACE_TOOLS[char.race];
     (r.choices || []).forEach(function(slot, idx) {
       var key = "race_" + idx;
       var picks = (char.proficiencies.toolChoices[key]) || [];

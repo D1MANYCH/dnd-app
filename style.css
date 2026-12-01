@@ -861,6 +861,8 @@ html.glass-adjusting *::after {
 #homebrew-body .theme-picker-btn { white-space: nowrap; }
 .hb-pack-acts { display: flex; gap: var(--sp-3); margin-top: var(--sp-1); }
 .hb-new-row { flex-wrap: wrap; gap: var(--sp-2); }
+.hb-tabs { margin-bottom: var(--sp-3); }
+.hb-cat-desc { display: block; margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--text-dim); }
 .hb-new-row input[type="text"] { flex: 1 1 12em; min-width: 0; }
 
 /* STYLE-8M: каскад появления строк. Перезапускается сам — у закрытой модалки

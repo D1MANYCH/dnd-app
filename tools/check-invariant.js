@@ -165,6 +165,13 @@ function checkInvariant(root) {
     problems.push('sw.js: хэши прекеша не сверены: ' + e.message);
   }
 
+  // 9. packs/index.json совпадает с packs/*.json (ХБП-11, каталог пакетов).
+  try {
+    require('./gen-packs-index.js').diffIndex(root).forEach(function (p) { problems.push(p); });
+  } catch (e) {
+    problems.push('packs/: каталог не сверен: ' + e.message);
+  }
+
   // 7. CHANGELOG.md: первый заголовок ## vX.Y.Z === APP_VERSION
   const mdVer = (mdSrc.match(/^## v(\d+\.\d+\.\d+)/m) || [])[1];
   if (!mdVer) {
