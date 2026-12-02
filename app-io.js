@@ -1494,10 +1494,10 @@ function charCustomRaceSave(char, entry, oldName) {
   var e = packRaceClean(entry);
   if (!e) return { ok: false, error: "Введите название расы" };
   var ed = char.edition === "2024" ? "2024" : "2014";
-  if (packRaceNameTaken(e.name, ed, false)) return { ok: false, error: "Раса «" + e.name + "» уже есть в книге — выберите другое название" };
-  if (e.name !== oldName && isCustomRace(e.name, char)) return { ok: false, error: "У персонажа уже есть раса «" + e.name + "» — выберите другое название" };
+  if (packRaceNameTaken(e.name, ed, false)) return { ok: false, error: "Раса «" + e.name + "» уже есть в\u00a0книге — выберите другое название" };
+  if (e.name !== oldName && isCustomRace(e.name, char)) return { ok: false, error: "У\u00a0персонажа уже есть раса «" + e.name + "» — выберите другое название" };
   var list = (Array.isArray(char.customRaces) ? char.customRaces : []).filter(function(r) { return r && r.name !== oldName && r.name !== e.name; });
-  if (list.length >= PACK_LIMITS.races) return { ok: false, error: "У персонажа уже " + PACK_LIMITS.races + " своих рас" };
+  if (list.length >= PACK_LIMITS.races) return { ok: false, error: "У\u00a0персонажа уже " + PACK_LIMITS.races + " своих рас" };
   char.customRaces = list.concat([e]);
   if (oldName && oldName !== e.name) _charRenameRace(char, oldName, e.name);
   if (ed === "2014" && char.race === e.name && char.appliedRace === e.name && char.stats) {
@@ -1509,7 +1509,7 @@ function charCustomRaceSave(char, entry, oldName) {
   return { ok: true, entry: e };
 }
 function charCustomRaceDelete(char, name) {
-  if (char.race === name) return { ok: false, error: "Раса «" + name + "» выбрана у персонажа — сначала смените расу" };
+  if (char.race === name) return { ok: false, error: "Раса «" + name + "» выбрана у\u00a0персонажа — сначала смените расу" };
   char.customRaces = (Array.isArray(char.customRaces) ? char.customRaces : []).filter(function(r) { return r && r.name !== name; });
   return { ok: true };
 }

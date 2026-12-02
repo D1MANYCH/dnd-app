@@ -322,7 +322,7 @@ dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji
 
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**version.js** (265 строк)  
+**version.js** (273 строк)  
 APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
 
 **data.js** (4007 строк)  

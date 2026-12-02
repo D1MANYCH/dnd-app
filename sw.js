@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v646';
+const CACHE_NAME = 'dnd-sheet-v647';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '17f48e1be6d106788c7b',
-  './index.html': '17f48e1be6d106788c7b',
+  './': 'bc9eef91120441d804fa',
+  './index.html': 'bc9eef91120441d804fa',
   './style.css': 'e93f65404f89b8326ae0',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'c12f11bc587df85171f0',
+  './version.js': '0960fcd3595daffa4e2c',
   './data.js': '35270ecd4e6d05ee8c14',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -167,11 +167,11 @@ const FILE_HASHES = {
   './app-migrate.js': '2045c351c30a4774fb2b',
   './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': '6a6bc32eed2407b03ac2',
-  './app-io.js': 'd251291c6becf2232164',
+  './app-io.js': '14b3f7bbe63e24a8e7bc',
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
   './app-combat.js': '78d4144b89ca83c0d82d',
-  './app-conditions.js': '94b1fb452468132793e2',
+  './app-conditions.js': '9b9d690cd1c208dc74c1',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
   './app-hp.js': '6e4859f42187f2540528',
@@ -241,7 +241,7 @@ const FILE_HASHES = {
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': 'd023dfb70a3af70421db',
-  './app-settings.js': '153572140edb3151d2f2',
+  './app-settings.js': 'bbdb06dbe643ddd88c8f',
   './app-ui.js': 'ec485c6a3a8c16a5c8a6',
   './app-home.js': 'e32f75f66e05b1b12741',
   './app-asi.js': '898257cfe1c12c28b6cc',
