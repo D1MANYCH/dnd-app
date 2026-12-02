@@ -54,6 +54,7 @@ function _sanitizeImportedChar(c) {
   c.avatar = safeImageSrc(c.avatar) || null;
   if (c.customSubclasses !== undefined) c.customSubclasses = customSubclassesClean(c.customSubclasses);  // HB-8
   if (c.customClasses !== undefined) c.customClasses = packClassesClean(c.customClasses).slice(0, PACK_LIMITS.classes);  // ХБП-10в
+  if (c.customRaces !== undefined) c.customRaces = packRacesClean(c.customRaces).slice(0, PACK_LIMITS.races);  // ХБП-13в
   if (c.packs !== undefined) c.packs = _charPacksClean(c.packs);  // ХБП-4
   var obj = function(x) { return x && typeof x === "object"; };
   // АУД4-1 (I4): числа листа, редакция из списка
@@ -765,7 +766,7 @@ function exportSessionLog() {
 var PACK_FORMAT = "dnd-sheet-pack";
 var PACK_FORMAT_VERSION = 1;
 var PACKS_KEY = "dnd_packs";
-var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, items: 100, skills: 50, classes: 10, races: 30, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
+var PACK_LIMITS = { spells: 300, weapons: 100, subclasses: 50, profs: 200, builds: 30, items: 100, skills: 50, classes: 10, races: 30, injuries: 50, packChars: 1024 * 1024, totalChars: 3 * 1024 * 1024 };
 var PACKS = [];
 var _packsBroken = false;
 
@@ -1065,6 +1066,28 @@ function packItemFromInv(it, cat) {
     charges: it && it.maxCharges, recharge: it && it.recharge, armorBase: base, acBonus: it && it.acBonus,
     effects: it && it.effects, desc: it && it.desc }])[0] || null;
 }
+// ХБП-12б: таблица травм пакета — кость injuryDie (к4…к100), строки с диапазоном from–to;
+// строка без диапазона (или с пересекающимся) — только выбор из списка. Поля травмы — injuriesClean (rules.js).
+var PACK_INJURY_DICE = [4, 6, 8, 10, 12, 20, 100];
+function packInjuryDie(v) { v = parseInt(v, 10); return PACK_INJURY_DICE.indexOf(v) >= 0 ? v : 20; }
+function packInjuriesClean(list, die) {
+  if (!Array.isArray(list)) return [];
+  die = packInjuryDie(die);
+  var ids = {}, names = {}, out = [];
+  list.forEach(function(raw) {
+    var c = raw && typeof raw === "object" ? injuriesClean([Object.assign({}, raw, { id: "x", pack: "" })])[0] : null;
+    if (!c || names[c.name.toLowerCase()] || out.length >= PACK_LIMITS.injuries) return;
+    var e = { id: _packSlug(raw.id) || _packSlug(c.name) || "injury", name: c.name, desc: c.desc, effects: c.effects };
+    if (c.daily) e.daily = true;
+    var base = e.id, n = 2;
+    while (ids[e.id]) e.id = base + "-" + n++;
+    var from = parseInt(raw.from, 10), to = (raw.to == null || raw.to === "") ? from : parseInt(raw.to, 10);
+    if (from >= 1 && to >= from && to <= die && !out.some(function(o) { return o.from && from <= o.to && to >= o.from; })) { e.from = from; e.to = to; }
+    ids[e.id] = names[c.name.toLowerCase()] = true;
+    out.push(e);
+  });
+  return out;
+}
 function _packNameList(list) {
   if (!Array.isArray(list)) return [];
   var seen = {}, out = [];
@@ -1099,6 +1122,8 @@ function _normalizePack(raw) {
   out.skills = packSkillsClean(Array.isArray(raw.skills) ? raw.skills.slice(0, PACK_LIMITS.skills) : []);
   out.classes = packClassesClean(Array.isArray(raw.classes) ? raw.classes.slice(0, PACK_LIMITS.classes) : []);
   out.races = packRacesClean(Array.isArray(raw.races) ? raw.races.slice(0, PACK_LIMITS.races) : []);
+  out.injuryDie = packInjuryDie(raw.injuryDie);
+  out.injuries = packInjuriesClean(Array.isArray(raw.injuries) ? raw.injuries.slice(0, PACK_LIMITS.injuries) : [], out.injuryDie);
   var pr = (raw.profs && typeof raw.profs === "object") ? raw.profs : {};
   out.profs = { languages: _packNameList(pr.languages), tools: _packNameList(pr.tools) };
   var bIds = {};
@@ -1142,6 +1167,8 @@ function _packSummary(p) {
   if (p.items && p.items.length) parts.push(p.items.length + " предм.");
   if (p.skills && p.skills.length) parts.push(p.skills.length + " навык.");
   if (p.classes && p.classes.length) parts.push(p.classes.length + " класс.");
+  if (p.races && p.races.length) parts.push(p.races.length + " рас.");
+  if (p.injuries && p.injuries.length) parts.push(p.injuries.length + " травм");
   var pn = p.profs.languages.length + p.profs.tools.length;
   if (pn) parts.push(pn + " яз./инстр.");
   if (p.builds && p.builds.length) parts.push(p.builds.length + " билд.");
@@ -1426,6 +1453,64 @@ function charCustomClassDelete(char, name) {
   var used = char.class === name || (Array.isArray(char.classes) && char.classes.some(function(k) { return k && k.class === name; }));
   if (used) return { ok: false, error: "Класс «" + name + "» выбран у персонажа — сначала смените класс" };
   char.customClasses = (Array.isArray(char.customClasses) ? char.customClasses : []).filter(function(c) { return c && c.name !== name; });
+  return { ok: true };
+}
+// ХБП-13в: свои расы персонажа поверх таблиц (книга "HB"); раса книги редакции с тем же именем
+// пропускается, раса пакета с тем же именем перекрывается. Кэш — как у своих классов.
+var _ownRaceCache = [];
+function _edWithCustomRaces(base, list, book, ed) {
+  for (var i = 0; i < _ownRaceCache.length; i++) {
+    var e = _ownRaceCache[i];
+    if (e.base === base && e.list === list && e.n === list.length) return e.view;
+  }
+  var bookRD = (book || base).RACE_DATA;
+  var races = packRacesClean(list).filter(function(r) { return !(r.name in bookRD); }), view = base;
+  if (races.length) {
+    view = Object.create(base);
+    PACK_RACE_TABLES.forEach(function(k) { view[k] = Object.assign({}, base[k] || {}); });
+    races.forEach(function(r) {
+      PACK_RACE_TABLES.forEach(function(k) { if (k !== "RACE_DATA") delete view[k][r.name]; });  // следы расы пакета
+      _packRaceToTables(view, r.name, r, "HB", ed);
+    });
+  }
+  _ownRaceCache.unshift({ base: base, list: list, n: list.length, view: view });
+  if (_ownRaceCache.length > 8) _ownRaceCache.pop();
+  return view;
+}
+function isCustomRace(name, char) {
+  return !!char && Array.isArray(char.customRaces) && char.customRaces.some(function(r) { return r && r.name === name; });
+}
+// Имя расы занято книгой редакции (или, при pack, расой пакетов редакции).
+function packRaceNameTaken(name, ed, pack) {
+  var base = (typeof EDITION_DATA !== "undefined" && EDITION_DATA[ed]) || _ensureEdition2014();
+  if (name in base.RACE_DATA) return "книге";
+  if (!pack) return "";
+  var p = PACKS.find(function(x) { return x.edition === ed && (x.races || []).some(function(r) { return r.name === name; }); });
+  return p ? "пакете «" + p.name + "»" : "";
+}
+// Своя раса персонажа: замена записи oldName (или добавление); при смене имени выбор расы переезжает,
+// у выбранной расы 2014 бонусы характеристик пересчитываются (выборы игрока остаются).
+function charCustomRaceSave(char, entry, oldName) {
+  var e = packRaceClean(entry);
+  if (!e) return { ok: false, error: "Введите название расы" };
+  var ed = char.edition === "2024" ? "2024" : "2014";
+  if (packRaceNameTaken(e.name, ed, false)) return { ok: false, error: "Раса «" + e.name + "» уже есть в книге — выберите другое название" };
+  if (e.name !== oldName && isCustomRace(e.name, char)) return { ok: false, error: "У персонажа уже есть раса «" + e.name + "» — выберите другое название" };
+  var list = (Array.isArray(char.customRaces) ? char.customRaces : []).filter(function(r) { return r && r.name !== oldName && r.name !== e.name; });
+  if (list.length >= PACK_LIMITS.races) return { ok: false, error: "У персонажа уже " + PACK_LIMITS.races + " своих рас" };
+  char.customRaces = list.concat([e]);
+  if (oldName && oldName !== e.name) _charRenameRace(char, oldName, e.name);
+  if (ed === "2014" && char.race === e.name && char.appliedRace === e.name && char.stats) {
+    var prev = char.appliedRaceBonus || {}, next = {};
+    Object.keys(prev).forEach(function(k) { char.stats[k] = Math.max(1, (char.stats[k] || 10) - prev[k]); });
+    Object.keys(e.stats).forEach(function(k) { char.stats[k] = Math.max(1, Math.min(30, (char.stats[k] || 10) + e.stats[k])); next[k] = e.stats[k]; });
+    char.appliedRaceBonus = next;
+  }
+  return { ok: true, entry: e };
+}
+function charCustomRaceDelete(char, name) {
+  if (char.race === name) return { ok: false, error: "Раса «" + name + "» выбрана у персонажа — сначала смените расу" };
+  char.customRaces = (Array.isArray(char.customRaces) ? char.customRaces : []).filter(function(r) { return r && r.name !== name; });
   return { ok: true };
 }
 // ХБП-10а: таблицы, по которым класс пакета раскладывается в вид edData (копии — Object.keys видит всё).
@@ -1884,10 +1969,10 @@ function packEdit(id, fn) {
   if (idx < 0) return { ok: false, error: "Пакет не\u00a0найден" };
   var prev = PACKS[idx], copy = JSON.parse(JSON.stringify(prev));
   fn(copy);
-  var ren = _packClassRenames(prev, copy);
+  var ren = _packClassRenames(prev, copy), rren = _packRaceRenames(prev, copy);
   var r = _normalizePack(copy);
   if (r.error) return { ok: false, error: r.error };
-  var moves = _packClassMoves(prev, ren);
+  var moves = _packClassMoves(prev, ren), rmoves = _packRaceMoves(prev, rren);
   var next = PACKS.slice();
   next[idx] = r.pack;
   var res = savePacks(next);
@@ -1896,7 +1981,12 @@ function packEdit(id, fn) {
     var to = [m.to, _packLabelName(m.to, r.pack)].filter(function(n) { return view.CLASS_SOURCE[n] === "HB:" + r.pack.id; })[0];
     if (to) _charRenameClass(m.c, m.from, to);
   });
-  if (res.ok && (_syncPackCopies(r.pack) || moves.length) && typeof saveToLocal === "function") saveToLocal();
+  if (res.ok) rmoves.forEach(function(m) {
+    var rd = edData(m.c).RACE_DATA;
+    var to = [m.to, _packLabelName(m.to, r.pack)].filter(function(n) { return rd[n] && rd[n].source === "HB:" + r.pack.id; })[0];
+    if (to) _charRenameRace(m.c, m.from, to);
+  });
+  if (res.ok && (_syncPackCopies(r.pack) || moves.length || rmoves.length) && typeof saveToLocal === "function") saveToLocal();
   return res;
 }
 // Классы пакета, сменившие имя (тот же id): подклассы пакета переезжают за классом в копии пакета.
@@ -1907,6 +1997,32 @@ function _packClassRenames(prev, copy) {
     if (!n || typeof n.name !== "string" || n.name === o.name) return;
     out.push({ from: o.name, to: n.name });
     (copy.subclasses || []).forEach(function(s) { if (s && s.cls === o.name) s.cls = n.name; });
+  });
+  return out;
+}
+// ХБП-13б: расы пакета, сменившие имя (тот же id); билды пакета переезжают за расой.
+function _packRaceRenames(prev, copy) {
+  var out = [];
+  (prev.races || []).forEach(function(o) {
+    var n = (copy.races || []).find(function(k) { return k && k.id === o.id; });
+    if (!n || typeof n.name !== "string" || n.name === o.name) return;
+    out.push({ from: o.name, to: n.name });
+    (copy.builds || []).forEach(function(b) { if (b && b.race === o.name) b.race = n.name; });
+  });
+  return out;
+}
+// Персонажи с расой этого пакета под старым именем (с меткой или без) — до сохранения, пока таблицы старые.
+function _packRaceMoves(p, ren) {
+  var out = [], list = (ren.length && typeof characters !== "undefined" && Array.isArray(characters)) ? characters : [];
+  list.forEach(function(c) {
+    if (!c || !c.race || (c.edition === "2024" ? "2024" : "2014") !== p.edition) return;
+    var rd = edData(c).RACE_DATA;
+    ren.forEach(function(x) {
+      if (isCustomRace(x.to, c)) return;
+      [x.from, _packLabelName(x.from, p)].forEach(function(n) {
+        if (c.race === n && rd[n] && rd[n].source === "HB:" + p.id) out.push({ c: c, from: n, to: x.to });
+      });
+    });
   });
   return out;
 }
@@ -2005,6 +2121,7 @@ function charHomebrew(char) {
   return {
     subclasses: customSubclassesClean(char && char.customSubclasses),
     classes: packClassesClean(char && char.customClasses),
+    races: packRacesClean(char && char.customRaces),
     weapons: customWeaponsClean(char && char.customWeapons),
     spells: spells.filter(function(s) { return s && s.homebrew && _normalizeImportedSpell(s); }),
     items: packItemsClean(items)
@@ -2016,7 +2133,7 @@ function extractCharHomebrew(char, packId) {
   if (!p) return { ok: false, error: "Пакет не\u00a0найден" };
   var added = 0, skipped = 0;
   var res = packEdit(packId, function(c) {
-    ["classes", "subclasses", "weapons", "spells", "items"].forEach(function(kind) {
+    ["classes", "races", "subclasses", "weapons", "spells", "items"].forEach(function(kind) {
       if (!Array.isArray(c[kind])) c[kind] = [];
       hb[kind].forEach(function(e) {
         var has = c[kind].some(function(x) { return x && x.name === e.name; });
@@ -2078,7 +2195,7 @@ function _charPackUse(char) {
   var get = function(id) {
     if (use[id]) return use[id];
     var p = PACKS.find(function(x) { return x.id === id; });
-    return p ? (use[id] = { p: p, spells: [], weapons: [], subclasses: [], builds: [], items: [], skills: [], classes: [] }) : null;
+    return p ? (use[id] = { p: p, spells: [], weapons: [], subclasses: [], builds: [], items: [], skills: [], classes: [], races: [], injuries: [] }) : null;
   };
   var add = function(list, e) { if (e && list.indexOf(e) < 0) list.push(e); };
   var my = (char && char.spells && Array.isArray(char.spells.mySpells)) ? char.spells.mySpells : [];
@@ -2125,6 +2242,13 @@ function _charPackUse(char) {
       if (u) add(u.classes, (u.p.classes || []).find(function(c) { return c.name === n || _packLabelName(c.name, u.p) === n; }));
     });
   }
+  var rsrc = char && typeof char.race === "string" && char.race && edData(char).RACE_DATA[char.race];  // ХБП-13б: раса пакета
+  var ru = rsrc && typeof rsrc.source === "string" && rsrc.source.indexOf("HB:") === 0 && get(rsrc.source.slice(3));
+  if (ru) add(ru.races, (ru.p.races || []).find(function(r) { return r.name === char.race || _packLabelName(r.name, ru.p) === char.race; }));
+  ((char && Array.isArray(char.injuries)) ? char.injuries : []).forEach(function(i) {  // ХБП-12б
+    var u = i && i.pack && get(i.pack);
+    if (u) add(u.injuries, (u.p.injuries || []).find(function(x) { return x.name === i.name; }));
+  });
   var bid = char && typeof char.buildId === "string" && char.buildId.indexOf("pk-") === 0 ? char.buildId : "";
   if (bid) PACKS.forEach(function(p) {
     var h = _packIdHash(p.id), b = (p.builds || []).find(function(x) { return "pk-" + h + "-" + x.id === bid; });
@@ -2132,7 +2256,7 @@ function _charPackUse(char) {
   });
   Object.keys(use).forEach(function(id) {
     var u = use[id];
-    if (!u.spells.length && !u.weapons.length && !u.subclasses.length && !u.builds.length && !u.items.length && !u.skills.length && !u.classes.length) delete use[id];
+    if (!u.spells.length && !u.weapons.length && !u.subclasses.length && !u.builds.length && !u.items.length && !u.skills.length && !u.classes.length && !u.races.length && !u.injuries.length) delete use[id];
   });
   return use;
 }
@@ -2167,7 +2291,7 @@ function _charPackParts(char) {
     return { id: p.id, name: p.name, author: p.author, packVersion: p.packVersion, edition: p.edition,
       spells: u.spells.map(function(s) { var c = cp(s); c.id = _packSpellSuffix(s, p.spells.indexOf(s)); return c; }),
       weapons: u.weapons.map(cp), subclasses: u.subclasses.map(cp), builds: u.builds.map(cp), items: u.items.map(cp), skills: u.skills.map(cp),
-      classes: u.classes.map(cp) };
+      classes: u.classes.map(cp), races: u.races.map(cp), injuries: u.injuries.map(cp), injuryDie: p.injuryDie };
   });
 }
 function _mergePackParts(lists) {
@@ -2176,7 +2300,7 @@ function _mergePackParts(lists) {
     list.forEach(function(part) {
       var m = byId[part.id];
       if (!m) { byId[part.id] = part; out.push(part); return; }
-      ["spells", "weapons", "subclasses", "builds", "items", "skills", "classes"].forEach(function(k) {
+      ["spells", "weapons", "subclasses", "builds", "items", "skills", "classes", "races", "injuries"].forEach(function(k) {
         if (!m[k]) m[k] = [];
         (part[k] || []).forEach(function(e) {
           if (!m[k].some(function(x) { return k === "builds" || k === "skills" ? x.id === e.id : x.name === e.name; })) m[k].push(e);
@@ -2241,6 +2365,17 @@ function _syncPackCopies(p, chars) {
       used = true;  // ХБП-10б: у персонажа от класса пакета хранится только кость хитов
       if (k.hitDie !== pc.hitDie && edData(c).CLASS_SOURCE[k.class] === "HB:" + p.id) { k.hitDie = pc.hitDie; hit = true; }
     });
+    if (c.race && !isCustomRace(c.race, c) && (c.edition === "2024" ? "2024" : "2014") === p.edition && (p.races || []).some(function(x) { return x.name === c.race || _packLabelName(x.name, p) === c.race; })) used = true;  // ХБП-13б
+    if (Array.isArray(c.injuries)) c.injuries.forEach(function(i) {  // ХБП-12б: у травмы персонажа остаются id и сутки
+      if (!i || i.pack !== p.id) return;
+      used = true;
+      var pi = (p.injuries || []).find(function(x) { return x.name === i.name; });
+      if (!pi) return;
+      var before = JSON.stringify(i);
+      i.desc = pi.desc; i.effects = JSON.parse(JSON.stringify(pi.effects));
+      if (pi.daily) { i.daily = true; i.days = i.days || 0; } else { delete i.daily; delete i.days; }
+      if (JSON.stringify(i) !== before) hit = true;
+    });
     if (hit) touched++;
     if (used || (Array.isArray(c.packs) && c.packs.some(function(r) { return r && r.id === p.id; }))) _charPacksStamp(c);
   });
@@ -2260,6 +2395,7 @@ function _importCharPackParts(parsed, chars) {
     var p = r.pack, have = PACKS.find(function(x) { return x.id === p.id; });
     if (!have) { if (!fresh.some(function(x) { return x.id === p.id; })) fresh.push(p); return; }
     _packFixClassNames(chars, have, p);
+    _packFixRaceNames(chars, have, p);
     _packFixSubclassNames(chars, have, p);
     if (_packVersionCmp(p.packVersion, have.packVersion) > 0) newer.push("«" + have.name + "» v" + p.packVersion);
     else _syncPackCopies(have, chars);
@@ -2270,7 +2406,7 @@ function _importCharPackParts(parsed, chars) {
   fresh.forEach(function(p) {
     chars.forEach(function(c) {
       if ((c.edition === "2024" ? "2024" : "2014") !== p.edition) return;
-      var rec = { c: c, subs: [], weps: [], cls: [] }, names = _charSubclassNames(c), clsTo = {};
+      var rec = { c: c, subs: [], weps: [], cls: [], races: [] }, names = _charSubclassNames(c), clsTo = {};
       var cn = [c.class].concat(Array.isArray(c.classes) ? c.classes.map(function(k) { return k && k.class; }) : []);
       (p.classes || []).forEach(function(k) {  // ХБП-10в: класс пакета — своим классом персонажа
         var lbl = _packLabelName(k.name, p), view = edData(c);
@@ -2281,6 +2417,15 @@ function _importCharPackParts(parsed, chars) {
         c.customClasses = (Array.isArray(c.customClasses) ? c.customClasses : []).concat([e]);
         clsTo[k.name] = nm;
         rec.cls.push(nm);
+      });
+      (p.races || []).forEach(function(r) {  // ХБП-13в: раса пакета — своей расой персонажа
+        var lbl = _packLabelName(r.name, p), rd = edData(c).RACE_DATA;
+        var nm = c.race === lbl ? lbl : (c.race === r.name && !(r.name in rd)) ? r.name : null;
+        if (!nm || isCustomRace(nm, c) || nm in rd) return;
+        var e = JSON.parse(JSON.stringify(r));
+        e.name = nm;
+        c.customRaces = (Array.isArray(c.customRaces) ? c.customRaces : []).concat([e]);
+        rec.races.push(nm);
       });
       p.subclasses.forEach(function(s) {
         var lbl = _packLabelName(s.name, p);
@@ -2320,8 +2465,9 @@ function _importCharPackParts(parsed, chars) {
         if (Array.isArray(c.customSubclasses)) c.customSubclasses = c.customSubclasses.filter(function(s) { return !s || r.subs.indexOf(s.name) < 0; });
         if (Array.isArray(c.customWeapons)) c.customWeapons = c.customWeapons.filter(function(w) { return !w || r.weps.indexOf(w.name) < 0; });
         if (r.cls.length && Array.isArray(c.customClasses)) c.customClasses = c.customClasses.filter(function(k) { return !k || r.cls.indexOf(k.name) < 0; });
+        if (r.races.length && Array.isArray(c.customRaces)) c.customRaces = c.customRaces.filter(function(k) { return !k || r.races.indexOf(k.name) < 0; });
       });
-      fresh.forEach(function(p) { _packFixClassNames(chars, p, p); _packFixSubclassNames(chars, p, p); _syncPackCopies(p, chars); });
+      fresh.forEach(function(p) { _packFixClassNames(chars, p, p); _packFixRaceNames(chars, p, p); _packFixSubclassNames(chars, p, p); _syncPackCopies(p, chars); });
       if (window.AppLog) AppLog.action("packs", "из файла персонажа добавлены пакеты: " + fresh.map(function(p) { return p.id; }).join(", "));
       saveToLocal();
       if (typeof renderCharacterList === "function") renderCharacterList();
@@ -2348,6 +2494,26 @@ function _packFixClassNames(chars, p, part) {
       });
     });
   });
+}
+// ХБП-13б: раса пакета у персонажа — под именем, под которым она видна здесь (с меткой пакета или без).
+function _packFixRaceNames(chars, p, part) {
+  if (!part.races || !part.races.length) return;
+  chars.forEach(function(c) {
+    if (!c || !c.race || (c.edition === "2024" ? "2024" : "2014") !== p.edition) return;
+    var view = edData(c);
+    part.races.forEach(function(r) {
+      var lbl = _packLabelName(r.name, p);
+      var to = [r.name, lbl].filter(function(n) { return view.RACE_DATA[n] && view.RACE_DATA[n].source === "HB:" + p.id; })[0];
+      if (!to || (c.race !== r.name && c.race !== lbl)) return;
+      var cd = view.RACE_DATA[c.race], src = cd && cd.source;
+      if (!cd || (typeof src === "string" && src.indexOf("HB:") === 0)) _charRenameRace(c, c.race, to);  // раса книги с тем же именем не трогается
+    });
+  });
+}
+function _charRenameRace(c, from, to) {
+  if (from === to) return;
+  if (c.race === from) c.race = to;
+  if (c.appliedRace === from) c.appliedRace = to;
 }
 function _charRenameClass(c, from, to) {
   if (from === to) return;

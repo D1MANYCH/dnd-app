@@ -101,6 +101,10 @@ function conditionShortName(char, id) {
   if (id === "armor_heavy") return "тяжёлый доспех";
   if (id === "armor_stealth") return "доспех";
   if (id === "unarmored_movement") return "движение без доспехов";
+  if (id.indexOf("injury:") === 0) {  // ХБП-12а
+    var inj = (char && char.injuries || []).find(function(x) { return x.id === id.slice(7); });
+    return "травма «" + (inj ? inj.name : id.slice(7)) + "»";
+  }
   if (id.indexOf("feat:") === 0) {
     var fid = id.slice(5), ft = (typeof getFeatDef === "function") ? getFeatDef(char, fid) : null;
     return ft ? "черта «" + ft.name + "»" : fid;
@@ -319,6 +323,7 @@ countEl.style.display = count > 0 ? "inline-block" : "none";
 function loadConditions() {
 if (!currentId) return;
 if (typeof renderConditionsGrid === "function") renderConditionsGrid();
+renderInjuries();
 updateExhaustionDisplay();
 updateConditionsCount();
 updateStatusBar();
@@ -511,4 +516,215 @@ if (!currentId) return;
 if (typeof renderEffectsGrid === "function") renderEffectsGrid();
 updateEffectsCount();
 updateStatusBar();
+}
+
+// ХБП-12а: травмы — блок рядом с состояниями. Данные игры: замок листа их не закрывает.
+var INJURY_STAT_RU = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МУД", cha: "ХАР" };
+function injuryEffectLabel(e) {
+  if (e.kind === "checkDis" || e.kind === "checkAdv") return (e.kind === "checkDis" ? "помеха: " : "преимущество: ") + (e.skill || "проверки " + INJURY_STAT_RU[e.stat]);
+  if (e.kind === "attackDis") return "помеха: " + (e.range === "ranged" ? "дальнобойные атаки" : e.range === "melee" ? "рукопашные атаки" : "атаки");
+  if (e.kind === "speed") return "скорость " + (e.value > 0 ? "+" : "−") + Math.abs(e.value) + " фт";
+  if (e.kind === "speedHalf") return "скорость вдвое";
+  if (e.kind === "hpMax") return "максимум хитов " + (e.value > 0 ? "+" : "−") + Math.abs(e.value);
+  return "";
+}
+function _injuryTable(char) { return char && char.edition !== "2024" && typeof INJURY_TABLE_2014 !== "undefined" ? INJURY_TABLE_2014 : []; }
+// ХБП-12б: таблицы травм — DMG (ключ "", только 2014) и включённые у персонажа пакеты его редакции (ключ — id пакета).
+function _injuryTables(char) {
+  var out = [], dmg = _injuryTable(char);
+  if (dmg.length) out.push({ key: "", label: "DMG", die: 20, rows: dmg });
+  if (char && typeof PACKS !== "undefined") PACKS.forEach(function(p) {
+    if ((p.injuries || []).length && charHasBook(char, "HB:" + p.id)) out.push({ key: p.id, label: "«" + p.name + "»", die: p.injuryDie || 20, rows: p.injuries });
+  });
+  return out;
+}
+function _injuryTableBy(char, key) {
+  key = key || "";
+  return _injuryTables(char).find(function(t) { return t.key === key; }) || null;
+}
+function _injuryRowFor(t, row) { return row && t && t.key ? Object.assign({}, row, { pack: t.key }) : row; }
+var _injFormOpen = false;
+var INJURY_FORM_KINDS = [["", "без эффекта"], ["checkDis", "помеха на проверку"], ["checkAdv", "преимущество на проверку"], ["attackDis", "помеха на атаки"],
+  ["speed", "скорость, фт"], ["speedHalf", "скорость вдвое"], ["hpMax", "максимум хитов"]];
+function _injuryFormHtml(char) {
+  if (!_injFormOpen) return '<div class="list-row inj-add"><button type="button" class="hp-act" onclick="injuryFormToggle()">Своя травма</button></div>';
+  var ed = char.edition === "2024" ? "2024" : "2014", opts = '<option value="">персонажу</option>';
+  (typeof PACKS !== "undefined" ? PACKS : []).forEach(function(p) {
+    if (p.edition === ed) opts += '<option value="' + escapeHtml(p.id) + '">в пакет «' + escapeHtml(p.name) + '» (к' + (p.injuryDie || 20) + ')</option>';
+  });
+  var kinds = INJURY_FORM_KINDS.map(function(k) { return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join("");
+  var fx = "";
+  for (var k = 0; k < 3; k++) fx += '<div class="list-row inj-add"><select id="inj-f-k' + k + '" aria-label="Эффект ' + (k + 1) + '">' + kinds + '</select>' +
+    '<input type="text" id="inj-f-v' + k + '" maxlength="40" placeholder="навык, СИЛ…ХАР, число или «дальнобойные»" aria-label="Значение эффекта ' + (k + 1) + '"></div>';
+  var dice = (typeof PACK_INJURY_DICE !== "undefined" ? PACK_INJURY_DICE : [20]).map(function(d) { return '<option value="' + d + '"' + (d === 20 ? ' selected' : '') + '>к' + d + '</option>'; }).join("");
+  return '<div class="list-row inj-add"><input type="text" id="inj-f-name" maxlength="60" placeholder="Название травмы" aria-label="Название травмы">' +
+      '<label><input type="checkbox" id="inj-f-daily"> −1 к максимуму хитов за сутки</label></div>' +
+    '<div class="list-row inj-add"><textarea id="inj-f-desc" rows="2" maxlength="1000" placeholder="Описание: что мешает и как вылечить" aria-label="Описание травмы"></textarea></div>' + fx +
+    '<div class="list-row inj-add"><select id="inj-f-target" aria-label="Куда сохранить" onchange="injuryFormTarget(this.value)">' + opts + '</select>' +
+      '<input type="number" id="inj-f-from" min="1" max="100" placeholder="от" aria-label="Диапазон таблицы: от">' +
+      '<input type="number" id="inj-f-to" min="1" max="100" placeholder="до" aria-label="Диапазон таблицы: до">' +
+      '<select id="inj-f-die" aria-label="Кость таблицы пакета">' + dice + '</select>' +
+      '<button type="button" class="hp-act" onclick="injuryFormSave()">Сохранить травму</button>' +
+      '<button type="button" class="hp-act" onclick="injuryFormToggle()">Отмена</button></div>' +
+    '<p class="ag-note">В пакет: диапазон и кость задают строку таблицы пакета (кость — на всю таблицу); без диапазона травму можно только выбрать из списка. То же название заменяет запись пакета.</p>';
+}
+function renderInjuries() {
+  var box = $("injuries-body"), cnt = $("injuries-count");
+  var char = getCurrentChar();
+  var list = char ? rulesInjuries(char) : [];
+  if (cnt) { cnt.textContent = list.length; cnt.style.display = list.length ? "inline-block" : "none"; }
+  if (!box) return;
+  if (!char) { box.innerHTML = ""; return; }
+  var html = list.length ? "" : '<p class="ag-note">Травм нет.</p>';
+  list.forEach(function(i) {
+    var fx = (i.effects || []).map(injuryEffectLabel).filter(Boolean);
+    if (i.daily) fx.push("максимум хитов −" + (i.days || 0) + " (сутки с раной: " + (i.days || 0) + ")");
+    var id = escapeHtml(JSON.stringify(i.id));
+    html += '<div class="list-row inj-row"><div class="inj-main"><span class="inj-name">' + escapeHtml(i.name) + '</span>' +
+      (fx.length ? '<span class="inj-fx">' + escapeHtml(fx.join(" · ")) + '</span>' : '') +
+      (i.desc ? '<span class="inj-desc">' + escapeHtml(i.desc) + '</span>' : '') + '</div>' +
+      '<div class="inj-acts">' + (i.daily ? '<button type="button" class="hp-act" onclick="injuryDay(' + id + ')">Прошли сутки</button>' : '') +
+      '<button type="button" class="hp-act" onclick="injuryRemove(' + id + ')">Вылечить</button></div></div>';
+  });
+  var tables = _injuryTables(char);
+  tables.forEach(function(t) {
+    var key = escapeHtml(JSON.stringify(t.key)), lbl = escapeHtml(t.label);
+    html += '<div class="list-row inj-add">' + (t.rows.some(function(r) { return r.from; }) ? '<button type="button" class="hp-act" onclick="injuryRollTable(' + key + ')">Бросить по таблице ' + lbl + ' (к' + t.die + ')</button>' : '') +
+      '<select onchange="injuryAddPick(this.value,' + key + ')" aria-label="Травма из таблицы ' + lbl + '"><option value="">Выбрать из ' + (t.key ? lbl : 'таблицы') + '…</option>' +
+      t.rows.map(function(r, k) { return '<option value="' + k + '">' + (r.from ? r.from + (r.to !== r.from ? "–" + r.to : "") + ": " : "") + escapeHtml(r.name) + '</option>'; }).join("") +
+      '</select></div>';
+    if (!t.key) html += '<p class="ag-note">Правило по желанию мастера: он решает, когда бросать — например, при критическом попадании по персонажу, при 0 хитов или провале спасброска от смерти на 5 и больше (DMG, с. 272).</p>';
+  });
+  if (!tables.length) html += '<p class="ag-note">В правилах 2024 таблицы травм нет — её дают пакеты хоумбрю.</p>';
+  html += _injuryFormHtml(char);
+  box.innerHTML = html;
+}
+function _injuriesChanged(char, msg) {
+  if (char.combat && char.combat.hpCurrent > rulesEffectiveHpMax(char)) char.combat.hpCurrent = rulesEffectiveHpMax(char);
+  if (window.AppLog) AppLog.action("combat", msg);
+  saveToLocal();
+  renderInjuries();
+  if (typeof updateHPDisplay === "function") updateHPDisplay();
+  updateStatusBar();
+}
+// Добавить травму из строки таблицы (row — запись таблицы); возвращает запись персонажа.
+function injuryAdd(char, row) {
+  if (!char || !row) return null;
+  if (!Array.isArray(char.injuries)) char.injuries = [];
+  if (char.injuries.length >= 30) { showToast("У персонажа уже 30 травм", "warn"); return null; }
+  var e = injuriesClean([Object.assign({}, row, { id: "inj" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), days: 0 })])[0];
+  if (!e) return null;
+  char.injuries.push(e);
+  _injuriesChanged(char, "травма: " + e.name);
+  return e;
+}
+function injuryAddFromTable(char, n, key) {
+  var t = _injuryTableBy(char, key);
+  var row = t && t.rows.find(function(r) { return r.from && n >= r.from && n <= r.to; });
+  if (t && !row) { showToast("к" + t.die + " = " + n + ": в таблице " + t.label + " нет такой строки", "warn"); return null; }
+  var e = injuryAdd(char, _injuryRowFor(t, row));
+  if (e) showToast("Травма (к" + t.die + " = " + n + "): " + e.name, "warn");
+  return e;
+}
+function injuryRollTable(key) {
+  var char = getCurrentChar();
+  var t = char && _injuryTableBy(char, key);
+  if (!t) return;
+  var cid = char.id;
+  quickRoll({ label: "Травма (" + (t.key ? t.label : "DMG") + ")", sides: t.die, onResult: function(c) {
+    var ch = (characters || []).find(function(x) { return x.id === cid; });
+    if (ch) injuryAddFromTable(ch, c.natural, t.key);
+  } });
+}
+function injuryAddPick(v, key) {
+  var char = getCurrentChar();
+  var t = char && _injuryTableBy(char, key);
+  var row = t && v !== "" ? t.rows[parseInt(v, 10)] : null;
+  if (row && injuryAdd(char, _injuryRowFor(t, row))) showToast("Травма: " + row.name, "success");
+}
+function injuryFormTarget(id) {
+  var p = id && PACKS.find(function(x) { return x.id === id; }), d = $("inj-f-die");
+  if (p && d) d.value = String(p.injuryDie || 20);
+}
+function injuryFormToggle() {
+  _injFormOpen = !_injFormOpen;
+  renderInjuries();
+  var inp = $("inj-f-name");
+  if (inp) inp.focus();
+}
+// Строка эффекта формы → эффект травмы (null — пусто или не разобрано).
+function _injuryFormEffect(kind, v) {
+  if (!kind) return null;
+  var e = { kind: kind };
+  if (kind === "checkDis" || kind === "checkAdv") {
+    var st = Object.keys(INJURY_STAT_RU).find(function(k) { return INJURY_STAT_RU[k] === v.toUpperCase(); });
+    if (st) e.stat = st; else e.skill = v;
+  } else if (kind === "attackDis") e.range = /дальн/i.test(v) ? "ranged" : /рукоп|ближ/i.test(v) ? "melee" : "all";
+  else if (kind === "speed" || kind === "hpMax") e.value = parseInt(v.replace("−", "-").replace(/\s+/g, ""), 10);
+  return _injuryEffectClean(e);
+}
+function injuryFormSave() {
+  var char = getCurrentChar();
+  if (!char) return;
+  var val = function(id) { return ($(id) || {}).value || ""; };
+  var name = val("inj-f-name").trim();
+  if (!name) { showToast("Введите название травмы", "warn"); return; }
+  var effects = [];
+  for (var k = 0; k < 3; k++) {
+    var kind = val("inj-f-k" + k);
+    if (!kind) continue;
+    var fx = _injuryFormEffect(kind, val("inj-f-v" + k).trim());
+    if (!fx) { showToast("Эффект " + (k + 1) + ": укажите навык, характеристику или число", "warn"); return; }
+    effects.push(fx);
+  }
+  var row = { name: name, desc: val("inj-f-desc").trim(), effects: effects, daily: !!($("inj-f-daily") || {}).checked };
+  var target = val("inj-f-target");
+  if (!target) {
+    if (!injuryAdd(char, row)) return;
+    _injFormOpen = false;
+    renderInjuries();
+    showToast("Травма: " + name, "success");
+    return;
+  }
+  var p = PACKS.find(function(x) { return x.id === target; });
+  if (!p) return;
+  var die = packInjuryDie(val("inj-f-die")), from = parseInt(val("inj-f-from"), 10), to = parseInt(val("inj-f-to"), 10) || from;
+  if (val("inj-f-from") !== "" && !(from >= 1 && to >= from && to <= die)) { showToast("Диапазон — от 1 до " + die + ", «от» не больше «до»", "warn"); return; }
+  var same = function(x) { return x.name.toLowerCase() === name.toLowerCase(); };
+  var hit = from >= 1 && p.injuries.find(function(x) { return !same(x) && x.from && x.to <= die && from <= x.to && to >= x.from; });
+  if (hit) { showToast("Диапазон пересекается с «" + hit.name + "» (" + hit.from + "–" + hit.to + ")", "warn"); return; }
+  var big = p.injuries.find(function(x) { return !same(x) && x.from && x.to > die; });
+  if (big) { showToast("Строка «" + big.name + "» (" + big.from + "–" + big.to + ") не помещается в к" + die + " — выберите кость больше", "warn"); return; }
+  if (!p.injuries.some(same) && p.injuries.length >= PACK_LIMITS.injuries) { showToast("В пакете уже " + PACK_LIMITS.injuries + " травм", "warn"); return; }
+  if (from >= 1) { row.from = from; row.to = to; }
+  var old = p.injuries.find(same);
+  var r = packEdit(target, function(pk) {
+    pk.injuryDie = die;
+    var i = pk.injuries.findIndex(same);
+    if (i >= 0) { row.id = pk.injuries[i].id; row.name = pk.injuries[i].name; pk.injuries[i] = row; } else pk.injuries.push(row);
+  });
+  if (!r.ok) { showToast(r.error, "error"); return; }
+  _injFormOpen = false;
+  renderInjuries();
+  showToast("Травма «" + name + "» " + (old ? "обновлена" : "сохранена") + " в пакете «" + p.name + "»", "success");
+}
+function injuryRemove(id) {
+  var char = getCurrentChar();
+  if (!char) return;
+  var i = rulesInjuries(char).find(function(x) { return x.id === id; });
+  if (!i) return;
+  char.injuries = char.injuries.filter(function(x) { return x !== i; });
+  _injuriesChanged(char, "травма вылечена: " + i.name);
+  showToast("«" + i.name + "» — вылечено", "success");
+}
+function injuryDay(id) {
+  var char = getCurrentChar();
+  var i = char && rulesInjuries(char).find(function(x) { return x.id === id; });
+  if (!i || !i.daily) return;
+  i.days = Math.min(999, (i.days || 0) + 1);
+  _injuriesChanged(char, "травма «" + i.name + "»: сутки " + i.days);
+  if (rulesInjuryHpDead(char)) {
+    showToast("💀 Максимум хитов упал до 0 — персонаж погиб", "error");
+    if (typeof loadDeathSaves === "function") loadDeathSaves();
+  }
 }

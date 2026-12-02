@@ -1083,6 +1083,16 @@ function migrateCharacter(char) {
     char.customClasses = (typeof packClassesClean === "function") ? packClassesClean(char.customClasses).slice(0, 10) : (Array.isArray(char.customClasses) ? char.customClasses : []);
     char.schemaVersion = 55;
   }
+  if (v < 56) {
+    // ХБП-13в: свои расы персонажа — новое поле; битые записи отбрасываем
+    char.customRaces = (typeof packRacesClean === "function") ? packRacesClean(char.customRaces).slice(0, 30) : (Array.isArray(char.customRaces) ? char.customRaces : []);
+    char.schemaVersion = 56;
+  }
+  if (v < 57) {
+    // ХБП-12а: травмы персонажа — новое поле; битые записи отбрасываем
+    char.injuries = (typeof injuriesClean === "function") ? injuriesClean(char.injuries) : (Array.isArray(char.injuries) ? char.injuries : []);
+    char.schemaVersion = 57;
+  }
   // Импорт-устойчивость: _isValidImportedChar проверяет только class+level,
   // поэтому валидный для импорта JSON может не содержать обязательных объектов
   // (combat, stats, …) — рендер падал на char.combat.hpCurrent. Достраиваем

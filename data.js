@@ -26,7 +26,7 @@ function safeImageSrc(src) {
 }
 
 // ── Версия схемы персонажа — увеличивать при изменении структуры ──────────────
-const SCHEMA_VERSION = 55;
+const SCHEMA_VERSION = 57;
 
 // ── Типы урона PHB 5e ──────────────────────────────────────────────────────────
 const DAMAGE_TYPES = [
@@ -70,6 +70,8 @@ const DEFAULT_CHARACTER = {
   customWeapons: [], // HB-5: своё (хомбрю) оружие персонажа; сливается с WEAPON_PRESETS на чтении (_weaponCatalog)
   customSubclasses: [], // HB-8: свои подклассы персонажа — [{name, cls, features:[{level,name,desc}], homebrew}]; подмешиваются в edData
   customClasses: [], // ХБП-10в: свои классы персонажа — записи packClassClean; подмешиваются в edData
+  customRaces: [], // ХБП-13в: свои расы персонажа — записи packRaceClean; подмешиваются в edData
+  injuries: [], // ХБП-12а: травмы — записи injuriesClean (rules.js); in-play, вне замка
   packs: [], // ХБП-4: использованные пакеты хоумбрю — [{id, packVersion}], пересобирает _charPacksStamp
   inventory:  { weapon:[], armor:[], potion:[], scroll:[], tool:[], material:[], other:[] },
   equipState: { backpackOff: false },
@@ -157,6 +159,30 @@ const SAVES_DATA = [
   {key: 'int', name: 'Интеллект',      icon: '🧠', desc: 'Иллюзии, ментальный урон, магия разума'},
   {key: 'wis', name: 'Мудрость',       icon: '👁️', desc: 'Очарование, страх, ментальные эффекты'},
   {key: 'cha', name: 'Харизма',        icon: '🎭', desc: 'Изгнание, ментальный контроль, магия фей'}
+];
+
+// ХБП-12а: длительные травмы, DMG 2014 гл. 9, с. 272 (к20). Бросок — при крите по персонажу,
+// при 0 хитов или провале спасброска от смерти на 5+. effects — rulesInjuryEffects (rules.js);
+// daily — «Прошли сутки» снижает максимум хитов на 1.
+const INJURY_TABLE_2014 = [
+  { from: 1, to: 1, name: "Потеря глаза", effects: [{ kind: "checkDis", skill: "Внимательность" }, { kind: "attackDis", range: "ranged" }],
+    desc: "Помеха на проверки Мудрости (Внимательность), полагающиеся на зрение, и на броски дальнобойных атак. Без второго глаза — ослеплён. Возвращает магия вроде «Регенерации»." },
+  { from: 2, to: 2, name: "Потеря руки или кисти", effects: [],
+    desc: "Нельзя держать что-либо двумя руками, в руке — только один предмет. Возвращает магия вроде «Регенерации»." },
+  { from: 3, to: 3, name: "Потеря ноги или ступни", effects: [{ kind: "speedHalf" }],
+    desc: "Скорость ходьбы вдвое меньше, нужна трость или костыль (протез снимает это). После действия «Рывок» — падаете ничком. Помеха на проверки Ловкости, чтобы удержать равновесие. Возвращает магия вроде «Регенерации»." },
+  { from: 4, to: 4, name: "Хромота", effects: [{ kind: "speed", value: -5 }],
+    desc: "Скорость ходьбы −5 фт. После действия «Рывок» — спасбросок Ловкости Сл 10, при провале падаете ничком. Снимается магическим лечением." },
+  { from: 5, to: 7, name: "Внутренняя травма", effects: [],
+    desc: "Пытаясь совершить действие в бою, сделайте спасбросок Телосложения Сл 15. Провал — действие потеряно и реакции недоступны до начала вашего следующего хода. Проходит от магического лечения или после 10 дней без нагрузок, кроме отдыха." },
+  { from: 8, to: 10, name: "Сломанные рёбра", effects: [],
+    desc: "Как внутренняя травма, но Сл 10." },
+  { from: 11, to: 13, name: "Ужасный шрам", effects: [{ kind: "checkDis", skill: "Убеждение" }, { kind: "checkAdv", skill: "Запугивание" }],
+    desc: "Помеха на проверки Харизмы (Убеждение), преимущество на проверки Харизмы (Запугивание). Снимает магическое лечение 6-го круга и выше («Полное исцеление», «Регенерация»)." },
+  { from: 14, to: 16, name: "Гноящаяся рана", effects: [], daily: true,
+    desc: "Максимум хитов −1 за каждые 24 часа с раной; на 0 — смерть. Проходит от магического лечения или после 10 успешных проверок Мудрости (Медицина) Сл 15 — по одной в сутки." },
+  { from: 17, to: 20, name: "Незначительный шрам", effects: [],
+    desc: "Без вредных эффектов. Снимает магическое лечение 6-го круга и выше." }
 ];
 
 const CONDITIONS = [
@@ -3914,6 +3940,9 @@ function edData(char) {
   if (typeof _edWithPacks === "function") set = _edWithPacks(set, ed === "2024" ? "2024" : "2014");
   if (char && Array.isArray(char.customClasses) && char.customClasses.length && typeof _edWithCustomClasses === "function") {
     set = _edWithCustomClasses(set, char.customClasses, book);
+  }
+  if (char && Array.isArray(char.customRaces) && char.customRaces.length && typeof _edWithCustomRaces === "function") {
+    set = _edWithCustomRaces(set, char.customRaces, book, ed === "2024" ? "2024" : "2014");
   }
   if (char && Array.isArray(char.customSubclasses) && char.customSubclasses.length) {
     return _edWithCustomSubclasses(set, char.customSubclasses);

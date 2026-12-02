@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v645';
+const CACHE_NAME = 'dnd-sheet-v646';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,30 +148,30 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '96c9db208d61f3983e02',
-  './index.html': '96c9db208d61f3983e02',
-  './style.css': '764b967ea043b2b36bbc',
+  './': '17f48e1be6d106788c7b',
+  './index.html': '17f48e1be6d106788c7b',
+  './style.css': 'e93f65404f89b8326ae0',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '6c9d7d708cefd0051015',
-  './data.js': '7a445c724e14652364fa',
+  './version.js': 'c12f11bc587df85171f0',
+  './data.js': '35270ecd4e6d05ee8c14',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
   './character-builds.js': '199deceae62a5d76fb1a',
   './glossary-data.js': '9527a894523806e106db',
   './spells.js': 'f70109447863fd16c82b',
   './spell-effects.js': '0edfb261b98ad2e0556d',
-  './rules.js': '645d4b969f89a7461f00',
-  './app-migrate.js': 'a7cae5921c7593f1b0de',
+  './rules.js': 'aabc6f33d306a5c784d6',
+  './app-migrate.js': '2045c351c30a4774fb2b',
   './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': '6a6bc32eed2407b03ac2',
-  './app-io.js': '9a15c729be151b68d357',
+  './app-io.js': 'd251291c6becf2232164',
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
-  './app-combat.js': 'cac3f955a1ddde800ec9',
-  './app-conditions.js': '087d7bd445ed0721d124',
+  './app-combat.js': '78d4144b89ca83c0d82d',
+  './app-conditions.js': '94b1fb452468132793e2',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
   './app-hp.js': '6e4859f42187f2540528',
@@ -233,7 +233,7 @@ const FILE_HASHES = {
   './assets/conditions/unconscious.webp': '48d48a5d637ee0b3edf0',
   './assets/d20-fab.webp': '16fa31348567bf909cbf',
   './assets/textures/dice-tray.jpg': '92822b7a73279a5fafbe',
-  './app-inventory.js': 'e936a78b9422e17e9bf1',
+  './app-inventory.js': 'd4259620a43f2ae1a0bb',
   './magic-items.js': 'dd8c688ea54fdd7227da',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './app-party.js': 'b5a2b1a45f20acfb24ab',
@@ -241,7 +241,7 @@ const FILE_HASHES = {
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': 'd023dfb70a3af70421db',
-  './app-settings.js': 'c5c87ecfdf6a89eb8e35',
+  './app-settings.js': '153572140edb3151d2f2',
   './app-ui.js': 'ec485c6a3a8c16a5c8a6',
   './app-home.js': 'e32f75f66e05b1b12741',
   './app-asi.js': '898257cfe1c12c28b6cc',
@@ -261,7 +261,7 @@ const FILE_HASHES = {
   './vendor/fonts/eb-garamond-latin-400-normal.woff2': 'b63448e2680a0dbde70e',
   './vendor/fonts/eb-garamond-latin-600-normal.woff2': 'ab02e032e749d28f6d23',
   './vendor/fonts/eb-garamond-latin-700-normal.woff2': '5d0f8a497a48fd2a3611',
-  './manifest.json': '8f85ba5296c14ae8cf88',
+  './manifest.json': '6138cd8386d487fba6aa',
   './icons/icon-192.png': '285ac3830193b3308c59',
   './icons/icon-512.png': '9d462208d91c8bbec688',
   './icons/icon-maskable-192.png': '5487d3cbe6a1d97f5057',

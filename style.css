@@ -17118,3 +17118,12 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
   #screen-wiki .page-stage { max-width: 1040px; }
   .wiki-cols { column-count: 2; column-gap: var(--sp-6, 48px); }
 }
+
+/* ХБП-12а: травмы — плоские строки рядом с состояниями */
+.inj-row { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.inj-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 240px; }
+.inj-name { font-weight: 600; color: var(--text); }
+.inj-fx { font-size: var(--fs-sm); color: var(--accent); }
+.inj-desc { font-size: var(--fs-sm); color: var(--home-sub); }
+.inj-acts { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.inj-add { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }

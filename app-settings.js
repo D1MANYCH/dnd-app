@@ -594,19 +594,20 @@ function _renderHomebrewScreen() {
     html += '<p class="ag-note">Занято ' + Math.ceil(u.packs / 1024) + ' КБ из ' + (PACK_LIMITS.totalChars / 1024 / 1024) + ' МБ. Пакеты живут только в этом браузере — храните файлы экспорта.</p>';
   }
   html += _hbClassFormHtml(char, ed);
+  html += _hbRaceFormHtml(char, ed);
   if (char) {
     if (!window.MAGIC_ITEMS && typeof window.ensureMagicItems === 'function') {
       window.ensureMagicItems().then(function () { if (window.MAGIC_ITEMS) _renderHomebrewScreen(); }).catch(function () {});
     }
-    var hb = charHomebrew(char), n = hb.classes.length + hb.subclasses.length + hb.weapons.length + hb.spells.length + hb.items.length;
+    var hb = charHomebrew(char), n = hb.classes.length + hb.races.length + hb.subclasses.length + hb.weapons.length + hb.spells.length + hb.items.length;
     html += '<h3 class="books-group-title">Хоумбрю персонажа «' + escapeHtml(char.name || 'Без\u00a0имени') + '»</h3>';
     if (!n) {
-      html += '<p class="ag-note">У персонажа нет своих классов, подклассов, оружия в каталоге, своих заклинаний и магпредметов (с настройкой, зарядами или эффектами).</p>';
+      html += '<p class="ag-note">У персонажа нет своих классов, рас, подклассов, оружия в каталоге, своих заклинаний и магпредметов (с настройкой, зарядами или эффектами).</p>';
     } else {
       var opts = '<option value="">в\u00a0новый пакет</option>';
       PACKS.forEach(function (p) { if (p.edition === ed) opts += '<option value="' + p.id + '">в пакет «' + escapeHtml(p.name) + '»</option>'; });
       html += '<div class="theme-picker-row list-row hb-new-row">' +
-        '<span class="theme-picker-label">' + [hb.classes.length ? hb.classes.length + ' класс.' : '', hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : '', hb.items.length ? hb.items.length + ' предм.' : ''].filter(Boolean).join(', ') + '</span>' +
+        '<span class="theme-picker-label">' + [hb.classes.length ? hb.classes.length + ' класс.' : '', hb.races.length ? hb.races.length + ' рас.' : '', hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : '', hb.items.length ? hb.items.length + ' предм.' : ''].filter(Boolean).join(', ') + '</span>' +
         '<select id="hb-extract-target" aria-label="Куда вынести">' + opts + '</select>' +
         '<button type="button" class="hp-act" onclick="hbExtract()">Вынести в пакет</button></div>' +
         '<p class="ag-note">Копия: у персонажа всё остаётся. Пакет редакции ' + ed + '.</p>';
@@ -827,6 +828,185 @@ function hbClassDelete() {
   if (window.AppLog) AppLog.action('packs', 'свой класс персонажа удалён: ' + _hbClassDraft.name);
   _hbClassAfterSave(char);
   showToast('Класс удалён у персонажа', 'success');
+}
+// ХБП-13в: своя раса — персонажу или в пакет редакции. Правка берёт запись целиком: поля вне формы
+// (инструменты, +1 на выбор, гибкие характеристики, отдельное оружие) сохраняются как были.
+var _hbRaceDraft = null;  // { src: 'char' | id пакета | '', name: прежнее имя, race: запись }
+function _hbRaceSources(char, ed) {
+  var out = [];
+  if (char && Array.isArray(char.customRaces)) {
+    char.customRaces.forEach(function (r) { if (r && r.name) out.push({ src: 'char', r: r, label: r.name + ' · у персонажа' }); });
+  }
+  PACKS.forEach(function (p) {
+    if (p.edition === ed) (p.races || []).forEach(function (r) { out.push({ src: p.id, r: r, label: r.name + ' · ' + p.name }); });
+  });
+  return out;
+}
+function _hbRaceFormHtml(char, ed) {
+  var targets = [];
+  if (char) targets.push(['char', 'персонажу «' + (char.name || 'Без имени') + '»']);
+  PACKS.forEach(function (p) { if (p.edition === ed) targets.push([p.id, 'в пакет «' + p.name + '»']); });
+  if (!_hbRaceDraft) {
+    if (!targets.length) return '';
+    return '<div class="list-row"><button type="button" class="hp-act" onclick="hbRaceOpen()">' + (ed === '2024' ? 'Свой вид' : 'Своя раса') + '</button></div>';
+  }
+  var d = _hbRaceDraft, r = d.race, is24 = ed === '2024';
+  var opt = function (v, label, cur) { return '<option value="' + escapeHtml(String(v)) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>'; };
+  var chk = function (id, val, on, label) { return '<label><input type="checkbox" data-hbr="' + id + '" value="' + escapeHtml(val) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(label) + '</label>'; };
+  var srcs = _hbRaceSources(char, ed), edit = '<option value="">' + (is24 ? 'новый вид' : 'новая раса') + '</option>';
+  srcs.forEach(function (s, i) { edit += opt(i, 'править: ' + s.label, d.name && s.src === d.src && s.r.name === d.name ? i : ''); });
+  var size = '', skCount = '', sk = '', fixed = opt('', 'без постоянного навыка', r.skills.fixed), tgt = '', lch = '', stats = '', arm = '';
+  PACK_RACE_SIZES.forEach(function (s) { size += opt(s, s, r.size); });
+  for (var n = 0; n <= 4; n++) skCount += opt(n, 'навыков на выбор: ' + n, r.skills.count);
+  (typeof skills !== 'undefined' ? skills : []).forEach(function (s) {
+    sk += chk('skills', s.name, r.skills.from.indexOf(s.name) >= 0, s.name);
+    fixed += opt(s.name, 'навык: ' + s.name, r.skills.fixed);
+  });
+  targets.forEach(function (t) { tgt += opt(t[0], t[1], d.src || targets[0][0]); });
+  if (!is24) {
+    for (var c = 0; c <= 5; c++) lch += opt(c, 'языков на выбор: ' + c, r.languages.choice);
+    HB_CLASS_STATS.forEach(function (s) {
+      var o = '';
+      for (var v = -3; v <= 3; v++) o += opt(v, s[1] + ' ' + (v > 0 ? '+' + v : v), r.stats[s[0]] || 0);
+      stats += '<select id="hb-race-st-' + s[0] + '" aria-label="Бонус ' + s[1] + '">' + o + '</select>';
+    });
+    [['light', 'лёгкие'], ['medium', 'средние'], ['heavy', 'тяжёлые'], ['shield', 'щиты']].forEach(function (a) { arm += chk('armor', a[0], r.armor.indexOf(a[0]) >= 0, a[1]); });
+    [['simple', 'простое оружие'], ['martial', 'воинское оружие']].forEach(function (a) { arm += chk('weapons', a[0], r.weapons.indexOf(a[0]) >= 0, a[1]); });
+  }
+  var feats = r.features.map(function (f) { return f.name + (f.desc ? ' — ' + f.desc : ''); }).join('\n');
+  return '<h3 class="books-group-title">' + (is24 ? 'Свой вид' : 'Своя раса') + '</h3>' +
+    (srcs.length ? '<div class="theme-picker-row list-row hb-new-row"><select id="hb-race-edit" aria-label="Какая раса" onchange="hbRacePick(this.value)">' + edit + '</select></div>' : '') +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<input type="text" id="hb-race-name" maxlength="60" placeholder="Название" aria-label="Название расы" value="' + escapeHtml(r.name || '') + '">' +
+      '<select id="hb-race-size" aria-label="Размер">' + size + '</select></div>' +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<label>Скорость <input type="number" id="hb-race-speed" min="5" max="120" step="5" value="' + r.speed + '" aria-label="Скорость, фт"></label>' +
+      '<label>Тёмное зрение <input type="number" id="hb-race-dv" min="0" max="300" step="5" value="' + r.darkvision + '" aria-label="Тёмное зрение, фт"></label></div>' +
+    (is24 ? '' :
+      '<div class="theme-picker-row list-row hb-new-row"><span class="theme-picker-label">Характеристики</span>' + stats + '</div>' +
+      '<div class="theme-picker-row list-row hb-new-row">' +
+        '<input type="text" id="hb-race-lang" maxlength="200" placeholder="Языки: Общий, Эльфийский" aria-label="Языки" value="' + escapeHtml(r.languages.fixed.join(', ')) + '">' +
+        '<select id="hb-race-lch" aria-label="Языков на выбор">' + lch + '</select></div>' +
+      '<div class="list-row hb-new-row">' + arm + chk('feat', '1', r.feat, 'черта на 1 уровне') + '</div>' +
+      '<div class="theme-picker-row list-row hb-new-row"><select id="hb-race-fixed" aria-label="Постоянный навык">' + fixed + '</select></div>') +
+    '<div class="theme-picker-row list-row hb-new-row"><select id="hb-race-skcount" aria-label="Число навыков">' + skCount + '</select></div>' +
+    '<div class="list-row hb-new-row">' + sk + '</div>' +
+    '<div class="list-row hb-new-row"><textarea id="hb-race-traits" rows="3" maxlength="3000" placeholder="Особенности текстом: сопротивления, врождённые заклинания" aria-label="Особенности">' + escapeHtml(r.traits || '') + '</textarea></div>' +
+    '<div class="list-row hb-new-row"><textarea id="hb-race-feats" rows="4" placeholder="Умения, строка на умение: Название — описание" aria-label="Умения">' + escapeHtml(feats) + '</textarea></div>' +
+    '<div class="theme-picker-row list-row hb-new-row">' +
+      '<select id="hb-race-target" aria-label="Куда сохранить">' + tgt + '</select>' +
+      '<button type="button" class="hp-act" onclick="hbRaceSave()">Сохранить</button>' +
+      (d.src === 'char' && d.name ? '<button type="button" class="hp-act" onclick="hbRaceDelete()">Удалить у персонажа</button>' : '') +
+      '<button type="button" class="hp-act" onclick="hbRaceClose()">Отмена</button></div>' +
+    '<p class="ag-note">' + (is24
+      ? 'Вид 2024: характеристики и черту даёт предыстория, языки — Общий и два на выбор, постоянных навыков и владений у видов нет (PHB24). '
+      : '') + 'Раса персонажа работает без пакета и едет в его файле; одноимённую расу пакета она перекрывает. Раса пакета видна всем персонажам редакции ' + ed + ', пока пакет включён.</p>';
+}
+function hbRaceOpen() {
+  _hbRaceDraft = { src: '', name: '', race: packRaceClean({ name: 'Новая раса', languages: { fixed: ['Общий'], choice: 1 } }) };
+  _hbRaceDraft.race.name = '';
+  delete _hbRaceDraft.race.id;
+  _renderHomebrewScreen();
+  var inp = document.getElementById('hb-race-name');
+  if (inp) inp.focus();
+}
+function hbRaceClose() {
+  _hbRaceDraft = null;
+  _renderHomebrewScreen();
+}
+function hbRacePick(v) {
+  var char = _hbCurrentChar(), ed = char && char.edition === '2024' ? '2024' : '2014';
+  var s = v === '' ? null : _hbRaceSources(char, ed)[parseInt(v, 10)];
+  if (!s) { hbRaceOpen(); return; }
+  _hbRaceDraft = { src: s.src, name: s.r.name, race: JSON.parse(JSON.stringify(s.r)) };
+  _renderHomebrewScreen();
+}
+function _hbRaceRead() {
+  var el = function (id) { return document.getElementById(id); };
+  var val = function (id) { return (el(id) || {}).value || ''; };
+  var checked = function (k) {
+    return Array.prototype.map.call(document.querySelectorAll('#homebrew-body input[data-hbr="' + k + '"]:checked'), function (x) { return x.value; });
+  };
+  var r = JSON.parse(JSON.stringify(_hbRaceDraft.race));
+  r.name = val('hb-race-name').trim();
+  r.size = val('hb-race-size');
+  r.speed = parseInt(val('hb-race-speed'), 10) || 30;
+  r.darkvision = parseInt(val('hb-race-dv'), 10) || 0;
+  r.skills = { fixed: el('hb-race-fixed') ? val('hb-race-fixed') : r.skills.fixed, count: parseInt(val('hb-race-skcount'), 10) || 0, from: checked('skills') };
+  if (el('hb-race-lang')) {
+    r.stats = {};
+    HB_CLASS_STATS.forEach(function (s) { var v = parseInt(val('hb-race-st-' + s[0]), 10) || 0; if (v) r.stats[s[0]] = v; });
+    r.languages = { fixed: val('hb-race-lang').split(/[,;]/).map(function (s) { return s.trim(); }).filter(Boolean), choice: parseInt(val('hb-race-lch'), 10) || 0 };
+    r.armor = checked('armor');
+    r.weapons = checked('weapons');
+    r.feat = checked('feat').length > 0;
+  }
+  r.traits = val('hb-race-traits');
+  r.features = val('hb-race-feats').split(/\r?\n/).map(function (line) {
+    var i = line.search(/\s[—–-]\s/);
+    return { name: (i >= 0 ? line.slice(0, i) : line).trim(), desc: i >= 0 ? line.slice(i + 3).trim() : '' };
+  }).filter(function (f) { return f.name; });
+  return r;
+}
+function _hbRaceAfterSave(char) {
+  _hbRaceDraft = null;
+  _renderHomebrewScreen();
+  if (char && typeof currentId !== 'undefined' && currentId === char.id && typeof populateRaceSelect === 'function') {
+    populateRaceSelect(char);
+    if (typeof safeSet === 'function') {
+      safeSet('char-race', char.race);
+      if (char.stats) ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(function (k) {
+        safeSet('val-' + k, char.stats[k]);
+        if (typeof updateStatDisplay === 'function') updateStatDisplay(k);
+      });
+    }
+    if (typeof onRaceChange === 'function') onRaceChange();
+  }
+  if (typeof calcStats === 'function') calcStats();
+}
+function hbRaceSave() {
+  if (!_hbRaceDraft) return;
+  var char = _hbCurrentChar();
+  var r = _hbRaceRead(), target = (document.getElementById('hb-race-target') || {}).value || '';
+  if (!r.name) { showToast('Введите название', 'warn'); return; }
+  var oldName = _hbRaceDraft.src === target ? _hbRaceDraft.name : '';
+  if (target === 'char') {
+    if (!char || (typeof sheetLockGuard === 'function' && sheetLockGuard())) return;
+    var res0 = charCustomRaceSave(char, r, oldName);
+    if (!res0.ok) { showToast(res0.error, 'warn'); return; }
+    saveToLocal();
+    if (window.AppLog) AppLog.action('packs', 'своя раса персонажа сохранена: ' + res0.entry.name);
+    _hbRaceAfterSave(char);
+    showToast('«' + res0.entry.name + '» сохранена у персонажа', 'success');
+    return;
+  }
+  var p = PACKS.find(function (x) { return x.id === target; });
+  if (!p) { showToast('Пакет не найден', 'error'); return; }
+  if (packRaceNameTaken(r.name, p.edition, false)) { showToast('«' + r.name + '» уже есть в книге — выберите другое название', 'warn'); return; }
+  var e = packRaceClean(r);
+  var old = (p.races || []).find(function (x) { return x.name === (oldName || e.name); });
+  if (!oldName && old) { showToast('В пакете уже есть «' + e.name + '» — выберите её в «править» или другое название', 'warn'); return; }
+  if (oldName && oldName !== e.name && (p.races || []).some(function (x) { return x.name === e.name; })) { showToast('В пакете уже есть «' + e.name + '»', 'warn'); return; }
+  var base = old ? old.id : e.id, n = 2;
+  e.id = base;
+  while ((p.races || []).some(function (x) { return x !== old && x.id === e.id; })) e.id = base + '-' + n++;
+  var res = oldName && oldName !== e.name
+    ? packEdit(p.id, function (pk) { var i = pk.races.findIndex(function (x) { return x.name === oldName; }); if (i >= 0) pk.races[i] = e; else pk.races.push(e); })
+    : packAddEntry(p.id, 'races', e);
+  if (!res.ok) { showToast(res.error, 'error'); return; }
+  _hbRaceAfterSave(char);
+  showToast('«' + e.name + '» ' + (old ? 'обновлена' : 'сохранена') + ' в пакете «' + packName(p.id) + '»', 'success');
+}
+function hbRaceDelete() {
+  var char = _hbCurrentChar();
+  if (!char || !_hbRaceDraft || _hbRaceDraft.src !== 'char') return;
+  if (typeof sheetLockGuard === 'function' && sheetLockGuard()) return;
+  var r = charCustomRaceDelete(char, _hbRaceDraft.name);
+  if (!r.ok) { showToast(r.error, 'warn'); return; }
+  saveToLocal();
+  if (window.AppLog) AppLog.action('packs', 'своя раса персонажа удалена: ' + _hbRaceDraft.name);
+  _hbRaceAfterSave(char);
+  showToast('Удалено у персонажа', 'success');
 }
 // ХБП-5: билд из персонажа — черновик (charBuildDraft), название, роль, описание и план по уровням дописываются.
 var _hbBuildDraft = null;

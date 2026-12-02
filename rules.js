@@ -682,6 +682,57 @@ function rulesStat(char, key, base) {
   return v;
 }
 function rulesStatMod(char, key) { return getMod(rulesStat(char, key)); }
+
+// ХБП-12а: травмы персонажа (char.injuries) — { id, name, desc, effects, daily?, days? }.
+// Эффекты: checkDis/checkAdv { skill | stat } — помеха/преимущество на проверку навыка или характеристики;
+// attackDis { range: all|melee|ranged }; speed { value } — футы к скорости; speedHalf; hpMax { value } — к максимуму хитов.
+// daily — максимум хитов −1 за сутки (days).
+var INJURY_EFFECT_KINDS = ["checkDis", "checkAdv", "attackDis", "speed", "speedHalf", "hpMax"];
+function _injuryEffectClean(e) {
+  if (!e || INJURY_EFFECT_KINDS.indexOf(e.kind) === -1) return null;
+  var r = { kind: e.kind };
+  if (e.kind === "checkDis" || e.kind === "checkAdv") {
+    if (typeof e.skill === "string" && e.skill.trim()) r.skill = e.skill.trim().slice(0, 40);
+    else if (ITEM_EFFECT_STATS.indexOf(e.stat) !== -1) r.stat = e.stat;
+    else return null;
+  } else if (e.kind === "attackDis") r.range = (e.range === "melee" || e.range === "ranged") ? e.range : "all";
+  else if (e.kind === "speed" || e.kind === "hpMax") {
+    var v = Math.round(Number(e.value)) || 0;
+    if (!v) return null;
+    r.value = e.kind === "speed" ? Math.max(-60, Math.min(60, v)) : Math.max(-100, Math.min(100, v));
+  }
+  return r;
+}
+function injuriesClean(list) {
+  if (!Array.isArray(list)) return [];
+  var out = [], ids = {};
+  list.forEach(function(i) {
+    if (!i || typeof i !== "object" || typeof i.name !== "string" || !i.name.trim() || out.length >= 30) return;
+    var id = String(i.id || "").slice(0, 40) || ("inj" + out.length);
+    while (ids[id]) id += "_";
+    ids[id] = true;
+    var r = { id: id, name: i.name.trim().slice(0, 60), desc: typeof i.desc === "string" ? i.desc.slice(0, 1000) : "",
+      effects: (Array.isArray(i.effects) ? i.effects : []).map(_injuryEffectClean).filter(Boolean).slice(0, 8) };
+    if (i.daily) { r.daily = true; r.days = Math.max(0, Math.min(999, parseInt(i.days, 10) || 0)); }
+    if (typeof i.pack === "string" && i.pack) r.pack = i.pack.slice(0, 60);  // ХБП-12б: травма из таблицы пакета
+    out.push(r);
+  });
+  return out;
+}
+function rulesInjuries(char) { return (char && Array.isArray(char.injuries)) ? char.injuries : []; }
+// Сумма эффектов травм: speed — футы, speedHalf/speedFrom — id травм-причин, hpMax — к максимуму хитов.
+function rulesInjuryEffects(char) {
+  var out = { speed: 0, speedHalf: false, speedFrom: [], hpMax: 0 };
+  rulesInjuries(char).forEach(function(i) {
+    (i.effects || []).forEach(function(e) {
+      if (e.kind === "speed" && e.value) { out.speed += e.value; out.speedFrom.push("injury:" + i.id); }
+      else if (e.kind === "speedHalf") { out.speedHalf = true; out.speedFrom.push("injury:" + i.id); }
+      else if (e.kind === "hpMax") out.hpMax += e.value || 0;
+    });
+    if (i.daily && i.days) out.hpMax -= i.days;
+  });
+  return out;
+}
 function _rulesItemAcInto(char, add) {
   rulesItemEffects(char).acParts.forEach(function(p) { add(p.value, p.name); });
 }
@@ -1195,6 +1246,8 @@ function rulesExhaustionLevel(char) {
 // Максимум ХП с учётом истощения 4+ (2014: вдвое; в 2024 истощение максимум не трогает)
 function rulesEffectiveHpMax(char) {
   var max = parseInt(char && char.combat ? char.combat.hpMax : 0, 10) || 10;
+  var inj = rulesInjuryEffects(char).hpMax;  // ХБП-12а: травмы (гноящаяся рана) — до деления истощением
+  if (inj) max = Math.max(1, max + inj);
   if (char && char.edition !== "2024" && rulesExhaustionLevel(char) >= 4) return Math.max(1, Math.floor(max / 2));
   return max;
 }
@@ -1206,7 +1259,12 @@ function _condRemove(char, id) { var i = char.conditions ? char.conditions.index
 // Погиб: три провала (в т.ч. мгновенная смерть) или истощение 6
 function rulesIsDead(char) {
   var ds = char && char.deathSaves;
-  return !!(ds && _dsCount(ds.failures) >= 3) || rulesExhaustionLevel(char) >= 6;
+  return !!(ds && _dsCount(ds.failures) >= 3) || rulesExhaustionLevel(char) >= 6 || rulesInjuryHpDead(char);
+}
+// ХБП-12а: травма опустила максимум хитов до 0 — смерть (DMG 2014 с. 272, гноящаяся рана)
+function rulesInjuryHpDead(char) {
+  var inj = rulesInjuryEffects(char).hpMax;
+  return inj < 0 && (parseInt(char.combat && char.combat.hpMax, 10) || 10) + inj <= 0;
 }
 function rulesIsStable(char) {
   var ds = char && char.deathSaves;
@@ -1306,10 +1364,20 @@ var CONC_BREAK_CONDITIONS = ["incapacitated", "paralyzed", "petrified", "stunned
 // Что состояния и истощение делают с броском к20: kind — "attack" | "check" | "save",
 // ability — ключ характеристики спасброска. dis / autoFail — id состояний-причин,
 // penalty — штраф истощения 2024 (−2 за степень к любому к20).
-function rulesConditionRollMods(char, kind, ability) {
+// opts (ХБП-12а): { skill } — название навыка проверки, { ranged } — атака дальнобойная; для травм.
+function rulesConditionRollMods(char, kind, ability, opts) {
   var c = (char && char.conditions) || [];
   var has = function(id) { return c.indexOf(id) !== -1; };
   var out = { adv: [], dis: [], autoFail: [], penalty: 0 };
+  opts = opts || {};
+  rulesInjuries(char).forEach(function(i) {
+    (i.effects || []).forEach(function(e) {
+      var hit = kind === "check" && (e.kind === "checkDis" || e.kind === "checkAdv") && (e.skill ? e.skill === opts.skill : e.stat === ability);
+      if (kind === "attack" && e.kind === "attackDis") hit = e.range === "all" || (e.range === "ranged") === !!opts.ranged;
+      var list = e.kind === "checkAdv" ? out.adv : out.dis;
+      if (hit && list.indexOf("injury:" + i.id) === -1) list.push("injury:" + i.id);
+    });
+  });
   // PLAY5-2а: преимущество от эффектов (поле advantage: {check: [стат], save: [стат]})
   if (ability && (kind === "check" || kind === "save")) rulesActiveEffects(char).forEach(function(e) {
     var a = e.advantage && e.advantage[kind];
@@ -1359,6 +1427,10 @@ function rulesEffectiveSpeed(char, base) {
   var armorId = char && char.combat && char.combat.armorId;
   var preset = (armorId && typeof ARMOR_PRESETS !== "undefined") ? ARMOR_PRESETS.find(function(a) { return a.id === armorId; }) : null;
   if (preset && armorPenalties(char, preset).slowed) { base = Math.max(0, base - 10); pre.push("armor_heavy"); }
+  var inj = rulesInjuryEffects(char);  // ХБП-12а: хромота −5 фт, потеря ноги — вдвое
+  if (inj.speed) base = Math.max(0, base + inj.speed);
+  if (inj.speedHalf) base = Math.floor(base / 2);
+  pre = pre.concat(inj.speedFrom);
   if (exh > 0 && char.edition === "2024") return { speed: Math.max(0, base - 5 * exh), reasons: pre.concat(["exhaustion_" + exh]) };
   if (exh >= 5) return { speed: 0, reasons: ["exhaustion_" + exh] };
   if (exh >= 2) return { speed: Math.floor(base / 2), reasons: pre.concat(["exhaustion_" + exh]) };

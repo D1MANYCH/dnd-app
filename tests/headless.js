@@ -7651,6 +7651,197 @@
           return _raceSkillAllowance({ edition: "2024" }, "Ящер") === 2 || "skillPicks 2024";
         });
       });
+      t("[хбп-13б] раса пакета: packParts и слияние, сводка, пометки селекта, переименование доходит до персонажей и билдов", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ races: [{ id: "yashcher", name: "Ящер", stats: { con: 2 } }, { name: "Эльф", statPicks: ["str", "dex"] }],
+            builds: [{ id: "b1", title: "Ящер-воин", className: "Воин", race: "Ящер" }] })).pack];
+          _packsSeen = null;
+          var id = PACKS[0].id, lbl = _packLabelName("Эльф", PACKS[0]);
+          if (!/2 рас\./.test(_packSummary(PACKS[0]))) return "сводка " + _packSummary(PACKS[0]);
+          var a = { id: 95431, edition: "2014", race: "Ящер", appliedRace: "Ящер", class: "Воин", classes: [{ class: "Воин", level: 1 }] };
+          var parts = _charPackParts(a);
+          if (parts.length !== 1 || parts[0].races.length !== 1 || parts[0].races[0].name !== "Ящер") return "packParts " + JSON.stringify(parts);
+          if (_charPackParts({ edition: "2014", race: "Эльф" }).length) return "книжный эльф ушёл в пакет";
+          if (_charPackParts({ edition: "2014", race: lbl })[0].races[0].name !== "Эльф") return "раса с меткой";
+          if (_mergePackParts([_charPackParts(a), _charPackParts({ edition: "2014", race: lbl })])[0].races.length !== 2) return "слияние";
+          var opts = _packRaceOptions(a, edData(a).RACE_DATA);
+          if (opts.map(function(x) { return x.name + x.mark; }).join("|") !== "Ящер|" + lbl) return "селект " + JSON.stringify(opts);
+          var off = { edition: "2014", race: "Ящер", packsOff: ["HB:" + id] };
+          if (_packRaceOptions(off, edData(off).RACE_DATA).map(function(x) { return x.name + x.mark; }).join("|") !== "Ящер (пакет отключён)") return "пакет выключен";
+          var gone = { edition: "2014", race: "Тритон-х", packs: [{ id: "нет", packVersion: "1" }] };
+          if (_packRaceOptions(gone, edData(gone).RACE_DATA).pop().mark !== " (пакета нет)") return "пакета нет";
+          var w = { id: 95432, edition: "2014", race: "Эльф", class: "Воин" };
+          window.characters = [a, w];
+          var r = packEdit(id, function(pk) { pk.races[0].name = "Змей"; });
+          if (!r.ok) return "правка: " + r.error;
+          if (a.race !== "Змей" || a.appliedRace !== "Змей" || w.race !== "Эльф") return "персонажи " + a.race + "/" + w.race;
+          if (PACKS[0].builds[0].race !== "Змей") return "билд пакета остался со старой расой";
+          packEdit(id, function(pk) { pk.races[0].name = "Эльф"; pk.races[1].name = "Эльф2"; });
+          return a.race === lbl || "имя книги: " + a.race;
+        });
+      });
+      t("[хбп-13б] импорт персонажа: раса пакета под меткой переезжает на имя без метки, книжная — не трогается", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ races: [{ name: "Ящер" }, { name: "Эльф" }] })).pack];
+          _packsSeen = null;
+          var p = PACKS[0], a = { edition: "2014", race: _packLabelName("Ящер", p) }, b = { edition: "2014", race: "Эльф" };
+          _packFixRaceNames([a, b], p, p);
+          return (a.race === "Ящер" && b.race === "Эльф") || a.race + "/" + b.race;
+        });
+      });
+      t("[хбп-13в] своя раса: таблицы, имя книги отклонено, переименование, пересчёт бонусов, удаление, миграция", function(){
+        return _hbp4Env(function(){
+          PACKS = []; _packsSeen = null;
+          var c = { id: 95441, edition: "2014", race: "", class: "Воин", level: 1, stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } };
+          var r = charCustomRaceSave(c, { name: "Ящер", stats: { con: 2 }, speed: 35, skills: { fixed: "Выживание" }, feat: true });
+          if (!r.ok) return "сохранение: " + r.error;
+          var v = edData(c);
+          if (!v.RACE_DATA["Ящер"] || v.RACE_DATA["Ящер"].source !== "HB" || v.RACE_DATA["Ящер"].speed !== 35) return "таблицы " + JSON.stringify(v.RACE_DATA["Ящер"]);
+          if (v.RACE_FIXED_SKILLS["Ящер"] !== "Выживание" || v.RACE_BONUS_FEATS["Ящер"] !== 1) return "навык/черта";
+          if (_packRaceOptions(c, v.RACE_DATA).map(function(x) { return x.name + x.mark; }).join("|") !== "Ящер") return "селект";
+          if (charCustomRaceSave(c, { name: "Эльф" }).ok) return "имя книги принято";
+          c.race = c.appliedRace = "Ящер"; c.stats.con = 12; c.appliedRaceBonus = { con: 2 };
+          r = charCustomRaceSave(c, Object.assign({}, c.customRaces[0], { name: "Змей", stats: { dex: 1 } }), "Ящер");
+          if (!r.ok || c.race !== "Змей" || c.appliedRace !== "Змей" || c.customRaces.length !== 1) return "переименование " + c.race;
+          if (c.stats.con !== 10 || c.stats.dex !== 11 || JSON.stringify(c.appliedRaceBonus) !== '{"dex":1}') return "бонусы " + JSON.stringify(c.stats);
+          if (charCustomRaceDelete(c, "Змей").ok) return "удалена выбранная";
+          c.race = "Эльф";
+          if (!charCustomRaceDelete(c, "Змей").ok || c.customRaces.length) return "удаление";
+          var m = migrateCharacter({ id: 95442, class: "Воин", level: 1, schemaVersion: 55, customRaces: [null, { name: "Х" }, { name: "Х" }] });
+          return (m.schemaVersion === SCHEMA_VERSION && m.customRaces.length === 1) || "миграция: " + JSON.stringify(m.customRaces);
+        });
+      });
+      t("[хбп-13в] правка выбранной своей расы не откатывается полями характеристик; новая раса берёт id из названия", function(){
+        var savedChars = window.characters, savedId = window.currentId;
+        try {
+          return _hbp4Env(function(){
+            PACKS = []; _packsSeen = null;
+            hbRaceOpen();
+            var draft = _hbRaceDraft && _hbRaceDraft.race;
+            if (!draft || draft.id !== undefined) return "заготовка с id " + (draft && draft.id);
+            var e = packRaceClean(Object.assign({}, draft, { name: "Ящер" }));
+            if (e.id !== packRaceClean({ name: "Ящер" }).id || e.id === "новая-раса") return "id новой расы: " + e.id;
+            var c = { id: "t-hbp13v-stats", edition: "2014", race: "Ящер", appliedRace: "Ящер", appliedRaceBonus: { con: 2 }, class: "Воин", level: 1,
+              stats: { str: 10, dex: 10, con: 12, int: 10, wis: 10, cha: 10 }, saves: {}, skills: [], expertiseSkills: [], combat: {},
+              spells: { stat: "", slots: {}, slotsUsed: {}, prepared: [] }, customRaces: [packRaceClean({ name: "Ящер", stats: { con: 2 } })] };
+            window.characters = [c]; window.currentId = c.id;
+            ["str", "dex", "con", "int", "wis", "cha"].forEach(function(k) { _ensureInput("val-" + k, String(c.stats[k])); });
+            var r = charCustomRaceSave(c, Object.assign({}, c.customRaces[0], { stats: { dex: 2 } }), "Ящер");
+            if (!r.ok) return "сохранение: " + r.error;
+            _hbRaceAfterSave(c);
+            return (c.stats.con === 10 && c.stats.dex === 12 && String(document.getElementById("val-dex").value) === "12") || "характеристики " + JSON.stringify(c.stats);
+          });
+        } finally { _hbRaceDraft = null; window.characters = savedChars; window.currentId = savedId; }
+      });
+      t("[хбп-12а] травмы: очистка, помеха на навык и дальнобойные атаки, скорость, максимум хитов, миграция", function(){
+        var l = injuriesClean([{ id: "a", name: " Глаз ", effects: [{ kind: "checkDis", skill: "Внимательность" }, { kind: "fly" }, { kind: "speed", value: 0 }, { kind: "attackDis", range: "x" }] },
+          { id: "a", name: "Рана", daily: true, days: "3" }, { name: "" }, null]);
+        if (l.length !== 2 || l[0].name !== "Глаз" || l[0].effects.length !== 2 || l[0].effects[1].range !== "all" || l[1].id === "a" || l[1].days !== 3) return "очистка " + JSON.stringify(l);
+        var eye = INJURY_TABLE_2014[0], c = { edition: "2014", conditions: [], combat: { hpMax: 20 }, injuries: injuriesClean([Object.assign({ id: "e" }, eye)]) };
+        if (rulesConditionRollMods(c, "check", "wis", { skill: "Внимательность" }).dis.join() !== "injury:e") return "Внимательность";
+        if (rulesConditionRollMods(c, "check", "wis").dis.length || rulesConditionRollMods(c, "check", "wis", { skill: "Проницательность" }).dis.length) return "лишняя помеха на проверку";
+        if (rulesConditionRollMods(c, "attack", null, { ranged: true }).dis.join() !== "injury:e" || rulesConditionRollMods(c, "attack", null, { ranged: false }).dis.length) return "атаки";
+        c.injuries = injuriesClean([Object.assign({ id: "s" }, INJURY_TABLE_2014[6])]);
+        if (rulesConditionRollMods(c, "check", "cha", { skill: "Запугивание" }).adv.join() !== "injury:s" || rulesConditionRollMods(c, "check", "cha", { skill: "Убеждение" }).dis.join() !== "injury:s") return "шрам";
+        c.injuries = injuriesClean([Object.assign({ id: "h" }, INJURY_TABLE_2014[3])]);
+        var sp = rulesEffectiveSpeed(c, 30);
+        if (sp.speed !== 25 || sp.reasons.indexOf("injury:h") === -1) return "хромота " + JSON.stringify(sp);
+        c.injuries = injuriesClean([Object.assign({ id: "n" }, INJURY_TABLE_2014[2])]);
+        if (rulesEffectiveSpeed(c, 30).speed !== 15) return "нога";
+        c.injuries = injuriesClean([Object.assign({ id: "f", days: 3 }, INJURY_TABLE_2014[7])]);
+        if (rulesEffectiveHpMax(c) !== 17) return "гноящаяся рана " + rulesEffectiveHpMax(c);
+        c.conditions = ["exhaustion_4"];
+        if (rulesEffectiveHpMax(c) !== 8) return "с истощением 4: " + rulesEffectiveHpMax(c);
+        c.conditions = [];
+        if (rulesIsDead(c)) return "мёртв при максимуме 17";
+        c.injuries[0].days = 20;
+        if (!rulesIsDead(c)) return "максимум 0 — не мёртв";
+        var m = migrateCharacter({ id: 95450, class: "Воин", level: 1, schemaVersion: 56, injuries: [null, { name: "Х", effects: [{ kind: "hpMax", value: -2 }] }] });
+        return (m.schemaVersion === SCHEMA_VERSION && m.injuries.length === 1 && m.injuries[0].effects[0].value === -2) || "миграция " + JSON.stringify(m.injuries);
+      });
+      t("[хбп-12а] таблица DMG: к20 → строка, сутки гноящейся раны, лечение; в 2024 таблицы нет", function(){
+        return _hbp4Env(function(){
+          var c = { id: "t-hbp12a", edition: "2014", conditions: [], combat: { hpMax: 20, hpCurrent: 20 }, stats: {} };
+          window.characters = [c]; window.currentId = c.id;
+          if (INJURY_TABLE_2014.length !== 9 || INJURY_TABLE_2014[8].to !== 20) return "таблица";
+          var e = injuryAddFromTable(c, 4);
+          if (!e || e.name !== "Хромота" || c.injuries.length !== 1) return "к20=4: " + (e && e.name);
+          if (injuryAddFromTable(c, 15).name !== "Гноящаяся рана") return "к20=15";
+          injuryDay(c.injuries[1].id); injuryDay(c.injuries[1].id);
+          if (rulesEffectiveHpMax(c) !== 18 || c.combat.hpCurrent !== 18) return "сутки: " + rulesEffectiveHpMax(c) + "/" + c.combat.hpCurrent;
+          injuryRemove(c.injuries[0].id);
+          if (c.injuries.length !== 1 || c.injuries[0].name !== "Гноящаяся рана") return "лечение";
+          return injuryAddFromTable({ edition: "2024", injuries: [] }, 4) === null || "в 2024 добавилась травма";
+        });
+      });
+      t("[хбп-12б] травмы пакета: чистка таблицы, бросок по кости пакета, packParts, синхронизация, сводка, форма", function(){
+        return _hbp4Env(function(){
+          var n = _normalizePack(_hbpRaw({ edition: "2024", injuryDie: 6, injuries: [
+            { name: "Вывих", from: 1, to: 2, effects: [{ kind: "speed", value: -10 }] }, { name: "Ожог", from: 2, to: 4 }, { name: "вывих", from: 5 },
+            { name: "Контузия", from: 5, to: 9, effects: [{ kind: "checkDis", stat: "int" }] }, { name: "Шок", from: 6 }, { name: "" }] })).pack;
+          if (n.injuryDie !== 6 || n.injuries.length !== 4) return "чистка " + JSON.stringify(n.injuries);
+          if (n.injuries[0].to !== 2 || n.injuries[1].from || n.injuries[2].from || n.injuries[3].from !== 6 || n.injuries[3].to !== 6) return "диапазоны " + JSON.stringify(n.injuries);
+          if (_normalizePack(_hbpRaw({ injuryDie: 7 })).pack.injuryDie !== 20) return "кость";
+          if (_packSummary(n).indexOf("4 травм") < 0) return "сводка " + _packSummary(n);
+          PACKS = [n]; _packsSeen = null;
+          var c = { id: "t-hbp12b", edition: "2024", conditions: [], combat: { hpMax: 20, hpCurrent: 20 }, stats: {} };
+          window.characters = [c]; window.currentId = c.id;
+          var tb = _injuryTables(c);
+          if (tb.length !== 1 || tb[0].key !== n.id || tb[0].die !== 6) return "таблицы 2024";
+          if (_injuryTables({ edition: "2014" }).length !== 1) return "пакет 2024 виден в 2014";
+          if (injuryAddFromTable(c, 3, n.id) !== null) return "дыра в таблице";
+          var e = injuryAddFromTable(c, 1, n.id);
+          if (!e || e.name !== "Вывих" || e.pack !== n.id || rulesInjuryEffects(c).speed !== -10) return "к6=1";
+          var parts = _charPackParts(c);
+          if (parts.length !== 1 || parts[0].injuries.length !== 1 || parts[0].injuryDie !== 6) return "packParts " + JSON.stringify(parts);
+          packEdit(n.id, function(pk) { pk.injuries[0].effects = [{ kind: "speed", value: -5 }]; });
+          if (c.injuries[0].effects[0].value !== -5 || c.injuries[0].id !== e.id) return "синхронизация";
+          _injFormOpen = false; injuryFormToggle();
+          if ($("inj-f-name")) {
+            $("inj-f-name").value = "Перелом"; $("inj-f-k0").value = "attackDis"; $("inj-f-v0").value = "рукопашные";
+            $("inj-f-target").value = n.id; $("inj-f-from").value = "2"; $("inj-f-die").value = "6";
+            injuryFormSave();
+            if (PACKS[0].injuries.length !== 4) return "пересечение сохранилось";
+            $("inj-f-from").value = "3"; $("inj-f-to").value = "5";
+            injuryFormSave();
+            var pi = PACKS[0].injuries.find(function(x) { return x.name === "Перелом"; });
+            if (!pi || pi.from !== 3 || pi.to !== 5 || pi.effects[0].range !== "melee") return "форма в пакет " + JSON.stringify(pi);
+          }
+          _injFormOpen = false;
+          return true;
+        });
+      });
+      t("[хбп-13в] своя раса перекрывает расу пакета с тем же именем, следы пакета не остаются; вид 2024 без владений", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ races: [{ name: "Ящер", statPicks: ["str", "dex"], skills: { count: 1, from: ["Атлетика"] } }] })).pack]; _packsSeen = null;
+          var c = { id: 95443, edition: "2014", race: "Ящер", customRaces: [packRaceClean({ name: "Ящер", stats: { wis: 1 } })] };
+          var v = edData(c);
+          if (v.RACE_DATA["Ящер"].source !== "HB" || v.RACE_STAT_PICKS["Ящер"] || v.RACE_SKILL_PICKS["Ящер"]) return "перекрытие " + JSON.stringify(v.RACE_DATA["Ящер"]);
+          if (_charPackParts(c).length) return "своя раса ушла в пакет";
+          var d = { id: 95444, edition: "2024", race: "Ящер", customRaces: [packRaceClean({ name: "Ящер", skills: { count: 1 }, armor: ["light"] })] };
+          var w = edData(d);
+          return (w.RACE_DATA["Ящер"].source === "HB" && w.RACE_DATA["Ящер"].skillPicks === 1 && !w.RACE_ARMOR["Ящер"] && w.RACE_LANGUAGES["Ящер"].choice === 2) || "2024 " + JSON.stringify(w.RACE_DATA["Ящер"]);
+        });
+      });
+      t("[хбп-13в] импорт без пакета: раса пакета — своей расой, «Добавить пакет» убирает копию", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ races: [{ name: "Ящер", stats: { con: 2 } }] })).pack]; _packsSeen = null;
+          var ch = { id: 95445, name: "Яш", edition: "2014", race: "Ящер", appliedRace: "Ящер", class: "Воин", level: 1, classes: [{ class: "Воин", level: 1 }] };
+          var text = _buildCharEnvelope(ch);
+          PACKS = []; _packsSeen = null;
+          window.characters = []; window.hpHistory = [];
+          var pending = null;
+          window.showToast = function(){};
+          window.showConfirmModal = function(ti, m, ok){ if (ti === "Импорт персонажа") ok(); else pending = ok; };
+          _importOneCharText(text);
+          var c = characters[0];
+          if (!c || !pending) return "нет вопроса о пакете";
+          if (!isCustomRace("Ящер", c) || edData(c).RACE_DATA["Ящер"].source !== "HB") return "раса без пакета не работает";
+          pending();
+          if ((c.customRaces || []).length) return "копия расы не убрана";
+          return (c.race === "Ящер" && edData(c).RACE_DATA["Ящер"].source === "HB:кампания-север") || "раса не из пакета: " + c.race;
+        });
+      });
     }
     if (window.__asyncTests && typeof packLinkDecode === "function") {
       var _hbp8 = function(desc, fn) {

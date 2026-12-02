@@ -162,7 +162,7 @@ function rollSkillCheck(skillIndex) {
   if (!char) return;
   var skill = skills[skillIndex];
   if (!skill) return;
-  var hint = rulesConditionRollMods(char, "check", skill.stat);
+  var hint = rulesConditionRollMods(char, "check", skill.stat, { skill: skill.name });
   // AUD-8 (L34): доспех с помехой Скрытности — подсказка в окне режима броска
   if (skill && skill.name === "Скрытность" && rulesArmorStealthDisadv(char)) hint.dis.push("armor_stealth");
   showRollModePopup(function(mode) {
@@ -453,7 +453,7 @@ function toggleCustomSkill(i, field) {
 function rollCustomSkill(i) {
   var x = _customSkillAt(i);
   if (!x) return;
-  var hint = rulesConditionRollMods(x.char, "check", x.row.stat);
+  var hint = rulesConditionRollMods(x.char, "check", x.row.stat, { skill: x.row.title });
   showRollModePopup(function(mode) {
     var lvl = parseInt($("char-level")?.value, 10) || x.char.level || 1;
     quickRoll({ label: x.row.title, sides: 20, mod: rulesCustomSkillBonus(x.char, x.row.key, lvl, x.row.stat) + hint.penalty, mode: mode });
@@ -1459,20 +1459,46 @@ function populateRaceSelect(char) {
       else o.remove();
     });
     Array.prototype.slice.call(sel.querySelectorAll("optgroup")).forEach(function(g) { if (!g.children.length) g.remove(); });
+    var po = _packRaceOptions(char, edData(char).RACE_DATA || {});
+    if (po.length) {
+      var grp = document.createElement("optgroup");
+      grp.label = "📦 Хоумбрю";
+      po.forEach(function(x) { grp.appendChild(new Option(x.name + x.mark, x.name)); });
+      sel.appendChild(grp);
+      sel.dataset.books = "1";
+    }
     return;
   }
   var tbl = edData(char).RACE_DATA || {};
   var html = '<option value="">Выберите вид</option>';
-  Object.keys(tbl).forEach(function(name) {
+  var marks = {};
+  _packRaceOptions(char, tbl).forEach(function(x) { marks[x.name] = x.mark; });
+  Object.keys(tbl).concat(char.race && !(char.race in tbl) ? [char.race] : []).forEach(function(name) {
+    var src = tbl[name] && tbl[name].source;
+    if (typeof src === "string" && src.indexOf("HB:") === 0 && !(name in marks)) return;
+    if (!tbl[name]) { html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name + (marks[name] || "")) + '</option>'; return; }
     var d = tbl[name];
     var hint = [];
     if (Array.isArray(d.size)) hint.push(d.size.join("/"));
     else if (d.size && d.size !== "Средний") hint.push(d.size);
     if (d.speed && d.speed !== 30) hint.push(d.speed + " фт");
-    html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + (hint.length ? " (" + escapeHtml(hint.join(", ")) + ")" : "") + '</option>';
+    html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name + (marks[name] || "")) + (hint.length ? " (" + escapeHtml(hint.join(", ")) + ")" : "") + '</option>';
   });
   sel.innerHTML = html;
   sel.dataset.edition = "2024";
+}
+// ХБП-13б: расы пакетов из таблиц редакции. Выключенный пакет прячет расу, уже выбранная остаётся
+// с пометкой; выбранная раса, которой нет в таблицах (пакет удалён), — «(пакета нет)».
+function _packRaceOptions(char, tbl) {
+  var cur = (char && char.race) || "", out = [];
+  Object.keys(tbl).forEach(function(name) {
+    var src = tbl[name] && tbl[name].source;
+    if (typeof src !== "string" || (src !== "HB" && src.indexOf("HB:") !== 0)) return;
+    var on = src === "HB" || charHasBook(char, src);  // ХБП-13в: своя раса персонажа видна всегда
+    if (on || name === cur) out.push({ name: name, mark: on ? "" : " (пакет отключён)" });
+  });
+  if (cur && !(cur in tbl)) out.push({ name: cur, mark: char && Array.isArray(char.packs) && char.packs.length ? " (пакета нет)" : "" });
+  return out;
 }
 
 // Скорость и тёмное зрение вида с учётом выбранной опции (лесной эльф 35 фт, дроу 120 фт).

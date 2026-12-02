@@ -1537,7 +1537,7 @@ function rollTWFAttack(index) {
   if (!char) return;
   var weapon = char.weapons[index];
   if (!weapon) return;
-  var hint = rulesConditionRollMods(char, "attack");
+  var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon) });
   showRollModePopup(function(mode) {
     var attackBonus = rulesWeaponMods(char, weapon, parseInt($("char-level")?.value, 10) || 1).attack + hint.penalty;
     var d = rollD20WithMode(mode);
@@ -1645,7 +1645,7 @@ const char = getCurrentChar();
 if (!char) return;
 const weapon = _weaponAt(char, index);
 if (!weapon) return;
-var hint = rulesConditionRollMods(char, "attack");
+var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon) });
 _attackDamageToken++;
 showRollModePopup(function(mode) {
   var attackBonus = rulesWeaponMods(char, weapon, parseInt($("char-level")?.value, 10) || 1).attack + hint.penalty;

@@ -6,7 +6,7 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#050a14",
-  "theme_color": "#4da843",
+  "theme_color": "#050a14",
   "orientation": "any",
   "lang": "ru",
   "icons": [
