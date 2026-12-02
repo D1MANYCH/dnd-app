@@ -38,42 +38,42 @@
   "screenshots": [
     {
       "src": "docs/screenshots/01-character-sheet.webp",
-      "sizes": "1920x1080",
+      "sizes": "1440x900",
       "type": "image/webp",
       "form_factor": "wide",
       "label": "Лист персонажа"
     },
     {
       "src": "docs/screenshots/02-builds-picker.webp",
-      "sizes": "1920x1080",
+      "sizes": "1440x900",
       "type": "image/webp",
       "form_factor": "wide",
       "label": "48 готовых билдов"
     },
     {
       "src": "docs/screenshots/04-spells.webp",
-      "sizes": "1884x911",
+      "sizes": "1440x900",
       "type": "image/webp",
       "form_factor": "wide",
       "label": "782 заклинания"
     },
     {
       "src": "docs/screenshots/m01-character-sheet.webp",
-      "sizes": "1170x2532",
+      "sizes": "390x844",
       "type": "image/webp",
       "form_factor": "narrow",
       "label": "Лист персонажа"
     },
     {
       "src": "docs/screenshots/m02-builds-picker.webp",
-      "sizes": "1170x2532",
+      "sizes": "390x844",
       "type": "image/webp",
       "form_factor": "narrow",
       "label": "48 готовых билдов"
     },
     {
       "src": "docs/screenshots/m04-spells.webp",
-      "sizes": "1170x2532",
+      "sizes": "390x844",
       "type": "image/webp",
       "form_factor": "narrow",
       "label": "782 заклинания"

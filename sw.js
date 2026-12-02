@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v648';
+const CACHE_NAME = 'dnd-sheet-v649';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'fa305930b24a783cd78d',
-  './index.html': 'fa305930b24a783cd78d',
+  './': 'd7552394e3d422f73dd3',
+  './index.html': 'd7552394e3d422f73dd3',
   './style.css': 'e93f65404f89b8326ae0',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'f1562b098a0a25006239',
+  './version.js': '16be32d667b5532aa8d8',
   './data.js': '35270ecd4e6d05ee8c14',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -261,7 +261,7 @@ const FILE_HASHES = {
   './vendor/fonts/eb-garamond-latin-400-normal.woff2': 'b63448e2680a0dbde70e',
   './vendor/fonts/eb-garamond-latin-600-normal.woff2': 'ab02e032e749d28f6d23',
   './vendor/fonts/eb-garamond-latin-700-normal.woff2': '5d0f8a497a48fd2a3611',
-  './manifest.json': '6138cd8386d487fba6aa',
+  './manifest.json': '79c96e761e3ae9553d8f',
   './icons/icon-192.png': '285ac3830193b3308c59',
   './icons/icon-512.png': '9d462208d91c8bbec688',
   './icons/icon-maskable-192.png': '5487d3cbe6a1d97f5057',
