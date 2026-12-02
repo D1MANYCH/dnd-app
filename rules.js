@@ -377,7 +377,8 @@ function rulesSaveBonus(char, key, level, isProficient) {
   if (!isProficient && rulesClassSaveProf(char, key)) isProficient = true;
   var bonus = rulesStatMod(char, key);
   if (isProficient) bonus += getProficiencyBonus(level);
-  return bonus + rulesAuraOfProtection(char) + rulesSoulOfArtifice(char) + rulesItemEffects(char).save;
+  var fx = rulesItemEffects(char);
+  return bonus + rulesAuraOfProtection(char) + rulesSoulOfArtifice(char) + fx.save + (fx.saveBy[key] || 0);
 }
 
 // PLAY2-2 (PT-153/167): Божественная кара — 2к8 за ячейку 1 круга и +1к8 за каждый
@@ -524,8 +525,16 @@ function rulesWeaponMods(char, weapon, level) {
   var magic = parseInt(weapon && weapon.magicBonus, 10) || 0;
   var pb = getProficiencyBonus(level || (char && char.level) || 1);
   var fx = rulesEffectDamageBonus(char, weapon, statKey);
-  return { statKey: statKey, statMod: statMod, magic: magic,
-    attack: statMod + (weapon && weapon.proficient ? pb : 0) + magic,
+  // МОД-1: атака и урон от эффектов предметов; урон — в effectParts рядом с Яростью.
+  // Безоружный удар — не оружие (PHB 2014 с.195), бонусы «оружием» к нему не идут.
+  var ranged = rulesWeaponIsRanged(weapon), itemAtk = 0;
+  if (!(weapon && weapon.unarmed)) rulesItemEffects(char).hits.forEach(function(h) {
+    if (h.range && (h.range === "ranged") !== ranged) return;
+    if (h.kind === "attack") itemAtk += h.value;
+    else { fx.total += h.value; fx.parts.push({ id: "item:" + h.name, name: h.name, value: h.value }); }
+  });
+  return { statKey: statKey, statMod: statMod, magic: magic, itemAttack: itemAtk,
+    attack: statMod + (weapon && weapon.proficient ? pb : 0) + magic + itemAtk,
     damageMod: statMod + magic + fx.total, effectDamage: fx.total, effectParts: fx.parts };
 }
 
@@ -636,6 +645,8 @@ function rulesArmorItem(char, name, base) {
 // "ac" +N к КД, "save" +N ко всем спасброскам, "stat" — значение становится N, если ниже
 // (Перчатки силы огра, DMG с.171), "statAdd" +N до максимума 20 (Камень Иоун, DMG с.176),
 // "check" +N ко всем проверкам характеристик (Камень удачи, DMG с.205).
+// МОД-1: "saveOne" +N к спасброску одной характеристики (stat), "attack"/"damage" +N к атаке/урону
+// оружием (range: "melee" | "ranged" | нет — любым; Наручи стрельбы, DMG с.152), "speed" +N фт.
 // Действуют у настроенного предмета, у предмета без настройки — надетого или в руках
 // (DMG с.136). Одноимённые предметы не складываются. КД доспеха и щита — их acBonus.
 var ITEM_EFFECT_STATS = ["str", "dex", "con", "int", "wis", "cha"];
@@ -645,7 +656,8 @@ function rulesItemEffectActive(item) {
   return item.location === "worn" || item.location === "wielded";
 }
 function rulesItemEffects(char) {
-  var out = { ac: 0, save: 0, check: 0, set: {}, add: {}, acParts: [], saveParts: [], statFrom: {} };
+  var out = { ac: 0, save: 0, check: 0, set: {}, add: {}, acParts: [], saveParts: [], statFrom: {},
+    saveBy: {}, hits: [], speed: 0, speedParts: [] };
   var inv = char && char.inventory;
   if (!inv || typeof inv !== "object") return out;
   var seen = {};
@@ -661,6 +673,12 @@ function rulesItemEffects(char) {
         if (e.kind === "ac" && !armored) { out.ac += v; out.acParts.push({ name: it.name, value: v }); }
         else if (e.kind === "save") { out.save += v; out.saveParts.push({ name: it.name, value: v }); }
         else if (e.kind === "check") out.check += v;
+        else if (e.kind === "saveOne" && ITEM_EFFECT_STATS.indexOf(e.stat) !== -1) {
+          out.saveBy[e.stat] = (out.saveBy[e.stat] || 0) + v;
+          out.saveParts.push({ name: it.name, value: v, stat: e.stat });
+        }
+        else if (e.kind === "attack" || e.kind === "damage") out.hits.push({ kind: e.kind, range: e.range || "", name: it.name, value: v });
+        else if (e.kind === "speed") { out.speed += v; out.speedParts.push({ name: it.name, value: v }); }
         else if ((e.kind === "stat" || e.kind === "statAdd") && ITEM_EFFECT_STATS.indexOf(e.stat) !== -1) {
           if (e.kind === "stat") out.set[e.stat] = Math.max(out.set[e.stat] || 0, Math.min(30, v));
           else out.add[e.stat] = (out.add[e.stat] || 0) + v;
@@ -1407,13 +1425,14 @@ function rulesSpeedBonus(char) {
   if (mk >= 2 && !cm.hasShield && !(cm.armorId && cm.armorId !== "none" && cm.armorId !== "custom"))
     out.parts.push({ id: "unarmored_movement", value: mk >= 18 ? 30 : mk >= 14 ? 25 : mk >= 10 ? 20 : mk >= 6 ? 15 : 10 });
   RULES_SPEED_FEATS.forEach(function(f) { if (rulesHasFeat(char, f[0])) out.parts.push({ id: "feat:" + f[0], value: f[1] }); });
+  rulesItemEffects(char).speedParts.forEach(function(p) { out.parts.push({ id: "item:" + p.name, value: p.value }); });  // МОД-1
   out.parts.forEach(function(p) { out.total += p.value; });
   return out;
 }
 // Скорость с учётом состояний и истощения: base — число футов; reasons — id причин
 function rulesEffectiveSpeed(char, base) {
   var bonus = rulesSpeedBonus(char);
-  base += bonus.total;
+  base = Math.max(0, base + bonus.total);
   var c = (char && char.conditions) || [];
   var reasons = [];
   // ошеломлённый 2024 двигаться может (PHB 2024 стр.356)
@@ -1434,7 +1453,7 @@ function rulesEffectiveSpeed(char, base) {
   if (exh > 0 && char.edition === "2024") return { speed: Math.max(0, base - 5 * exh), reasons: pre.concat(["exhaustion_" + exh]) };
   if (exh >= 5) return { speed: 0, reasons: ["exhaustion_" + exh] };
   if (exh >= 2) return { speed: Math.floor(base / 2), reasons: pre.concat(["exhaustion_" + exh]) };
-  return { speed: base, reasons: pre };
+  return { speed: Math.max(0, base), reasons: pre };
 }
 
 // AUD-8 (L34): помеха на Скрытность от доспеха (PHB стр.144)
@@ -1577,7 +1596,7 @@ function concSaveParams(char, dmg) {
   var stats = char.stats || {};
   // РОСТ-6: в облике — ТЕЛ зверя, владение спасброском — своё
   var mod = (typeof getMod === "function") ? getMod(char.form && char.form.con ? char.form.con : rulesStat(char, "con")) : 0;
-  if (!char.form) mod += rulesItemEffects(char).save;
+  if (!char.form) { var _fx = rulesItemEffects(char); mod += _fx.save + (_fx.saveBy.con || 0); }
   // РОСТ-7: «Превращение» заменяет все характеристики — своих владений спасбросками нет
   var poly = !!(char.form && char.form.kind === "poly");
   // Круг луны 2024, 6 ур. (PHB24 стр.96): в облике +МДР к спасброскам ТЕЛ

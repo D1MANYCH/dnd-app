@@ -616,8 +616,12 @@ if (_fxChanged) itemEffectsRefresh();
 }
 
 // ХБП-6: таблица эффектов предмета (rulesItemEffects в rules.js) — строки { kind, value, stat? }.
-var ITEM_EFFECT_KINDS = [["ac", "+N к КД"], ["save", "+N к спасброскам"], ["check", "+N к проверкам характеристик"], ["stat", "Характеристика = N"], ["statAdd", "Характеристика +N (до 20)"]];
+var ITEM_EFFECT_KINDS = [["ac", "+N к КД"], ["save", "+N к спасброскам"], ["saveOne", "+N к спасброску"], ["check", "+N к проверкам характеристик"], ["stat", "Характеристика = N"], ["statAdd", "Характеристика +N (до 20)"],
+  ["attack", "+N к атаке оружием"], ["damage", "+N к урону оружием"], ["speed", "+N фт к скорости"]];
 var ITEM_EFFECT_STAT_LABELS = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МУД", cha: "ХАР" };
+// МОД-1: виды со своей характеристикой и с выбором «ближний / дальний бой»
+var ITEM_EFFECT_STAT_KINDS = ["stat", "statAdd", "saveOne"];
+var ITEM_EFFECT_RANGES = [["", "любым"], ["melee", "рукопашным"], ["ranged", "дальнобойным"]];
 function itemEffectsClean(list) {
   if (!Array.isArray(list)) return [];
   var out = [];
@@ -627,11 +631,13 @@ function itemEffectsClean(list) {
     var v = Math.round(Number(e.value)) || 0;
     if (!kind || !v) return;
     var row = { kind: kind };
-    if (kind === "stat" || kind === "statAdd") {
+    if (ITEM_EFFECT_STAT_KINDS.indexOf(kind) !== -1) {
       if (ITEM_EFFECT_STATS.indexOf(e.stat) === -1) return;
       row.stat = e.stat;
-      v = kind === "stat" ? Math.max(1, Math.min(30, v)) : Math.max(-5, Math.min(10, v));
-    } else v = Math.max(-5, Math.min(5, v));
+      v = kind === "stat" ? Math.max(1, Math.min(30, v)) : kind === "statAdd" ? Math.max(-5, Math.min(10, v)) : Math.max(-5, Math.min(5, v));
+    } else if (kind === "speed") v = Math.max(-30, Math.min(60, v));
+    else v = Math.max(-5, Math.min(5, v));
+    if ((kind === "attack" || kind === "damage") && (e.range === "melee" || e.range === "ranged")) row.range = e.range;
     row.value = v;
     out.push(row);
   });
@@ -644,18 +650,25 @@ function itemEffectsLabel(list) {
     if (e.kind === "ac") return sv + " КД";
     if (e.kind === "save") return sv + " спасброски";
     if (e.kind === "check") return sv + " проверки";
+    if (e.kind === "saveOne") return sv + " спасбросок " + ITEM_EFFECT_STAT_LABELS[e.stat];
+    if (e.kind === "speed") return sv + " фт скорость";
+    if (e.kind === "attack" || e.kind === "damage")
+      return sv + (e.kind === "attack" ? " атака" : " урон") + (e.range === "melee" ? " вблизи" : e.range === "ranged" ? " издали" : "");
     return ITEM_EFFECT_STAT_LABELS[e.stat] + (e.kind === "stat" ? " " + e.value : " " + sv);
   }).join(" · ");
 }
 function _itemEffectRowHtml(e) {
   e = e || { kind: "ac", value: 1 };
-  var isStat = e.kind === "stat" || e.kind === "statAdd";
+  var isStat = ITEM_EFFECT_STAT_KINDS.indexOf(e.kind) !== -1, isHit = e.kind === "attack" || e.kind === "damage";
   return "<div class=\"item-charges-row item-effect-row\">" +
     "<select class=\"ie-kind\" onchange=\"_itemEffectSync(this)\" title=\"Эффект\">" + ITEM_EFFECT_KINDS.map(function(k) {
       return "<option value=\"" + k[0] + "\"" + (k[0] === e.kind ? " selected" : "") + ">" + k[1] + "</option>";
     }).join("") + "</select>" +
     "<select class=\"ie-stat\" title=\"Характеристика\"" + (isStat ? "" : " style=\"display:none\"") + ">" + ITEM_EFFECT_STATS.map(function(k) {
       return "<option value=\"" + k + "\"" + (k === e.stat ? " selected" : "") + ">" + ITEM_EFFECT_STAT_LABELS[k] + "</option>";
+    }).join("") + "</select>" +
+    "<select class=\"ie-range\" title=\"Каким оружием\"" + (isHit ? "" : " style=\"display:none\"") + ">" + ITEM_EFFECT_RANGES.map(function(r) {
+      return "<option value=\"" + r[0] + "\"" + (r[0] === (e.range || "") ? " selected" : "") + ">" + r[1] + "</option>";
     }).join("") + "</select>" +
     "<input type=\"number\" class=\"ie-value\" value=\"" + (parseInt(e.value, 10) || 0) + "\" title=\"N\">" +
     "<button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"this.parentNode.remove()\" title=\"Убрать эффект\" aria-label=\"Убрать эффект\">✕</button></div>";
@@ -670,13 +683,16 @@ function itemEffectAddRow() {
 }
 function _itemEffectSync(sel) {
   var st = sel.parentNode.querySelector(".ie-stat");
-  if (st) st.style.display = (sel.value === "stat" || sel.value === "statAdd") ? "" : "none";
+  if (st) st.style.display = ITEM_EFFECT_STAT_KINDS.indexOf(sel.value) !== -1 ? "" : "none";
+  var rg = sel.parentNode.querySelector(".ie-range");
+  if (rg) rg.style.display = (sel.value === "attack" || sel.value === "damage") ? "" : "none";
 }
 function itemEffectsRead() {
   var box = $("item-effects-rows");
   if (!box) return [];
   return itemEffectsClean(Array.prototype.map.call(box.querySelectorAll(".item-effect-row"), function(row) {
-    return { kind: row.querySelector(".ie-kind").value, stat: row.querySelector(".ie-stat").value, value: row.querySelector(".ie-value").value };
+    return { kind: row.querySelector(".ie-kind").value, stat: row.querySelector(".ie-stat").value, value: row.querySelector(".ie-value").value,
+      range: (row.querySelector(".ie-range") || {}).value };
   }));
 }
 // Эффекты предмета изменились — пересчитать характеристики, спасброски, КД и максимум ХП.
@@ -1633,7 +1649,7 @@ var UNARMED_WEAPON_INDEX = -2;
 function _unarmedStrike(char) {
   var brawler = rulesHasFeat(char, "tavern_brawler") || rulesHasFeat(char, "f24-tavern_brawler");
   var ma = rulesMartialArtsDie(char);
-  return { name: "Безоружный удар", stat: "str", damage: ma || (brawler ? "1к4" : "1"), type: "Дробящий", kind: "melee", proficient: true, martialArts: !!ma };
+  return { name: "Безоружный удар", stat: "str", damage: ma || (brawler ? "1к4" : "1"), type: "Дробящий", kind: "melee", proficient: true, martialArts: !!ma, unarmed: true };
 }
 function _weaponAt(char, index) {
   return index === UNARMED_WEAPON_INDEX ? _unarmedStrike(char) : (char.weapons || [])[index];

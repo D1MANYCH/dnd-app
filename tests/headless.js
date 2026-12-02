@@ -7966,6 +7966,29 @@
         if (rulesSkillBonus(c, 2, 1, false) !== getMod(20)) return "Атлетика: " + rulesSkillBonus(c, 2, 1, false);
         return true;
       });
+      t("[мод-1] спасбросок одной характеристики, атака/урон по дальности, скорость", function(){
+        var c = _fxChar({ other: [{ name: "Плащ", location: "worn", effects: [{ kind: "saveOne", stat: "dex", value: 2 }, { kind: "speed", value: 10 }] },
+          { name: "Наручи", attunable: true, attuned: true, effects: [{ kind: "damage", range: "ranged", value: 2 }, { kind: "attack", value: 1 }] }] });
+        if (rulesSaveBonus(c, "dex", 1, false) !== 4 || rulesSaveBonus(c, "wis", 1, false) !== 0) return "спасброски: " + rulesSaveBonus(c, "dex", 1, false) + " " + rulesSaveBonus(c, "wis", 1, false);
+        var bow = rulesWeaponMods(c, { name: "Лук", stat: "dex", kind: "ranged", proficient: true }, 1);
+        var axe = rulesWeaponMods(c, { name: "Топор", stat: "str", kind: "melee", proficient: true }, 1);
+        if (bow.attack !== 2 + 2 + 1 || bow.damageMod !== 2 + 2 || axe.attack !== 2 + 2 + 1 || axe.damageMod !== 2) return "оружие: " + [bow.attack, bow.damageMod, axe.attack, axe.damageMod].join();
+        if (bow.effectParts.length !== 1 || bow.effectParts[0].name !== "Наручи") return "часть урона: " + JSON.stringify(bow.effectParts);
+        var fist = rulesWeaponMods(c, { name: "Безоружный удар", stat: "str", kind: "melee", proficient: true, unarmed: true }, 1);
+        if (fist.attack !== 2 + 2 || fist.itemAttack !== 0) return "безоружный: " + fist.attack;
+        c.conditions = ["grappled"];
+        if (rulesEffectiveSpeed(c, 30).speed !== 0) return "схвачен: бонус предмета прошёл";
+        c.conditions = [];
+        if (rulesSaveBonus(_fxChar({ other: [{ name: "Пояс", location: "worn", effects: [{ kind: "saveOne", stat: "con", value: 1 }] }] }), "con", 1, false) !== 4) return "спас ТЕЛ";
+        if (rulesEffectiveSpeed(_fxChar({ other: [{ name: "Гиря", location: "worn", effects: [{ kind: "speed", value: -30 }] }] }), 25).speed !== 0) return "скорость ниже нуля";
+        var sp = rulesEffectiveSpeed(c, 30);
+        if (sp.speed !== 40 || sp.reasons.indexOf("item:Плащ") === -1) return "скорость: " + JSON.stringify(sp);
+        if (typeof itemEffectsClean === "function") {
+          var cl = itemEffectsClean([{ kind: "saveOne", value: 1 }, { kind: "speed", value: 100 }, { kind: "damage", range: "x", value: 2 }, { kind: "attack", range: "melee", value: 1 }]);
+          if (JSON.stringify(cl) !== '[{"kind":"speed","value":60},{"kind":"damage","value":2},{"kind":"attack","range":"melee","value":1}]') return "clean: " + JSON.stringify(cl);
+        }
+        return true;
+      });
       t("[хбп-6] КД и спасброски: +1 кольца без доспеха, у надетого доспеха «ac» эффектов не считается дважды", function(){
         var c = _fxChar({ other: [_ring({ attuned: true })] });
         var base = rulesAC(_fxChar()).ac, ac = rulesAC(c).ac;

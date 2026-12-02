@@ -105,6 +105,7 @@ function conditionShortName(char, id) {
     var inj = (char && char.injuries || []).find(function(x) { return x.id === id.slice(7); });
     return "травма «" + (inj ? inj.name : id.slice(7)) + "»";
   }
+  if (id.indexOf("item:") === 0) return "предмет «" + id.slice(5) + "»";  // МОД-1
   if (id.indexOf("feat:") === 0) {
     var fid = id.slice(5), ft = (typeof getFeatDef === "function") ? getFeatDef(char, fid) : null;
     return ft ? "черта «" + ft.name + "»" : fid;

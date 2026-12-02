@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v649';
+const CACHE_NAME = 'dnd-sheet-v650';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'd7552394e3d422f73dd3',
-  './index.html': 'd7552394e3d422f73dd3',
+  './': 'e5b1c1a1f2c544dc2862',
+  './index.html': 'e5b1c1a1f2c544dc2862',
   './style.css': 'e93f65404f89b8326ae0',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '16be32d667b5532aa8d8',
+  './version.js': 'd3504fdb9e992529ba1b',
   './data.js': '35270ecd4e6d05ee8c14',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -163,7 +163,7 @@ const FILE_HASHES = {
   './glossary-data.js': '9527a894523806e106db',
   './spells.js': 'f70109447863fd16c82b',
   './spell-effects.js': '0edfb261b98ad2e0556d',
-  './rules.js': 'aabc6f33d306a5c784d6',
+  './rules.js': 'f31707992d431dd5a432',
   './app-migrate.js': '2045c351c30a4774fb2b',
   './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': '6a6bc32eed2407b03ac2',
@@ -171,7 +171,7 @@ const FILE_HASHES = {
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
   './app-combat.js': 'da6b526f08ca88f7bc6a',
-  './app-conditions.js': '9b9d690cd1c208dc74c1',
+  './app-conditions.js': 'a1b49255c06d47a30f98',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
   './app-hp.js': '6e4859f42187f2540528',
@@ -233,7 +233,7 @@ const FILE_HASHES = {
   './assets/conditions/unconscious.webp': '48d48a5d637ee0b3edf0',
   './assets/d20-fab.webp': '16fa31348567bf909cbf',
   './assets/textures/dice-tray.jpg': '92822b7a73279a5fafbe',
-  './app-inventory.js': 'd4259620a43f2ae1a0bb',
+  './app-inventory.js': 'dbfcaf614eba8d97abe7',
   './magic-items.js': 'dd8c688ea54fdd7227da',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './app-party.js': 'b5a2b1a45f20acfb24ab',
@@ -251,7 +251,7 @@ const FILE_HASHES = {
   './history-stack.js': '8b4b8b208c65ccd9a571',
   './app-help.js': 'fbed99249dc6553d0222',
   './app-wiki.js': '138fc911879107386063',
-  './app-sheet2.js': 'd3e0d1c24345d150eb5e',
+  './app-sheet2.js': '0456d0b12b5cbe078760',
   './app-pdf.js': '686148ccd100423aab76',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',

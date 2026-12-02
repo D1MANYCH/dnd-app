@@ -161,7 +161,8 @@
     AB.forEach(function (a) {
       var prof = !!(c.saves && c.saves[a.k]) || rulesClassSaveProf(c, a.k);
       var b = rulesSaveBonus(c, a.k, lvl, prof);
-      var tip = fm(rulesStatMod(c, a.k)) + " " + a.s + (prof ? " · " + fm(pb) + " мастерство" : "") + (rulesAuraOfProtection(c) ? " · " + fm(rulesAuraOfProtection(c)) + " аура защиты" : "");
+      var tip = fm(rulesStatMod(c, a.k)) + " " + a.s + (prof ? " · " + fm(pb) + " мастерство" : "") + (rulesAuraOfProtection(c) ? " · " + fm(rulesAuraOfProtection(c)) + " аура защиты" : "") +
+        rulesItemEffects(c).saveParts.filter(function (p) { return !p.stat || p.stat === a.k; }).map(function (p) { return " · " + fm(p.value) + " " + p.name; }).join("");
       h.push("<tr class='s2-row' tabindex='0' data-t='Спасбросок: " + a.n + "' data-v='" + fm(b) + "' data-b='" + esc(tip) + "' onclick=\"sheet2Roll(this,'rollSavingThrow','" + a.k + "')\"><td>" + (prof ? "<span class='s2-prof'>◆</span>" : "<span class='s2-noprof'>◇</span>") + a.n + "</td><td class='n'>" + fm(b) + "</td></tr>");
     });
     h.push("</table></div><div>");
