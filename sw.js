@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v651';
+const CACHE_NAME = 'dnd-sheet-v652';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'b7c2fc63a8632cebfd53',
-  './index.html': 'b7c2fc63a8632cebfd53',
-  './style.css': 'ed9e491e9867702b78fa',
+  './': '87044ccf9f60e6396321',
+  './index.html': '87044ccf9f60e6396321',
+  './style.css': '4ea2cc2edb17e06ece59',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'dedd3ccf57452455828b',
+  './version.js': 'f334b48e4de4e1bc83c5',
   './data.js': '5948e7b2cdff16b8725c',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',

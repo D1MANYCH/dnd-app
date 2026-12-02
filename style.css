@@ -1519,7 +1519,7 @@ button, input, select, textarea { font-family: inherit; }
 input[type="number"], .abil-card-score, .abil-card-mod, .stat-compact-val, .stat-compact-mod, .stat-compact-inp, .sc-stat-value,
 .save-bonus, .skill-bonus, .prof-bonus, .ag-val, .ag-bonus, .ag-total, .asi-stat-cur, .cd-level-mc-val,
 .hp-big-num, .hp-head-max, .hp-inp, .tracker-num, .conc-detail-val, .spell-slot-row, .ssl-total, .rr-row-val, .rr-strip-val,
-.inv-coin-big-inp, .inv-coin-total, .inv-coins-weight, .inv-weight, .inv-slots-total { font-variant-numeric: tabular-nums; }
+.inv-coin-big-inp, .inv-coin-total, .inv-coins-weight, .inv-slots-total { font-variant-numeric: tabular-nums; }
 #bgCanvas {
 position: fixed;
 inset: 0;
@@ -2923,7 +2923,6 @@ font-size: var(--fs-14);
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
   padding: var(--sp-2) var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1);
 }
-.aef-empty { padding: var(--sp-4); text-align: center; color: var(--text-mute); font-size: var(--fs-14); }
 .aef-row {
   display: flex; align-items: center; gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3); 
@@ -3222,10 +3221,6 @@ font-size: var(--fs-14);
    в раскрытии строки «Отдых». */
 /* STYLE-8a2: отдых — текстовые действия (заливки и 6 !important сняты,
    сырые цвета сведены к --info / --success). */
-.hp-rest-short { color: var(--info); }
-@media (hover: hover) { .hp-rest-short:hover { color: var(--info); transform: none; } }
-.hp-rest-long { color: var(--success); }
-@media (hover: hover) { .hp-rest-long:hover { color: var(--success); transform: none; } }
 
 .tab-content { display: none; }
 /* Дымка v5: появление экрана — fade + translateY(7px), --t2 240ms */
@@ -3259,16 +3254,6 @@ border-bottom: 1px solid var(--home-rule);
 /* STYLE-8M-2: обёртки .card на экране выбора персонажа больше нет — экран
    собран из меню и плашки, как встречающий. */
 
-.char-card-class-icon {
-width: 52px;
-height: 52px;
-border-radius: var(--r-4);
-display: flex;
-align-items: center;
-justify-content: center;
-font-size: var(--fs-24);
-flex-shrink: 0;
-}
 .class-icon-svg {
 width: 100%;
 height: 100%;
@@ -3276,7 +3261,6 @@ object-fit: contain;
 display: block;
 filter: brightness(1.7) saturate(1.3) contrast(1.15);
 }
-.char-card-class-icon,
 .pcard-icon,
 .battle-setup-icon,
 .tracker-icon,
@@ -3325,7 +3309,6 @@ input::placeholder, textarea::placeholder { color: var(--text-mute); opacity: 1;
 .char-search-inp::placeholder { color: var(--text-mute); }
 .char-sort-row { display: flex; align-items: center; gap: 0 var(--sp-4); flex-wrap: wrap; }
 .char-sort-label { font-size: var(--fs-12); color: var(--char-sort-label); font-weight: var(--char-sort-label-fw); flex-shrink: 0; }
-.home-edition-label { font-size: var(--fs-12); color: var(--text-mute); flex-shrink: 0; }
 
 /* STYLE-8M-2: сетка .home-actions-primary удалена — на экране выбора
    персонажа «Новый персонаж» и «По готовому билду» стали строками меню. */
@@ -4529,7 +4512,6 @@ font-size: 1em;
 /* STYLE-8M-3: «Отдых» — экран. Два типа отдыха — строки меню с ромбом цвета
    отдыха и длительностью значением справа; сводка, кости хитов и результат —
    плоские разделы с волосяной линией; действия текстовые. */
-.rest-options { display: flex; flex-direction: column; margin-bottom: var(--sp-3); }
 .rest-option-btn {
   position: relative;
   display: flex;
@@ -4553,7 +4535,6 @@ font-size: 1em;
   cursor: pointer;
   transition: padding-left var(--t2) var(--ez-out), color var(--t1) var(--ez-out);
 }
-.rest-options > .rest-option-btn:first-child { border-top: 0; }
 .rest-option-btn::before {
   content: "";
   position: absolute;
@@ -4574,7 +4555,6 @@ font-size: 1em;
 .rest-option-btn .time { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--home-sub); white-space: nowrap; }
 .rest-hint { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--home-sub); }
 .rest-info { padding: var(--sp-3) 0; border-top: 1px solid var(--home-rule); }
-#rest-info-screen > .rest-info:first-child { border-top: 0; padding-top: 0; }
 .rest-info h4 { margin: 0 0 var(--sp-2); font-family: var(--font-display); font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--text); }
 .rest-info ul { margin: 0; padding-left: var(--sp-5); font-size: var(--fs-sm); color: var(--home-sub); }
 .rest-info li { margin-bottom: var(--sp-1); }
@@ -5497,7 +5477,6 @@ font-size: var(--fs-14);
   margin-bottom: var(--sp-2);
 }
 .spell-slots-header h3 { margin: 0; }
-.ssl-restore-btn { margin-bottom: 0 !important; }
 input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--accent); }
 .add-spell-form textarea { min-height: 100px; font-size: var(--fs-14); }
 .add-spell-form .row { margin-bottom: var(--sp-4); }
@@ -6031,7 +6010,6 @@ transition: width var(--t3, 420ms) var(--ez-spring, ease), background var(--t3);
 .effects-grid { grid-template-columns: 1fr; }
 /* Stats specific */
 .stat-compact-mod { font-size: var(--fs-18) !important; }
-.stat-compact-label { font-size: var(--fs-12) !important; letter-spacing: 0.5px !important; }
 /* Saves 2 col */
 .saves-grid { grid-template-columns: repeat(2, 1fr) !important; }
 .save-icon { font-size: 1em !important; }
@@ -6204,16 +6182,6 @@ transition: width var(--t3, 420ms) var(--ez-spring, ease), background var(--t3);
   transform: translateY(0);
   transition: opacity var(--t3) ease, transform var(--t3) ease;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--on-color-dark) 34%, transparent);
-}
-.hp-toast-heal {
-  background: color-mix(in srgb, var(--success) 15%, var(--bg-0));
-  color: var(--success);
-  border: 1.5px solid color-mix(in srgb, var(--success) 60%, transparent);
-}
-.hp-toast-dmg {
-  background: color-mix(in srgb, var(--danger) 15%, var(--bg-0));
-  color: var(--danger);
-  border: 1.5px solid color-mix(in srgb, var(--danger) 60%, transparent);
 }
 .hp-toast-fade {
   opacity: 0;
@@ -6941,41 +6909,11 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 }
 .prof-bonus-inline strong { color: var(--accent); }
 
-.stats-compact-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: var(--sp-1);
-}
 @media (max-width: 540px) {
-  .stats-compact-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--sp-2);
-  }
 }
 
 /* ── Stat card layout ── */
-.stat-compact {
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-4);
-  padding: var(--sp-2) var(--sp-1) var(--sp-2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  transition: border-color var(--t2);
-}
-@media (hover: hover) { .stat-compact:hover { border-color: var(--accent); } }
 
-.stat-compact-label {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  line-height: 1;
-}
 .stat-compact-mod {
   font-size: var(--fs-24);
   font-weight: var(--fw-bold);
@@ -7011,7 +6949,6 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   gap: var(--sp-1);
   margin-top: 2px;
 }
-.stats-compact-grid button.stat-btn-sm,
 .stat-btn-sm {
   flex: 1;
   width: auto;
@@ -7036,7 +6973,6 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   touch-action: manipulation;
   user-select: none;
 }
-.stats-compact-grid button.stat-btn-sm:active:where(:not(:disabled)),
 .stat-btn-sm:active:where(:not(:disabled)) {
   color: var(--accent-lo);
   background: none;
@@ -7044,8 +6980,7 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   box-shadow: none;
   filter: none;
 }
-@media (hover: hover) { .stats-compact-grid button.stat-btn-sm:hover:where(:not(:disabled)),
-.stat-btn-sm:hover:where(:not(:disabled)) {
+@media (hover: hover) { .stat-btn-sm:hover:where(:not(:disabled)) {
   color: var(--accent-lo);
   background: none;
   transform: none;
@@ -7056,15 +6991,8 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 
 /* Mobile: taller buttons for comfortable tap */
 @media (max-width: 540px) {
-  .stat-compact {
-    padding: var(--sp-3) var(--sp-1) var(--sp-2);
-    gap: var(--sp-1);
-    border-radius: var(--r-8);
-  }
   .stat-compact-mod  { font-size: var(--fs-24); }
-  .stat-compact-label { font-size: var(--fs-12); }
   .stat-compact-val  { font-size: var(--fs-14); margin-bottom: var(--sp-2); }
-  .stats-compact-grid button.stat-btn-sm,
   .stat-btn-sm {
     height: 36px;
     font-size: var(--fs-18);
@@ -7207,8 +7135,7 @@ html[data-stats-layout="2024"] .abil-card-score {
   justify-self: end;
 }
 html[data-stats-layout="2024"] .abil-save-slot,
-html[data-stats-layout="2024"] .abil-skills-slot,
-html[data-stats-layout="2024"] .abil-card-footer { grid-column: 1 / -1; }
+html[data-stats-layout="2024"] .abil-skills-slot { grid-column: 1 / -1; }
 html[data-stats-layout="2024"] .abil-save-slot {
   border-top: 1px solid var(--border);
   padding-top: var(--sp-2);
@@ -7272,13 +7199,6 @@ html[data-stats-layout="2024"] .abil-skills-slot .skill-stat-compact { display: 
 html[data-stats-layout="2024"] .abil-skills-slot .skill-row-compact { border-bottom: none; }
 
 /* ── Футер карточки (пассивная внимательность под МУД) ── */
-.abil-card-footer {
-  font-size: var(--fs-12);
-  color: var(--text-dim);
-  border-top: 1px solid var(--border);
-  padding-top: var(--sp-2);
-}
-.abil-card-footer strong { color: var(--accent); }
 
 /* ── Мини-карточки: бонус мастерства / героическое вдохновение (только 2024) ── */
 .abil-mini {
@@ -7343,8 +7263,7 @@ html[data-stats-layout="classic"] .abil-strip { display: none; }
 html[data-stats-layout="classic"] .abil-mini,
 html[data-stats-layout="classic"] .abil-card-name,
 html[data-stats-layout="classic"] .abil-save-slot,
-html[data-stats-layout="classic"] .abil-skills-slot,
-html[data-stats-layout="classic"] .abil-card-footer { display: none; }
+html[data-stats-layout="classic"] .abil-skills-slot { display: none; }
 html[data-stats-layout="classic"] .abil-card {
   padding: var(--sp-2) var(--sp-1) var(--sp-2);
   gap: var(--sp-1);
@@ -7554,7 +7473,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   }
 
   /* — Характеристики ± — */
-  .stats-compact-grid button.stat-btn-sm,
   .stat-btn-sm { height: 44px; font-size: var(--fs-18); }
 
   /* — Вложенные аккордеоны (Умения/Условия/Эффекты/Сопротивления) — */
@@ -7976,7 +7894,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 .feat-stat-opt:disabled { border-color: var(--border); background: none; color: var(--text-mute); opacity: var(--dis-op); cursor: default; }
 
 /* ========== PROFILES TABS (Чейнджлог) ========== */
-.profiles-bottom-card { padding: var(--sp-4) var(--sp-4) var(--sp-4) !important; }
 /* STYLE-8M: под-табы «О приложении» / «Изменения» — подписи с растущим
    подчёркиванием вместо пилюль (тот же рецепт, что под-табы «Записей»). */
 .profiles-tabs-row {
@@ -8507,12 +8424,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 .app-toast-act:focus-visible { background: none; box-shadow: none; color: var(--accent); text-decoration: underline; transform: none; }
 @media (hover: hover) { .app-toast-act:hover { background: none; box-shadow: none; color: var(--accent); text-decoration: underline; transform: none; } }
 /* тосты урона/лечения тёмные в обеих темах — действие цвета их текста */
-.hp-toast-dmg .app-toast-act,
-.hp-toast-heal .app-toast-act,
-.hp-toast-dmg .app-toast-act:focus-visible,
-.hp-toast-heal .app-toast-act:focus-visible { color: inherit; text-decoration: underline; }
-@media (hover: hover) { .hp-toast-dmg .app-toast-act:hover,
-.hp-toast-heal .app-toast-act:hover { color: inherit; text-decoration: underline; } }
 
 /* UNI-4: единое пустое состояние (emptyStateHtml в app-core.js). */
 .empty-state {
@@ -8617,25 +8528,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   gap: var(--sp-3);
   margin-bottom: var(--sp-2);
 }
-.inv-pouch {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  padding: var(--sp-2) 0;
-  text-align: left;
-  transition: color var(--t2);
-}
-.inv-pouch-locked { opacity: 0.4; }
-.inv-pouch-icon { font-size: 1em; }
-.inv-pouch-req { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-dim); }
-.inv-pouch-cap { font-size: var(--fs-sm); color: var(--accent-lo); }
-.inv-pouches-hint {
-  font-size: var(--fs-sm);
-  color: var(--text-dim);
-  padding: var(--sp-2) 0;
-  line-height: 1.5;
-}
-.inv-pouches-hint strong { color: var(--accent-lo); font-weight: var(--fw-bold); }
 
 /* slot tag on item */
 .inv-slot-tag {
@@ -8932,12 +8824,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 }
 .welcome-step { display: flex; flex-direction: column; align-items: center; }
 .welcome-step.hidden { display: none; }
-.welcome-hero {
-  font-size: 3em;
-  line-height: 1;
-  margin: var(--sp-1) 0 var(--sp-3);
-  filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--on-color-dark) 35%, transparent));
-}
 .welcome-title {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-24);
@@ -8947,12 +8833,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   font-size: var(--fs-14);
   line-height: 1.55;
   color: var(--text);
-}
-.welcome-sub {
-  margin: 0 0 var(--sp-4);
-  font-size: var(--fs-14);
-  line-height: 1.5;
-  color: var(--text-dim);
 }
 /* Выбор уровня знакомства (шаг 1) */
 .welcome-choices {
@@ -9017,23 +8897,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   vertical-align: 1px;
 }
 /* Блок «Что такое D&D» (шаг 2 novice) */
-.welcome-about {
-  text-align: left;
-  width: 100%;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-4);
-  padding: var(--sp-3) var(--sp-4);
-  margin-bottom: var(--sp-3);
-}
-.welcome-about p {
-  margin: 0 0 var(--sp-2);
-  font-size: var(--fs-14);
-  line-height: 1.55;
-  color: var(--text);
-}
-.welcome-about p:last-child { margin-bottom: 0; }
-.welcome-about b { color: var(--text); font-weight: var(--fw-bold); }
 .welcome-step .help-link { margin-bottom: var(--sp-4); }
 /* Кнопки действий (шаг 2) */
 .welcome-actions {
@@ -9120,7 +8983,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 
 @media (max-width: 600px) {
   /* На телефоне модалка и так во всю ширину (.modal-content margin:var(--sp-3) auto) — особый cap не нужен. */
-  .welcome-hero { font-size: 2.6em; }
   .welcome-title { font-size: var(--fs-18); }
 }
 
@@ -9274,12 +9136,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-}
-.tour-count {
-  font-size: var(--fs-12);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
 }
 .tour-nav { display: flex; gap: var(--sp-2); margin-left: auto; }
 /* Дымка v5: «Назад» — ghost, «Далее/Готово» — primary градиентом (ниже .tour-next) */
@@ -12054,7 +11910,6 @@ textarea:focus-visible {
 /* STYLE-8d2: .battle-setup-icon / .tracker-icon убраны — диска под глифом
    больше нет, цвет фракции несёт сам глиф.
    STYLE-8e2: .pcard-icon убран по той же причине. */
-.char-card-class-icon,
 #tinfo-icon,
 .avatar-modal-placeholder,
 .sheet-avatar .avatar-icon-btn {
@@ -12242,7 +12097,6 @@ button.tracker-cond-dots {
    и подложек здесь не осталось ни у вещи, ни у монеты, ни у мешочка (.inv-item-icon
    вместе с иконкой категории убран из разметки). Доступный мешочек и золото
    кодируются цветом текста, раскрытая вещь — лёгкой заливкой строки. */
-.inv-pouch:not(.inv-pouch-locked) .inv-pouch-req { color: var(--text-dim); }
 .inv-coin-card-gold .inv-coin-lbl { color: var(--accent-lo); }
 /* Крупная цифра монеты задумана плоской (border:none, фон карточки) и в тёмной
    теме плоская. В светлой её обрамлял общий override input[type="number"]
@@ -14690,7 +14544,6 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
   border: 0;
   text-align: left;
 }
-#tab-spells .ssl-restore-btn { margin-left: auto; min-width: 0; }
 
 /* Заклинательная характеристика */
 #tab-spells .sc-stat-selector { margin: var(--sp-3) 0 var(--sp-2) var(--sp-mark); }
@@ -16186,7 +16039,6 @@ button.modal-close-bottom,
 :root :is(#sheet2, .s2-box) .s2-cls { font-size:var(--fs-16);color:var(--text) }
 :root :is(#sheet2, .s2-box) .s2-cls .s2-link { padding:0;text-align:left }
 :root :is(#sheet2, .s2-box) .s2-ed { font-size:var(--fs-12);color:var(--text-mute) }
-:root :is(#sheet2, .s2-box) .s2-sub { color:var(--text-mute);overflow-wrap:anywhere }
 :root :is(#sheet2, .s2-box) .s2-hacts { display:flex;flex-wrap:wrap;gap:0 var(--sp-4);margin-top:var(--sp-1) }
 :root :is(#sheet2, .s2-box) .s2-lvl { text-align:right;min-width:170px }
 :root :is(#sheet2, .s2-box) .s2-lvl .s2-big { font-family:var(--font-display);font-size:var(--fs-18) }
@@ -16284,7 +16136,6 @@ button.modal-close-bottom,
 :root :is(#sheet2, .s2-box) .s2-die:focus-visible { outline:2px solid var(--focus-ring);outline-offset:2px }
 :root :is(#sheet2, .s2-box) .s2-acts { display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);align-items:center;margin:var(--sp-2) 0 }
 :root :is(#sheet2, .s2-box) .s2-acts .s2-kv { margin:0 }
-:root :is(#sheet2, .s2-box) .s2-pool { margin:2px 0 0;overflow-wrap:anywhere }
 @media (max-width:760px) {
   :root #sheet2 .s2-head { grid-template-columns:auto minmax(0,1fr) }
   :root #sheet2 .s2-lvl { grid-column:1/-1;text-align:left;display:grid;grid-template-columns:1fr auto;gap:var(--sp-1) var(--sp-3);align-items:center }
