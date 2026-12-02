@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v647';
+const CACHE_NAME = 'dnd-sheet-v648';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'bc9eef91120441d804fa',
-  './index.html': 'bc9eef91120441d804fa',
+  './': 'fa305930b24a783cd78d',
+  './index.html': 'fa305930b24a783cd78d',
   './style.css': 'e93f65404f89b8326ae0',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '0960fcd3595daffa4e2c',
+  './version.js': 'f1562b098a0a25006239',
   './data.js': '35270ecd4e6d05ee8c14',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -167,10 +167,10 @@ const FILE_HASHES = {
   './app-migrate.js': '2045c351c30a4774fb2b',
   './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': '6a6bc32eed2407b03ac2',
-  './app-io.js': '14b3f7bbe63e24a8e7bc',
+  './app-io.js': '2a451f3792e3db96a9a1',
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
-  './app-combat.js': '78d4144b89ca83c0d82d',
+  './app-combat.js': 'da6b526f08ca88f7bc6a',
   './app-conditions.js': '9b9d690cd1c208dc74c1',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
@@ -178,8 +178,8 @@ const FILE_HASHES = {
   './app-wildshape.js': '80f74459f81c39336089',
   './app-spells.js': 'b0cfe8f3914342d5b96a',
   './start-equip-2014.js': 'b17c6279841b71455449',
-  './class-choices.js': 'fcf9e6e83e1fe45a1e52',
-  './subclass-choices-data.js': 'fd4c89d3780eb157ca4a',
+  './class-choices.js': '14c56a62544f45efda83',
+  './subclass-choices-data.js': '85f23226899ef329997c',
   './app-notes.js': '4ad8f3f6188090bdd775',
   './notes-gen-data.js': '4e79af340e55516dd838',
   './changelog-data.js': '9966164d608552e58894',
@@ -241,10 +241,10 @@ const FILE_HASHES = {
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': 'd023dfb70a3af70421db',
-  './app-settings.js': 'bbdb06dbe643ddd88c8f',
+  './app-settings.js': '95a9e04a2315cd759a9c',
   './app-ui.js': 'ec485c6a3a8c16a5c8a6',
   './app-home.js': 'e32f75f66e05b1b12741',
-  './app-asi.js': '898257cfe1c12c28b6cc',
+  './app-asi.js': 'd9986a95026aa22d30a1',
   './app-creator.js': '979c10de9bae11b5e226',
   './app-progress.js': '989b813171175cd8a123',
   './app-desktop.js': '2159269b4b9e082de690',
@@ -252,7 +252,7 @@ const FILE_HASHES = {
   './app-help.js': 'fbed99249dc6553d0222',
   './app-wiki.js': '138fc911879107386063',
   './app-sheet2.js': 'd3e0d1c24345d150eb5e',
-  './app-pdf.js': '92310456c1b5cb215ce7',
+  './app-pdf.js': '686148ccd100423aab76',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',
   './vendor/fonts/eb-garamond-cyrillic-400-normal.woff2': '35a2e24a40899ed58caa',

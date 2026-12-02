@@ -7395,6 +7395,28 @@
           return c.customSkills[rows[0].key] ? "снятие владения: " + JSON.stringify(c.customSkills) : true;
         });
       });
+      if (typeof _pickCustomSkills === "function") t("[хбп-7б] свои навыки в выборе: список без совпадений имён, индекс за skills[], владение по имени, Коллегия знаний, удаление из пакета", function(){
+        return _hbp4Env(function(){
+          PACKS = [_normalizePack(_hbpRaw({ skills: [{ name: "Мореходство", stat: "wis" }, { name: "Скрытность", stat: "dex" }] })).pack];
+          var c = _hbp4Char();
+          var pick = _pickCustomSkills(c);
+          if (pick.length !== 1 || pick[0].name !== "Мореходство") return "список: " + JSON.stringify(pick);
+          var all = _skillsByName(c);
+          if (all.length !== skills.length + 1) return "всего " + all.length;
+          var si = all.find(function(s) { return s.name === "Мореходство"; }).si;
+          if (si !== skills.length || _skillNameBySi(c, si) !== "Мореходство" || _skillNameBySi(c, 0) !== skills[0].name) return "индекс " + si;
+          if (_skillHas(c, "Мореходство")) return "владение до выбора";
+          _raceSkillSet(c, "Мореходство", true);
+          if (!_skillHas(c, "Мореходство") || !c.customSkills["кампания-север:мореходство"]) return "выбор: " + JSON.stringify(c.customSkills);
+          var lore = SUBCLASS_CHOICES["Коллегия знаний"][0];
+          if (lore.optionsFn(c).indexOf("Мореходство") < 0 || lore.optionsFn(c).length !== skills.length + 1) return "Коллегия знаний";
+          if (!packEdit("кампания-север", function(p) { p.skills = p.skills.filter(function(s) { return s.id !== "мореходство"; }); }).ok) return "удаление";
+          var rows = charCustomSkillRows(c), mr = rows.find(function(r) { return r.name === "Мореходство"; });
+          if (!mr || mr.off !== "навыка нет в пакете" || _pickCustomSkills(c).length) return "после удаления: " + JSON.stringify(rows);
+          _raceSkillSet(c, "Мореходство", false);
+          return c.customSkills["кампания-север:мореходство"] ? "снятие" : true;
+        });
+      });
     }
     if (typeof rulesClassNames === "function") {
       t("[хбп-9] классы из таблиц: 13 классов по алфавиту, ключ списка только у заклинателей, «Защита без доспехов» по флагу", function(){

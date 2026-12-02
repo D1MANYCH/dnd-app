@@ -636,7 +636,7 @@ function renderTakenFeats() {
         spBtn += '<select class="feat-skill-pick" aria-label="Навык черты ' + (k + 1) + '" onchange="featSkillPick(' + i + ',' + k + ',this.value)">' +
           '<option value="">— навык или инструмент —</option>' +
           '<option value="@tool"' + (_sp[k] === "@tool" ? ' selected' : '') + '>Инструмент — впишите во владениях</option>' +
-          skills.map(function(s) { return '<option' + (_sp[k] === s.name ? ' selected' : '') + '>' + escapeHtml(s.name) + '</option>'; }).join("") +
+          skills.concat(typeof _pickCustomSkills === "function" ? _pickCustomSkills(char) : []).map(function(s) { return '<option' + (_sp[k] === s.name ? ' selected' : '') + '>' + escapeHtml(s.name) + '</option>'; }).join("") +
         '</select>';
       }
     }
@@ -690,8 +690,7 @@ function featSkillPick(i, k, name) {
   if (!Array.isArray(f.skillPicks)) f.skillPicks = [];
   var prev = f.skillPicks[k] || "";
   if (name && name !== prev && name !== "@tool") {
-    var si =skills.findIndex(function(s) { return s.name === name; });
-    if (f.skillPicks.indexOf(name) !== -1 || (si !== -1 && char.skills && char.skills[si])) {
+    if (f.skillPicks.indexOf(name) !== -1 || _skillHas(char, name)) {
       showToast("Этот навык уже есть — выберите другой.", "warning");
       renderTakenFeats();
       return;

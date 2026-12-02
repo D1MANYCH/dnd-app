@@ -635,6 +635,7 @@ function _hbSkillFormHtml(ed) {
       '<label><input type="checkbox" id="hb-skill-passive"> Пассивная версия</label>' +
       '<select id="hb-skill-target" aria-label="Куда сохранить">' + opts + '</select>' +
       '<button type="button" class="hp-act" onclick="hbSkillSave()">Сохранить навык</button>' +
+      '<button type="button" class="hp-act" onclick="hbSkillDelete()">Удалить из пакета</button>' +
       '<button type="button" class="hp-act" onclick="hbSkillToggle()">Отмена</button></div>' +
     '<p class="ag-note">Навык появится на листе у персонажей редакции пакета, пока пакет включён; владение отмечается в строке навыка.</p>';
 }
@@ -661,6 +662,23 @@ function hbSkillSave() {
   _renderHomebrewScreen();
   if (typeof calcStats === 'function') calcStats();
   showToast('Навык «' + e.name + '» ' + (old ? 'обновлён' : 'сохранён') + ' в пакете «' + packName(target) + '»', 'success');
+}
+// ХБП-7б: удалить свой навык из пакета по названию; у персонажей с владением остаётся копия с пометкой
+function hbSkillDelete() {
+  var val = function (id) { return (document.getElementById(id) || {}).value || ''; };
+  var name = val('hb-skill-name').trim(), target = val('hb-skill-target');
+  var p = PACKS.find(function (x) { return x.id === target; });
+  var old = name && p && (p.skills || []).find(function (s) { return s.name.toLowerCase() === name.toLowerCase(); });
+  if (!old) { showToast('В пакете нет навыка с таким названием', 'warn'); return; }
+  showConfirmModal('Удалить навык?', '«' + old.name + '» будет удалён из пакета «' + p.name + '». У персонажей, которые им владеют, он останется с пометкой «навыка нет в пакете».', function () {
+    var r = packEdit(target, function (pk) { pk.skills = pk.skills.filter(function (s) { return s.id !== old.id; }); });
+    if (!r.ok) { showToast(r.error, 'error'); return; }
+    if (window.AppLog) AppLog.action('packs', 'из пакета ' + target + ' удалён навык: ' + old.name);
+    _hbSkillOpen = false;
+    _renderHomebrewScreen();
+    if (typeof calcStats === 'function') calcStats();
+    showToast('Навык «' + old.name + '» удалён из пакета', 'success');
+  });
 }
 // ХБП-10в: свой класс — в пакет редакции или персонажу. Правка берёт запись целиком: поля вне формы
 // (ресурсы, выборы, мультикласс, инструменты, свои таблицы ячеек) сохраняются как были.

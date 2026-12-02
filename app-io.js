@@ -1688,7 +1688,7 @@ function charCustomSkillRows(char) {
     if (!e || !e.prof || byKey[k] || typeof e.name !== "string" || ["str", "dex", "con", "int", "wis", "cha"].indexOf(e.stat) < 0) return;
     var pid = k.split(":")[0], p = PACKS.find(function(x) { return x.id === pid; });
     push({ key: k, pack: pid, packName: p ? p.name : (e.packName || pid), name: e.name, stat: e.stat, desc: e.desc || "",
-      passive: !!e.passive, off: p ? "пакет отключён" : "пакета нет" });
+      passive: !!e.passive, off: !p ? "пакета нет" : (p.skills || []).some(function(s) { return pid + ":" + s.id === k; }) ? "пакет отключён" : "навыка нет в пакете" });
   });
   return rows;
 }

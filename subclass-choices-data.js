@@ -192,6 +192,9 @@ var SUBCLASS_CHOICES = {
       id: "bonus-proficiencies", name: "Дополнительные навыки", type: "multi", minLevel: 3, skillGrant: true,
       getCount: function() { return 3; },
       options: skills.map(function(s) { return s.name; }),
+      optionsFn: function(char) {
+        return skills.map(function(s) { return s.name; }).concat(typeof _pickCustomSkills === "function" ? _pickCustomSkills(char).map(function(r) { return r.name; }) : []);
+      },
       optionsDict: skills.reduce(function(d, s) { d[s.name] = { name: s.name, desc: "" }; return d; }, {}),
       desc: "Владение тремя навыками по выбору."
     },

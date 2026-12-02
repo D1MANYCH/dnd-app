@@ -489,8 +489,8 @@ function ccOptionLock(choice, char, className, id, opt) {
   }
   if (mine) return "";
   var si = (typeof skills !== "undefined") ? skills.findIndex(function(s) { return s.name === ((opt && opt.name) || id); }) : -1;
-  // PT-671: навык, который уже есть, второй раз не взять
-  if (choice.skillGrant && si !== -1 && char.skills && char.skills[si]) return "уже есть";
+  // PT-671: навык, который уже есть, второй раз не взять (ХБП-7б: и свой навык пакета)
+  if (choice.skillGrant && typeof _skillHas === "function" && _skillHas(char, (opt && opt.name) || id)) return "уже есть";
   // PT-481: компетентность Учёного — только во владеемом навыке (PHB24 с.78)
   if (choice.needsSkillProf && si !== -1 && !(char.skills && char.skills[si])) return "нет владения";
   // PT-379: второй боевой стиль не повторяет первый
@@ -929,8 +929,7 @@ function applyClassChoice() {
     var prevArr = ccGetStored(char, className, choiceId) || [];
     var clash = value.filter(function(n) {
       if (prevArr.indexOf(n) >= 0) return false;
-      var si = skills.findIndex(function(s) { return s.name === n; });
-      return si !== -1 && char.skills && char.skills[si];
+      return _skillHas(char, n);
     });
     if (clash.length) {
       if (typeof showToast === "function") showToast("Навык уже есть: " + clash.join(", ") + " — выберите другой.", "warning");
@@ -942,8 +941,7 @@ function applyClassChoice() {
   } else if (choice.skillGrant && typeof _raceSkillSet === "function") {
     var prevSk = ccGetStored(char, className, choiceId);
     if (value !== prevSk) {
-      var siNew = skills.findIndex(function(s) { return s.name === value; });
-      if (siNew !== -1 && char.skills && char.skills[siNew]) {
+      if (_skillHas(char, value)) {
         if (typeof showToast === "function") showToast("Этот навык уже есть — выберите другой.", "warning");
         return;
       }

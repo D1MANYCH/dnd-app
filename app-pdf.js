@@ -408,7 +408,18 @@ function _pdfSkills(doc, y, char) {
     var marker = hasExp ? '★' : (prof ? '☑' : '☐');
     doc.text(marker + ' ' + sk.name + ' (' + statKey.toUpperCase() + ') ' + _pdfFormatMod(mod), bx, by);
   }
-  return y + perCol * 4.6 + 2;
+  y += perCol * 4.6;
+  // ХБП-7б: свои навыки пакетов — после стандартных, той же сеткой
+  var custom = (typeof charCustomSkillRows === 'function') ? charCustomSkillRows(char) : [];
+  var cPer = Math.ceil(custom.length / 2);
+  if (cPer) y = _pdfNeed(doc, y, cPer * 4.6);
+  custom.forEach(function(r, j) {
+    var e = rulesCustomSkill(char, r.key), cp = !!(e && e.prof), ce = cp && !!e.expert;
+    var cm = rulesCustomSkillBonus(char, r.key, char.level || 1, r.stat);
+    doc.text((ce ? '★' : (cp ? '☑' : '☐')) + ' ' + r.title + ' (' + r.stat.toUpperCase() + ') ' + _pdfFormatMod(cm),
+      17 + Math.floor(j / cPer) * 90, y + (j % cPer) * 4.6);
+  });
+  return y + cPer * 4.6 + 2;
 }
 
 // E24-16: происхождение 2024 — вид, предыстория с прибавками характеристик,

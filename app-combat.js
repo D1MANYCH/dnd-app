@@ -1776,7 +1776,7 @@ function renderRaceExtras() {
       (skillAllowance > 1 ? 'владение ' + skillAllowance + ' навыками на\u00a0выбор' : 'владение навыком на\u00a0выбор') + '</div>';
     html += '<div class="race-extras-row">';
     var skHide = _pickHide("race", skChosen.length >= skillAllowance);
-    _skillsByName().forEach(function(s) {
+    _skillsByName(char).forEach(function(s) {
       var si = s.si;
       if (edData(char).RACE_SKILL_FROM[race] && edData(char).RACE_SKILL_FROM[race].indexOf(s.name) === -1) return;
       var sel = skChosen.indexOf(s.name) !== -1;
@@ -1910,7 +1910,11 @@ function setRaceVariableTrait(v) {
 // Отметить/снять владение навыком на листе и в char.skills (по имени из skills[])
 function _raceSkillSet(char, name, on) {
   var si = skills.findIndex(function(s) { return s.name === name; });
-  if (si === -1) return;
+  if (si === -1) {
+    var r = char && typeof charCustomSkillRows === "function" && charCustomSkillRows(char).find(function(x) { return x.name === name; });
+    if (r) setCustomSkill(char, r, "prof", on);
+    return;
+  }
   var cb = $("skill-prof-" + si);
   if (cb) cb.checked = on;
   if (char.skills) char.skills[si] = on;
@@ -1943,11 +1947,11 @@ function raceLangGoto() {
 function toggleRaceSkill(si) {
   if (!currentId || sheetLockGuard()) return;
   var char = getCurrentChar();
-  if (!char || !skills[si]) return;
+  var name = char && _skillNameBySi(char, si);
+  if (!name) return;
   var limit = _raceSkillAllowance(char, char.race);
   if (!limit) return;
   if (!Array.isArray(char.raceSkillChoice)) char.raceSkillChoice = [];
-  var name = skills[si].name;
   if (edData(char).RACE_SKILL_FROM[char.race] && edData(char).RACE_SKILL_FROM[char.race].indexOf(name) === -1) return;
   var pos = char.raceSkillChoice.indexOf(name);
   if (pos !== -1) {
@@ -1992,9 +1996,30 @@ function _skillsFromOtherSources(char) {
 }
 
 // СОЗД-6: навыки в панелях выбора — по алфавиту; si — индекс в skills[]
-function _skillsByName() {
-  return skills.map(function(s, si) { return { name: s.name, si: si }; })
-    .sort(function(a, b) { return a.name.localeCompare(b.name, "ru"); });
+function _skillsByName(char) {
+  var out = skills.map(function(s, si) { return { name: s.name, si: si }; });
+  _pickCustomSkills(char).forEach(function(r, i) { out.push({ name: r.name, si: skills.length + i }); });
+  return out.sort(function(a, b) { return a.name.localeCompare(b.name, "ru"); });
+}
+// ХБП-7б: свои навыки в панелях выбора — включённые пакеты, без совпадений имени со стандартными и чужими;
+// si ≥ skills.length — индекс в этом списке
+function _pickCustomSkills(char) {
+  if (!char || typeof charCustomSkillRows !== "function") return [];
+  return charCustomSkillRows(char).filter(function(r) { return !r.off && r.title === r.name; });
+}
+function _skillNameBySi(char, si) {
+  if (si < skills.length) return skills[si] ? skills[si].name : "";
+  var r = _pickCustomSkills(char)[si - skills.length];
+  return r ? r.name : "";
+}
+// Владеет ли персонаж навыком (стандартным или своим) по имени
+function _skillHas(char, name) {
+  if (!char || !name) return false;
+  var si = skills.findIndex(function(s) { return s.name === name; });
+  if (si !== -1) return !!(char.skills && char.skills[si]);
+  var r = typeof charCustomSkillRows === "function" && charCustomSkillRows(char).find(function(x) { return x.name === name; });
+  var e = r && rulesCustomSkill(char, r.key);
+  return !!(e && e.prof);
 }
 
 // СОЗД-5: навык уже дан другим источником (except — "race" | "bg"): второй раз его не выбрать
@@ -2074,7 +2099,7 @@ function renderClassSkills() {
       (e.mc ? ' (второй класс)' : '') + ': ' + e.count + (e.count > 1 ? ' навыка' : ' навык') + ' класса на\u00a0выбор</div>';
     html += '<div class="race-extras-row">';
     var hide = _pickHide("cls" + ci, picks.length >= e.count);
-    _skillsByName().forEach(function(s) {
+    _skillsByName(char).forEach(function(s) {
       var si = s.si;
       if (e.from.indexOf(s.name) === -1) return;
       var sel = picks.indexOf(s.name) !== -1;
@@ -2100,10 +2125,10 @@ function renderClassSkills() {
 function toggleClassSkill(ci, si) {
   if (!currentId || sheetLockGuard()) return;
   var char = getCurrentChar();
-  if (!char || !skills[si]) return;
+  var name = char && _skillNameBySi(char, si);
+  if (!name) return;
   var e = _classSkillSync(char)[ci];
   if (!e) return;
-  var name = skills[si].name;
   if (e.from.indexOf(name) === -1) return;
   var picks = char.classSkillChoice[e.cls];
   var other = _skillsFromOtherSources(char);
@@ -2711,7 +2736,8 @@ function _bgUncheckOld(char, prevBg, bg) {
 function _bgCheckSkills(skillList) {
   (skillList || []).forEach(function(skillName) {
     var idx = skills.findIndex(function(s) { return s.name === skillName; });
-    if (idx !== -1) {
+    if (idx === -1) _raceSkillSet(getCurrentChar(), skillName, true);
+    else {
       var cb = $("skill-prof-" + idx);
       if (cb && !cb.checked) { cb.checked = true; }
     }
@@ -2952,11 +2978,7 @@ function toggleBgCustom(field, value) {
     if (pos !== -1) {
       c[field].splice(pos, 1);
       if (field === "abilities") _bgRevertStatChoice(char);
-      if (field === "skills") {
-        var si = skills.findIndex(function(s) { return s.name === value; });
-        var cb = si !== -1 && $("skill-prof-" + si);
-        if (cb) cb.checked = false;
-      }
+      if (field === "skills") _raceSkillSet(char, value, false);
     } else {
       if (c[field].length >= limit) { showToast("Уже выбрано " + limit + ". Снимите одно.", "warning"); return; }
       c[field].push(value);
@@ -2986,9 +3008,7 @@ function _toggleBgCustom14(char, field, value) {
     var pos = c.skills.indexOf(value);
     if (pos !== -1) {
       c.skills.splice(pos, 1);
-      var si = skills.findIndex(function(s) { return s.name === value; });
-      var cb = si !== -1 && $("skill-prof-" + si);
-      if (cb) cb.checked = false;
+      _raceSkillSet(char, value, false);
     } else {
       if (c.skills.length >= 2) { showToast("Уже выбрано 2. Снимите одно.", "warning"); return; }
       c.skills.push(value);
@@ -3032,9 +3052,7 @@ function toggleBgSkillPick(name) {
   var pos = char.bgSkillPicks.indexOf(name);
   if (pos !== -1) {
     char.bgSkillPicks.splice(pos, 1);
-    var si = skills.findIndex(function(s) { return s.name === name; });
-    var cb = si !== -1 && $("skill-prof-" + si);
-    if (cb) cb.checked = false;
+    _raceSkillSet(char, name, false);
   } else {
     var cnt = d.skillChoice.count || 1;
     if (_skillTakenElsewhere(char, name, "bg")) { showToast("Этот навык уже есть — выберите другой.", "warning"); return; }
@@ -3068,7 +3086,7 @@ function _renderBgCustom14(char) {
   });
   html += '</div>';
   html += '<div class="race-extras-title">' + dndIcoHtml("check", 14) + ' Навыки (2)</div><div class="race-extras-row">';
-  skills.forEach(function(sk) {
+  skills.concat(_pickCustomSkills(char)).forEach(function(sk) {
     html += '<button type="button" class="race-extras-stat-pick' + (picked.indexOf(sk.name) !== -1 ? " selected" : "") +
       '" onclick="toggleBgCustom(\'skills\',\'' + escapeHtml(sk.name) + '\')">' + escapeHtml(sk.name) + '</button>';
   });
@@ -3182,7 +3200,7 @@ function renderBackgroundExtras() {
     });
     html += '</div>';
     html += '<div class="race-extras-title">' + dndIcoHtml("check", 14) + ' Навыки (2)</div><div class="race-extras-row">';
-    skills.forEach(function(sk) {
+    skills.concat(_pickCustomSkills(char)).forEach(function(sk) {
       html += '<button type="button" class="race-extras-stat-pick' + (c.skills.indexOf(sk.name) !== -1 ? " selected" : "") +
         '" onclick="toggleBgCustom(\'skills\',\'' + escapeHtml(sk.name) + '\')">' + escapeHtml(sk.name) + '</button>';
     });
