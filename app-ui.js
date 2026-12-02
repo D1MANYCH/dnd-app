@@ -870,12 +870,18 @@ function recoverSlotByResource(id, lvl) {
   if (typeof _restRefreshRecovery === "function") _restRefreshRecovery();
 }
 
-// PT-033: строка «Боевой стиль: выбрать…» в пассивках — выбранным стилем
-function crPassiveNotes(char, cls, notes) {
+// PT-796: название выбранного боевого стиля класса или null
+function crFightingStyleName(char, cls) {
   var val = (typeof ccGetStored === "function") ? ccGetStored(char, cls, "fighting-style") : null;
   var ch = val && typeof ccFindChoice === "function" ? ccFindChoice(char, cls, "fighting-style") : null;
-  if (!ch) return notes;
-  var name = (ch.optionsDict && ch.optionsDict[val]) ? ch.optionsDict[val].name : val;
+  if (!ch) return null;
+  return (ch.optionsDict && ch.optionsDict[val]) ? ch.optionsDict[val].name : val;
+}
+
+// PT-033: строка «Боевой стиль: выбрать…» в пассивках — выбранным стилем
+function crPassiveNotes(char, cls, notes) {
+  var name = crFightingStyleName(char, cls);
+  if (!name) return notes;
   return notes.replace(/Боевой стиль: [^\n]*/, "Боевой стиль: " + name);
 }
 

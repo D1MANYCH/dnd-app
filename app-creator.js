@@ -729,7 +729,11 @@ function _crTodoGo(go) {
 
 function _crGoTo(id) {
   var el = $(id);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  // PLAY6-1 (PT-788): фокус на первый элемент выбора, а не только прокрутка
+  var f = el.matches("button, input, select, textarea, [tabindex]") ? el : el.querySelector("button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex='-1'])");
+  if (f) f.focus({ preventScroll: true });
 }
 
 /** 2024: мастерство — виды оружия, которыми персонаж владеет; оружие в сумке не нужно. */
@@ -815,7 +819,12 @@ function creatorLevelsSync() {
   if (!char || !btn || char.id !== currentId) return;
   var target = _crTargetLevel(char), lvl = char.level || 1, left = _crLevelPending();
   $("cr-lu-title").textContent = lvl >= target ? "Уровень " + lvl + " — стартовый уровень достигнут" : "Уровень " + lvl + " из " + target;
-  var res = _crLuResult && _crLuResult.id === char.id && _crLuResult.level === lvl ? _crLuResult.lines : [];
+  var res = _crLuResult && _crLuResult.id === char.id && _crLuResult.level === lvl ? _crLuResult.lines.slice() : [];
+  // PLAY6-1 (PT-791): подкласс выбран на этом уровне уже после повышения — его умения в итог (как _luShowResult)
+  var sf = char.subclass && edData(char).SUBCLASS_FEATURES[char.subclass];
+  if (res.length && _luChoicesCtx && !_luChoicesCtx.subclassName && sf && sf[lvl]) {
+    res.push(dndIcoHtml("focus", 13) + " " + escapeHtml(char.subclass) + ": " + escapeHtml(sf[lvl].map(function(f) { return f.name; }).join(", ")));
+  }
   $("cr-lu-result").innerHTML = res.map(function(l) { return '<div class="lu-result-line">' + l + '</div>'; }).join("");
   btn.style.display = lvl < target ? "" : "none";
   btn.disabled = left > 0;

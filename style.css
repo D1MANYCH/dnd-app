@@ -16158,6 +16158,9 @@ button.modal-close-bottom,
 :root .rd-screen :is(.modal-close, .notes-modal-close) { display: none; }
 :root .rd-screen .notes-modal-header { display: none; }
 :root .rd-screen .page-head > .page-title { margin: 0; text-align: left; }
+/* PLAY6-1 (PT-789): у окна выбора прокручивается список, «Применить» всегда видна */
+:root .rd-screen > .cc-modal-box { overflow: hidden; }
+:root .rd-screen > .cc-modal-box > .cc-modal-body { min-height: 0; }
 
 /* ══ РД-2: демо-лист (app-sheet2.js) — стили перенесены из <style> скрипта ══ */
 /* цвета — наши (П-1): действие = заливка акцентом, переход/справка = --accent-ink текстом без подчёркивания */

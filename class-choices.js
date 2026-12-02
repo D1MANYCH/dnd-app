@@ -652,6 +652,7 @@ function renderClassChoices(char, container) {
 // МОДАЛ ВЫБОРА
 // ============================================================
 var ccModalState = { className:null, choiceId:null, selection:null };
+var ccDrafts = {}; // PLAY6-1 (PT-789): «персонаж|класс|выбор» → { sel, base } — выбор без «Применить»
 
 function openClassChoiceModal(className, choiceId) {
   var char = ccGetChar();
@@ -678,6 +679,11 @@ function openClassChoiceModal(className, choiceId) {
   } else if (choice.type === "freeform") {
     ccModalState.selection = Array.isArray(current) ? current.slice() : (current ? [current] : []);
   }
+  // PLAY6-1 (PT-789): окно закрыли без «Применить» — невыполненный выбор возвращается
+  var draft = ccDrafts[char.id + "|" + className + "|" + choiceId];
+  if (draft && (choice.type === "multi" || choice.type === "spells") && draft.base === JSON.stringify(current || [])) {
+    ccModalState.selection = draft.sel.filter(function(n) { return choice.type !== "spells" || _cand.indexOf(n) !== -1; });
+  }
 
   buildClassChoiceModal(char, choice, className, classLevel);
 
@@ -688,6 +694,11 @@ function openClassChoiceModal(className, choiceId) {
 function closeClassChoiceModal() {
   var modal = document.getElementById("class-choice-modal");
   if (modal) modal.classList.remove("active");
+  var _ch = ccGetChar(), _key = (_ch ? _ch.id : "") + "|" + ccModalState.className + "|" + ccModalState.choiceId;
+  var _cur = (_ch && ccModalState.className) ? ccGetStored(_ch, ccModalState.className, ccModalState.choiceId) : null;
+  if (Array.isArray(ccModalState.selection) && JSON.stringify(ccModalState.selection) !== JSON.stringify(_cur || [])) {
+    ccDrafts[_key] = { sel: ccModalState.selection.slice(), base: JSON.stringify(_cur || []) };
+  } else delete ccDrafts[_key];
   ccModalState.className = null;
   ccModalState.choiceId = null;
   ccModalState.selection = null;
@@ -799,7 +810,8 @@ function buildClassChoiceModal(char, choice, className, classLevel) {
       selected = (ccModalState.selection || []).indexOf(id) !== -1;
     }
     var isRec = (recOptIds.indexOf(id) !== -1);
-    var mark = !selected ? "" : (known.indexOf(id) !== -1 ? "изучено ранее" : (known.length ? "новое" : ""));
+    // PLAY6-1 (PT-790/792): снятый изученный вариант виден как заменяемый
+    var mark = known.indexOf(id) !== -1 ? (selected ? "изучено ранее" : "будет заменено") : (selected && known.length ? "новое" : "");
     var reqText = "";
     if (opt.req) {
       var bits = [];
@@ -829,7 +841,8 @@ function buildClassChoiceModal(char, choice, className, classLevel) {
       // PLAY3-3: изученное на прошлых уровнях не считается новым выбором
       var prevSel = ccGetStored(char, className, choice.id);
       var prevN = Array.isArray(prevSel) ? prevSel.filter(function(x) { return (ccModalState.selection || []).indexOf(x) !== -1; }).length : 0;
-      counterEl.textContent = prevN ? ("Новых " + (have - prevN) + " из " + (count - prevN) + " · изучено ранее: " + prevN) : ("Выбрано " + have + " из " + count);
+      var swapN = Array.isArray(prevSel) ? prevSel.length - prevN : 0;
+      counterEl.textContent = (prevN || swapN) ? ("Новых " + (have - prevN) + " из " + (count - prevN) + " · изучено ранее: " + prevN + (swapN ? " · замена: " + swapN : "")) : ("Выбрано " + have + " из " + count);
     }
   }
   ccUpdateModalApplyBtn();
@@ -850,6 +863,18 @@ function ccToggleOption(id) {
   } else {
     var arr = ccModalState.selection || [];
     var idx = arr.indexOf(id);
+    var prev = ccGetStored(char, className, choiceId);
+    if (idx !== -1 && Array.isArray(prev) && prev.indexOf(id) !== -1 && typeof showConfirmModal === "function") {
+      // PLAY6-1 (PT-790/792): изученный вариант снимается только как замена, с подтверждением
+      var nm = (choice.optionsDict && choice.optionsDict[id]) ? choice.optionsDict[id].name : id;
+      showConfirmModal("Заменить «" + nm + "»?", "Вариант изучен раньше. При повышении уровня его можно заменить другим — выберите замену в списке. Вернуть его можно, отметив снова.", function() {
+        if (ccModalState.choiceId !== choiceId) return;
+        var i = (ccModalState.selection || []).indexOf(id);
+        if (i !== -1) ccModalState.selection.splice(i, 1);
+        buildClassChoiceModal(char, choice, className, classLevel);
+      }, "Заменить", { danger: false, icon: "reset" });
+      return;
+    }
     if (idx !== -1) {
       arr.splice(idx, 1);
     } else {

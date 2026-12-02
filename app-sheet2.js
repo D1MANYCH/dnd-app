@@ -224,7 +224,12 @@
     if (fts.length) {
       h.push("<h3>Умения</h3><div class='s2-feats'>");
       fts.forEach(function (f) {
-        h.push("<button type='button' class='s2-link' data-c='" + esc(f.cls) + "' data-s='" + esc(f.sub) + "' data-l='" + f.lvl + "' data-n='" + esc(f.name) + "' onclick='sheet2Feat(this)'>" + esc(f.name) + "</button>");
+        var label = f.name;
+        if (f.name === "Боевой стиль" && typeof crFightingStyleName === "function") {
+          var fsn = crFightingStyleName(c, f.cls);
+          if (fsn) label += ": " + fsn;
+        }
+        h.push("<button type='button' class='s2-link' data-c='" + esc(f.cls) + "' data-s='" + esc(f.sub) + "' data-l='" + f.lvl + "' data-n='" + esc(f.name) + "' onclick='sheet2Feat(this)'>" + esc(label) + "</button>");
       });
       h.push("</div>");
     }
