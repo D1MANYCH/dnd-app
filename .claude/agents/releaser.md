@@ -45,7 +45,9 @@ omitClaudeMd: true
 2. `node tools/bump-version.js <уровень> "<changelog>" [--type ...]` — единственный
    способ поднять версию. Правит `version.js`, `sw.js`, все `?v=` токены `index.html`,
    перегенерирует `CHANGELOG.md` и `docs/RELEASES.md`.
-3. `node tools/check-invariant.js` + тесты (= `/preflight`).
+3. Все шаги `/preflight` (`.claude/commands/preflight.md`): `node --check` всех js вне `vendor/`,
+   тесты, `check-invariant.js`, `check-theme.js`, `check-typo.js`. Любой красный → стоп,
+   в отчёт вывод, не коммитить.
 4. Коммит — **только если разрешён в задании**. Формат: `vX.Y.Z: тип(scope): описание`
    на русском.
 5. Пуш — **только если разрешён**.
