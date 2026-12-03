@@ -229,7 +229,12 @@ var SUBCLASS_CHOICES = {
       options: Object.keys(BATTLE_MASTER_MANEUVERS),
       optionsDict: BATTLE_MASTER_MANEUVERS,
       desc: "Выберите приёмы Боевого мастера."
-    }
+    },
+    // PLAY7-3 (PT-814): «Ученик войны» (PHB стр. 74) — инструмент выбирается в потоке уровня, пишется в слот SUBCLASS_TOOLS
+    { id: "student-of-war-tool", name: "Ученик войны: инструменты", type: "single", minLevel: 3, toolGrant: true,
+      options: TOOL_CATALOG.artisan.map(function(t) { return t.name; }),
+      optionsDict: TOOL_CATALOG.artisan.reduce(function(d, t) { d[t.name] = { name: t.name, desc: t.desc }; return d; }, {}),
+      desc: "Владение одним набором ремесленных инструментов." }
   ],
 
   // ═══ ВОИН: Чемпион ═══

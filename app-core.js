@@ -1476,6 +1476,7 @@ btn.innerHTML = "<span class=\"home-bullet\" aria-hidden=\"true\"></span>" +
     escapeHtml((char.classes && char.classes.length > 1 ? getClassLabel(char) : char.class) || "класс не\u00a0указан") +
     " · " + (char.level || 1) + " ур." +
     (edSplit ? " · " + charEd : "") +
+    (char._wizStep ? " · не закончен" : "") +
   "</span>";
 li.appendChild(btn);
 list.appendChild(li);

@@ -445,7 +445,7 @@ function quickRoll(opts) {
   var mode = (opts.mode === 'adv' || opts.mode === 'dis') ? opts.mode : 'normal';
   var label = opts.label || ('d' + sides);
   var openArena = opts.openArena !== false;
-  if (openArena) { try { openDiceModalForRoll(); } catch (e) {} }
+  if (openArena) { try { openDiceModalForRoll(); selectDie(sides); } catch (e) {} } // PLAY7-3 (PT-816): в окне — та же кость, что брошена
   _qrsDismissed = false;
   var r1 = Math.floor(Math.random() * sides) + 1;
   var r2 = (mode === 'adv' || mode === 'dis') ? Math.floor(Math.random() * sides) + 1 : null;

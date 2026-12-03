@@ -83,7 +83,7 @@ function _homeHeroSig(char) {
   return [
     char.id, char.name, char.class, char.race, char.level,
     cb.hpCurrent, cb.hpMax, cb.ac, char.avatar ? "a" : "-",
-    _homeCantripCount(char), char.updatedAt,
+    _homeCantripCount(char), char.updatedAt, char._wizStep || "",
     (typeof characters !== "undefined" && characters) ? characters.length : 0
   ].join("|");
 }
@@ -95,6 +95,7 @@ function _homeHeroSubtitle(char) {
   if (cls) parts.push(cls);
   if (char.race) parts.push(char.race);
   if (!(char.classes && char.classes.length > 1)) parts.push((char.level || 1) + " ур.");
+  if (char._wizStep) parts.push("создание не закончено");
   return parts.join(" · ");
 }
 

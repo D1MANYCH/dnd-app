@@ -1198,6 +1198,9 @@ if (byClsEl) {
   var byCls = (isMulticlass(char) && typeof rulesSpellStatsByClass === "function") ? rulesSpellStatsByClass(char, level) : [];
   byClsEl.style.display = byCls.length > 1 ? "" : "none";
   byClsEl.textContent = byCls.length > 1 ? byCls.map(function(r) { return r.cls + " (" + r.stat + "): СЛ " + r.dc + " · атака " + formatMod(r.attack); }).join("  ·  ") : "";
+  // PLAY7-2 (PT-822): у мультикласса с разными характеристиками — только строка по классам, без пустых «—»
+  var _scCard = $("spell-stat-card");
+  if (_scCard) [".sc-stat-selector", ".sc-stats-row"].forEach(function(q) { var e = _scCard.querySelector(q); if (e) e.style.display = (!stat && byCls.length > 1) ? "none" : ""; });
 }
 // Highlight active stat button
 var _scMap = { int: "ИНТ", wis: "МУД", cha: "ХАР" };
@@ -2479,6 +2482,11 @@ function _creationTodo(char) {
   // PLAY2-5 (PT-071/091): мастерство оружия 2024 — 3/4/5/6 видов по уровню воина
   var wmN = (typeof weaponMasteryPending === "function") ? weaponMasteryPending(char) : 0;
   if (wmN > 0) add("Мастерство оружия", "осталось " + wmN, "switchTab('battle'); creationTodoGo('weapons-list')");
+  // PLAY7-1 (PT-825): заговоры, книга и подготовка класса при создании на листе (в мастере — свой шаг)
+  if (!char._wizStep && typeof _crSpellRows === "function" && !(char.classes && char.classes.length > 1)) {
+    var spLeft = _crSpellRows(char).filter(function(r) { return r.have < r.need; });
+    if (spLeft.length) add("Заклинания класса", spLeft.map(function(r) { return r.label + " " + r.have + "/" + r.need; }).join(" · "), "switchTab('spells', null)");
+  }
   if (typeof ccGetAllChoicesFor === "function") ccGetAllChoicesFor(char).forEach(function(it) {
     if (it.isComplete || !it.choice) return;
     var ccLv = it.choice.minLevel || it.classLevel;

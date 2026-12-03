@@ -925,7 +925,7 @@ function rollResourceDie(id) {
   char.resources[id] = used + 1;
   saveToLocal();
   renderClassResources();
-  if (typeof quickRoll === "function") quickRoll({ sides: sides, label: res.name });
+  if (typeof quickRoll === "function") quickRoll({ sides: sides, label: res.name + " (к" + sides + ")" });
 }
 
 // PT-066/049: выученные приёмы подкласса — отдельной строкой рядом с костями
@@ -939,7 +939,9 @@ function crManeuverRows(char) {
       var o = dict[k] || { name: k, desc: "" };
       return '<p class="hp-row-hint"><b>' + escapeHtml(o.name) + "</b>" + (o.desc ? " — " + escapeHtml(o.desc) : "") + "</p>";
     }).join("");
-    html += crRow(escapeHtml(it.choice.name), '<span class="hp-row-meta">' + it.current.length + "</span>", body);
+    // PLAY7-3 (PT-815): СЛ спасброска приёмов — 8 + мастерство + СИЛ или ЛОВ (PHB стр. 74)
+    var _mDc = 8 + getProficiencyBonus(char.level || 1) + Math.max(rulesStatMod(char, "str"), rulesStatMod(char, "dex"));
+    html += crRow(escapeHtml(it.choice.name), '<span class="hp-row-meta">' + it.current.length + " · СЛ " + _mDc + "</span>", '<p class="hp-row-hint">СЛ спасброска приёмов ' + _mDc + " = 8 + мастерство + СИЛ или ЛОВ</p>" + body);
   });
   return html;
 }
@@ -1118,7 +1120,7 @@ function resetResourcesByRest(restType) {
     if (restType === "long") {
       if (res.restoreOn !== "none") char.resources[res.id] = 0;
       if (res.portent) crRollPortent(res, char);
-    } else if (restType === "short" && (res.restoreOn === "short" || (res.shortFromLevel && (res._clsLevel || char.level || 1) >= res.shortFromLevel))) {
+    } else if (restType === "short" && (res.restoreOn === "short" || res.restoreOn === "turn" || (res.shortFromLevel && (res._clsLevel || char.level || 1) >= res.shortFromLevel))) {
       char.resources[res.id] = 0;
     } else if (restType === "short" && res.shortRegain && (res._clsLevel || char.level || 1) >= res.shortRegain.from) {
       // PT-765: Чародейское восстановление 2014 — 4 единицы на 20 ур.

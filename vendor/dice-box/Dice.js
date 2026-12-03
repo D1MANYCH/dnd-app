@@ -33246,7 +33246,7 @@ const Pr = {
       let u = Ze.setVector3(0, 1, 0);
       s.dieType === "d4" && h && (u = Ze.setVector3(0, -1, 0)), Ze.ray.direction = u, Ze.ray.origin = e.mesh.position;
       const d = t.pickWithRay(Ze.ray);
-      return c.dispose(), s.value = o[s.dieType][d.faceId], s.value === void 0 && (console.error(`colliderFaceMap Error: No value found for ${s.dieType} mesh face ${d.faceId}`), s.value = 0), r(s.value);
+      return c.dispose(), s.value = o[s.dieType][d.faceId], s.value === void 0 && (console.debug(`colliderFaceMap Error: No value found for ${s.dieType} mesh face ${d.faceId}`), s.value = 0), r(s.value);
     }).catch((r) => console.error(r));
     return e.mesh ? await i() : e.value;
   }

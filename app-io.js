@@ -32,6 +32,7 @@ downloadAnchorNode.setAttribute("download", "dnd_backup_" + localDateStamp() + "
 document.body.appendChild(downloadAnchorNode);
 downloadAnchorNode.click();
 downloadAnchorNode.remove();
+if (typeof showToast === 'function') showToast('Копия сохранена в «Загрузки»: dnd_backup_' + localDateStamp() + '.json');
 }
 // BUGFIX-3: валидация импорта
 var IMPORT_MAX_BYTES = 10 * 1024 * 1024; // 10 МБ — защита от случайного OOM

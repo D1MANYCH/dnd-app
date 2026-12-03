@@ -116,8 +116,9 @@ function updateSlotsDisplay() {
   // РД-10: нагрузка строкой под списком (240:158), перегруз — ⚠ и цвет опасности
   var loadEl = $("rd-inv-load");
   if (loadEl) {
-    loadEl.textContent = (used > total ? "⚠ " : "") + "Нагрузка: " + (used % 1 === 0 ? used : used.toFixed(1)) + " / " + total + " слотов";
+    loadEl.textContent = (used > total ? "⚠ " : "") + "Нагрузка: " + (used % 1 === 0 ? used : used.toFixed(1)) + " / " + total + " слотов" + (used > total ? " — перегруз на " + String(+(used - total).toFixed(1)) + ": СИЛ " + str + " даёт только " + total : "");
     loadEl.classList.toggle("over", used > total);
+    loadEl.title = "Слоты зависят от Силы: СИЛ " + str + " даёт " + total + ". Перегруз — когда занято больше, чем даёт Сила.";
   }
   renderPouches();
   updateAttuneCount();

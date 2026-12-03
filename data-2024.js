@@ -1901,7 +1901,12 @@
       { id:"student-of-war", name:"Ученик войны: навык", type:"single", minLevel:3, skillGrant:true,
         options:CLASS_SKILL_OPTIONS_2024["Воин"],
         optionsDict:CLASS_SKILL_OPTIONS_2024["Воин"].reduce(function(d, n) { d[n] = { name:n, desc:"" }; return d; }, {}),
-        desc:"Владение одним навыком из списка воина." }
+        desc:"Владение одним навыком из списка воина." },
+      // PLAY7-3 (PT-814): инструмент «Ученика войны» — в потоке уровня, пишется в слот SUBCLASS_TOOLS
+      { id:"student-of-war-tool", name:"Ученик войны: инструменты", type:"single", minLevel:3, toolGrant:true,
+        options:TOOL_CATALOG.artisan.map(function(t) { return t.name; }),
+        optionsDict:TOOL_CATALOG.artisan.reduce(function(d, t) { d[t.name] = { name:t.name, desc:t.desc }; return d; }, {}),
+        desc:"Владение одним набором ремесленных инструментов." }
     ],
     "Чемпион": [
       { id:"additional-fighting-style", name:"Дополнительный боевой стиль", type:"single", minLevel:7,

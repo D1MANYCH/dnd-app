@@ -570,6 +570,7 @@ function addFeatSpell(spellId) {
   saveToLocal();
   renderSpellSearch();
   renderMySpells();
+  if (typeof renderTakenFeats === "function") renderTakenFeats(); // PLAY7-1 (PT-824): счётчик черты и «Осталось выбрать»
 }
 function removeFeatSpell(spellId) {
   var fp = _featPickCtx();
@@ -578,6 +579,7 @@ function removeFeatSpell(spellId) {
   saveToLocal();
   renderSpellSearch();
   renderMySpells();
+  if (typeof renderTakenFeats === "function") renderTakenFeats();
 }
 // HB-2: справочники и лимиты формы «Добавить своё».
 // Ключи классов — те же, что в SPELL_CLASS_RU (без "both": он не выбирается вручную,
@@ -1021,7 +1023,15 @@ return;
 
 var LIMIT = 80;
 var shown = filtered.slice(0, LIMIT);
+// PLAY7-2 (PT-802): лимит заговоров виден на кнопке, а не только тостом
+var _cFull = null;
+if (char && char.spells && !char._wizStep) {
+  var _cMx = calcMaxCantrips(char);
+  var _cHv = (char.spells.mySpells || []).filter(function(s) { return s && s.level === 0 && !s.grantedBy; }).length;
+  if (_cMx !== null && _cHv >= _cMx) _cFull = _cHv + "/" + _cMx;
+}
 shown.forEach(function(spell) {
+const _cLim = !!_cFull && spell.level === 0;
 const isAdded = char?.spells?.mySpells && char.spells.mySpells.some(function(s) { return s.id === spell.id; });
 const spellClassArr = Array.isArray(spell.classes) ? spell.classes : [spell.class || "both"];
 const primaryClass = spellClassArr.length === 1 ? spellClassArr[0] : (spellClassArr.includes(currentSpellClass) ? currentSpellClass : spellClassArr[0]);
@@ -1042,7 +1052,7 @@ var hbActions = spell.homebrew && !spell.pack
   : "";
 var div = document.createElement("div");
 div.className = "spell-item list-row" + (isAdded ? " spell-added" : "");
-div.innerHTML = "<h4>" + highlightMatch(spell.name, search) + " <span class=\"source-badge source-" + srcRaw.toLowerCase().replace(/[^\w-]/g, "") + "\">" + escapeHtml(srcRaw) + "</span>" + hbBadge + " <span class=\"class-badge " + classBadge + "\">" + classText + "</span></h4><div class=\"spell-meta\"><span>" + (spell.level > 0 ? spell.level + " ур." : "Заговор") + "</span><span>" + escapeHtml(spell.time) + "</span><span>" + escapeHtml(spell.range) + "</span><span>" + escapeHtml(spellCompRu(spell.components)) + "</span></div><p>" + escapeHtml(spell.desc) + "</p>" + (spell.higherLevel ? "<p class=\"spell-higher\">" + escapeHtml(spell.higherLevel) + "</p>" : "") + "<div class=\"spell-item-actions\"><button class=\"" + (isAdded ? "secondary spell-added-btn" : "small") + "\" onclick=\"" + (isAdded ? "removeSpell(" + idArg + ")" : "addSpell(" + idArg + ")") + "\">" + (isAdded ? "✓ Выбрано" : "+ Добавить") + "</button>" + hbActions + "</div>";
+div.innerHTML = "<h4>" + highlightMatch(spell.name, search) + " <span class=\"source-badge source-" + srcRaw.toLowerCase().replace(/[^\w-]/g, "") + "\">" + escapeHtml(srcRaw) + "</span>" + hbBadge + " <span class=\"class-badge " + classBadge + "\">" + classText + "</span></h4><div class=\"spell-meta\"><span>" + (spell.level > 0 ? spell.level + " ур." : "Заговор") + "</span><span>" + escapeHtml(spell.time) + "</span><span>" + escapeHtml(spell.range) + "</span><span>" + escapeHtml(spellCompRu(spell.components)) + "</span></div><p>" + escapeHtml(spell.desc) + "</p>" + (spell.higherLevel ? "<p class=\"spell-higher\">" + escapeHtml(spell.higherLevel) + "</p>" : "") + "<div class=\"spell-item-actions\"><button class=\"" + (isAdded ? "secondary spell-added-btn" : (_cLim ? "secondary" : "small")) + "\" onclick=\"" + (isAdded ? "removeSpell(" + idArg + ")" : "addSpell(" + idArg + ")") + "\">" + (isAdded ? "✓ Выбрано" : (_cLim ? "Заговоры " + _cFull + " — лимит" : "+ Добавить")) + "</button>" + hbActions + "</div>";
 container.appendChild(div);
 });
 if (filtered.length > LIMIT) {
@@ -1057,6 +1067,28 @@ function spellCompRu(c) {
   c = String(c || "");
   var i = c.indexOf("("), head = i < 0 ? c : c.slice(0, i), tail = i < 0 ? "" : " " + c.slice(i);
   return head.split(",").map(function(t) { t = t.trim(); return { V: "В", S: "С", M: "М" }[t] || t; }).filter(Boolean).join(", ") + tail;
+}
+// PLAY7-2 (PT-827): 2014 — мистик берёт заклинания своих двух школ; любой школы — одно с 3 ур.
+// и по одному на 8, 14, 20 ур. (PHB стр. 75, 98). В 2024 школ нет. Предупреждение, не блок.
+var _THIRD_CASTER_SCHOOLS = { "Мистический ловкач": ["иллюзия", "очарование"], "Мистический рыцарь": ["воплощение", "ограждение"] };
+function _thirdCasterSchoolWarn(char, spell) {
+  if (!char || char.edition === "2024" || !spell || !(spell.level > 0) || spell.grantedBy || !spell.school) return null;
+  var list = (Array.isArray(char.classes) && char.classes.length) ? char.classes : [{ class: char.class, level: char.level || 0, subclass: char.subclass }];
+  var sub = null, lv = 0;
+  for (var i = 0; i < list.length; i++) {
+    if (!list[i]) continue;
+    if (list[i].class === "Волшебник") return null; // список волшебника и так свой — не различить
+    if (_THIRD_CASTER_SCHOOLS[list[i].subclass]) { sub = list[i].subclass; lv = list[i].level || 0; }
+  }
+  if (!sub) return null;
+  var ok = _THIRD_CASTER_SCHOOLS[sub];
+  if (ok.indexOf(spell.school) !== -1) return null;
+  var free = 1 + (lv >= 8 ? 1 : 0) + (lv >= 14 ? 1 : 0) + (lv >= 20 ? 1 : 0);
+  var off = (char.spells.mySpells || []).filter(function(s) {
+    return s && s.id !== spell.id && s.level > 0 && !s.grantedBy && s.school && ok.indexOf(s.school) === -1;
+  }).length;
+  if (off < free) return null;
+  return "«" + spell.name + "» — школа «" + spell.school + "». " + sub + " изучает заклинания школ «" + ok[0] + "» и «" + ok[1] + "»; любой школы — " + free + " (за 3, 8, 14, 20 ур.), уже взято " + off;
 }
 function addSpell(spellId) {
 const char = getCurrentChar();
@@ -1084,6 +1116,8 @@ if (char._wizStep && spellNeedsPrep(char, spell) && typeof _crSpellRow === "func
   if (!Array.isArray(char.spells.prepared)) char.spells.prepared = [];
   if (_pr && _pr.have < _pr.need && char.spells.prepared.indexOf(spell.id) === -1) char.spells.prepared.push(spell.id);
 }
+var _schW = _thirdCasterSchoolWarn(char, spell);
+if (_schW) showToast(_schW, "warn");
 // E24-2: запись другой редакции — предупреждение, не блок (смешанные гримуары штатны).
 if (spell.source === "PH14" && char.edition === "2024") showToast("Это версия 2014 — у\u00a0персонажа редакция 2024", "warn");
 if (window.AppLog) AppLog.action("spells", "заклинание добавлено: " + spell.name, { id: spell.id, level: spell.level });
@@ -1555,6 +1589,7 @@ function toggleSpellPrepared(spellId) {
 
 function renderPrepCounter() {
   const char = getCurrentChar();
+  _renderSpellPrepAll(char, !!_featPickCtx()); // PLAY7-2 (PT-819): подпись кнопки за счётчиком
   const el = $("prep-counter");
   if (!el) return;
   var cantripMax = char ? calcMaxCantrips(char) : null;

@@ -300,6 +300,10 @@ function ccGetStored(char, className, choiceId) {
   return char.classChoices[className][choiceId];
 }
 
+// PLAY7-3 (PT-814): ключ слота инструментов подкласса — как в getToolChoiceSlots (app-proficiencies.js)
+function ccToolGrantKey(char, className) {
+  return "subclass_" + className + "_" + ccGetSubclass(char, className) + "_0";
+}
 function ccSetStored(char, className, choiceId, value) {
   if (!char.classChoices) char.classChoices = {};
   if (!char.classChoices[className]) char.classChoices[className] = {};
@@ -555,6 +559,8 @@ function ccGetAllChoicesFor(char) {
           var arr2 = Array.isArray(current) ? current : (current ? [current] : []);
           isComplete = arr2.length >= count;
         }
+        // PLAY7-3 (PT-814): инструмент, уже выбранный на листе, закрывает и этот выбор
+        if (choice.toolGrant && !isComplete) { var _tp = char.proficiencies && char.proficiencies.toolChoices && char.proficiencies.toolChoices[ccToolGrantKey(char, cls)]; isComplete = !!(_tp && _tp.length); }
         result.push({className:cls, subclass:subclass, choice:choice, classLevel:classLevel, count:count, current:current, isComplete:isComplete});
       });
     });
@@ -974,6 +980,12 @@ function applyClassChoice() {
       _raceSkillSet(char, value, true);
       if (typeof updateSkillProfCount === "function") updateSkillProfCount();
     }
+  }
+  if (choice.toolGrant && value) {
+    if (typeof ensureToolsArray === "function") ensureToolsArray(char);
+    if (!char.proficiencies.toolChoices) char.proficiencies.toolChoices = {};
+    char.proficiencies.toolChoices[ccToolGrantKey(char, className)] = [value];
+    if (typeof renderTools === "function") renderTools();
   }
   if (choice.type === "spells") ccSyncChoiceSpells(char, choice, className, value);
   ccSetStored(char, className, choiceId, value);

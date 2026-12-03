@@ -158,6 +158,8 @@ function _crLeaveToSheet() {
   // Ушли на лист до шага «Уровни» — стартовый уровень ставится полем листа, как при ручном создании
   if (lvl > (char.level || 1)) _crSetField("char-level", String(lvl), true);
   showScreen("character");
+  // PLAY7-1 (PT-798): панели рисовались в мастере без снаряжения — на листе перерисовать
+  _CR_HOSTED.forEach(function(h) { if (typeof window[h[2]] === "function") window[h[2]](); });
   if (typeof maybeStartSheetTour === "function") maybeStartSheetTour();
 }
 
@@ -926,10 +928,12 @@ function _crRenderSpells(char) {
   var html = '<p class="cr-hint">Заклинания по&nbsp;таблице класса на&nbsp;' + lvl + '-м уровне' + (cap ? ', доступны круги до&nbsp;' + cap + '-го' : '') +
     '. Заклинания от&nbsp;вида, черт и&nbsp;подкласса в&nbsp;счёт не&nbsp;идут.</p>';
   if (rows.length) {
+    // PLAY7-1 (PT-797): готовить нечего — «Отметить ↓» открывает поиск, а не прокручивает к пустому месту
+    var canPrep = (char.spells.mySpells || []).some(function(s) { return s && !s.grantedBy && spellNeedsPrep(char, s); });
     html += '<div class="pg-grp">' + (_crValidSpells(char) ? "Всё выбрано" : "Осталось выбрать") + '</div><div class="hp-rows">' + rows.map(function(r) {
       var full = r.have >= r.need, over = r.have > r.need;
-      var go = over || r.id === "prepared" ? "_crGoTo('cr-sp-list')" : "creatorOpenSpells()";
-      return _pgAttn(escapeHtml(r.label) + ' <u>· ' + r.have + '/' + r.need + (over ? " · лишних " + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" ? "Отметить ↓" : "Выбрать →", go);
+      var go = over || (r.id === "prepared" && canPrep) ? "_crGoTo('cr-sp-list')" : "creatorOpenSpells()";
+      return _pgAttn(escapeHtml(r.label) + ' <u>· ' + r.have + '/' + r.need + (over ? " · лишних " + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" && canPrep ? "Отметить ↓" : "Выбрать →", go);
     }).join("") + '</div>';
   }
   var rec = _crBuildSpells(char), recLeft = rec.filter(function(sp) { return !_crHasSpell(char, sp); });
