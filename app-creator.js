@@ -770,7 +770,7 @@ function _crRenderClassChoices(char) {
   if (!items.length) return "";
   return '<div class="cr-group-title">Классовые выборы</div><div class="hp-rows">' + items.map(function(it) {
     var go = "openClassChoiceModal('" + _pgArg(it.className) + "', '" + _pgArg(it.choice.id) + "')";
-    return _pgAttn(escapeHtml(it.choice.name || it.choice.id) + (it.isComplete ? " <u>· выбрано</u>" : ""), it.isComplete ? "Изменить →" : "Выбрать →", go);
+    return _pgAttn(escapeHtml(it.choice.name || it.choice.id) + (it.isComplete ? " <u>·\u00a0выбрано</u>" : ""), it.isComplete ? "Изменить →" : "Выбрать →", go);
   }).join("") + '</div>';
 }
 
@@ -933,7 +933,7 @@ function _crRenderSpells(char) {
     html += '<div class="pg-grp">' + (_crValidSpells(char) ? "Всё выбрано" : "Осталось выбрать") + '</div><div class="hp-rows">' + rows.map(function(r) {
       var full = r.have >= r.need, over = r.have > r.need;
       var go = over || (r.id === "prepared" && canPrep) ? "_crGoTo('cr-sp-list')" : "creatorOpenSpells()";
-      return _pgAttn(escapeHtml(r.label) + ' <u>· ' + r.have + '/' + r.need + (over ? " · лишних " + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" && canPrep ? "Отметить ↓" : "Выбрать →", go);
+      return _pgAttn(escapeHtml(r.label) + ' <u>·\u00a0' + r.have + '/' + r.need + (over ? " · лишних " + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" && canPrep ? "Отметить ↓" : "Выбрать →", go);
     }).join("") + '</div>';
   }
   var rec = _crBuildSpells(char), recLeft = rec.filter(function(sp) { return !_crHasSpell(char, sp); });

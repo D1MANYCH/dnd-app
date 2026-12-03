@@ -66,7 +66,7 @@ function _pgFeat(cls, sub, level, name, isNew) {
   return '<div class="pg-feat' + (isNew ? " pg-feat--new" : "") + '" onclick="openFeatureInfo(\'' +
     _pgArg(cls) + '\', \'' + _pgArg(sub) + '\', ' + level + ', \'' + _pgArg(name) + '\')">' +
     '<span class="pg-feat-lv">' + level + ' ур.</span>' +
-    '<span class="pg-feat-n">' + escapeHtml(name) + (sub ? ' <u>· ' + escapeHtml(sub) + '</u>' : "") + '</span></div>';
+    '<span class="pg-feat-n">' + escapeHtml(name) + (sub ? ' <u>·\u00a0' + escapeHtml(sub) + '</u>' : "") + '</span></div>';
 }
 
 function _pgActRow(html) { return '<div class="pg-body-acts">' + html + '</div>'; }
@@ -210,7 +210,7 @@ function _pgAttention(char) {
   earned.forEach(function(slot) {
     var u = used[slot.cls];
     if (Array.isArray(u) && u.indexOf(slot.level) !== -1) return;
-    rows.push(_pgAttn("Увеличение характеристик <u>· " + escapeHtml(slot.cls) + " " + slot.level + " ур.</u>",
+    rows.push(_pgAttn("Увеличение характеристик <u>·\u00a0" + escapeHtml(slot.cls) + " " + slot.level + " ур.</u>",
       "Выбрать →", "openASIModalForLevel(" + slot.level + ", '" + _pgArg(slot.cls) + "')"));
   });
   // E24-8: эпический дар 19 ур. (2024) — тот же пикер, ASI_LEVELS его не содержит
@@ -218,30 +218,30 @@ function _pgAttention(char) {
   epic.forEach(function(slot) {
     var ue = used[slot.cls];
     if (Array.isArray(ue) && ue.indexOf(slot.level) !== -1) return;
-    rows.push(_pgAttn("Эпический дар <u>· " + escapeHtml(slot.cls) + " " + slot.level + " ур.</u>",
+    rows.push(_pgAttn("Эпический дар <u>·\u00a0" + escapeHtml(slot.cls) + " " + slot.level + " ур.</u>",
       "Выбрать →", "openASIModalForLevel(" + slot.level + ", '" + _pgArg(slot.cls) + "')"));
   });
   var pending = (typeof charSubclassPending === "function") ? charSubclassPending(char) : [];
   pending.forEach(function(p) {
-    rows.push(_pgAttn("Подкласс <u>· " + escapeHtml(p.cls) + " " + p.at + " ур.</u>",
+    rows.push(_pgAttn("Подкласс <u>·\u00a0" + escapeHtml(p.cls) + " " + p.at + " ур.</u>",
       "Выбрать →", "pgFocusSubclass('" + _pgArg(p.cls) + "')"));
   });
   if (typeof ccGetAllChoicesFor === "function") {
     ccGetAllChoicesFor(char).forEach(function(it) {
       if (it.isComplete || !it.choice) return;
       rows.push(_pgAttn(escapeHtml(it.choice.name || it.choice.id) +
-        " <u>· " + escapeHtml(it.subclass || it.className) + " " + (it.choice.minLevel || it.classLevel) + " ур.</u>",
+        " <u>·\u00a0" + escapeHtml(it.subclass || it.className) + " " + (it.choice.minLevel || it.classLevel) + " ур.</u>",
         "Выбрать →", "openClassChoiceModal('" + _pgArg(it.className) + "', '" + _pgArg(it.choice.id) + "')"));
     });
   }
   // PLAY2-5: незакрытые инструменты и мастерство оружия — доступны и под замком листа
   var pr = char.proficiencies;
   if (pr && pr.toolChoices && typeof getToolChoiceSlots === "function") getToolChoiceSlots(char).forEach(function(s) {
-    rows.push(_pgAttn("Инструменты <u>· " + escapeHtml(String(s.label || "").replace(/<[^>]*>/g, "").trim()) + " · осталось " + s.remaining + "</u>",
+    rows.push(_pgAttn("Инструменты <u>·\u00a0" + escapeHtml(String(s.label || "").replace(/<[^>]*>/g, "").trim()) + "\u00a0·\u00a0осталось " + s.remaining + "</u>",
       "Выбрать →", "switchTab('sheet'); creationTodoGo('tools-container')"));
   });
   var wmN = (typeof weaponMasteryPending === "function") ? weaponMasteryPending(char) : 0;
-  if (wmN > 0) rows.push(_pgAttn("Мастерство оружия <u>· осталось " + wmN + "</u>",
+  if (wmN > 0) rows.push(_pgAttn("Мастерство оружия <u>·\u00a0осталось " + wmN + "</u>",
     "Выбрать →", "switchTab('battle'); creationTodoGo('weapons-list')"));
   if (!rows.length) return "";
   return '<div class="pg-grp" data-pg-grp="attn">Осталось выбрать</div><div class="hp-rows">' + rows.join("") + "</div>";

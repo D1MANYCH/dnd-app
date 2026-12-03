@@ -1639,7 +1639,7 @@ function openBuildPlan(buildId) {
   // Текущий уровень подсвечиваем только если план открыт для билда текущего персонажа.
   var curLevel = (ch && ch.buildId === b.id) ? (ch.level || 1) : 0;
   var titleEl = document.getElementById("bp-plan-title-h");
-  if (titleEl) titleEl.textContent = "План развития: " + (b.title || b.className || "");
+  if (titleEl) titleEl.textContent = "План: " + (b.title || b.className || "");
   var rows = [];
   for (var lv = 1; lv <= 20; lv++) {
     var s = b.levelUp[lv];

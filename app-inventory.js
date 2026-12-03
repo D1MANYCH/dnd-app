@@ -762,13 +762,13 @@ function renderMagicCatalog() {
   if (!listEl) return;
   if (!filtered.length) { listEl.innerHTML = '<div class="magic-catalog-empty">Ничего не\u00a0найдено</div>'; return; }
   listEl.innerHTML = filtered.map(function (it) {
-    var attune = it.attune ? ' · ' + dndIcoHtml("settings", 12) + ' настройка' : '';
+    var attune = it.attune ? '\u00a0·\u00a0' + dndIcoHtml("settings", 12) + ' настройка' : '';
     var pkL = it.pack && typeof SOURCE_LABELS !== "undefined" ? SOURCE_LABELS["HB:" + it.pack] : null;
     var tail = it.pack ? dndIcoHtml("home", 12) + ' ' + escapeHtml(pkL ? pkL.short : packName(it.pack)) : escapeHtml(it.nameEn || '');
     return '<button type="button" class="magic-catalog-item list-row rarity-' + it.rarity + '" onclick="fillFromMagicItem(\'' + it.id + '\')">' +
       '<div class="mci-top"><span class="mci-name">' + escapeHtml(it.name) + '</span>' +
       '<span class="mci-rarity">' + escapeHtml(R[it.rarity] || it.rarity) + '</span></div>' +
-      '<div class="mci-meta">' + escapeHtml(T[it.type] || it.type) + attune + ' · ' + tail + '</div>' +
+      '<div class="mci-meta">' + escapeHtml(T[it.type] || it.type) + attune + '\u00a0·\u00a0' + tail + '</div>' +
       '<div class="mci-desc">' + escapeHtml(it.desc || '') + '</div>' +
       '</button>';
   }).join("");
@@ -877,7 +877,7 @@ function renderGearCatalog() {
     var icon = (typeof ITEM_ICONS !== "undefined" && ITEM_ICONS[it.cat]) ? ITEM_ICONS[it.cat]
              : (GEAR_EXTRA_ICONS[it.cat] || "🎒");
     // FIN-9: вес показываем только если он есть (скакуны/транспорт — weight:0, вес/скорость в desc).
-    var costLine = escapeHtml(it.cost || '') + (it.weight ? ' · ' + it.weight + ' фнт' : '');
+    var costLine = escapeHtml(it.cost || '') + (it.weight ? '\u00a0·\u00a0' + it.weight + ' фнт' : '');
     return '<button type="button" class="magic-catalog-item list-row" onclick="fillFromGearItem(\'' + it.id + '\')">' +
       '<div class="mci-top"><span class="mci-name">' + icon + ' ' + escapeHtml(it.name) + '</span>' +
       '<span class="gci-cat">' + escapeHtml(GEAR_CAT_LABELS[it.cat] || it.cat) + '</span></div>' +
@@ -1115,7 +1115,7 @@ if (q) {
 }
 const btn = document.createElement("button");
 btn.className = "weapon-preset-btn";
-var tag = (preset.category === "martial" ? "Воинское" : "Простое") + " · " + (preset.kind === "ranged" ? "Дальнобойное" : "Ближнее");
+var tag = (preset.category === "martial" ? "Воинское" : "Простое") + "\u00a0·\u00a0" + (preset.kind === "ranged" ? "Дальнобойное" : "Ближнее");
 var profBadge = "";
 if (_pickChar) {
   profBadge = checkWeaponProficiency(_pickChar, preset.name)
@@ -1130,12 +1130,12 @@ var hbDel = preset.homebrew && !preset.pack ? ' <span class="wp-del" role="butto
 var masteryTag = "";
 if (_pickChar && _pickChar.edition === "2024" && preset.mastery24 && typeof MASTERY_PROPS_2024 !== "undefined") {
   var mp = MASTERY_PROPS_2024.find(function(m) { return m.id === preset.mastery24; });
-  if (mp) masteryTag = " · " + escapeHtml(mp.name);
+  if (mp) masteryTag = "\u00a0·\u00a0" + escapeHtml(mp.name);
 }
 btn.innerHTML = "<b>" + escapeHtml(preset.name) + "</b> <span class=\"wp-tag\">" + tag + "</span>" + hbBadge + profBadge + hbDel + "<br>" +
   escapeHtml(preset.damage ? preset.damage + " " + (preset.type || "") : "—") +
-  (preset.notes ? " · " + escapeHtml(preset.notes) : "") + masteryTag + "<br>" +
-  "<span class=\"wp-meta\">" + escapeHtml(preset.cost || "—") + " · " + (preset.weight ? preset.weight + " фнт." : "—") + " · " + escapeHtml(preset.range || "") + "</span>";
+  (preset.notes ? "\u00a0·\u00a0" + escapeHtml(preset.notes) : "") + masteryTag + "<br>" +
+  "<span class=\"wp-meta\">" + escapeHtml(preset.cost || "—") + "\u00a0·\u00a0" + (preset.weight ? preset.weight + " фнт." : "—") + "\u00a0·\u00a0" + escapeHtml(preset.range || "") + "</span>";
 btn.onclick = function(e) {
   if (e && e.target && e.target.classList && e.target.classList.contains("wp-del")) {
     e.stopPropagation();

@@ -2405,7 +2405,7 @@ function _creationTodo(char) {
   var out = [];
   if (!char || !char.basicLocked) return out;
   var race = char.race || "", bgName = char.background || "", is24 = char.edition === "2024";
-  function add(name, note, go) { out.push([escapeHtml(name) + (note ? " <u>· " + escapeHtml(note) + "</u>" : ""), go, name + (note ? " (" + note + ")" : "")]); }
+  function add(name, note, go) { out.push([escapeHtml(name) + (note ? " <u>·\u00a0" + escapeHtml(note) + "</u>" : ""), go, name + (note ? " (" + note + ")" : "")]); }
   function src(label) { return String(label || "").replace(/<[^>]*>/g, "").trim(); }
   var goRace = "creationTodoGo('race-extras-panel')", goBg = "creationTodoGo('bg-extras-panel')";
   if (((is24 ? RACE_BONUS_FEATS_2024 : edData(char).RACE_BONUS_FEATS)[race] || 0) > (char.raceFeats || []).length) add("Расовая черта", race, goRace);
@@ -2572,9 +2572,9 @@ function renderIdentitySummary() {
   if (!locked) return;
   var cls = (char.classes && char.classes.length ? char.classes : [{ class: char.class, level: char.level, subclass: char.subclass }]);
   var l1 = cls.length > 1
-    ? cls.map(function(c) { return c.class + " " + c.level; }).join(" · ") + " · " + char.level + " ур."
-    : [cls[0].class, cls[0].subclass, char.level + " ур."].filter(Boolean).join(" · ");
-  var l2 = [char.race, char.background, char.alignment].filter(Boolean).join(" · ");
+    ? cls.map(function(c) { return c.class + " " + c.level; }).join("\u00a0·\u00a0") + "\u00a0·\u00a0" + char.level + " ур."
+    : [cls[0].class, cls[0].subclass, char.level + " ур."].filter(Boolean).join("\u00a0·\u00a0");
+  var l2 = [char.race, char.background, char.alignment].filter(Boolean).join("\u00a0·\u00a0");
   el.innerHTML = '<span class="id-sum-lines"><span class="id-sum-l1">' + escapeHtml(l1) + '</span>' +
     '<span class="id-sum-l2">' + escapeHtml(l2) + '</span></span>' +
     '<span class="id-sum-more">' + (_idMoreOpen ? "Свернуть ▴" : "Подробнее ▾") + '</span>';

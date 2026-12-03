@@ -62,7 +62,7 @@ function switchHelpSection(section, btnEl) {
   var titleEl = document.getElementById("help-title");
   if (titleEl) {
     var tab = typeof _wikiHelpTabs === "function" ? _wikiHelpTabs().filter(function(t) { return t.key === section; })[0] : null;
-    titleEl.textContent = tab ? "Справочник › " + tab.title : "Справочник";
+    titleEl.textContent = tab ? tab.title : "Справочник";
     if (typeof wikiCrumbs === "function") wikiCrumbs("help", [{ t: "Справочник", f: openWiki }, { t: tab ? tab.title : "Справка" }]);
     if (tab && typeof wikiRecentPush === "function") wikiRecentPush("help:" + section, tab.title);
   }

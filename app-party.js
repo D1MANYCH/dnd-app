@@ -174,7 +174,7 @@ var _PENT = {
                {id:"npc-name-inp",     key:"name"},
                {id:"npc-role-inp",     key:"role",     default:"Персонаж"},
                {id:"npc-location-inp", key:"location"},
-               {id:"npc-attitude-sel", key:"attitude", default:"нейтральный"},
+               {id:"npc-attitude-sel", key:"attitude", default:"нейтральный", init:"нейтральный"},
                {id:"npc-desc-inp",     key:"desc"}
              ],
              list: function() { if (!PARTY_DATA.npcs) PARTY_DATA.npcs = []; return PARTY_DATA.npcs; },
@@ -211,7 +211,7 @@ function _pentOpen(type, i) {
       if (!have[c]) { sel.appendChild(new Option(c, c)); have[c] = true; }
     });
   }
-  cfg.fields.forEach(function(f) { $(f.id).value = item ? (item[f.key] || "") : ""; });
+  cfg.fields.forEach(function(f) { $(f.id).value = (item && item[f.key]) || f.init || ""; });
   clearFieldError(cfg.fields[0].id);
   if (type === "monster") _monFormFill(item);
   // STYLE-15: форма своего монстра — экран, а не модалка
@@ -780,7 +780,7 @@ function renderSrdMonsterPicker() {
           '<span class="srd-mon-badge">CR ' + escapeHtml(m.cr) + '</span>' +
           '<span class="srd-mon-badge">' + dndIcoHtml("shield", 13) + ' ' + m.ac + '</span>' +
           '<span class="srd-mon-badge">' + dndIcoHtml("heart", 13) + ' ' + m.hp + '</span>' +
-          '<span class="srd-mon-badge">' + escapeHtml(m.size) + ' · ' + escapeHtml(m.type) + '</span>' +
+          '<span class="srd-mon-badge">' + escapeHtml(m.size) + '\u00a0·\u00a0' + escapeHtml(m.type) + '</span>' +
           (m.edition ? '<span class="srd-mon-badge srd-mon-badge-ed">' + escapeHtml(m.edition) + '</span>' : '') +
         '</div>' +
       '</div>' +

@@ -623,6 +623,7 @@ html.glass-adjusting *::after {
   padding-right: var(--sp-4);
   padding-left: calc(var(--sp-4) + var(--home-bullet) + var(--sp-3));
 }
+.theme-picker-row:has(.stats-layout-picker-btns) .theme-picker-label { min-width: 16ch; }
 .theme-picker-label {
   position: relative;
   flex: 1 1 10ch; /* PT-022/030: подпись сжимается и переносится, а не выталкивает выбор на вторую строку */
@@ -815,6 +816,8 @@ html.glass-adjusting *::after {
   .page-stage--split { flex-direction: column; }
   .page-stage--split .home-menu,
   .page-stage--split .home-hero { width: 100%; max-width: none; }
+  /* ВИЗ-3: плашка героя — под списком, а не над «Назад» и заголовком (order:-1 у .home-hero на ≤899px) */
+  .page-stage--split .home-hero { order: 1; }
 }
 /* UNI-6: экраны-списки (билды, поиск заклинаний, каталоги) на ПК — шире и в
    две колонки; текстовые экраны остаются в колонке чтения 680px. */
@@ -1342,7 +1345,8 @@ body.no-character .drawer-nav { display: none; }
      заполняют ширину, в узкой колонке они теснились/обрезались. */
   #tab-sheet.active > .creation-wizard-banner,
   #tab-sheet.active > .basic-locked-bar,
-  #tab-sheet.active > .card { flex: 0 0 100%; }
+  #tab-sheet.active > .card,
+  #tab-sheet.active > .creation-todo { flex: 0 0 100%; }
   /* Колонки схлопываются в 1 при недостатке ширины контента.
      Дымка v5: пропорции 12-колоночной сетки — здоровье/бой (col-1) span 4,
      основа: владения/оружие (col-2) span 8. */
@@ -4176,6 +4180,10 @@ animation: rise var(--t3) var(--ez-out) both;
 .magic-catalog-empty { color: var(--home-sub); padding: var(--sp-4) 0; }
 .magic-catalog-item {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
   width: 100%;
   margin: 0;
   padding-right: 0;
@@ -11681,8 +11689,10 @@ mark.search-hl {
   padding-right: var(--sp-1);
 }
 /* UNI-5b: строка пикера SRD — плоская, ромб слева, «+ Добавить» текстом */
+/* ВИЗ-3: flex:none — строка не сжимается ниже контента и не наезжает на соседей */
 .srd-mon-row {
   display: flex;
+  flex: none;
   align-items: center;
   padding-left: var(--sp-2);
   padding-right: var(--sp-2);
@@ -13549,7 +13559,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   padding: 0 0 var(--sp-3);
   color: var(--locked-bar-fg);
 }
-.basic-unlock-btn { opacity: 0.55; }
+.basic-unlock-btn { opacity: 0.8; }
 .basic-unlock-btn:focus-visible { opacity: 1; }
 @media (hover: hover) { .basic-locked-bar:hover .basic-unlock-btn { opacity: 1; } }
 
@@ -13601,7 +13611,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   .id-sum-lines { display: flex; flex-direction: column; min-width: 0; }
   .id-sum-l1 { font-weight: var(--fw-bold); }
   .id-sum-l2 { color: var(--home-sub); font-family: inherit; }
-  .id-sum-l1, .id-sum-l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .id-sum-l1, .id-sum-l2 { overflow-wrap: anywhere; }
   .id-sum-more { flex-shrink: 0; color: var(--accent-lo); }
   .identity-card.id-compact > :not(#id-summary):not(#char-progress-mob):not(.race-extras-panel:has(.race-extras-warn)) { display: none !important; }
   /* О6: тексты расы и предыстории — две строки и «ещё» */
@@ -15786,7 +15796,7 @@ button.modal-close-bottom,
   }
   #tab-sheet.active > .identity-card > #id-summary { grid-column: 1 / -1; }
   .id-summary { justify-content: space-between; gap: var(--sp-4); color: var(--text) !important; }
-  .id-sum-lines { display: flex; align-items: baseline; gap: var(--sp-4); min-width: 0; }
+  .id-sum-lines { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-4); min-width: 0; }
   .id-sum-l1 { font-weight: var(--fw-bold); }
   .id-sum-l2 { color: var(--home-sub); font-family: inherit; }
   .id-sum-l1, .id-sum-l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -16385,6 +16395,12 @@ button.modal-close-bottom,
 :root .rd-ss.open .rd-ss-body { flex-wrap: wrap; row-gap: var(--sp-1); max-height: 50vh; overflow: auto; }
 :root .rd-ss.open .rd-ss-g { flex: 1 1 50%; box-sizing: border-box; min-width: 0; flex-wrap: wrap; padding: 0; border-left: 0; }
 :root .rd-ss.open .rd-ss-g:nth-child(even) { padding-left: var(--sp-3); border-left: 1px solid var(--border); }
+/* ВИЗ-3: на телефоне свёрнутая полоса влезает целиком — группа «3 ур.» не уезжает за край */
+@media (max-width: 640px) {
+  :root .rd-ss:not(.open) .rd-ss-d { width: 22px; }
+  :root .rd-ss:not(.open) .rd-ss-g { padding: 0 var(--sp-2); }
+  :root .rd-ss:not(.open) .rd-ss-g:first-child { padding-left: 0; }
+}
 @media (max-width: 1023px) {
   :root #spell-slots-visual, :root #ssl-all-mob, :root #spell-slots-card > p { display: none !important; }
   :root #rd-slot-strip:not([hidden]) { display: block; position: sticky; bottom: calc(var(--rd-above-bar) + var(--sp-2)); z-index: 5; margin: var(--sp-4) 0 0; padding: var(--sp-1) 64px var(--sp-2) var(--sp-3); border: 1px solid transparent; border-radius: var(--r-8); background: linear-gradient(var(--bg-0), var(--bg-0)) padding-box, var(--rd-frame-gold) border-box; box-shadow: var(--rd-glow-gold); }
