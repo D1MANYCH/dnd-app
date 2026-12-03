@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v655';
+const CACHE_NAME = 'dnd-sheet-v656';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '6f6483baf23ac01a6ee1',
-  './index.html': '6f6483baf23ac01a6ee1',
+  './': 'a9245c536b8184252341',
+  './index.html': 'a9245c536b8184252341',
   './style.css': '4f97f41f799026139f0b',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'c0a52c78df8a4ef6eb81',
+  './version.js': 'e0743302ff9831a608ca',
   './data.js': '5948e7b2cdff16b8725c',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -167,7 +167,7 @@ const FILE_HASHES = {
   './app-migrate.js': '2045c351c30a4774fb2b',
   './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': 'bff22fca38aa464c1367',
-  './app-io.js': 'f80931c0afa950aa1164',
+  './app-io.js': '502984a869e5eb42c63d',
   './app-backup.js': 'aa879349f61ea1bfba3d',
   './app-sync.js': '5c8518768394eb3cd963',
   './app-combat.js': '6c76a38e37d14b037b41',
@@ -176,13 +176,13 @@ const FILE_HASHES = {
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
   './app-hp.js': '1ae5cd2d519230c4d52c',
   './app-wildshape.js': '80f74459f81c39336089',
-  './app-spells.js': '494fbbd05d2b982c2655',
+  './app-spells.js': 'f105f9c50653958587bd',
   './start-equip-2014.js': 'b17c6279841b71455449',
   './class-choices.js': 'a93af282129763a6034b',
   './subclass-choices-data.js': 'ae5fac7812d18a0e5923',
   './app-notes.js': '4ad8f3f6188090bdd775',
   './notes-gen-data.js': '4e79af340e55516dd838',
-  './changelog-data.js': '9966164d608552e58894',
+  './changelog-data.js': '0a91170b83e7382607e2',
   './assets/schools/abjuration.webp': '16484747b2a6b35a3a0b',
   './assets/schools/conjuration.webp': 'c980b50f10d846373a66',
   './assets/schools/divination.webp': '94b447a9d11f779e2e62',
@@ -233,7 +233,7 @@ const FILE_HASHES = {
   './assets/conditions/unconscious.webp': '48d48a5d637ee0b3edf0',
   './assets/d20-fab.webp': '16fa31348567bf909cbf',
   './assets/textures/dice-tray.jpg': '92822b7a73279a5fafbe',
-  './app-inventory.js': '441284a5663b9a29b451',
+  './app-inventory.js': '6c60da9fceec622cad1c',
   './magic-items.js': 'dd8c688ea54fdd7227da',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './app-party.js': 'b5a2b1a45f20acfb24ab',

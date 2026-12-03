@@ -118,7 +118,7 @@ function updateSlotsDisplay() {
   if (loadEl) {
     loadEl.textContent = (used > total ? "⚠ " : "") + "Нагрузка: " + (used % 1 === 0 ? used : used.toFixed(1)) + " / " + total + " слотов" + (used > total ? " — перегруз на " + String(+(used - total).toFixed(1)) + ": СИЛ " + str + " даёт только " + total : "");
     loadEl.classList.toggle("over", used > total);
-    loadEl.title = "Слоты зависят от Силы: СИЛ " + str + " даёт " + total + ". Перегруз — когда занято больше, чем даёт Сила.";
+    loadEl.title = "Слоты зависят от\u00a0Силы: СИЛ " + str + " даёт " + total + ". Перегруз — когда занято больше, чем даёт Сила.";
   }
   renderPouches();
   updateAttuneCount();

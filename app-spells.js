@@ -1088,7 +1088,7 @@ function _thirdCasterSchoolWarn(char, spell) {
     return s && s.id !== spell.id && s.level > 0 && !s.grantedBy && s.school && ok.indexOf(s.school) === -1;
   }).length;
   if (off < free) return null;
-  return "«" + spell.name + "» — школа «" + spell.school + "». " + sub + " изучает заклинания школ «" + ok[0] + "» и «" + ok[1] + "»; любой школы — " + free + " (за 3, 8, 14, 20 ур.), уже взято " + off;
+  return "«" + spell.name + "» — школа «" + spell.school + "». " + sub + " изучает заклинания школ «" + ok[0] + "» и «" + ok[1] + "»; любой школы — " + free + " (за 3, 8, 14, 20\u00a0ур.), уже взято " + off;
 }
 function addSpell(spellId) {
 const char = getCurrentChar();
