@@ -12,6 +12,7 @@ Thumbs.db
 !.claude/templates/
 !.claude/settings.json
 !.claude/launch.json
+!.claude/rules/
 __pycache__/
 *.pyc
 
