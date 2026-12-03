@@ -73,27 +73,27 @@
 | 296–421 | UI-1. Светлая тема v3 — адаптив + атмосферный фон |
 | 422–518 | UI-2. Пресеты акцента (8 цветов) |
 | 519–669 | Override'ы для блоков с захардкоженным rgba(255,255,255,*) |
-| 670–1042 | STYLE-8M-2: СТРАНИЦА-ЭКРАН. |
-| 1043–1048 | R2. Базовые компоненты |
-| 1049–1176 | UI-2. Кнопки v3 + анимации (общая секция, обе темы) |
-| 1177–1322 | UI-3. Desktop/tablet layout (≥1024px) |
-| 1323–1509 | UI5-4: ПК — многоколоночная раскладка листа |
-| 1510–1592 | /R2 |
-| 1593–1760 | ЗАКРЕПЛЁННАЯ ПАНЕЛЬ СТАТУСА (R5: компактная одна строка) |
-| 1761–1983 | HEADER (R5: back + name + hamburger) |
-| 1984–2046 | КД АВТО-РАСЧЁТ |
-| 2047–2110 | ФИЛЬТР-БАР (состояния и эффекты) |
-| 2111–2173 | ВРЕМЕННЫЕ ЭФФЕКТЫ |
-| 2174–2328 | УСЛОВИЯ |
-| 2329–2470 | СПАСБРОСКИ |
-| 2471–2598 | CLASS FEATURES |
-| 2599–2638 | УБИРАЕМ СТРЕЛКИ |
-| 2639–2745 | TAB NAV — 5 tabs + centered FAB dice |
-| 2746–2854 | UX-5: лента последних бросков вне модалки |
-| 2855–2990 | Плавающий чип активных эффектов заклинаний (char.activeSpellEffects). |
-| 2991–3010 | HAMBURGER BUTTON |
-| 3011–3053 | SIDE DRAWER |
-| 3054–3434 | STYLE-8L: сайдбар в языке встречающего экрана |
+| 670–1043 | STYLE-8M-2: СТРАНИЦА-ЭКРАН. |
+| 1044–1049 | R2. Базовые компоненты |
+| 1050–1177 | UI-2. Кнопки v3 + анимации (общая секция, обе темы) |
+| 1178–1323 | UI-3. Desktop/tablet layout (≥1024px) |
+| 1324–1510 | UI5-4: ПК — многоколоночная раскладка листа |
+| 1511–1593 | /R2 |
+| 1594–1761 | ЗАКРЕПЛЁННАЯ ПАНЕЛЬ СТАТУСА (R5: компактная одна строка) |
+| 1762–1984 | HEADER (R5: back + name + hamburger) |
+| 1985–2047 | КД АВТО-РАСЧЁТ |
+| 2048–2111 | ФИЛЬТР-БАР (состояния и эффекты) |
+| 2112–2174 | ВРЕМЕННЫЕ ЭФФЕКТЫ |
+| 2175–2329 | УСЛОВИЯ |
+| 2330–2471 | СПАСБРОСКИ |
+| 2472–2599 | CLASS FEATURES |
+| 2600–2639 | УБИРАЕМ СТРЕЛКИ |
+| 2640–2746 | TAB NAV — 5 tabs + centered FAB dice |
+| 2747–2855 | UX-5: лента последних бросков вне модалки |
+| 2856–2991 | Плавающий чип активных эффектов заклинаний (char.activeSpellEffects). |
+| 2992–3011 | HAMBURGER BUTTON |
+| 3012–3054 | SIDE DRAWER |
+| 3055–3434 | STYLE-8L: сайдбар в языке встречающего экрана |
 | 3435–3482 | MENU-8/9: встречающий экран во всё окно. |
 | 3483–3575 | MENU-2: плашка последнего героя. |
 | 3576–3752 | MENU-3: меню приключения. |
@@ -111,63 +111,63 @@
 | 5932–6002 | HP DISPLAY BLOCK |
 | 6003–6026 | MOBILE OPTIMIZATION |
 | 6027–6161 | LEVEL UP (STYLE-8M-3: экран, а не модалка) |
-| 6162–6190 | HP TOAST (snackbar) |
-| 6191–6224 | HP HISTORY (STYLE-8M-4: экран, а не модалка) |
-| 6225–6281 | Confirm Modal |
-| 6282–6659 | ⚔️ ОТРЯД & БОЙ |
-| 6660–6891 | RACIAL BONUS BAR |
-| 6892–7000 | COMPACT STATS GRID |
-| 7001–7244 | UI6-4: ЛИСТ ХАРАКТЕРИСТИК — режимы «2024» / «Классический». |
-| 7245–7296 | Режим «Классический»: регион эмулирует сетку 6/3, карточки — |
-| 7297–7344 | UI-fix: телефон (≤767px) + вид 2024 — компактные карточки в 2 колонки. |
-| 7345–7449 | COMPACT SKILLS |
-| 7450–7491 | UI5-5: МОБИЛЬНЫЕ ТАЧ-ТАРГЕТЫ (≥44px) |
-| 7492–7563 | ACCORDION |
-| 7564–7570 | CLASS RESOURCES |
-| 7571–7667 | ASI MODAL |
-| 7668–7835 | APP VERSION |
-| 7836–7845 | COMPANIONS |
-| 7846–7895 | FEATS LIST IN ASI |
-| 7896–8141 | PROFILES TABS (Чейнджлог) |
-| 8142–8217 | TAKEN FEATS |
-| 8218–8410 | SW UPDATE MODAL |
-| 8411–8456 | УНИВЕРСАЛЬНЫЕ TOAST-УВЕДОМЛЕНИЯ |
-| 8457–8605 | INVENTORY SLOTS SYSTEM |
-| 8606–8810 | HELP / ONBOARDING (HELP-1) — табовый help-центр. |
-| 8811–8993 | HELP-3 — Приветствие первого запуска (#welcome-modal) |
-| 8994–9143 | HELP-4 — Движок интерактивного тура (подсветка). |
-| 9144–9213 | 3D DICE CUBE |
-| 9214–9556 | FEAT-LOG: панель журнала сессии (выезжает справа) |
-| 9557–9630 | DESKTOP LAYOUT — centered max-width |
-| 9631–9654 | INSPIRATION |
-| 9655–9694 | CONCENTRATION |
-| 9695–10212 | WEAPON CARDS WITH ROLL BUTTONS |
-| 10213–10307 | ПОПАП РЕЖИМА БРОСКА (Преимущество / Помеха) |
-| 10308–10368 | СОПРОТИВЛЕНИЯ / ИММУНИТЕТЫ / УЯЗВИМОСТИ |
-| 10369–10390 | БОЙ ДВУМЯ ОРУЖИЯМИ (Two-Weapon Fighting) |
-| 10391–10503 | КЛАССОВЫЕ ВЫБОРЫ — карточки в asi-container |
-| 10504–10531 | R6: Ассеты (декор) |
-| 10532–11401 | 📝 Вкладка «Записи по персонажу» — фаза N2 |
-| 11402–11485 | STYLE-4b: кнопки, которым ширину давал элементный button{width:100%}. |
-| 11486–11494 | BUGFIX-6: мобильная вёрстка (≤540px) |
-| 11495–11552 | UI-13: доступ к настройкам и усиление back-кнопки |
-| 11553–11869 | UI-10. Skeleton-лоадеры + подсветка совпадений поиска |
-| 11870–11896 | UI5-6: ПОЛИРОВКА — единый фокус клавиатуры + шевроны аккордеонов |
-| 11897–11922 | Светлая тема: цветные акценты, подобранные под тёмный фон и |
-| 11923–12005 | Дымка v5: чипы состояний, мини-индикаторы, SVG-иконки |
-| 12006–13006 | STYLE-5: одна поверхность для всех карточек-контейнеров. |
-| 13007–13062 | MOTION: переходы между экранами и под-меню встречающего экрана. |
-| 13063–13158 | STYLE-8a2 · «Лист»: блок характеристик — реестр |
-| 13159–13490 | DISC-1 · Ромб раскрытия |
-| 13491–14025 | STYLE-8a2 · остальной «Лист» в языке встречающего экрана |
-| 14026–14137 | LVL-2 · Экран «Развитие» (#screen-progress) |
-| 14138–14282 | LVL-3 · Раздел «Класс и развитие» на листе и дубль ресурсов в «Бою» |
-| 14283–14483 | STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия |
-| 14484–14492 | STYLE-8b3-fix: срезанный ромб |
-| 14493–14759 | STYLE-8b3b: два оставшихся блока «Магии» |
-| 14760–15220 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
-| 15221–15255 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
-| 15256–16984 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
+| 6162–6192 | HP TOAST (snackbar) |
+| 6193–6226 | HP HISTORY (STYLE-8M-4: экран, а не модалка) |
+| 6227–6283 | Confirm Modal |
+| 6284–6661 | ⚔️ ОТРЯД & БОЙ |
+| 6662–6893 | RACIAL BONUS BAR |
+| 6894–7002 | COMPACT STATS GRID |
+| 7003–7246 | UI6-4: ЛИСТ ХАРАКТЕРИСТИК — режимы «2024» / «Классический». |
+| 7247–7298 | Режим «Классический»: регион эмулирует сетку 6/3, карточки — |
+| 7299–7346 | UI-fix: телефон (≤767px) + вид 2024 — компактные карточки в 2 колонки. |
+| 7347–7451 | COMPACT SKILLS |
+| 7452–7493 | UI5-5: МОБИЛЬНЫЕ ТАЧ-ТАРГЕТЫ (≥44px) |
+| 7494–7565 | ACCORDION |
+| 7566–7572 | CLASS RESOURCES |
+| 7573–7669 | ASI MODAL |
+| 7670–7837 | APP VERSION |
+| 7838–7847 | COMPANIONS |
+| 7848–7897 | FEATS LIST IN ASI |
+| 7898–8143 | PROFILES TABS (Чейнджлог) |
+| 8144–8219 | TAKEN FEATS |
+| 8220–8412 | SW UPDATE MODAL |
+| 8413–8458 | УНИВЕРСАЛЬНЫЕ TOAST-УВЕДОМЛЕНИЯ |
+| 8459–8607 | INVENTORY SLOTS SYSTEM |
+| 8608–8812 | HELP / ONBOARDING (HELP-1) — табовый help-центр. |
+| 8813–8995 | HELP-3 — Приветствие первого запуска (#welcome-modal) |
+| 8996–9145 | HELP-4 — Движок интерактивного тура (подсветка). |
+| 9146–9215 | 3D DICE CUBE |
+| 9216–9558 | FEAT-LOG: панель журнала сессии (выезжает справа) |
+| 9559–9632 | DESKTOP LAYOUT — centered max-width |
+| 9633–9657 | INSPIRATION |
+| 9658–9697 | CONCENTRATION |
+| 9698–10218 | WEAPON CARDS WITH ROLL BUTTONS |
+| 10219–10313 | ПОПАП РЕЖИМА БРОСКА (Преимущество / Помеха) |
+| 10314–10374 | СОПРОТИВЛЕНИЯ / ИММУНИТЕТЫ / УЯЗВИМОСТИ |
+| 10375–10396 | БОЙ ДВУМЯ ОРУЖИЯМИ (Two-Weapon Fighting) |
+| 10397–10509 | КЛАССОВЫЕ ВЫБОРЫ — карточки в asi-container |
+| 10510–10537 | R6: Ассеты (декор) |
+| 10538–11407 | 📝 Вкладка «Записи по персонажу» — фаза N2 |
+| 11408–11491 | STYLE-4b: кнопки, которым ширину давал элементный button{width:100%}. |
+| 11492–11500 | BUGFIX-6: мобильная вёрстка (≤540px) |
+| 11501–11558 | UI-13: доступ к настройкам и усиление back-кнопки |
+| 11559–11875 | UI-10. Skeleton-лоадеры + подсветка совпадений поиска |
+| 11876–11902 | UI5-6: ПОЛИРОВКА — единый фокус клавиатуры + шевроны аккордеонов |
+| 11903–11928 | Светлая тема: цветные акценты, подобранные под тёмный фон и |
+| 11929–12011 | Дымка v5: чипы состояний, мини-индикаторы, SVG-иконки |
+| 12012–13012 | STYLE-5: одна поверхность для всех карточек-контейнеров. |
+| 13013–13068 | MOTION: переходы между экранами и под-меню встречающего экрана. |
+| 13069–13164 | STYLE-8a2 · «Лист»: блок характеристик — реестр |
+| 13165–13496 | DISC-1 · Ромб раскрытия |
+| 13497–14031 | STYLE-8a2 · остальной «Лист» в языке встречающего экрана |
+| 14032–14143 | LVL-2 · Экран «Развитие» (#screen-progress) |
+| 14144–14288 | LVL-3 · Раздел «Класс и развитие» на листе и дубль ресурсов в «Бою» |
+| 14289–14489 | STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия |
+| 14490–14498 | STYLE-8b3-fix: срезанный ромб |
+| 14499–14765 | STYLE-8b3b: два оставшихся блока «Магии» |
+| 14766–15226 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
+| 15227–15261 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
+| 15262–16990 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
 
 ## index.html — блоки верхнего уровня (`#id:строки`)
 
@@ -239,8 +239,8 @@ showRollModePopup:10 rollHintText:39 rollD20WithMode:52 formatRollMode:67 format
 **app-conditions.js** (732 строк, 46 функций)  
 renderResistances:9 addResistance:58 removeResistance:82 applyDamageResistance:91 conditionShortName:98 _condMatches:121 setConditionsSearch:126 toggleConditionsActiveOnly:127 renderConditionsGrid:133 toggleConditionDesc:186 toggleEffectDesc:194 initConditions:201 getExhaustionLevel:233 adjustExhaustion:240 updateExhaustionDisplay:266 toggleCondition:287 updateConditionsCount:315 loadConditions:324 refreshSaveBonuses:334 _fxMatches:351 setEffectsSearch:356 setEffectsType:357 toggleEffectsActiveOnly:365 renderEffectsGrid:371 initEffects:454 toggleEffect:474 updateEffectsCount:506 loadEffects:515 injuryEffectLabel:524 _injuryTable:532 _injuryTables:534 _injuryTableBy:542 _injuryRowFor:546 _injuryFormHtml:550 renderInjuries:572 _injuriesChanged:603 injuryAdd:612 injuryAddFromTable:622 injuryRollTable:630 injuryAddPick:640 injuryFormTarget:646 injuryFormToggle:650 _injuryFormEffect:657 injuryFormSave:667 injuryRemove:712 injuryDay:721
 
-**app-core.js** (1990 строк, 97 функций)  
-$:8 fmtNum:10 getCurrentChar:15 openModal:17 _syncModalOpenFlag:26 closeModal:35 debounce:46 localDateStamp:69 migrateToMulticlass:80 syncClassFields:94 isMulticlass:102 getClassLabel:107 getClassLine:116 checkMulticlassPrereqs:126 check:129 autoFillItemWeight:173 setItemQty:190 _openFromLaunchParams:273 _blockSaving:288 _loadCharsSafe:302 _onStorageChange:317 _stampCurrentCharUpdated:336 saveToLocal:350 initPersistentStorage:374 _formatStorageBytes:395 updateStorageStatus:403 currentScreenName:465 screenBack:471 _modalVisible:490 _closeOpenModals:493 headerBack:503 _rdScreenOpen:531 initRdScreens:534 _screenMotionOk:589 _screenGhostDrop:595 _screenGhostStart:607 _screenEnter:625 _purgeDraftChars:636 showScreen:649 updateHeaderTitle:764 syncDrawerHeader:818 switchTab:830 _rdSheetView:869 openDrawer:888 closeDrawer:901 showCharacterNav:913 hideCharacterNav:921 isInteractive:941 currentActiveTab:964 scrolledDown:1029 closeAction:1036 reset:1043 end:1076 createNewCharacter:1096 getClassColor:1119 getClassIcon:1135 getAbilityIcon:1142 getConditionIcon:1157 getConditionChipIcon:1181 getSpellClassIcon:1199 getSchoolSlug:1216 getSchoolIcon:1220 stripLeadingEmoji:1233 formatTimeAgo:1237 setCharSort:1251 setCharSearch:1258 duplicateCharacter:1262 exportOneCharacter:1274 toggleCharSelectMode:1286 _charSelectedList:1295 _updateCharSelectBar:1298 toggleCharSelected:1315 charSelectAll:1319 _charSelectEmptyToast:1324 exportSelectedCharacters:1327 duplicateSelectedCharacters:1334 deleteSelectedCharacters:1349 updateCharCounter:1367 onDragStart:1384 onDragOver:1385 onDrop:1386 renderCharacterList:1397 renderCharPlate:1491 deleteCharacter:1554 showConfirmModal:1568 safeSet:1622 safeSetChecked:1626 loadCharacter:1635 showToast:1830 showFieldError:1847 clearFieldError:1869 toastAddAction:1879 emptyStateHtml:1897 openHPHistory:1908 closeHPHistory:1936 updateVersionBlock:1941 forceAppUpdate:1972
+**app-core.js** (1993 строк, 97 функций)  
+$:8 fmtNum:10 getCurrentChar:15 openModal:17 _syncModalOpenFlag:26 closeModal:35 debounce:46 localDateStamp:69 migrateToMulticlass:80 syncClassFields:94 isMulticlass:102 getClassLabel:107 getClassLine:116 checkMulticlassPrereqs:126 check:129 autoFillItemWeight:173 setItemQty:190 _openFromLaunchParams:273 _blockSaving:288 _loadCharsSafe:302 _onStorageChange:317 _stampCurrentCharUpdated:336 saveToLocal:350 initPersistentStorage:374 _formatStorageBytes:395 updateStorageStatus:403 currentScreenName:465 screenBack:471 _modalVisible:490 _closeOpenModals:493 headerBack:503 _rdScreenOpen:531 initRdScreens:534 _screenMotionOk:589 _screenGhostDrop:595 _screenGhostStart:607 _screenEnter:625 _purgeDraftChars:636 showScreen:649 updateHeaderTitle:764 syncDrawerHeader:818 switchTab:830 _rdSheetView:869 openDrawer:888 closeDrawer:901 showCharacterNav:913 hideCharacterNav:921 isInteractive:941 currentActiveTab:964 scrolledDown:1029 closeAction:1036 reset:1043 end:1076 createNewCharacter:1096 getClassColor:1119 getClassIcon:1135 getAbilityIcon:1142 getConditionIcon:1157 getConditionChipIcon:1181 getSpellClassIcon:1199 getSchoolSlug:1216 getSchoolIcon:1220 stripLeadingEmoji:1233 formatTimeAgo:1237 setCharSort:1251 setCharSearch:1258 duplicateCharacter:1262 exportOneCharacter:1274 toggleCharSelectMode:1286 _charSelectedList:1295 _updateCharSelectBar:1298 toggleCharSelected:1315 charSelectAll:1319 _charSelectEmptyToast:1324 exportSelectedCharacters:1327 duplicateSelectedCharacters:1334 deleteSelectedCharacters:1349 updateCharCounter:1367 onDragStart:1384 onDragOver:1385 onDrop:1386 renderCharacterList:1397 renderCharPlate:1491 deleteCharacter:1554 showConfirmModal:1568 safeSet:1622 safeSetChecked:1626 loadCharacter:1635 showToast:1830 showFieldError:1850 clearFieldError:1872 toastAddAction:1882 emptyStateHtml:1900 openHPHistory:1911 closeHPHistory:1939 updateVersionBlock:1944 forceAppUpdate:1975
 
 **app-creator.js** (1162 строк, 111 функций)  
 _crChar:27 _crVisible:31 _crStepIndex:37 openCharOrCreator:43 openCreator:48 creatorRender:58 creatorRefresh:82 _crSyncNext:86 creatorHostsPanels:98 creatorSpellRoom:103 _crLockIndex:112 _crRenderFrozen:117 _crGo:122 creatorNext:136 creatorPrev:143 creatorExit:146 creatorManual:149 _crLeaveToSheet:151 _crSetField:165 _crValidBase:175 _crSeg:180 _crRenderBase:193 creatorSetEdition:214 creatorSetName:221 creatorRollName:226 creatorSetGender:234 creatorSetLevel:239 _crCard:253 _crSelectOptions:261 _crRaceData:277 _crSpeciesSingles:282 _crValidRace:286 _crRaceMeta:293 _crRaceDesc:307 _crRenderRaceList:313 _crRenderRace:335 creatorRaceSearch:369 creatorPickRace:376 creatorPickSpeciesOpt:383 _crClassMeta:407 _crSubclassOpen:418 _crValidClass:423 _crBuildsFor:428 _crRenderClass:435 creatorPickClass:483 creatorPickSubclass:493 creatorPickBuild:500 _crBgDef:510 _crFeatName:514 _crValidBg:519 _crBgMeta:528 _crRenderBg:540 _crRenderBgStats:562 _crChip:599 creatorPickBg:603 creatorBgStatMode:610 creatorBgStat:611 creatorBgCustomStat:612 creatorBgCustomFeat:613 _crRenderAbil:621 _crAfterAbil:625 _crValidAbil:631 _crLeaveAbil:635 _crTodo:662 _crValidChoices:666 _crRenderChoices:668 _crAfterChoices:676 _crMount:687 _crUnmountPanels:698 creatorChoicesSync:711 _crTodoGo:726 _crGoTo:730 _crRenderMastery:740 creatorToggleMastery:752 _crRenderClassChoices:765 _crTargetLevel:783 _crLevelPending:785 _crValidLevels:789 _crRenderLevels:793 _crAfterLevels:801 creatorLevelsSync:817 creatorHpMode:835 creatorLevelUp:837 _crRollLevelHp:850 _crSpellRows:866 _crSpellRow:883 _crValidSpells:887 _crListRoom:892 _crBuildSpells:902 push:906 _crHasSpell:916 _crRenderSpells:920 _crRenderMySpells:945 creatorRemoveSpell:967 creatorOpenSpells:976 creatorToggleSpellPrep:980 creatorAddBuildSpells:990 _crGearTodo:1016 _crValidGear:1020 _crRenderGear:1022 creatorGearSync:1028 _crBgEquip24:1042 _crRenderPersona:1062 creatorSetAlign:1079 creatorSetDeity:1086 creatorPersonaGen:1088 creatorPersonaVariant:1095 put:1104 _crRenderSummary:1117 _crSummaryTodo:1143 _crGoStep:1154
@@ -322,7 +322,7 @@ dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji
 
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**version.js** (313 строк)  
+**version.js** (321 строк)  
 APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
 
 **data.js** (4007 строк)  

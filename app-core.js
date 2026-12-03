@@ -1835,6 +1835,9 @@ function showToast(msg, type, action) {
   toast.className = "hp-toast app-toast app-toast-" + t;
   // UNI-4: тип тоста — залитый ромб цвета типа; ведущий эмодзи из текста вызова снимаем
   var text = String(msg).replace(/^(?:[ℹ←-⯿☀-➿〰〽️‍]|[\uD83C-\uDBFF][\uDC00-\uDFFF])+\s*/, "");
+  for (var di = 0; di < container.children.length; di++) {
+    if (!action && !container.children[di].querySelector(".app-toast-act") && container.children[di].textContent === text) return;
+  }
   toast.innerHTML = "<span class='app-toast-mark' aria-hidden='true'></span><span>" + escapeHtml(text) + "</span>";
   var life = toastAddAction(toast, action, 2700);
   container.appendChild(toast);

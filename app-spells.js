@@ -1528,7 +1528,7 @@ function renderPrepCounter() {
   var cantripHtml = "";
   if (cantripMax !== null) {
     var cantripHave = (char.spells.mySpells || []).filter(function(s) { return s && s.level === 0 && !s.grantedBy; }).length;
-    cantripHtml = '<span class="prep-label">· Заговоры:</span><span class="prep-count' + (cantripHave >= cantripMax ? " prep-full" : "") + '">' + cantripHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + cantripMax + '</span>';
+    cantripHtml = '<span class="prep-label">· Заговоры:</span><span class="prep-frac"><span class="prep-count' + (cantripHave >= cantripMax ? " prep-full" : "") + '">' + cantripHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + cantripMax + '</span></span>';
   }
   if (!char || !isPrepClass(char)) {
     // AUD-9 (C38): «знающие» классы 2014 — счётчик известных заклинаний по таблице класса
@@ -1539,7 +1539,7 @@ function renderPrepCounter() {
       return;
     }
     el.style.display = "";
-    el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Известно:</span><span class="prep-count' + (kHave >= kMax ? " prep-full" : "") + '">' + kHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax + '</span>' + cantripHtml;
+    el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Известно:</span><span class="prep-frac"><span class="prep-count' + (kHave >= kMax ? " prep-full" : "") + '">' + kHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax + '</span></span>' + cantripHtml;
     return;
   }
   if (!char.spells.prepared) char.spells.prepared = [];
@@ -1564,9 +1564,9 @@ function renderPrepCounter() {
   var kMax2 = calcMaxKnownSpells(char);
   if (kMax2) {
     var kHave2 = Math.max(0, _knownSpellCount(char) - prepCount);
-    knownHtml = '<span class="prep-label">· Известно:</span><span class="prep-count' + (kHave2 >= kMax2 ? " prep-full" : "") + '">' + kHave2 + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax2 + '</span>';
+    knownHtml = '<span class="prep-label">· Известно:</span><span class="prep-frac"><span class="prep-count' + (kHave2 >= kMax2 ? " prep-full" : "") + '">' + kHave2 + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax2 + '</span></span>';
   }
-  el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Подготовлено:</span><span class="prep-count' + (prepCount >= max ? " prep-full" : "") + '">' + prepCount + '</span><span class="prep-sep">/</span><span class="prep-max">' + max + '</span>' + (hint ? '<span class="prep-hint">' + hint + '</span>' : '') + knownHtml + cantripHtml;
+  el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Подготовлено:</span><span class="prep-frac"><span class="prep-count' + (prepCount >= max ? " prep-full" : "") + '">' + prepCount + '</span><span class="prep-sep">/</span><span class="prep-max">' + max + '</span></span>' + (hint ? '<span class="prep-hint">' + hint + '</span>' : '') + knownHtml + cantripHtml;
 }
 
 // ── Использование заклинания (трата ячейки из карточки) ─────

@@ -215,7 +215,7 @@ if (availableEl) availableEl.textContent = availableHitDice;
 // PLAY-1 (PT-039): среднее, не выше недостающих хитов
 var hdMissing = Math.max(0, rulesEffectiveHpMax(char) - (char.combat.hpCurrent || 0));
 // PLAY2-7 (PT-145): без выбранных костей «≈0 ХП» читалось как итог
-if (healEl) healEl.textContent = !_chosen.length ? (hdMissing ? "выберите кости" : "ХП уже полные") : "≈" + Math.min(totalHeal, hdMissing) + " ХП" + (totalHeal > hdMissing ? " (до\u00a0максимума, костей больше, чем нужно)" : "");
+if (healEl) healEl.textContent = !_chosen.length ? (hdMissing ? "0 ХП — выберите кости" : "0 ХП — хиты уже полные") : "≈" + Math.min(totalHeal, hdMissing) + " ХП" + (totalHeal > hdMissing ? " (до\u00a0максимума, костей больше, чем нужно)" : "");
 }
 function confirmRest() {
 if (!currentId || !currentRestType) return;

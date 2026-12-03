@@ -708,6 +708,7 @@ html.glass-adjusting *::after {
 /* Возврат — текстовое действие в самой странице: шапка приложения здесь
    скрыта, как на встречающем экране. */
 .page-back {
+  white-space: nowrap;
   width: auto;
   margin: 0;
   padding: var(--sp-2) 2px;
@@ -912,12 +913,12 @@ html.glass-adjusting *::after {
 .fs-scale-slider::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: var(--r-pill);
-  background: var(--bg-3);
+  background: color-mix(in srgb, var(--text-dim) 70%, transparent);
 }
 .fs-scale-slider::-moz-range-track {
   height: 6px;
   border-radius: var(--r-pill);
-  background: var(--bg-3);
+  background: color-mix(in srgb, var(--text-dim) 70%, transparent);
   border: none;
 }
 .fs-scale-slider::-webkit-slider-thumb {
@@ -3087,9 +3088,8 @@ font-size: var(--fs-14);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--home-sub);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .drawer-char-sub:empty { display: none; }
 .drawer-close {
@@ -6171,6 +6171,8 @@ transition: width var(--t3, 420ms) var(--ez-spring, ease), background var(--t3);
   flex-direction: column;
   align-items: center;
   gap: var(--sp-2);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--sp-3));
 }
 .hp-toast {
   font-size: var(--fs-18);
@@ -9639,6 +9641,7 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   transition: opacity var(--t2), background var(--t2), border-color var(--t2);
 }
+:root[data-theme="light"] .status-inspiration:not(.active) { opacity: 0.8; }
 @media (hover: hover) { .status-inspiration:hover { opacity: 0.75; border-color: color-mix(in srgb, var(--accent) 40%, transparent); } }
 .status-inspiration.active {
   opacity: 1;
@@ -9873,6 +9876,9 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 .prep-counter .prep-sep { color: var(--text-dim); }
 .prep-counter .prep-max { font-weight: var(--fw-semibold); }
 .prep-counter .prep-hint { color: var(--text-dim); font-size: var(--fs-14); }
+.prep-counter { flex-wrap: wrap; }
+.prep-counter > * { white-space: nowrap; }
+.prep-counter .prep-frac { display: flex; align-items: center; gap: var(--sp-1); }
 
 .spell-prep-btn { margin: 0; }
 .spell-prep-btn.spell-prep-active {
@@ -14089,7 +14095,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 /* «Осталось выбрать»: текст слева, текстовое действие справа, тач-цель 44px */
 .pg-attn-n { font-size: var(--fs-md); color: var(--text); }
 .pg-attn-n u { text-decoration: none; color: var(--home-sub); }
-.pg-attn-act { margin-left: auto; }
+.pg-attn-act { margin-left: auto; flex: none; white-space: nowrap; }
 /* СОЗД-3: «Осталось выбрать» на листе — те же строки, с ромбом */
 .creation-todo { margin: 0 0 var(--sp-3); }
 .creation-todo .hp-rows { margin-top: 0; }
