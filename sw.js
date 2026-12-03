@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v653';
+const CACHE_NAME = 'dnd-sheet-v654';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'dfc57ec72998044367bd',
-  './index.html': 'dfc57ec72998044367bd',
+  './': 'ada84f82a1e6a0cd0885',
+  './index.html': 'ada84f82a1e6a0cd0885',
   './style.css': '4f97f41f799026139f0b',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'eed027d38661e8fbdf48',
+  './version.js': 'b4750e178a6ab14b7d9b',
   './data.js': '5948e7b2cdff16b8725c',
   './data-2024.js': 'f11a7a9a05946c57b6d4',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -163,7 +163,7 @@ const FILE_HASHES = {
   './glossary-data.js': '9527a894523806e106db',
   './spells.js': 'f70109447863fd16c82b',
   './spell-effects.js': '0edfb261b98ad2e0556d',
-  './rules.js': 'f31707992d431dd5a432',
+  './rules.js': '70ea5ce356a402fde3c6',
   './app-migrate.js': '2045c351c30a4774fb2b',
   './app-builds.js': '6f6e80df0e05847a7880',
   './app-core.js': '995364023d5d084b57af',
@@ -176,7 +176,7 @@ const FILE_HASHES = {
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
   './app-hp.js': '1ae5cd2d519230c4d52c',
   './app-wildshape.js': '80f74459f81c39336089',
-  './app-spells.js': 'f7109f82da0eee01f0b3',
+  './app-spells.js': 'ac4a5b121868bff4f366',
   './start-equip-2014.js': 'b17c6279841b71455449',
   './class-choices.js': 'b64919a6eaa2a744c8b8',
   './subclass-choices-data.js': '85f23226899ef329997c',
@@ -245,14 +245,14 @@ const FILE_HASHES = {
   './app-ui.js': 'b1427bedadfeebf58c42',
   './app-home.js': 'e32f75f66e05b1b12741',
   './app-asi.js': 'd9986a95026aa22d30a1',
-  './app-creator.js': 'c2750c83eb177b6e85d9',
+  './app-creator.js': 'c05456d989e61d944919',
   './app-progress.js': '989b813171175cd8a123',
   './app-desktop.js': '2159269b4b9e082de690',
   './history-stack.js': '8b4b8b208c65ccd9a571',
   './app-help.js': 'fbed99249dc6553d0222',
   './app-wiki.js': '138fc911879107386063',
   './app-sheet2.js': '549729e4a45864ce6416',
-  './app-pdf.js': '686148ccd100423aab76',
+  './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',
   './vendor/fonts/eb-garamond-cyrillic-400-normal.woff2': '35a2e24a40899ed58caa',

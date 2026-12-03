@@ -10860,6 +10860,89 @@
     });
   })();
 
+  // ────────── PLAY7: Чудотворец/Заклинатель 2024 (бонус к навыкам, +1 заговор), заклинания домена, выбранные заранее ──────────
+  (function(){
+    if (typeof rulesOrderSkillBonus !== "function" || typeof syncSubclassSpells !== "function") return;
+    function mk(ed, cls, lvl, sub, wis, choice) {
+      var cc = {}; if (choice) { cc[cls] = {}; cc[cls][choice[0]] = choice[1]; }
+      return { edition: ed, class: cls, level: lvl, subclass: sub || "", classes: [{ class: cls, level: lvl, subclass: sub || "" }],
+        stats: { str: 10, dex: 10, con: 10, int: 10, wis: wis, cha: 10 }, classChoices: cc, inventory: [], spells: { mySpells: [], prepared: [] } };
+    }
+    function si(name) { for (var i = 0; i < skills.length; i++) if (skills[i].name === name) return i; return -1; }
+
+    t("[play7] Чудотворец 2024: +мод.МУД к Магии и Религии, не к Истории; Защитник и 2014 — без бонуса", function(){
+      var th = mk("2024", "Жрец", 3, "", 20, ["divine-order", "thaumaturge"]);
+      if (rulesSkillBonus(th, si("Религия"), 3, true) !== 7) return "Религия с владением ≠ 7: " + rulesSkillBonus(th, si("Религия"), 3, true);
+      if (rulesSkillBonus(th, si("Магия"), 3, false) !== 5) return "Магия без владения ≠ 5";
+      if (rulesSkillBonus(th, si("История"), 3, false) !== 0) return "История получила бонус";
+      if (rulesSkillBonus(mk("2024", "Жрец", 3, "", 20, ["divine-order", "protector"]), si("Религия"), 3, true) !== 2) return "Защитник получил бонус";
+      if (rulesSkillBonus(mk("2014", "Жрец", 3, "", 20, ["divine-order", "thaumaturge"]), si("Религия"), 3, true) !== 2) return "2014 получил бонус";
+      return true;
+    });
+
+    t("[play7] Заклинатель 2024: Магия и Природа, не Религия; минимум +1 при МУД 8", function(){
+      var mg = mk("2024", "Друид", 1, "", 8, ["primal-order", "magician"]);
+      if (rulesOrderSkillBonus(mg, "Природа") !== 1 || rulesOrderSkillBonus(mg, "Магия") !== 1) return "минимум +1 не держится";
+      if (rulesOrderSkillBonus(mg, "Религия") !== 0) return "Религия у друида получила бонус";
+      if (rulesOrderSkillBonus(mk("2024", "Друид", 1, "", 18, ["primal-order", "warden"]), "Природа") !== 0) return "Страж получил бонус";
+      return true;
+    });
+
+    t("[play7] Чудотворец и Заклинатель 2024 — +1 к лимиту заговоров", function(){
+      var a = calcMaxCantrips(mk("2024", "Жрец", 3, "", 16, ["divine-order", "thaumaturge"]));
+      var b = calcMaxCantrips(mk("2024", "Жрец", 3, "", 16, ["divine-order", "protector"]));
+      var c = calcMaxCantrips(mk("2024", "Друид", 1, "", 16, ["primal-order", "magician"]));
+      var d = calcMaxCantrips(mk("2024", "Друид", 1, "", 16, ["primal-order", "warden"]));
+      if (a !== b + 1) return "жрец: " + a + " vs " + b;
+      if (c !== d + 1) return "друид: " + c + " vs " + d;
+      return true;
+    });
+
+    t("[play7] 2014: +1 заговор Домену природы, Кругу земли (2 ур.), Школе иллюзии (2 ур.); Чудотворец в 2014 — без бонуса", function(){
+      var pairs = [["Жрец", 1, "Домен природы", 1], ["Друид", 2, "Круг земли", 1], ["Друид", 2, "Круг луны", 0], ["Волшебник", 2, "Школа иллюзии", 1], ["Волшебник", 1, "Школа иллюзии", 0]];
+      for (var i = 0; i < pairs.length; i++) {
+        var p = pairs[i], d = calcMaxCantrips(mk("2014", p[0], p[1], p[2], 10)) - calcMaxCantrips(mk("2014", p[0], p[1], "", 10));
+        if (d !== p[3]) return p[2] + " " + p[1] + " ур.: прибавка " + d + " вместо " + p[3];
+      }
+      if (calcMaxCantrips(mk("2014", "Жрец", 3, "", 10, ["divine-order", "thaumaturge"])) !== calcMaxCantrips(mk("2014", "Жрец", 3, "", 10))) return "Чудотворец в 2014 дал заговор";
+      return true;
+    });
+
+    t("[play7] Своё заклинание домена при смене подкласса возвращается в свои, а не пропадает", function(){
+      var c = mk("2014", "Жрец", 1, "Домен света", 14);
+      c.spells.mySpells = [{ id: 901, name: "Огненные ладони", level: 1 }];
+      syncSubclassSpells(c);
+      var s = c.spells.mySpells.filter(function(x) { return x.id === 901; })[0];
+      if (!s || !s.grantedBy) return "не стало заклинанием подкласса";
+      c.subclass = "Домен жизни"; c.classes[0].subclass = "Домен жизни";
+      syncSubclassSpells(c);
+      s = c.spells.mySpells.filter(function(x) { return x.id === 901; })[0];
+      if (!s) return "пропало после смены подкласса";
+      if (s.grantedBy || s.ownPick) return "осталась метка подкласса: " + s.grantedBy;
+      return true;
+    });
+
+    t("[play7] Домен света 2014: заранее выбранные «Свет» и «Огненные ладони» становятся заклинаниями подкласса, слот и подготовку не занимают", function(){
+      var saved = window.saveToLocal; window.saveToLocal = function(){};
+      try {
+        var ch = mk("2014", "Жрец", 3, "Домен света", 16);
+        ["Свет", "Огненные ладони"].forEach(function(n, i) {
+          var db = SPELL_DATABASE.filter(function(s){ return s.name === n; })[0];
+          ch.spells.mySpells.push(Object.assign({}, db, { id: "own" + i }));
+          ch.spells.prepared.push("own" + i);
+        });
+        syncSubclassSpells(ch);
+        var my = ch.spells.mySpells;
+        var bad = my.filter(function(s){ return !s.grantedBy || String(s.grantedBy).indexOf("Подкласс · ") !== 0; });
+        if (bad.length) return "не переведены: " + bad.map(function(s){ return s.name; }).join(", ");
+        if (my.length !== 5) return "ожидалось 5 заклинаний (Свет + 4 домена), есть " + my.length;
+        if (ch.spells.prepared.length) return "в подготовленных осталось: " + ch.spells.prepared.join(",");
+        if (_subclassSpellNames(mk("2024", "Жрец", 3, "Домен света", 16))["Свет"]) return "2024: «Свет» попал в заклинания домена";
+      } finally { window.saveToLocal = saved; }
+      return true;
+    });
+  })();
+
   // ────────── БЛОК 62 (E24-11): классы 2024 — Друид и Следопыт: фичи 1–20, 4 подкласса на 3 ур., ресурсы, выборы, заклинания подкласса ──────────
   (function(){
     if (typeof edData !== "function" || typeof window === "undefined" || !window.CLASS_FEATURES_2024 || !window.CLASS_FEATURES_2024["Друид"]) return;

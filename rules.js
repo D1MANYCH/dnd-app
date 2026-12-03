@@ -417,7 +417,15 @@ function rulesSkillBonus(char, skillIndex, level, isProficient) {
   var list = (typeof skills !== "undefined") ? skills : [];
   var skill = list[skillIndex];
   if (!skill) return 0;
-  return _rulesCheckBonus(char, skill.stat, level, isProficient, isProficient && rulesHasExpertise(char, skillIndex));
+  return _rulesCheckBonus(char, skill.stat, level, isProficient, isProficient && rulesHasExpertise(char, skillIndex)) + rulesOrderSkillBonus(char, skill.name);
+}
+// 2024: Чудотворец (Жрец) / Заклинатель (Друид) — мод.Мудрости (мин +1) к Магии и Религии / Природе
+function rulesOrderSkillBonus(char, skillName) {
+  if (!char || char.edition !== "2024" || !char.classChoices) return 0;
+  var cc = char.classChoices, ok = false;
+  if (charClassLevel(char, "Жрец") && cc["Жрец"] && cc["Жрец"]["divine-order"] === "thaumaturge") ok = skillName === "Магия" || skillName === "Религия";
+  if (!ok && charClassLevel(char, "Друид") && cc["Друид"] && cc["Друид"]["primal-order"] === "magician") ok = skillName === "Магия" || skillName === "Природа";
+  return ok ? Math.max(1, rulesStatMod(char, "wis")) : 0;
 }
 function _rulesCheckBonus(char, stat, level, isProficient, isExpert) {
   var pb = getProficiencyBonus(level);

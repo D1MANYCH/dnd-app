@@ -1371,11 +1371,28 @@ function _knownSpellCount(char) {
 // Лимит известных заговоров по таблице класса (2024 — SPELL_PREP_2024, 2014 — CANTRIPS_KNOWN_2014).
 function calcMaxCantrips(char) {
   if (char && char.edition !== "2024") {
-    return (typeof CANTRIPS_KNOWN_2014 !== "undefined") ? _known2014(char, CANTRIPS_KNOWN_2014, "cantrips") : null;
+    var base = (typeof CANTRIPS_KNOWN_2014 !== "undefined") ? _known2014(char, CANTRIPS_KNOWN_2014, "cantrips") : null;
+    if (base === null) return null;
+    // 2014: бонусный заговор подкласса вне лимита — Послушник природы (PHB стр. 63),
+    // Дополнительный заговор круга земли (стр. 68), Улучшенная малая иллюзия (стр. 116)
+    var bonus = { "Домен природы": ["Жрец", 1], "Круг земли": ["Друид", 2], "Школа иллюзии": ["Волшебник", 2] };
+    var cl = (Array.isArray(char.classes) && char.classes.length) ? char.classes
+      : [{ class: char.class, level: char.level, subclass: char.subclass }];
+    cl.forEach(function(c) {
+      var b = c && bonus[c.subclass];
+      if (b && c.class === b[0] && (c.level || char.level || 1) >= b[1]) base++;
+    });
+    return base;
   }
   var e = _prepEntries(char).filter(function(x) { return x.prep.cantrips; });
   if (!e.length) return null;
-  return e.reduce(function(sum, x) { return sum + x.prep.cantrips[x.level - 1]; }, 0);
+  var extra = 0;
+  if (char.classChoices && char.edition === "2024") {
+    // 2024: Чудотворец (Жрец) и Заклинатель (Друид) — ещё 1 заговор
+    if (charClassLevel(char, "Жрец") && (char.classChoices["Жрец"] || {})["divine-order"] === "thaumaturge") extra++;
+    if (charClassLevel(char, "Друид") && (char.classChoices["Друид"] || {})["primal-order"] === "magician") extra++;
+  }
+  return extra + e.reduce(function(sum, x) { return sum + x.prep.cantrips[x.level - 1]; }, 0);
 }
 
 function isPrepClass(char) {
@@ -1399,6 +1416,8 @@ function _subclassSpellNames(char) {
       if (char.edition === "2024") [wp["spell-mastery-1"], wp["spell-mastery-2"]].forEach(function(n) { if (n) out[n] = true; });
       if ((c.level || 1) >= 20) [wp["signature-1"], wp["signature-2"]].forEach(function(n) { if (n) out[n] = true; });
     }
+    // Домен света 2014: дополнительный заговор «Свет» вне лимита заговоров (PHB стр. 63)
+    if (c.subclass === "Домен света" && char.edition !== "2024") out["Свет"] = true;
     var def = edData(char).SUBCLASS_RESOURCES[c.subclass];
     var ss = def && def.passive && def.passive.subclassSpells;
     if (!ss || !ss.byLevel) return;
@@ -1424,14 +1443,29 @@ function syncSubclassSpells(char) {
   var subs = ((Array.isArray(char.classes) && char.classes.length) ? char.classes : [{ subclass: char.subclass }])
     .map(function(c) { return c && c.subclass; }).filter(Boolean).join(", ");
   var label = "Подкласс · " + subs;
-  var before = char.spells.mySpells.length;
+  var before = char.spells.mySpells.length, reverted = false;
+  char.spells.mySpells.forEach(function(s) {
+    // своё заклинание, ставшее заклинанием подкласса, при снятии подкласса возвращается в свои
+    if (s && s.ownPick && s.grantedBy && !(s.grantedBy === label && want.indexOf(s.name) !== -1)) {
+      delete s.grantedBy; delete s.ownPick; reverted = true;
+    }
+  });
   char.spells.mySpells = char.spells.mySpells.filter(function(s) {
     return !s.grantedBy || String(s.grantedBy).indexOf("Подкласс · ") !== 0 || (s.grantedBy === label && want.indexOf(s.name) !== -1);
   });
-  var changed = char.spells.mySpells.length !== before;
+  var changed = reverted || char.spells.mySpells.length !== before;
   var src = char.edition === "2024" ? "PH24" : "PH14";
   want.forEach(function(name) {
-    if (char.spells.mySpells.some(function(s) { return s.name === name; })) return;
+    var own = char.spells.mySpells.filter(function(s) { return s.name === name; })[0];
+    if (own) {
+      // выбранное заранее заклинание домена переходит в «открытые подклассом»: не занимает слот лимита
+      if (!own.grantedBy) {
+        own.grantedBy = label; own.ownPick = true;
+        if (Array.isArray(char.spells.prepared)) char.spells.prepared = char.spells.prepared.filter(function(id) { return id !== own.id; });
+        changed = true;
+      }
+      return;
+    }
     var db = SPELL_DATABASE.find(function(s) { return s.name === name && s.source === src; }) ||
              SPELL_DATABASE.find(function(s) { return s.name === name; });
     if (!db) return;

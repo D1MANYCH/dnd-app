@@ -405,6 +405,7 @@ function _pdfSkills(doc, y, char) {
     var mod = Math.floor(((stats[statKey] || 10) - 10) / 2);
     if (hasExp) mod += profBonus * 2;
     else if (prof) mod += profBonus;
+    if (typeof rulesOrderSkillBonus === 'function') mod += rulesOrderSkillBonus(char, sk.name);
     var marker = hasExp ? '★' : (prof ? '☑' : '☐');
     doc.text(marker + ' ' + sk.name + ' (' + statKey.toUpperCase() + ') ' + _pdfFormatMod(mod), bx, by);
   }

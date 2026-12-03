@@ -864,6 +864,7 @@ function _crRollLevelHp(char, hpFrom) {
 
 /** Строки лимитов: [{ id, label, have, need }]; пусто — классу на этом уровне выбирать нечего. */
 function _crSpellRows(char) {
+  if (typeof syncSubclassSpells === "function") syncSubclassSpells(char);
   var own = ((char.spells && char.spells.mySpells) || []).filter(function(s) { return s && !s.grantedBy; });
   var rows = [];
   var cMax = calcMaxCantrips(char);
