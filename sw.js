@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v657';
+const CACHE_NAME = 'dnd-sheet-v658';
 
 const FILES_TO_CACHE = [
   './',
@@ -148,14 +148,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '87de93853b58f18cb234',
-  './index.html': '87de93853b58f18cb234',
-  './style.css': '99150d7c2a437e02d39d',
+  './': 'c88d087d2799964915fe',
+  './index.html': 'c88d087d2799964915fe',
+  './style.css': '306a52d4dfc25a5b71f1',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '7f28ef425dfb649983f3',
+  './version.js': '850042622be0d8091d64',
   './data.js': '5948e7b2cdff16b8725c',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -180,7 +180,7 @@ const FILE_HASHES = {
   './start-equip-2014.js': 'b17c6279841b71455449',
   './class-choices.js': 'a93af282129763a6034b',
   './subclass-choices-data.js': 'ae5fac7812d18a0e5923',
-  './app-notes.js': '4ad8f3f6188090bdd775',
+  './app-notes.js': 'd147732de2b1404bad31',
   './notes-gen-data.js': '4e79af340e55516dd838',
   './changelog-data.js': '0a91170b83e7382607e2',
   './assets/schools/abjuration.webp': '16484747b2a6b35a3a0b',

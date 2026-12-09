@@ -765,13 +765,22 @@ function _renderEntriesView(tab) {
 
 function _renderEntryCard(e) {
   // Превью тела (2-3 строки, не более 200 символов)
-  var bodyPreview = (e.body || '').replace(/[#*`>_~\[\]]/g, '').trim().slice(0, 200);
-  if ((e.body || '').length > 200) bodyPreview += '…';
+  var bodyPlain = (e.body || '').replace(/[#*`>_~\[\]]/g, '').trim();
+  var bodyLong = bodyPlain.length > 200;
+  var bodyPreview = bodyPlain.slice(0, 200);
+  if (bodyLong) bodyPreview += '…';
 
   // @-упоминания → кликабельные ссылки
-  bodyPreview = escapeHtml(bodyPreview).replace(/@([\wА-яЁё\-]+)/g, function(_, name) {
-    return '<button type="button" class="notes-at-ref" onclick="notesJumpToNpc(\'' + name.replace(/'/g, "\\'") + '\')" title="Перейти к\u00a0NPC ' + name + '">@' + name + '</button>';
-  });
+  function atRefs(s) {
+    return escapeHtml(s).replace(/@([\wА-яЁё\-]+)/g, function(_, name) {
+      return '<button type="button" class="notes-at-ref" onclick="notesJumpToNpc(\'' + name.replace(/'/g, "\\'") + '\')" title="Перейти к\u00a0NPC ' + name + '">@' + name + '</button>';
+    });
+  }
+  bodyPreview = atRefs(bodyPreview);
+  var bodyFullHtml = bodyLong
+    ? '<div class="notes-entry-body notes-entry-full" hidden>' + atRefs((e.body || '').trim()) + '</div>' +
+      '<button type="button" class="notes-entry-more" aria-expanded="false" onclick="notesToggleEntryBody(this)">Показать полностью</button>'
+    : '';
 
   var tagsHtml = '';
   if (e.tags && e.tags.length) {
@@ -803,8 +812,20 @@ function _renderEntryCard(e) {
       '</div>' +
     '</div>' +
     (bodyPreview ? '<div class="notes-entry-body">' + bodyPreview + '</div>' : '') +
+    bodyFullHtml +
     tagsHtml +
   '</div>';
+}
+
+function notesToggleEntryBody(btn) {
+  var full = btn.previousElementSibling;
+  var preview = full && full.previousElementSibling;
+  if (!full || !preview) return;
+  var open = full.hidden;
+  full.hidden = !open;
+  preview.hidden = open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.textContent = open ? 'Свернуть' : 'Показать полностью';
 }
 
 // ── N6: Drag-n-drop для закреплённых карточек ────────────────

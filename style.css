@@ -12905,6 +12905,8 @@ button.tracker-cond-dots {
   font-weight: var(--fw-semibold);
 }
 #tab-notes .notes-entry-body { font-size: var(--fs-sm); color: var(--home-sub); }
+#tab-notes .notes-entry-full { white-space: pre-line; }
+#tab-notes .notes-entry-more { background: none; border: 0; padding: var(--sp-1) 0; color: var(--accent-ink); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 /* Действия строки приглушены и проявляются на наведении — рецепт 8e. */
 #tab-notes .notes-entry-actions { opacity: 0.4; transition: opacity var(--t1) var(--ez-out); }
 #tab-notes .notes-entry-card:focus-within .notes-entry-actions { opacity: 1; }

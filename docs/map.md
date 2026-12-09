@@ -155,19 +155,19 @@
 | 11886–11912 | UI5-6: ПОЛИРОВКА — единый фокус клавиатуры + шевроны аккордеонов |
 | 11913–11938 | Светлая тема: цветные акценты, подобранные под тёмный фон и |
 | 11939–12021 | Дымка v5: чипы состояний, мини-индикаторы, SVG-иконки |
-| 12022–13022 | STYLE-5: одна поверхность для всех карточек-контейнеров. |
-| 13023–13078 | MOTION: переходы между экранами и под-меню встречающего экрана. |
-| 13079–13174 | STYLE-8a2 · «Лист»: блок характеристик — реестр |
-| 13175–13506 | DISC-1 · Ромб раскрытия |
-| 13507–14041 | STYLE-8a2 · остальной «Лист» в языке встречающего экрана |
-| 14042–14153 | LVL-2 · Экран «Развитие» (#screen-progress) |
-| 14154–14298 | LVL-3 · Раздел «Класс и развитие» на листе и дубль ресурсов в «Бою» |
-| 14299–14499 | STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия |
-| 14500–14508 | STYLE-8b3-fix: срезанный ромб |
-| 14509–14775 | STYLE-8b3b: два оставшихся блока «Магии» |
-| 14776–15236 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
-| 15237–15271 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
-| 15272–17006 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
+| 12022–13024 | STYLE-5: одна поверхность для всех карточек-контейнеров. |
+| 13025–13080 | MOTION: переходы между экранами и под-меню встречающего экрана. |
+| 13081–13176 | STYLE-8a2 · «Лист»: блок характеристик — реестр |
+| 13177–13508 | DISC-1 · Ромб раскрытия |
+| 13509–14043 | STYLE-8a2 · остальной «Лист» в языке встречающего экрана |
+| 14044–14155 | LVL-2 · Экран «Развитие» (#screen-progress) |
+| 14156–14300 | LVL-3 · Раздел «Класс и развитие» на листе и дубль ресурсов в «Бою» |
+| 14301–14501 | STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия |
+| 14502–14510 | STYLE-8b3-fix: срезанный ромб |
+| 14511–14777 | STYLE-8b3b: два оставшихся блока «Магии» |
+| 14778–15238 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
+| 15239–15273 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
+| 15274–17008 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
 
 ## index.html — блоки верхнего уровня (`#id:строки`)
 
@@ -272,8 +272,8 @@ now:32 fmtTime:34 safeData:45 push:66 schedulePersist:88 loadPrevious:104 newId:
 **app-migrate.js** (1139 строк, 2 функций)  
 migrateCharacter:6 _backfillHomebrewFlag:1131
 
-**app-notes.js** (1538 строк, 77 функций)  
-renderNotes:43 _renderNotesSubtabs:62 notesSwitchTab:84 _renderNotesMain:96 _findTab:114 _getSectionVariants:133 onGenderChange:144 _renderSectionsView:174 _renderVariantsPanel:229 _renderMdToolbar:254 notesToggleSection:286 notesToggleVariants:302 notesPickVariant:314 notesRegenerateAll:325 _notesHasBuildVariants:363 _ngRaceKey:372 _notesGenVariants:382 pick:389 join:390 many:391 list:399 notesGenerate:420 _notesSyncGenBtn:455 notesPickRandomVariant:460 _applyVariantToSection:473 _setSectionText:487 _mdToHtml:502 closeLists:514 _countStats:554 _bindSectionInputs:561 _updateStats:574 _notesHotkeys:583 notesMdInsert:598 wrap:607 linePrefix:614 notesTogglePreview:664 notesUpdateSection:683 _syncTakenFeatsLocation:698 _renderEntriesView:711 _renderEntryCard:766 notesPinDragStart:813 notesPinDragOver:823 notesPinDragLeave:832 notesPinDrop:837 notesPinDragEnd:847 _notesReorderPinned:856 notesSetTagFilter:884 notesJumpToNpc:890 notesOpenEntryModal:918 notesCloseEntryModal:953 _notesRenderModalTags:958 notesAddModalTag:970 notesModalTagKeydown:980 notesRemoveModalTag:984 notesSaveEntryModal:990 notesDeleteEntry:1038 notesTogglePin:1059 _notesLogJournal:1094 notesSearchInput:1120 notesSearchKeydown:1127 _hlText:1145 _renderSearchResults:1163 notesClearSearch:1242 notesToggleMenu:1253 _notesMenuClose:1266 notesMenuAction:1272 _notesCharName:1287 _notesTriggerDownload:1292 notesExportMd:1300 notesExportJson:1345 _notesSanitizeEntry:1357 _notesFileTooBig:1368 notesHandleImportJson:1376 _notesApplyImport:1397 notesHandleImportMd:1437 notesPrint:1473 _notesFlashSaved:1504
+**app-notes.js** (1559 строк, 79 функций)  
+renderNotes:43 _renderNotesSubtabs:62 notesSwitchTab:84 _renderNotesMain:96 _findTab:114 _getSectionVariants:133 onGenderChange:144 _renderSectionsView:174 _renderVariantsPanel:229 _renderMdToolbar:254 notesToggleSection:286 notesToggleVariants:302 notesPickVariant:314 notesRegenerateAll:325 _notesHasBuildVariants:363 _ngRaceKey:372 _notesGenVariants:382 pick:389 join:390 many:391 list:399 notesGenerate:420 _notesSyncGenBtn:455 notesPickRandomVariant:460 _applyVariantToSection:473 _setSectionText:487 _mdToHtml:502 closeLists:514 _countStats:554 _bindSectionInputs:561 _updateStats:574 _notesHotkeys:583 notesMdInsert:598 wrap:607 linePrefix:614 notesTogglePreview:664 notesUpdateSection:683 _syncTakenFeatsLocation:698 _renderEntriesView:711 _renderEntryCard:766 atRefs:774 notesToggleEntryBody:820 notesPinDragStart:834 notesPinDragOver:844 notesPinDragLeave:853 notesPinDrop:858 notesPinDragEnd:868 _notesReorderPinned:877 notesSetTagFilter:905 notesJumpToNpc:911 notesOpenEntryModal:939 notesCloseEntryModal:974 _notesRenderModalTags:979 notesAddModalTag:991 notesModalTagKeydown:1001 notesRemoveModalTag:1005 notesSaveEntryModal:1011 notesDeleteEntry:1059 notesTogglePin:1080 _notesLogJournal:1115 notesSearchInput:1141 notesSearchKeydown:1148 _hlText:1166 _renderSearchResults:1184 notesClearSearch:1263 notesToggleMenu:1274 _notesMenuClose:1287 notesMenuAction:1293 _notesCharName:1308 _notesTriggerDownload:1313 notesExportMd:1321 notesExportJson:1366 _notesSanitizeEntry:1378 _notesFileTooBig:1389 notesHandleImportJson:1397 _notesApplyImport:1418 notesHandleImportMd:1458 notesPrint:1494 _notesFlashSaved:1525
 
 **app-party.js** (2385 строк, 172 функций)  
 getMonsterTypeIcon:37 saveParty:59 saveBattle:64 getMonsterIcon:71 getFactionColor:72 getFactionLabel:77 getStatusColor:83 openPartyTab:89 renderMyChar:97 renderAllies:131 _pentLabel:161 _pentOpen:201 _pentClose:221 _pentSave:226 _pentDelete:252 _pentStatus:261 _pentExport:266 _isValidPentry:273 _pentSafeIcon:278 _pentNormalize:283 _pentImport:306 openAddAllyModal:347 openEditAllyModal:348 closeAddAllyModal:349 saveAlly:350 deleteAlly:351 setAllyStatus:352 exportAllies:353 importAllies:354 openAddNPCModal:356 openEditNPCModal:357 closeAddNPCModal:358 saveNPC:359 deleteNPC:360 setNPCStatus:361 exportNPCs:362 importNPCs:363 openAddMonsterModal:365 openEditMonsterModal:366 closeAddMonsterModal:367 saveMonster:368 deleteMonster:369 setMonsterStatus:370 exportMonsters:371 importMonsters:372 _monSigned:379 _monFormFill:380 _monFormStat:396 monsterFormRefresh:397 toggleMonsterSave:413 monsterAddAttackRow:414 _monFormRead:426 _monFormApply:440 monsterSaveBonus:451 monsterStatBlockHtml:456 monsterRoll:482 monsterAttackRoll:486 _monCatalog:497 _monCatalogIndex:503 _monCatalogPut:509 deleteCatalogMonster:519 addMonsterFromCatalog:531 _npcAttColor:551 renderNPCs:557 renderMonsters:598 _openSrdMonsterPickerLazy:653 openSrdMonsterPicker:663 openSrdMonsterPickerForBattle:665 _openSrdMonsterPickerCore:670 closeSrdMonsterPicker:713 setSrdMonsterSearch:718 setSrdMonsterCr:719 setSrdMonsterEdition:720 renderSrdMonsterPicker:722 addMonsterFromSRD:792 openSrdNpcPicker:833 _openSrdNpcPickerCore:842 closeSrdNpcPicker:863 setSrdNpcSearch:865 setSrdNpcAtt:866 renderSrdNpcPicker:868 addNpcFromSRD:899 openBattleTab:929 buildBattleSetupList:942 setBattleSearch:962 toggleBattleSection:963 renderBattleSetup:968 battleEncounterInput:1016 renderBattleDifficulty:1036 toggleBattleCheck:1061 battleDragStart:1066 battleDragOver:1067 battleDrop:1068 battleDragEnd:1076 rollInitiativeValue:1081 sortParticipantsByInitiative:1086 _findPartyMonster:1093 _participantCombatMeta:1103 _makeBattleParticipant:1128 _battleParticipantHP:1141 _addSrdMonsterToBattle:1152 _addCatalogMonsterToBattle:1182 _participantStatBlock:1206 startBattle:1214 getParticipantDesc:1236 showTrackerInfo:1259 getSelfStatusFromHP:1303 syncSelfBattleStatus:1320 renderBattleTracker:1330 renderBattleCastPanels:1423 _battleCondList:1465 _battleCondSet:1473 _battleCondMeta:1478 _battleCondDots:1481 openBattleCondPicker:1495 closeBattleCondPicker:1500 _renderBattleCondPicker:1505 toggleBattleCondition:1552 adjustBattleExhaustion:1567 adjustBattleHP:1586 setBattleHP:1600 setBattleHPMax:1631 setBattleInitiative:1642 rerollInitiative:1654 battleRollD20:1666 removeBattleParticipant:1671 setBattleStatus:1689 _battleStatusFromHp:1699 _battleSyncHpStatus:1709 offerCastDamageToBattle:1720 _castDamageTargets:1737 _castDamageAmount:1743 _renderCastDamageModal:1749 setCastDamageHalf:1812 toggleCastDamageTarget:1820 _castDamageHit:1830 applyCastDamageToTarget:1843 applyCastDamageTargets:1853 closeCastDamageModal:1863 _castHealTargets:1872 offerCastHealToBattle:1878 _renderCastHealModal:1886 toggleCastHealTarget:1931 applyCastHealTargets:1938 closeCastHealModal:1960 _castDebuffTargets:1981 offerCastDebuffToBattle:1987 _renderCastDebuffModal:2003 toggleCastDebuffTarget:2059 pickCastDebuffTarget:2069 applyCastDebuffTargets:2078 closeCastDebuffModal:2106 _battleDebuffChips:2115 removeBattleDebuff:2132 removeBattleDebuffsForSpell:2145 clearAllBattleDebuffs:2160 _logTurn:2165 _battleNewRound:2172 nextTurn:2180 _battleEconomyRow:2196 toggleBattleEconomy:2208 resetBattleEconomy:2214 prevTurn:2218 tickCastEffectsRound:2229 endBattle:2257 _dmRefEsc:2331 _dmRefGroup:2335 renderDmRef:2346 t:2350 openDmRef:2366 closeDmRef:2372 switchDmRef:2376
@@ -322,7 +322,7 @@ dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji
 
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**version.js** (182 строк)  
+**version.js** (190 строк)  
 APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
 
 **data.js** (4007 строк)  
