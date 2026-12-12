@@ -7781,6 +7781,13 @@
         var m = migrateCharacter({ id: 95450, class: "Воин", level: 1, schemaVersion: 56, injuries: [null, { name: "Х", effects: [{ kind: "hpMax", value: -2 }] }] });
         return (m.schemaVersion === SCHEMA_VERSION && m.injuries.length === 1 && m.injuries[0].effects[0].value === -2) || "миграция " + JSON.stringify(m.injuries);
       });
+      t("[алх-9] миграция 57→58: char.craft — объект сохраняется, мусор и отсутствие → null", function(){
+        var a = migrateCharacter({ id: "alx9a", class: "Воин", level: 1, schemaVersion: 57 });
+        var b = migrateCharacter({ id: "alx9b", class: "Воин", level: 1, schemaVersion: 57, craft: [1] });
+        var c = migrateCharacter({ id: "alx9c", class: "Воин", level: 1, schemaVersion: 57, craft: { day: 4, inv: [{ nm: "Сера", n: 1, age: 0 }] } });
+        if (a.craft !== null || b.craft !== null) return "мусор: " + JSON.stringify([a.craft, b.craft]);
+        return (c.schemaVersion === SCHEMA_VERSION && c.craft.day === 4 && c.craft.inv.length === 1) || "объект: " + JSON.stringify(c.craft);
+      });
       t("[хбп-12а] таблица DMG: к20 → строка, сутки гноящейся раны, лечение; в 2024 таблицы нет", function(){
         return _hbp4Env(function(){
           var c = { id: "t-hbp12a", edition: "2014", conditions: [], combat: { hpMax: 20, hpCurrent: 20 }, stats: {} };
@@ -8641,6 +8648,14 @@
     rulesCases(function(desc, fn){
       t("[rules] " + (_rcGroup ? _rcGroup + ": " : "") + desc, fn);
     }, function(title){ _rcGroup = title; });
+  }
+
+  // ────────── БЛОК 50а (АЛХ-7): алхимия — данные и чистая логика котла ──────────
+  if (typeof craftCases === "function" && typeof craftOutcome === "function") {
+    var _ccGroup = "";
+    craftCases(function(desc, fn){
+      t("[craft] " + (_ccGroup ? _ccGroup + ": " : "") + desc, fn);
+    }, function(title){ _ccGroup = title; });
   }
 
   // ────────── БЛОК 51 (MENU-7): главный экран — плашка героя ──────────

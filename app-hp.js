@@ -217,6 +217,22 @@ var hdMissing = Math.max(0, rulesEffectiveHpMax(char) - (char.combat.hpCurrent |
 // PLAY2-7 (PT-145): без выбранных костей «≈0 ХП» читалось как итог
 if (healEl) healEl.textContent = !_chosen.length ? (hdMissing ? "0 ХП — выберите кости" : "0 ХП — хиты уже полные") : "≈" + Math.min(totalHeal, hdMissing) + " ХП" + (totalHeal > hdMissing ? " (до\u00a0максимума, костей больше, чем нужно)" : "");
 }
+// АЛХ-9: долгий отдых старит травы Сумки алхимии; правила котла ленивые — догружаем и сохраняем отдельно
+function _restCraft(char) {
+if (!char || !char.craft || typeof ensureCrafting !== "function") return;
+ensureCrafting().then(function () {
+  var r = craftLongRest(char.craft, char);
+  saveToLocal();
+  if (typeof craftUiRefresh === "function") craftUiRefresh();
+  var t = [];
+  if (r.road) t.push(r.road.got.length ? "в пути нашли: " + r.road.got.map(function (x) { return x.nm + " ×" + x.n; }).join(", ") : r.road.fast ? "быстрым темпом травы не собирали" : "в пути ничего не нашли");
+  if (r.wilted.length) t.push("завяло: " + r.wilted.join(", "));
+  if (r.spoiled.length) t.push("испортилось и выброшено: " + r.spoiled.join(", "));
+  var cur = getCurrentChar();
+  if (t.length && cur && cur.id === char.id) showToast("Сумка алхимика — " + t.join("; "), "info");
+  if (window.AppLog) AppLog.action("craft", "долгий отдых: день " + r.day + (t.length ? ", " + t.join("; ") : ""));
+}).catch(function (e) { if (window.AppLog) AppLog.error("craft", "отдых: " + ((e && e.message) || e)); });
+}
 function confirmRest() {
 if (!currentId || !currentRestType) return;
 const char = getCurrentChar();
@@ -285,6 +301,7 @@ var exhaustionReduced = _long.exhaustionReduced;
 var exhaustionHeld = _long.exhaustionHeld;
 var chargesRestored = _long.chargesRestored;
 resetResourcesByRest("long");
+_restCraft(char);
 loadConditions();
 loadEffects();
 addHPHistory(oldHp, maxHp, maxHp - oldHp, "Продолжительный отдых");

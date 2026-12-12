@@ -16256,7 +16256,7 @@ button.modal-close-bottom,
 :root [data-drawer-tab="notes"] .drawer-item-label:not(.rd-label) { display: none; }
 :root .drawer-nav { display: flex; flex-direction: column; }
 :root .drawer-nav > * { order: 1; }
-:root .drawer-nav > :nth-child(-n+6), :root .drawer-nav > [data-drawer-tab="notes"] { order: 0; }
+:root .drawer-nav > :nth-child(-n+6), :root .drawer-nav > [data-drawer-tab="notes"], :root .drawer-nav > [data-drawer-tab="craft"] { order: 0; }
 .rd-nav-toggle, .rd-rail-toggle { display: none; }
 @media (min-width: 1024px) {
   :root { --rd-nav-w: 264px; --rd-head-h: 56px; --pk-col: min(1400px, calc(100vw - var(--rd-nav-w) - var(--rr-w) - 48px)); }
@@ -17005,3 +17005,32 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
 .inj-desc { font-size: var(--fs-sm); color: var(--home-sub); }
 .inj-acts { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
 .inj-add { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+
+/* АЛХ-ИНТ: вкладка «Ремесло» — карточка алхимии окном в тёмную лабораторию (та же гравюра, что фон котла); тёмная в обеих темах, поэтому токены одинаковы */
+:root { --craft-bg: #050d1e; --craft-ink: #e9effb; --craft-mute: #bccadf; --craft-sub: #d5dff0; --craft-title: #fff4e6; --craft-fire: #f38536; }
+:root[data-theme="light"] { --craft-bg: #050d1e; --craft-ink: #e9effb; --craft-mute: #bccadf; --craft-sub: #d5dff0; --craft-title: #fff4e6; --craft-fire: #f38536; }
+.craft-hub { max-width: none; margin: 0; padding: var(--sp-4) 0 var(--sp-6); }
+.craft-hub-card { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px;
+  width: 100%; min-height: clamp(320px, 46vh, 420px); padding: 32px; border: 1px solid color-mix(in srgb, var(--craft-ink) 14%, transparent); border-radius: 14px; text-align: left; cursor: pointer;
+  background: var(--craft-bg); color: var(--craft-ink); box-shadow: 0 18px 50px color-mix(in srgb, var(--craft-bg) 35%, transparent); font-family: var(--font-book); font-weight: 400; }
+.craft-hub-card::before { content: ""; position: absolute; inset: 0; z-index: -2; background: url(assets/craft/fon-pk.webp) 62% 40% / cover no-repeat; opacity: .85; transition: transform .6s ease, opacity .6s ease; }
+.craft-hub-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--craft-bg) 95%, transparent) 0%, color-mix(in srgb, var(--craft-bg) 80%, transparent) 46%, color-mix(in srgb, var(--craft-bg) 10%, transparent) 78%); }
+.craft-hub-card:hover::before, .craft-hub-card:focus-visible::before { transform: scale(1.03); opacity: 1; }
+.craft-hub-card:focus-visible { outline: 2px solid var(--craft-fire); outline-offset: 3px; }
+.craft-hub-h { font: 400 56px/1 var(--font-display, var(--font-book)); color: var(--craft-title); text-shadow: 0 2px 18px color-mix(in srgb, var(--craft-fire) 35%, transparent); }
+.craft-hub-sub { max-width: 26em; font-size: 18px; line-height: 1.4; color: var(--craft-sub); }
+.craft-hub-st { font-size: 16px; color: var(--craft-mute); font-variant-numeric: tabular-nums; }
+.craft-hub-go { display: inline-flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 22px; border-radius: 8px; background: var(--craft-fire); color: var(--craft-bg); font-size: 18px; font-weight: 600; transition: filter .2s ease; }
+.craft-hub-card:hover .craft-hub-go { filter: brightness(1.1); }
+.craft-hub-later { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: var(--sp-4) 0 0; padding-left: 33px; color: var(--text); font-size: 16px; }
+.craft-hub-later span { color: var(--text-mute); }
+@media (max-width: 600px) {
+  .craft-hub { padding: var(--sp-3) var(--sp-3) var(--sp-5); }
+  .craft-hub-card { justify-content: flex-end; min-height: 420px; padding: 20px; }
+  .craft-hub-card::before { background-image: url(assets/craft/fon-tel.webp); background-position: 50% 0; }
+  .craft-hub-card::after { background: linear-gradient(0deg, color-mix(in srgb, var(--craft-bg) 96%, transparent) 0%, color-mix(in srgb, var(--craft-bg) 78%, transparent) 42%, transparent 70%); }
+  .craft-hub-h { font-size: 40px; }
+  .craft-hub-sub { font-size: 17px; }
+  .craft-hub-later { padding-left: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .craft-hub-card::before { transition: none; } }

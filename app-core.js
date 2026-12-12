@@ -271,6 +271,7 @@ if (typeof _consumeLaunchPack === "function") _consumeLaunchPack();
 // INST-1: ярлыки manifest (shortcuts) запускают ./index.html?open=dice|characters.
 // Параметр снимаем из адреса, чтобы перезагрузка не открывала окно заново.
 function _openFromLaunchParams() {
+  _showCraftEntry();
   var m = /[?&]open=([a-z]+)/.exec(location.search || "");
   if (!m) return;
   try {
@@ -279,6 +280,38 @@ function _openFromLaunchParams() {
   } catch (e) {}
   if (m[1] === "dice" && typeof openDiceModal === "function") openDiceModal();
   else if (m[1] === "characters") showScreen("characters");
+}
+
+// АЛХ-ИНТ: вкладка «Ремесло» (пункт бокового меню) — скрыта, пока в адресе нет ?craft=1.
+function _showCraftEntry() {
+  if (!/[?&]craft=1(&|$)/.test(location.search || "")) return;
+  ["drawer-craft"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = false; });
+}
+// АЛХ-ИНТ: вкладка «Ремесло» — карточка алхимии со сводкой из char.craft; остальные ремёсла — позже
+function _craftPlural(n, a, b, c) { var m = n % 10, h = n % 100; return n + " " + (m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); }
+function renderCraftHub() {
+  var box = $("craft-hub"), ch = getCurrentChar();
+  if (!box) return;
+  var c = ch && ch.craft, st;
+  if (c && typeof c === "object") {
+    var herbs = 0, rc = 0, k;
+    (c.inv || []).forEach(function (it) { herbs += it.n || 0; });
+    k = (c.learned || {})[c.ed]; rc = Array.isArray(k) ? k.length : 0;
+    st = [_craftPlural(herbs, "трава", "травы", "трав") + " в Сумке", "день " + ((c.day || 0) + 1), _craftPlural(rc, "рецепт изучен", "рецепта изучено", "рецептов изучено")];
+  } else st = ["Котёл ещё не разжигали", "стартовый набор трав ждёт в Сумке"];
+  box.innerHTML = "<button type=\"button\" class=\"craft-hub-card\" onclick=\"openCraftScreen()\">" +
+    "<span class=\"craft-hub-h\">Алхимия</span>" +
+    "<span class=\"craft-hub-sub\">Котёл, травы и зелья: собрать на тропе, сварить, разлить по флаконам — зелья ложатся в Сумку.</span>" +
+    "<span class=\"craft-hub-st\">" + st.join(" · ") + "</span><span class=\"craft-hub-go\">Разжечь котёл →</span></button>" +
+    "<p class=\"craft-hub-later\"><span>Позже</span>Кузня · Шитьё и кожа · Свитки и чернила</p>";
+}
+function openCraftScreen() {
+  // АЛХ-9: Сумка и Книга лежат в персонаже
+  if (!getCurrentChar()) { if (typeof showToast === "function") showToast("Сначала откройте персонажа — алхимия хранится в нём", "warn"); return; }
+  showScreen("craft");
+  if (typeof ensureCraftUI !== "function") return;
+  ensureCraftUI().then(function () { if (typeof openCraft === "function") openCraft(); })
+    .catch(function (e) { if (typeof showToast === "function") showToast("Не удалось загрузить алхимию", "error"); if (window.AppLog) AppLog.error("craft", "загрузка экрана: " + ((e && e.message) || e)); });
 }
 
 // AUD-2 (S6/S7): запрет записи в localStorage — после сбоя загрузки (иначе
@@ -435,7 +468,7 @@ if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.e
 // и «План класса» открываются уже из него и остаются экранами глубины 4, чтобы
 // «←» возвращал на вкладку «Развитие» (лист — глубина 2, стек это переживает).
 var SCREEN_DEPTH = { home: 0, characters: 1, character: 2, data: 3, settings: 3, about: 3,
-                     help: 3, wiki: 2.5, wikiclass: 3, wikilore: 3, builds: 3, buildguide: 4, buildplan: 4, abilityinfo: 3,
+                     help: 3, wiki: 2.5, craft: 2.5, wikiclass: 3, wikilore: 3, builds: 3, buildguide: 4, buildplan: 4, abilityinfo: 3,
                      featureinfo: 4, levelup: 3, rest: 3, magiccatalog: 3, gearcatalog: 3,
                      hphistory: 3, spellsearch: 3, itemref: 3, dmref: 3, abilgen: 3, mclayout: 3,
                      monsters: 3, monsterform: 3, books: 4, homebrew: 4, wildshape: 3, creator: 2 };
@@ -444,7 +477,7 @@ var SCREEN_DEPTH = { home: 0, characters: 1, character: 2, data: 3, settings: 3,
 var PAGE_SCREENS = ["data", "settings", "about", "help", "wiki", "wikiclass", "wikilore", "builds", "buildguide", "buildplan", "abilityinfo",
                     "featureinfo", "levelup", "rest", "magiccatalog", "gearcatalog",
                     "hphistory", "spellsearch", "itemref", "dmref", "abilgen", "mclayout",
-                    "monsters", "monsterform", "books", "homebrew", "wildshape", "creator"];
+                    "monsters", "monsterform", "books", "homebrew", "wildshape", "creator", "craft"];
 var PAGE_TITLES = { data: "Данные", settings: "Настройки", about: "О\u00a0версии",
                     help: "Справочник", wiki: "Справочник", wikiclass: "Классы", wikilore: "Справочник", builds: "Готовые билды",
                     buildguide: "Гайд по\u00a0билду", buildplan: "План развития",
@@ -453,7 +486,7 @@ var PAGE_TITLES = { data: "Данные", settings: "Настройки", about:
                     hphistory: "История здоровья", spellsearch: "Поиск заклинаний", itemref: "Справка по\u00a0предметам", dmref: "Шпаргалка мастера",
                     abilgen: "Характеристики", mclayout: "Классы и\u00a0уровни",
                     monsters: "Бестиарий", monsterform: "Свой монстр", books: "Книги и\u00a0дополнения", homebrew: "Хоумбрю", wildshape: "Дикий облик",
-                    creator: "Новый персонаж" };
+                    creator: "Новый персонаж", craft: "Алхимия" };
 // STYLE-8M-3: повышение уровня и отдых — экраны поверх листа: они зовут
 // loadCharacter посреди своего сценария, и лист перерисовывается под ними,
 // не переключая экран (иначе результат пропадал бы до кнопки «Готово»).
@@ -858,6 +891,7 @@ function switchTab(tabName, btnEl) {
   if (tabName === "party")   { openPartyTab(); }
   if (tabName === "battle")  { openBattleTab(); }
   if (tabName === "journal") { renderJournal(); }
+  if (tabName === "craft")   { renderCraftHub(); }
   if (tabName === "notes")   { if (typeof renderNotes === "function") renderNotes(); }
   // TOUR-1: авто-старт интерактивного тура при первом заходе на вкладку (sheet/прочее — no-op).
   if (typeof maybeStartTabTour === "function") maybeStartTabTour(_btnTab);

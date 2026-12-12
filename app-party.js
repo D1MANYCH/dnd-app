@@ -1202,6 +1202,46 @@ function _addCatalogMonsterToBattle(t) {
   renderBattleTracker();
   showToast(name + " добавлен(а) в\u00a0бой", "success");
 }
+// АЛХ-10г: встреча на сборе трав → трекер боя. Боя нет — начинается новый: я и союзники
+// отряда + n существ. Существо из SRD — со стат-блоком, иначе — по имени, хиты задаёт мастер.
+function craftEncounterToBattle(nm, n, ed, note) {
+  var ready = (!window.MONSTERS_SRD && typeof window.ensureBestiary === "function")
+    ? window.ensureBestiary().catch(function () {}) : Promise.resolve();
+  return ready.then(function () {
+    var want = ed === "24" ? "PHB'24" : "PHB'14";
+    var L = (window.MONSTERS_SRD || []).filter(function (m) { return m.name === nm; });
+    var m = L.filter(function (x) { return x.edition === want; })[0] || L[0] || null;
+    var fresh = !BATTLE_DATA.active;
+    if (fresh) {
+      buildBattleSetupList();
+      var ps = battleSetupList.filter(function (p) { return p.type === "self" || p.type === "ally"; }).map(_makeBattleParticipant), seen = {};
+      ps.forEach(function (p) { if (p.type === "self") return; p.baseName = p.name; seen[p.name] = (seen[p.name] || 0) + 1; if (seen[p.name] > 1) p.name = p.name + " " + seen[p.name]; });
+      BATTLE_DATA = { active: true, participants: ps, currentTurn: 0, round: 1 };
+    }
+    var currentP = fresh ? null : BATTLE_DATA.participants[BATTLE_DATA.currentTurn], i;
+    for (i = 0; i < n; i++) {
+      var dexMod = m && m.stats ? getMod(m.stats.dex) : 0, hpMax = m ? parseInt(m.hp, 10) || 0 : 0;
+      var dup = BATTLE_DATA.participants.filter(function (p) { return (p.baseName || p.name) === nm; }).length;
+      var part = {
+        id: "monb_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1000),
+        baseName: nm, name: dup > 0 ? nm + " " + (dup + 1) : nm,
+        icon: getMonsterTypeIcon(m ? m.type : ""), color: "#c0392b", type: "monster", status: "healthy",
+        dexMod: dexMod, hp: hpMax, hpMax: hpMax, initiative: rollInitiativeValue(dexMod),
+        desc: m && typeof window.srdMonsterToDesc === "function" ? window.srdMonsterToDesc(m) : (note || "")
+      };
+      if (m) part.srdSlug = m.slug;
+      BATTLE_DATA.participants.push(part);
+    }
+    sortParticipantsByInitiative(BATTLE_DATA.participants);
+    if (currentP) { var ci = BATTLE_DATA.participants.indexOf(currentP); if (ci >= 0) BATTLE_DATA.currentTurn = ci; }
+    if (window.AppLog) AppLog.action("battle", "встреча алхимии в бой: " + nm + " ×" + n + (fresh ? " (новый бой)" : ""));
+    saveBattle();
+    var tr = $("battle-tracker-screen");
+    if (tr && !tr.classList.contains("hidden")) renderBattleTracker();
+    return { srd: !!m, fresh: fresh };
+  });
+}
+window.craftEncounterToBattle = craftEncounterToBattle;
 // Стат-блок участника: свой (p.sb) или из записи отряда.
 function _participantStatBlock(p) {
   if (p && p.type === "self" && typeof wildShapeStatBlock === "function") return wildShapeStatBlock();

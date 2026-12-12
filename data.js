@@ -26,7 +26,7 @@ function safeImageSrc(src) {
 }
 
 // ── Версия схемы персонажа — увеличивать при изменении структуры ──────────────
-const SCHEMA_VERSION = 57;
+const SCHEMA_VERSION = 58;
 
 // ── Типы урона PHB 5e ──────────────────────────────────────────────────────────
 const DAMAGE_TYPES = [
@@ -72,6 +72,7 @@ const DEFAULT_CHARACTER = {
   customClasses: [], // ХБП-10в: свои классы персонажа — записи packClassClean; подмешиваются в edData
   customRaces: [], // ХБП-13в: свои расы персонажа — записи packRaceClean; подмешиваются в edData
   injuries: [], // ХБП-12а: травмы — записи injuriesClean (rules.js); in-play, вне замка
+  craft: null, // АЛХ-9: алхимия персонажа (Сумка, Книга, знания, настройки котла) — объект app-craft.js; null — котёл не открывали
   packs: [], // ХБП-4: использованные пакеты хоумбрю — [{id, packVersion}], пересобирает _charPacksStamp
   inventory:  { weapon:[], armor:[], potion:[], scroll:[], tool:[], material:[], other:[] },
   equipState: { backpackOff: false },

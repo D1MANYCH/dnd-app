@@ -3,43 +3,103 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v5.20.8**.
+Актуальная версия — **v5.21.0**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
+<a id="v5.21.0"></a>
+## v5.21.0 — 13 декабря 2026
+
+✨ Алхимия (скрытый выпуск, открывается по адресу с ?craft=1): вкладка «Ремесло» в боковом меню, котёл с мини-игрой варки, Сумка трав и Книга рецептов хранятся в персонаже (схема 58); долгий отдых старит травы на 1 день, в режиме «В пути» — бросок сбора; встреча на сборе трав добавляет существ в трекер боя. В справочник предметов добавлены «Эликсир здоровья», «Зелье неуязвимости», «Зелье долголетия», «Любовное зелье».
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/b0be653a...main) · 71 файлов, +5893 −77
+
+<details><summary>Файлы</summary>
+
+_Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
+
+**Файлы (71):**
+
+- `app-craft.js` +2326 −0
+- `app-craft.css` +914 −0
+- `crafting-rules.js` +814 −0
+- `app-craft-env.js` +802 −0
+- `tests/craft-cases.js` +505 −0
+- `crafting-data.js` +242 −0
+- `index.html` +87 −56
+- `app-core.js` +37 −3
+- `app-party.js` +40 −0
+- `sw.js` +21 −11
+- `style.css` +30 −1
+- `app-hp.js` +17 −0
+- `tests/headless.js` +15 −0
+- `version.js` +11 −3
+- `.claude/launch.json` +7 −0
+- `CHANGELOG.md` +6 −1
+- `app-migrate.js` +5 −0
+- `magic-items.js` +4 −0
+- `data.js` +2 −1
+- `tests/headless-node.js` +3 −0
+- `tests/runner.html` +3 −0
+- `tools/check-invariant.js` +2 −1
+- `assets/craft/fon-les-pk.webp` +0 −0
+- `assets/craft/fon-les.webp` +0 −0
+- `assets/craft/fon-pk.webp` +0 −0
+- `assets/craft/fon-sumka-pk.webp` +0 −0
+- `assets/craft/fon-sumka.webp` +0 −0
+- `assets/craft/fon-tel.webp` +0 −0
+- `assets/craft/ig/01.webp` +0 −0
+- `assets/craft/ig/02.webp` +0 −0
+- `assets/craft/ig/03.webp` +0 −0
+- `assets/craft/ig/04.webp` +0 −0
+- `assets/craft/ig/05.webp` +0 −0
+- `assets/craft/ig/06.webp` +0 −0
+- `assets/craft/ig/07.webp` +0 −0
+- `assets/craft/ig/08.webp` +0 −0
+- `assets/craft/ig/09.webp` +0 −0
+- `assets/craft/ig/10.webp` +0 −0
+- `assets/craft/ig/11.webp` +0 −0
+- `assets/craft/ig/12.webp` +0 −0
+- …и ещё 31 файлов — см. полный патч
+
+</details>
+
 <a id="v5.20.8"></a>
 ## v5.20.8 — 9 декабря 2026
 
 🐛 Заметки: у записей длиннее 200 символов под превью появилась кнопка «Показать полностью» — полный текст с переносами строк открывается без перехода в редактирование, «Свернуть» возвращает превью.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/3975bf4b...main) · 13 файлов, +225 −141
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/3975bf4b...b0be653a) · 15 файлов, +224 −127
 
 <details><summary>Коммиты и файлы</summary>
 
-**Коммиты (3):**
+**Коммиты (4):**
 
 - [`354b854b`](https://github.com/D1MANYCH/dnd-app/commit/354b854b) chore(релиз): /preflight повторяет быстрые проверки CI — синтаксис, темы, типографика
 - [`2b11f324`](https://github.com/D1MANYCH/dnd-app/commit/2b11f324) chore(claude): правила кода, хуков и релиза вынесены в .claude/rules с загрузкой по путям; CLAUDE.md без повторов
 - [`76b7e87b`](https://github.com/D1MANYCH/dnd-app/commit/76b7e87b) chore(ci): Bump anthropics/claude-code-action (#10)
+- [`b0be653a`](https://github.com/D1MANYCH/dnd-app/commit/b0be653a) v5.20.8: fix(заметки): кнопка «Показать полностью» у длинных записей — полный текст с переносами строк без перехода в редактирование
 
-**Файлы (13):**
+**Файлы (15):**
 
 - `index.html` +56 −56
-- `CLAUDE.md` +20 −58
-- `.claude/rules/release.md` +40 −0
-- `.claude/rules/code.md` +34 −0
+- `docs/RELEASES.md` +42 −5
+- `CLAUDE.md` +10 −29
+- `docs/map.md` +16 −16
 - `app-notes.js` +26 −5
-- `.claude/commands/preflight.md` +14 −8
+- `.claude/rules/release.md` +20 −0
+- `.claude/rules/code.md` +17 −0
 - `version.js` +11 −3
 - `sw.js` +6 −6
-- `.claude/agents/releaser.md` +6 −2
+- `.claude/commands/preflight.md` +7 −4
 - `CHANGELOG.md` +6 −1
-- `.github/workflows/claude-code-review.yml` +2 −2
-- `.gitignore` +2 −0
+- `.claude/agents/releaser.md` +3 −1
+- `.github/workflows/claude-code-review.yml` +1 −1
 - `style.css` +2 −0
+- `.gitignore` +1 −0
 
 </details>
 

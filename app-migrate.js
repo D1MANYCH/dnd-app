@@ -1093,6 +1093,11 @@ function migrateCharacter(char) {
     char.injuries = (typeof injuriesClean === "function") ? injuriesClean(char.injuries) : (Array.isArray(char.injuries) ? char.injuries : []);
     char.schemaVersion = 57;
   }
+  if (v < 58) {
+    // АЛХ-9: алхимия переехала в персонажа — новое поле; не объект — данных нет
+    if (!char.craft || typeof char.craft !== "object" || Array.isArray(char.craft)) char.craft = null;
+    char.schemaVersion = 58;
+  }
   // Импорт-устойчивость: _isValidImportedChar проверяет только class+level,
   // поэтому валидный для импорта JSON может не содержать обязательных объектов
   // (combat, stats, …) — рендер падал на char.combat.hpCurrent. Достраиваем

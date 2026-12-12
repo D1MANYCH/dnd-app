@@ -66,6 +66,9 @@ const files = [
   'tests/fixtures.js',
   'tests/rules-cases.js',    // SETUP-5.3: кейсы rules.js со страницы tests.html — гоняет БЛОК 50 в headless.js
   'tests/property-cases.js', // ПРОП-1: property-тесты — генератор персонажей и инварианты (БЛОК ПРОП-1)
+  'crafting-data.js',        // АЛХ-7: в проде лениво (ensureCrafting) — данные алхимии
+  'crafting-rules.js',       // АЛХ-7: чистая логика котла, Сумки, сбора и рынка
+  'tests/craft-cases.js',    // АЛХ-7: кейсы алхимии — гоняет БЛОК 50а в headless.js
   'tests/headless.js',
 ];
 
