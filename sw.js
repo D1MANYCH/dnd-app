@@ -243,7 +243,7 @@ const FILE_HASHES = {
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
   './crafting-rules.js': 'e48ac41c554c4361f27e',
-  './app-craft.js': '604d9a5345e332a4b4c7',
+  './app-craft.js': 'bc701d0f53d113f66cf4',
   './app-craft.css': '952093b743ba3dd288da',
   './app-craft-env.js': 'aa5be29daaecebdb6adc',
   './app-party.js': 'dee764650792728e4923',
