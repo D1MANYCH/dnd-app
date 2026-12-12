@@ -713,7 +713,7 @@
 #screen-craft .kt-head{padding-right:0}
 }
 /* круг 4 по отчёту критика: высота без лишних 2 px (полоса прокрутки съедала правое поле), колонки полки и сведений равны, фильтры влево, затухание низа полки, фокус у «Разлить», телефон — ряд действий и полка с полями */
-#screen-craft .page-back{padding:0}
+#screen-craft .page-back{padding:0;flex:none;width:auto;white-space:nowrap;margin-right:8px}
 #screen-craft .kt .kt-pour .pour:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 #screen-craft .kt .kt-brew .zoom{gap:6px;font-size:17px;font-weight:inherit}
 #screen-craft .kt .kt-brew .zoom .ico{width:20px;height:20px}
@@ -912,3 +912,7 @@
  #screen-craft #kt-env .mk-l{max-width:480px}
  #screen-craft .kt #kt-env .mk-l .mk-i{margin:0;width:100%}
 }
+/* АЛХ-ПТ (PT-841): тап-цели переключателей в Окрестностях — не уже 44 px */
+#screen-craft #kt-env .tr-opt .seg button,#screen-craft #kt-env .tr-road .seg button{min-width:44px;min-height:44px;justify-content:center}
+/* АЛХ-ПТ (PT-840): на 360 px заголовок «Настройки алхимии» не режется */
+@media(max-width:400px){#screen-craft .bk-top{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}#screen-craft .kt .bk-top h2{font-size:20px;overflow-wrap:anywhere}}

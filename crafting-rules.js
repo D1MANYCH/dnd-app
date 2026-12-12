@@ -415,7 +415,7 @@ function craftMerge(inv, T) {
   var m = {}, out = [];
   inv.forEach(function (s) {
     if (s.n <= 0) return;
-    var k = [s.nm, s.age, craftIsSel(s, T) ? 1 : 0, s.dry ? 1 : 0, s.salt == null ? '' : s.salt, s.src].join('|');
+    var k = [s.nm, s.age, craftIsSel(s, T) ? 1 : 0, s.dry ? 1 : 0, s.salt == null ? '' : s.salt].join('|');
     if (m[k]) m[k].n += s.n; else { m[k] = s; out.push(s); }
   });
   return out;
@@ -620,7 +620,7 @@ function craftRoadDay(cs, chk, ed, rnd) {
   }
   var sum = R.got.map(function (x) { return x.nm + ' ×' + x.n; }).join(', ');
   if (!Array.isArray(e.log)) e.log = [];
-  e.log.unshift('День ' + R.d + ' · в пути (' + T.n + '), темп ' + CRAFT_PACE[pace] + ' — ' + (sum || (R.fast ? 'быстрый темп, не собирали' : 'ничего')));
+  e.log.unshift('День ' + (R.d + 1) + ' · в пути (' + T.n + '), темп ' + CRAFT_PACE[pace] + ' — ' + (sum || (R.fast ? 'быстрый темп, не собирали' : 'ничего')));
   e.log = e.log.slice(0, 12);
   e.rl = R;
   return R;

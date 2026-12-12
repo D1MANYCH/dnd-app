@@ -134,7 +134,7 @@
     var e = R.enc, p = pt(R.i), T = craftTerBy(p.t), pc = pcOf(),
       hz = ED() === "24" ? "частоты в DMG 2024 нет — по решению мастера, к20 18+" : "к20 18+ раз в " + CRAFT_DZI[p.dz] + " ч (DMG 2014 стр. 86)";
     return ["Встреча на сборе трав — для мастера",
-      "Когда: день " + day() + ", " + e.hr + "-й час поиска; до этого " + R.path + " ч пути от лагеря.",
+      "Когда: день " + (day() + 1) + ", " + e.hr + "-й час поиска; до этого " + R.path + " ч пути от лагеря.",
       "Где: " + p.n + " — " + T.n + ", " + CRAFT_DZ[p.dz] + ", изобилие «" + CRAFT_AB[p.ab] + "».",
       "Проверка встречи: к20 = " + e.d + " (" + hz + ").",
       "Поиск к этому часу: " + R.c.w + " " + sg(R.c.b) + " против Сл " + dcOf(p) + "; найдено: " + (gotTxt(R.got) || "пока ничего") + ".",
@@ -219,8 +219,8 @@
     var ch = a === null ? 0 : craftChance(craftGatherDc(p, ED()), c.b, a), kn = ((e.rk && e.rk[t]) || []).slice();
     e.pts.forEach(function (q) { if (q.t === t) q.kn.forEach(function (n) { if (kn.indexOf(n) < 0) kn.push(n); }); });
     return '<div class="tr-hero"><img class="tr-big' + (d % (L.length * 2) >= L.length ? " flip" : "") + '" src="assets/craft/mesta/' + L[d % L.length] + '.webp" alt="" draggable="false">' +
-      '<button type="button" class="act tr-back" data-tr="camp">‹ Встать лагерем</button></div><div class="tr-body"><h3 tabindex="-1">В пути с отрядом</h3><p class="tr-day">День ' + d + "</p>" +
-      (R ? '<section class="tr-found"><h4>День ' + R.d + ": " + (R.got.length ? "нашли по дороге" : R.fast ? "шли быстро, трав не искали" : "ничего не нашли") + "</h4>" +
+      '<button type="button" class="act tr-back" data-tr="camp">‹ Встать лагерем</button></div><div class="tr-body"><h3 tabindex="-1">В пути с отрядом</h3><p class="tr-day">День ' + (d + 1) + "</p>" +
+      (R ? '<section class="tr-found"><h4>День ' + (R.d + 1) + ": " + (R.got.length ? "нашли по дороге" : R.fast ? "шли быстро, трав не искали" : "ничего не нашли") + "</h4>" +
         (R.got.length ? '<ul class="tr-herbs">' + gotHtml(R.got) + '</ul><p class="tr-acts"><button type="button" class="act" data-tr="bag">В Сумку</button></p>' : "") + "</section>" : "") +
       '<div class="tr-road"><div><span class="lbl">Местность</span><span class="seg" id="kt-rdt" role="group" aria-label="Местность"></span></div>' +
       '<div><span class="lbl">Темп</span><span class="seg" id="kt-rdp" role="group" aria-label="Темп"></span></div></div>' +
@@ -230,7 +230,7 @@
       '<details class="tr-more"><summary>Подробнее</summary><dl class="kv"><dt>Сложность</dt><dd>' + craftGatherDc(p, ED()) + " — по местности «" + T.n + "»</dd>" +
       "<dt>Бросок</dt><dd>" + (a === null ? "нет: быстрый темп (DMG 2014 стр. 111)" : "один в день, на долгом отдыхе: к20 " + sg(c.b) + " · " + c.w + (a > 0 ? ", преимущество" : a < 0 ? ", помеха" : "")) + "</dd>" +
       "<dt>Добыча</dt><dd>вдвое меньше: 1–2 травы; на 5 и больше выше сложности — отборные, на 10 и больше — шанс на редкую</dd><dt>Встречи</dt><dd>их ведёт мастер</dd>" +
-      (R && R.line ? "<dt>День " + R.d + "</dt><dd>" + R.line + "</dd>" : "") + "</dl></details></div>";
+      (R && R.line ? "<dt>День " + (R.d + 1) + "</dt><dd>" + R.line + "</dd>" : "") + "</dl></details></div>";
   }
   function roadSet(on) {
     var e = E();
@@ -277,7 +277,7 @@
     if (R.done) return;
     R.done = 1; R.enc = null; p.empty = day() + 3;
     R.got.forEach(function (g) { C.put(g.nm, g.n, g.sel, src); });
-    e.log.unshift("День " + day() + " · " + p.n + " (" + T.n + "): путь " + R.path + " ч, поиск " + R.t + " ч — " + (gotTxt(R.got) || "ничего"));
+    e.log.unshift("День " + (day() + 1) + " · " + p.n + " (" + T.n + "): путь " + R.path + " ч, поиск " + R.t + " ч — " + (gotTxt(R.got) || "ничего"));
     e.log = e.log.slice(0, 12); e.run = null;
     C.save(); C.refresh();
   }
@@ -408,6 +408,8 @@
     MKSEL = MKSEL === n ? "" : n; MKQ = 1; MKMSG = "";
     Array.prototype.forEach.call(document.querySelectorAll("#kt-trp [data-mk]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mk") === MKSEL)); });
     mkBuyBar();
+    var pb = $("mkbuy");
+    if (MKSEL && pb && pb.scrollIntoView) pb.scrollIntoView({ block: "nearest" });
   }
   // продажа: половина цены (торг вдвое слабее), вялое — ещё вдвое; у торговца 200 зм на неделю
   function sellSum(s, k) { return craftSellSum(s, k, hd(), ED(), FT()); }
@@ -526,7 +528,7 @@
     $("env").setAttribute("data-v", v);
     $("trwhere").textContent = craftTerBy(e.t).n;
     $("envday").textContent = "Нажмите на место. Чем дальше, тем дольше путь.";
-    $("trday").textContent = "День " + day() + " · в пути и поиске " + trH(hr) + (hr > 8 ? ". Больше 8 часов — решает мастер" : "");
+    $("trday").textContent = "День " + (day() + 1) + " · в пути и поиске " + trH(hr) + (hr > 8 ? ". Больше 8 часов — решает мастер" : "");
     seg($("envt"), CRAFT_TER.map(function (t) { return t.id; }), e.t, function (x) { return craftTerBy(x).n; });
     seg($("envps"), [1, 2, 3, 4, 5, 6, 7, 8], e.ps, String);
     map.innerHTML = v === "trail" ? trail() : ""; map.hidden = v !== "trail"; box.hidden = v === "trail";
@@ -645,7 +647,7 @@
   function bagRender() {
     if (!BOPEN) return;
     var s = SV(), all = s.inv.slice().sort(C.byOrd), L = all.filter(pass), tot = all.reduce(function (a, x) { return a + x.n; }, 0), e = E();
-    $("bgday").textContent = "День " + day() + " · в Сумке " + tot + " " + pl(tot, "предмет", "предмета", "предметов");
+    $("bgday").textContent = "День " + (day() + 1) + " · в Сумке " + tot + " " + pl(tot, "предмет", "предмета", "предметов");
     $("bgrs").textContent = e.road ? "В пути: заодно бросок сбора трав" : "Травы постареют на день";
     seg($("bgsec"), ["a", 0, 1, 2, 3, 4, 5], BF.s, function (v) { return v === "a" ? "все" : CRAFT_SECT[v]; });
     seg($("bgfr"), ["a", "0", "1", "k"], BF.f, function (v) { return { a: "все", "0": "свежие", "1": "вялые", k: "катализаторы" }[v]; });

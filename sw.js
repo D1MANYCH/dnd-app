@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v659';
+const CACHE_NAME = 'dnd-sheet-v660';
 
 const FILES_TO_CACHE = [
   './',
@@ -153,14 +153,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '98db3a9f848dbc59c981',
-  './index.html': '98db3a9f848dbc59c981',
+  './': '3069d872b74baddadf4b',
+  './index.html': '3069d872b74baddadf4b',
   './style.css': '63ece85c3a5eb85b49ef',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '34a000183c891c2432d1',
+  './version.js': '88d3cf94616f0cc63525',
   './data.js': '326f2c8afc1aa56133bf',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -179,7 +179,7 @@ const FILE_HASHES = {
   './app-conditions.js': 'a1b49255c06d47a30f98',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
-  './app-hp.js': '9c799ff97cfd0c4be4be',
+  './app-hp.js': '480f7a354e461a99ec36',
   './app-wildshape.js': '80f74459f81c39336089',
   './app-spells.js': 'f105f9c50653958587bd',
   './start-equip-2014.js': 'b17c6279841b71455449',
@@ -242,10 +242,10 @@ const FILE_HASHES = {
   './magic-items.js': 'e300e84c82746e4356dd',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
-  './crafting-rules.js': '0f7c41e13bde0d55c5c3',
-  './app-craft.js': '16c6e751654801bfce3d',
-  './app-craft.css': 'd0d2231d0c86bb1b97c1',
-  './app-craft-env.js': '49f68aa28e39edd0250b',
+  './crafting-rules.js': 'e48ac41c554c4361f27e',
+  './app-craft.js': '604d9a5345e332a4b4c7',
+  './app-craft.css': '952093b743ba3dd288da',
+  './app-craft-env.js': 'aa5be29daaecebdb6adc',
   './app-party.js': 'dee764650792728e4923',
   './monsters-srd.js': 'b8abf656f043b05c1413',
   './npc-srd.js': 'a37a24e4b38892ea9e86',

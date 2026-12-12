@@ -491,7 +491,7 @@ function craftCases(t, group) {
     var r = craftLongRest(cs, pc, hi);
     if (!r.road || r.day !== 3 || r.road.d !== 3 || !r.road.got.length) return "сбор: " + JSON.stringify(r.road);
     if (!cs.inv.length || cs.inv[0].age !== 0 || cs.inv[0].src.indexOf('в пути') < 0) return "в Сумке: " + JSON.stringify(cs.inv);
-    if (cs.env.log[0].indexOf('День 3 · в пути') !== 0 || !cs.env.rk.les.length) return "журнал";
+    if (cs.env.log[0].indexOf('День 4 · в пути') !== 0 || !cs.env.rk.les.length) return "журнал";
     var f = { ed: '14', diff: 'n', day: 0, inv: [], env: { road: true, rt: 'les', pace: 'f' } }, rf = craftLongRest(f, pc, hi);
     if (!rf.road.fast || f.inv.length) return "быстрый";
     var off = { ed: '14', diff: 'n', day: 0, inv: [], env: { road: false } };

@@ -230,6 +230,11 @@ ensureCrafting().then(function () {
   if (r.spoiled.length) t.push("испортилось и выброшено: " + r.spoiled.join(", "));
   var cur = getCurrentChar();
   if (t.length && cur && cur.id === char.id) showToast("Сумка алхимика — " + t.join("; "), "info");
+  var rd = $("rest-result-details");
+  if (t.length && rd && !$("rest-result-screen").classList.contains("hidden")) {
+    var rp = document.createElement("p"); rp.className = "rest-craft-line"; rp.textContent = "Сумка алхимика — " + t.join("; ") + ".";
+    rd.appendChild(rp);
+  }
   if (window.AppLog) AppLog.action("craft", "долгий отдых: день " + r.day + (t.length ? ", " + t.join("; ") : ""));
 }).catch(function (e) { if (window.AppLog) AppLog.error("craft", "отдых: " + ((e && e.message) || e)); });
 }
