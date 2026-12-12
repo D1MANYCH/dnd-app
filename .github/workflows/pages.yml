@@ -45,7 +45,7 @@ jobs:
       - name: Сборка _site из явного списка
         run: |
           mkdir _site
-          cp index.html privacy.html manifest.json style.css LICENSE *.js _site/
+          cp index.html privacy.html manifest.json style.css app-craft.css LICENSE *.js _site/
           cp -r assets icons vendor packs _site/
           rm -f _site/dev-verify-builds.js
           touch _site/.nojekyll
