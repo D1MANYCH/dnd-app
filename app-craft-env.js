@@ -4,7 +4,6 @@
 (function () {
   "use strict";
   var C = null;
-  var TRP = { les: ["les1", "les2"], lug: ["lug1", "lug2"], gor: ["gor1", "gor2"], bol: ["bol1", "bol2"], pus: ["pus1"], pob: ["pob1"], tun: ["tun1"], pod: ["pod1"] };
   var ATTN = { "враждебно": "враждебное", "насторожено": "настороженное", "дружелюбно": "дружелюбное" };
   var OPEN = false, VIEW = "trail", RUN = null, KEY = "", LSV = null, TRK = 0;
   var MAPI = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13", GEAR = "M4 7h16M4 12h16M4 17h16",
@@ -63,13 +62,13 @@
 
   // ---------- вид ----------
   function img(i, cls) {
-    var P = E().pts, p = P[i], L = TRP[p.t] || TRP.les, n = 0, k;
-    for (k = 0; k < i; k++) if (P[k].t === p.t) n++;
-    return '<img class="' + cls + (n >= L.length ? " flip" : "") + '" src="assets/craft/mesta/' + L[n % L.length] + '.webp" alt="" draggable="false">';
+    var p = E().pts[i], k = Math.max(0, craftTerBy(p.t).pl.indexOf(p.n));
+    // АЛХ-12: своя картинка на каждое место (t-1…t-5), имена мест в тропе не повторяются
+    return '<img class="' + cls + '" src="assets/craft/mesta/' + p.t + "-" + (k + 1) + '.webp" alt="" draggable="false">';
   }
   function herb(nm, sub, cls) {
     var q = nm === "?", g = q ? null : craftIngBy(nm);
-    var ico = q ? '<i class="q">?</i>' : g ? C.igImg(g) : '<i class="q c" aria-hidden="true"></i>';
+    var ico = q ? '<i class="q">?</i>' : g ? C.igImg(g) : C.catImg(nm) || '<i class="q c" aria-hidden="true"></i>';
     return '<li class="' + (cls || "") + '">' + ico + "<b>" + (q ? sub : nm) + "</b>" + (!q && sub ? "<small>" + sub + "</small>" : "") + "</li>";
   }
   function trail() {
@@ -215,10 +214,10 @@
 
   // ---------- АЛХ-10б: «В пути с отрядом» — бросок сбора на долгом отдыхе персонажа (craftRoadDay в craftLongRest) ----------
   function road() {
-    var e = E(), t = e.rt, T = craftTerBy(t), L = TRP[t] || TRP.les, d = day(), c = chk(), a = craftRoadAdv(ED(), e.pace, c.adv), p = craftRoadPt(t), R = e.rl;
+    var e = E(), t = e.rt, T = craftTerBy(t), d = day(), c = chk(), a = craftRoadAdv(ED(), e.pace, c.adv), p = craftRoadPt(t), R = e.rl;
     var ch = a === null ? 0 : craftChance(craftGatherDc(p, ED()), c.b, a), kn = ((e.rk && e.rk[t]) || []).slice();
     e.pts.forEach(function (q) { if (q.t === t) q.kn.forEach(function (n) { if (kn.indexOf(n) < 0) kn.push(n); }); });
-    return '<div class="tr-hero"><img class="tr-big' + (d % (L.length * 2) >= L.length ? " flip" : "") + '" src="assets/craft/mesta/' + L[d % L.length] + '.webp" alt="" draggable="false">' +
+    return '<div class="tr-hero"><img class="tr-big' + (d % 10 >= 5 ? " flip" : "") + '" src="assets/craft/mesta/' + t + "-" + (d % 5 + 1) + '.webp" alt="" draggable="false">' +
       '<button type="button" class="act tr-back" data-tr="camp">‹ Встать лагерем</button></div><div class="tr-body"><h3 tabindex="-1">В пути с отрядом</h3><p class="tr-day">День ' + (d + 1) + "</p>" +
       (R ? '<section class="tr-found"><h4>День ' + (R.d + 1) + ": " + (R.got.length ? "нашли по дороге" : R.fast ? "шли быстро, трав не искали" : "ничего не нашли") + "</h4>" +
         (R.got.length ? '<ul class="tr-herbs">' + gotHtml(R.got) + '</ul><p class="tr-acts"><button type="button" class="act" data-tr="bag">В Сумку</button></p>' : "") + "</section>" : "") +
@@ -375,7 +374,7 @@
   }
   function bar(n, sub, q, max, go) {
     var g = craftIngBy(n);
-    return '<div class="mk-b">' + (g ? C.igImg(g) : "") + '<div class="mk-d"><b>' + n + "</b><small>" + sub + '</small></div><button type="button" class="act mk-x" data-mkx aria-label="Закрыть">✕</button>' +
+    return '<div class="mk-b">' + (g ? C.igImg(g) : C.catImg(n)) + '<div class="mk-d"><b>' + n + "</b><small>" + sub + '</small></div><button type="button" class="act mk-x" data-mkx aria-label="Закрыть">✕</button>' +
       (max ? '<div class="mk-q" role="group" aria-label="Сколько"><button type="button" data-mkq="-1" aria-label="Меньше"' + (q < 2 ? " disabled" : "") + ">−</button><output>" + q + '</output><button type="button" data-mkq="1" aria-label="Больше"' + (q >= max ? " disabled" : "") + ">+</button></div>" : "") + go + "</div>";
   }
   function mkBuyBar() {
@@ -641,7 +640,7 @@
     var g = craftIngBy(s.nm), f = fr(s), d = daysTxt(s),
       mk = s.dry ? "сушёная" : s.salt > 0 ? "засолена" : craftIsSel(s, FT()) ? "отборная" : !g ? "катализатор" : "";
     return '<button type="button" class="bg-t" data-u="' + s.u + '" data-f="' + f + '" style="--c:var(--s' + secOf(s) + ')" aria-label="' + s.nm + ": " + s.n + " шт., " + stTxt(s) + (d ? ", " + d : "") + '">' +
-      '<i class="sg" aria-hidden="true"></i><b class="tn">' + s.n + "</b>" + (g ? C.igImg(g) : '<i class="q c" aria-hidden="true"></i>') +
+      '<i class="sg" aria-hidden="true"></i><b class="tn">' + s.n + "</b>" + (g ? C.igImg(g) : C.catImg(s.nm) || '<i class="q c" aria-hidden="true"></i>') +
       '<span class="tnm">' + s.nm + '</span><small class="td" data-f="' + f + '">' + (d || "&nbsp;") + '</small><small class="tm">' + (mk || "&nbsp;") + "</small></button>";
   }
   function bagRender() {
@@ -662,7 +661,7 @@
     var g = craftIngBy(s.nm), f = fr(s), eq = SV().eq || {}, cf = C.catKn(s.nm), herb = g && g.cat === "Т", part = g && g.cat === "С", nx = nextTxt(s);
     var canDry = herb && !s.dry && f !== 2, canSalt = part && s.salt == null && f !== 2;
     $("bgh").textContent = s.nm;
-    var h = (g ? '<span class="bg-pic">' + C.igImg(g) + "</span>" : "") + '<dl class="bg-d"><dt>Количество</dt><dd>' + s.n + (g && g.p ? " · " + C.fmt(g.p) + " зм за штуку" : "") + "</dd>";
+    var h = (g || C.catImg(s.nm) ? '<span class="bg-pic">' + (g ? C.igImg(g) : C.catImg(s.nm)) + "</span>" : "") + '<dl class="bg-d"><dt>Количество</dt><dd>' + s.n + (g && g.p ? " · " + C.fmt(g.p) + " зм за штуку" : "") + "</dd>";
     if (g) h += "<dt>Ход</dt><dd>" + (C.kP(g.n) ? "сектор «" + CRAFT_SECT[g.s] + "», <span class=\"nw\">шаг " + g.k + "</span>" : "свойство неизвестно — бросьте в котёл") + " · " + (herb ? "трава" : g.cat === "М" ? "минерал" : "часть существа") + "</dd>";
     h += "<dt>Свежесть</dt><dd>" + stTxt(s) + (nx ? "<br><small>" + nx + "</small>" : "") + "</dd><dt>Откуда</dt><dd>" + (s.src || "—") + "</dd>";
     if (!g) h += "<dt>Что это</dt><dd>катализатор: кладётся в котёл при разливе своего зелья и тратится при удаче</dd>";

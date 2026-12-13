@@ -271,7 +271,6 @@ if (typeof _consumeLaunchPack === "function") _consumeLaunchPack();
 // INST-1: ярлыки manifest (shortcuts) запускают ./index.html?open=dice|characters.
 // Параметр снимаем из адреса, чтобы перезагрузка не открывала окно заново.
 function _openFromLaunchParams() {
-  _showCraftEntry();
   var m = /[?&]open=([a-z]+)/.exec(location.search || "");
   if (!m) return;
   try {
@@ -282,11 +281,6 @@ function _openFromLaunchParams() {
   else if (m[1] === "characters") showScreen("characters");
 }
 
-// АЛХ-ИНТ: вкладка «Ремесло» (пункт бокового меню) — скрыта, пока в адресе нет ?craft=1.
-function _showCraftEntry() {
-  if (!/[?&]craft=1(&|$)/.test(location.search || "")) return;
-  ["drawer-craft"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = false; });
-}
 // АЛХ-ИНТ: вкладка «Ремесло» — карточка алхимии со сводкой из char.craft; остальные ремёсла — позже
 function _craftPlural(n, a, b, c) { var m = n % 10, h = n % 100; return n + " " + (m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); }
 function renderCraftHub() {

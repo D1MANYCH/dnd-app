@@ -3,38 +3,99 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v5.21.1**.
+Актуальная версия — **v5.22.0**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
+<a id="v5.22.0"></a>
+## v5.22.0 — 13 декабря 2026
+
+✨ Ремесло открыто всем: пункт «Ремесло» в боковом меню виден без ?craft=1. У 37 катализаторов появились картинки (Сумка, рынок, тропа, справочник ингредиентов). Места троп получили 40 своих картинок — по одной на каждое название места, в одной тропе картинки не повторяются. При первом открытии Ремесла картинки докачиваются в кэш для работы без сети (кроме режима экономии трафика). В светлой теме экран Ремесла остаётся тёмным: заголовки и шапка больше не сливаются с фоном.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/a57c9d66...main) · 100 файлов, +383 −90
+
+<details><summary>Файлы</summary>
+
+_Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
+
+**Файлы (100):**
+
+- `index.html` +61 −61
+- `docs/alch-sheets.md` +110 −0
+- `docs/alch-prompts.md` +103 −0
+- `docs/alch-images-brief.md` +54 −0
+- `app-craft-env.js` +9 −10
+- `app-craft.js` +17 −2
+- `sw.js` +8 −8
+- `version.js` +10 −2
+- `CHANGELOG.md` +6 −1
+- `app-core.js` +0 −6
+- `app-craft.css` +5 −0
+- `assets/craft/ig/28.webp` +0 −0
+- `assets/craft/ig/29.webp` +0 −0
+- `assets/craft/ig/30.webp` +0 −0
+- `assets/craft/ig/31.webp` +0 −0
+- `assets/craft/ig/32.webp` +0 −0
+- `assets/craft/ig/33.webp` +0 −0
+- `assets/craft/ig/34.webp` +0 −0
+- `assets/craft/ig/35.webp` +0 −0
+- `assets/craft/ig/36.webp` +0 −0
+- `assets/craft/ig/37.webp` +0 −0
+- `assets/craft/ig/38.webp` +0 −0
+- `assets/craft/ig/39.webp` +0 −0
+- `assets/craft/ig/40.webp` +0 −0
+- `assets/craft/ig/41.webp` +0 −0
+- `assets/craft/ig/42.webp` +0 −0
+- `assets/craft/ig/43.webp` +0 −0
+- `assets/craft/ig/44.webp` +0 −0
+- `assets/craft/ig/45.webp` +0 −0
+- `assets/craft/ig/46.webp` +0 −0
+- `assets/craft/ig/47.webp` +0 −0
+- `assets/craft/ig/48.webp` +0 −0
+- `assets/craft/ig/49.webp` +0 −0
+- `assets/craft/ig/50.webp` +0 −0
+- `assets/craft/ig/51.webp` +0 −0
+- `assets/craft/ig/52.webp` +0 −0
+- `assets/craft/ig/53.webp` +0 −0
+- `assets/craft/ig/54.webp` +0 −0
+- `assets/craft/ig/55.webp` +0 −0
+- `assets/craft/ig/56.webp` +0 −0
+- …и ещё 60 файлов — см. полный патч
+
+</details>
+
 <a id="v5.21.1"></a>
 ## v5.21.1 — 13 декабря 2026
 
 🐛 Ремесло (скрытый выпуск ?craft=1): по итогам слепого теста — хаб перерисовывается после сохранения, нумерация «День N+1» везде, подсказка у сложности «Лёгкий» (травы не портятся), одинаковые травы в Сумке склеиваются, тап-цели не меньше 44 px и заголовок настроек на ширине 360, итог порчи трав выводится на экране результата долгого отдыха.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/73ca2bfe...main) · 11 файлов, +111 −86
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/73ca2bfe...a57c9d66) · 13 файлов, +157 −101
 
 <details><summary>Коммиты и файлы</summary>
 
-**Коммиты (1):**
+**Коммиты (3):**
 
 - [`3100da97`](https://github.com/D1MANYCH/dnd-app/commit/3100da97) fix(ci): pages копирует app-craft.css в _site
+- [`72ce675e`](https://github.com/D1MANYCH/dnd-app/commit/72ce675e) v5.21.1: fix(ремесло): правки по итогам слепого теста — перерисовка хаба, нумерация дней, подсказка «Лёгкий», склейка трав, тап-цели 44 px, итог порчи трав после долгого отдыха
+- [`a57c9d66`](https://github.com/D1MANYCH/dnd-app/commit/a57c9d66) v5.21.1: fix(sw): обновлён хэш app-craft.js в FILE_HASHES
 
-**Файлы (11):**
+**Файлы (13):**
 
 - `index.html` +60 −60
-- `sw.js` +9 −9
+- `docs/RELEASES.md` +39 −8
+- `sw.js` +10 −10
 - `app-craft-env.js` +9 −7
+- `docs/map.md` +7 −7
 - `version.js` +10 −2
 - `CHANGELOG.md` +6 −1
 - `app-craft.css` +5 −1
 - `app-hp.js` +5 −0
-- `.github/workflows/pages.yml` +2 −2
 - `crafting-rules.js` +2 −2
 - `app-craft.js` +2 −1
+- `.github/workflows/pages.yml` +1 −1
 - `tests/craft-cases.js` +1 −1
 
 </details>

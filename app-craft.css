@@ -8,6 +8,11 @@
  --fon:.45;--lab-t:url(assets/craft/fon-tel.webp);--lab-p:url(assets/craft/fon-pk.webp);
  --kt-hf:Georgia,"Times New Roman",serif;
  background:#050d1e;color:#e9effb}
+/* АЛХ-12: экран — тёмный остров; в светлой теме общие токены приложения (заголовки, кнопки, шапка) возвращаем к тёмным */
+:root[data-theme="light"] #screen-craft{--accent:#d6b25e;--accent-hi:#e2c67e;--accent-lo:#b8963f;--accent-ink:#d6b25e;--accent-soft:rgba(214,178,94,.13);--accent-fill:#d6b25e;--accent-hover:#e2c67e;--on-accent:#1d1503;
+ --bg-1:rgba(15,23,40,.85);--bg-2:rgba(150,180,255,.06);--bg-3:rgba(150,180,255,.115);--border:rgba(190,210,255,.16);--border-soft:rgba(190,210,255,.10);
+ --danger:#e0665a;--warn:#f39c12;--success:#4fae78;--info:#6aa4e8;--focus-ring:#d6b25e;--header-title-fg:#d6b25e;--hdr-btn-bg:none;--hdr-btn-edge:none;--surface-pop:rgba(17,26,45,.84);--optgroup-text:#d6b25e;
+ --sh-1:0 1px 3px rgba(0,0,0,.35),0 6px 22px rgba(0,0,0,.3);--sh-2:0 10px 28px rgba(0,0,0,.45),0 32px 80px rgba(0,0,0,.6)}
 #screen-craft .page-stage{max-width:none;padding:0}
 #screen-craft .page-head{margin:0;padding:6px 12px 2px;position:relative;z-index:6;background:transparent}
 #screen-craft .home-menu{padding:0;margin:0;max-width:none;display:block}

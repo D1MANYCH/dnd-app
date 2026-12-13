@@ -334,6 +334,9 @@
     var i = CRAFT_ING.indexOf(g) + 1, r = g.r || 0;
     return '<img class="ii ig" src="assets/craft/ig/' + (i < 10 ? "0" : "") + i + '.webp" alt="" draggable="false" data-r="' + r + '" style="--rr:var(--r' + r + ')">';
   }
+  // АЛХ-12: картинки катализаторов — assets/craft/ig/28…64, по порядку первого упоминания в CRAFT_POT
+  var CAT_PIC = ["Кровь тролля","Цветок храбреца","Слеза единорога","Ноготь ледяного великана","Ноготь морозного великана","Ноготь каменного великана","Ноготь огненного великана","Сок древня","Корень вечноцвета","Вековой женьшень","Ноготь облачного великана","Ноготь штормового великана","Адамантиновая руда","Ясноцвет","Глаз гигантской совы","Корень правдолюбки","Кровяной лишай","Змеиный яд","Бледная поганка","Чёрная поганка подземья","Чёрный дурман","Эфирный мак","Слизь падальщика","Сонный мох","Таггитовый орех","Отурова смола","Жало виверны","Полуночная роса","Железа лилового червя","Перец-молния","Алмазная пыль","Крылышко пикси","Железа фазового паука","Дыхание воздушного элементаля","Прах невидимого преследователя","Сердце невидимого преследователя","Перо птицы Рух"];
+  function catImg(n) { var i = CAT_PIC.indexOf(n); return i < 0 ? "" : '<img class="ii ig" src="assets/craft/ig/' + (28 + i) + '.webp" alt="" draggable="false" data-r="3" style="--rr:var(--r3)">'; }
   function renderShelf() {
     var T = FT(), b = batchN(), L = SV.inv.filter(function (s) { return craftIngBy(s.nm); }).sort(byOrd), h = "";
     if (!L.length) h = '<p class="note">На полке пусто. «Стартовая Сумка» — в настройках варки, «Оборудование и бонусы».</p>';
@@ -1294,7 +1297,7 @@
     if (p != null) o.push("рынок — " + mkG(p) + (r ? ", не всегда" : ""));
     return o;
   }
-  function knPic(n) { var g = craftIngBy(n); return g ? igImg(g) : ""; }
+  function knPic(n) { var g = craftIngBy(n); return g ? igImg(g) : catImg(n); }
   function knTile(n) { return '<li><button type="button" class="kn-i" data-herb="' + n + '">' + knPic(n) + "<b>" + n + "</b></button></li>"; }
   function knList() {
     var A = craftIgAll(ED), fnd = A.filter(kF), no = A.filter(function (n) { return !kF(n); }),
@@ -2280,9 +2283,21 @@
     } else { bindSettings(); renderShelf(); renderProbes(); }
     return true;
   }
+  // АЛХ-12: при первом открытии докачать все картинки ремесла — SW кладёт ответы в кэш, дальше работает без сети
+  var warmed = false;
+  function warmPics() {
+    if (warmed || !("serviceWorker" in navigator) || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
+    warmed = true;
+    var L = ["fon-les-pk", "fon-les", "fon-pk", "fon-sumka-pk", "fon-sumka", "fon-tel", "kolba-bad", "kolba-ok", "mesta/gorod", "mesta/lavka"], i, t;
+    for (i = 1; i <= 64; i++) L.push("ig/" + (i < 10 ? "0" : "") + i);
+    CRAFT_TER.forEach(function (x) { for (t = 1; t <= 5; t++) L.push("mesta/" + x.id + "-" + t); });
+    var go = function () { L.forEach(function (n) { fetch("assets/craft/" + n + ".webp").catch(function () {}); }); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+  }
   window.openCraft = function () {
     if (!document.getElementById("craft-root")) return;
     if (!bindChar()) return;
+    warmPics();
     if (!built) build();
     else { SCR = document.getElementById("screen-craft"); fit(); update(); }
     requestAnimationFrame(fitRc);
@@ -2308,7 +2323,7 @@
   window.craftCore = {
     sv: function () { return SV; }, ed: function () { return ED; }, ch: curCh, save: saveSV, put: putInv,
     pane: function () { return K("pane"); }, scr: function () { return SCR; }, rm: function () { return RM; },
-    igImg: igImg, kF: kF, kP: kP, catKn: igCatKn, catSec: catSec, byOrd: byOrd, stOf: stOf, ft: FT, plural: plural, fmt: fmt,
+    igImg: igImg, catImg: catImg, kF: kF, kP: kP, catKn: igCatKn, catSec: catSec, byOrd: byOrd, stOf: stOf, ft: FT, plural: plural, fmt: fmt,
     refresh: function () { if (!built) return; if (PU && !stOf(PU)) { PU = ""; pick = -1; } renderShelf(); update(); }
   };
   // отладка: текущее состояние варки и несколько рычагов для проверки в превью
