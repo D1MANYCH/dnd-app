@@ -643,7 +643,7 @@
       mk = s.dry ? "сушёная" : s.salt > 0 ? "засолена" : craftIsSel(s, FT()) ? "отборная" : !g ? "катализатор" : "";
     return '<button type="button" class="bg-t" data-u="' + s.u + '" data-f="' + f + '" style="--c:var(--s' + secOf(s) + ')" aria-label="' + s.nm + ": " + s.n + " шт., " + stTxt(s) + (d ? ", " + d : "") + '">' +
       '<i class="sg" aria-hidden="true"></i><b class="tn">' + s.n + "</b>" + (g ? C.igImg(g) : C.catImg(s.nm) || '<i class="q c" aria-hidden="true"></i>') +
-      '<span class="tnm">' + s.nm + '</span><small class="td" data-f="' + f + '">' + (d || "&nbsp;") + '</small><small class="tm">' + (mk || "&nbsp;") + "</small></button>";
+      '<span class="tnm">' + s.nm + "</span>" + (mk ? '<small class="tm">' + mk + "</small>" : "") + '<small class="td" data-f="' + f + '">' + (d || "&nbsp;") + "</small></button>";
   }
   function bagRender() {
     if (!BOPEN) return;
