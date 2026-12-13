@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v661';
+const CACHE_NAME = 'dnd-sheet-v662';
 
 const FILES_TO_CACHE = [
   './',
@@ -153,14 +153,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'd82caf3446182871c66d',
-  './index.html': 'd82caf3446182871c66d',
+  './': '19955efbae1dced8f590',
+  './index.html': '19955efbae1dced8f590',
   './style.css': '63ece85c3a5eb85b49ef',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'd30ceace7c9244ef58ed',
+  './version.js': '1634a47c28aef03558e9',
   './data.js': '326f2c8afc1aa56133bf',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -243,9 +243,9 @@ const FILE_HASHES = {
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
   './crafting-rules.js': 'e48ac41c554c4361f27e',
-  './app-craft.js': 'ccc1dd80992615c18071',
+  './app-craft.js': '05a72c3c1fdd000965e8',
   './app-craft.css': '6c74f1a8189944cc4871',
-  './app-craft-env.js': 'bab29caf6552c3d51b70',
+  './app-craft-env.js': '54beb38eef0c058813ea',
   './app-party.js': 'dee764650792728e4923',
   './monsters-srd.js': 'b8abf656f043b05c1413',
   './npc-srd.js': 'a37a24e4b38892ea9e86',

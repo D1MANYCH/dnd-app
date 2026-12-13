@@ -561,6 +561,8 @@
   function home() { VIEW = "trail"; if (RUN && RUN.done) RUN = null; render(); }
   function open() {
     if (OPEN) return;
+    if (BOPEN) bagClose();
+    C.subClose();
     // другой персонаж — свой поиск
     if (LSV !== SV()) { LSV = SV(); RUN = null; VIEW = "trail"; KEY = ""; }
     var e = E();
@@ -702,6 +704,8 @@
   }
   function bagOpen() {
     if (BOPEN) return;
+    if (OPEN) close();
+    C.subClose();
     if (BKEY !== SV()) { BKEY = SV(); BF = { s: "a", f: "a" }; BNOTE = ""; }
     BOPEN = true; $("bg").hidden = false; inert(true, "kt-bg"); $("bgopen").setAttribute("aria-current", "page");
     bagRender();
@@ -745,6 +749,7 @@
     }, true);
   }
   // после долгого отдыха и смены персонажа: открытые экраны перерисовать
+  window.craftEnvClose = function () { if (OPEN) close(); if (BOPEN) bagClose(); };
   window.craftEnvRefresh = function () {
     if (!C) return;
     if (BOPEN) bagRender();

@@ -1366,8 +1366,15 @@
     for (i = 0; i < c.length; i++) if (c[i].id !== "kt-bk") { c[i].inert = on; if (on) c[i].setAttribute("aria-hidden", "true"); else c[i].removeAttribute("aria-hidden"); }
   }
   function bkFocus(el) { if (!el) return; try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "center" }); } catch (x) { el.focus(); } }
-  function bkOpen(v, id) {
+  // вкладки в шапке видны всегда: открывая одну, закрыть прочие, иначе прошлая остаётся поверх и под inert
+  function subClose(keep) {
     if (NBOPEN) nbClose();
+    if (BKOPEN && keep !== "bk") bkClose();
+    if (STOPEN && keep !== "st") stClose();
+    if (typeof window.craftEnvClose === "function") window.craftEnvClose();
+  }
+  function bkOpen(v, id) {
+    subClose("bk");
     BKOPEN = true; BKSAY = null; KNP = "";
     if (v) KNV = v;
     if (id) SHOWN = id;
@@ -2100,8 +2107,7 @@
     for (i = 0; i < c.length; i++) if (c[i].id !== "kt-st") { c[i].inert = on; if (on) c[i].setAttribute("aria-hidden", "true"); else c[i].removeAttribute("aria-hidden"); }
   }
   function stOpen() {
-    if (NBOPEN) nbClose();
-    if (BKOPEN) bkClose();
+    subClose("st");
     if (SHOPEN) closeSheet();
     STOPEN = true; STF = 0; STOLD = null;
     K("st").hidden = false; stInert(true); K("stbody").scrollTop = 0;
@@ -2321,7 +2327,7 @@
     igMark("f", nm);
   }
   window.craftCore = {
-    sv: function () { return SV; }, ed: function () { return ED; }, ch: curCh, save: saveSV, put: putInv,
+    sv: function () { return SV; }, subClose: subClose, ed: function () { return ED; }, ch: curCh, save: saveSV, put: putInv,
     pane: function () { return K("pane"); }, scr: function () { return SCR; }, rm: function () { return RM; },
     igImg: igImg, catImg: catImg, kF: kF, kP: kP, catKn: igCatKn, catSec: catSec, byOrd: byOrd, stOf: stOf, ft: FT, plural: plural, fmt: fmt,
     refresh: function () { if (!built) return; if (PU && !stOf(PU)) { PU = ""; pick = -1; } renderShelf(); update(); }

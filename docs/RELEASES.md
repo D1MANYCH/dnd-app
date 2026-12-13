@@ -3,33 +3,94 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v5.22.0**.
+Актуальная версия — **v5.22.1**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
-<a id="v5.22.0"></a>
-## v5.22.0 — 13 декабря 2026
+<a id="v5.22.1"></a>
+## v5.22.1 — 13 декабря 2026
 
-✨ Ремесло открыто всем: пункт «Ремесло» в боковом меню виден без ?craft=1. У 37 катализаторов появились картинки (Сумка, рынок, тропа, справочник ингредиентов). Места троп получили 40 своих картинок — по одной на каждое название места, в одной тропе картинки не повторяются. При первом открытии Ремесла картинки докачиваются в кэш для работы без сети (кроме режима экономии трафика). В светлой теме экран Ремесла остаётся тёмным: заголовки и шапка больше не сливаются с фоном.
+🐛 Ремесло: переходы между вкладками алхимии (Книга, Настройки, Окрестности, Сумка) — открытие вкладки закрывает предыдущую; раньше прошлая вкладка оставалась на экране заблокированной и не отвечала на нажатия.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/a57c9d66...main) · 100 файлов, +383 −90
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/5961018b...main) · 54 файлов, +97 −73
 
 <details><summary>Файлы</summary>
 
 _Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
 
-**Файлы (100):**
+**Файлы (54):**
+
+- `index.html` +60 −60
+- `app-craft.js` +10 −4
+- `sw.js` +6 −6
+- `version.js` +10 −2
+- `CHANGELOG.md` +6 −1
+- `app-craft-env.js` +5 −0
+- `assets/craft/fon-les-pk.webp` +0 −0
+- `assets/craft/fon-les.webp` +0 −0
+- `assets/craft/fon-pk.webp` +0 −0
+- `assets/craft/fon-sumka-pk.webp` +0 −0
+- `assets/craft/fon-sumka.webp` +0 −0
+- `assets/craft/fon-tel.webp` +0 −0
+- `assets/craft/mesta/bol-1.webp` +0 −0
+- `assets/craft/mesta/bol-2.webp` +0 −0
+- `assets/craft/mesta/bol-3.webp` +0 −0
+- `assets/craft/mesta/bol-4.webp` +0 −0
+- `assets/craft/mesta/bol-5.webp` +0 −0
+- `assets/craft/mesta/gor-1.webp` +0 −0
+- `assets/craft/mesta/gor-2.webp` +0 −0
+- `assets/craft/mesta/gor-3.webp` +0 −0
+- `assets/craft/mesta/gor-4.webp` +0 −0
+- `assets/craft/mesta/gor-5.webp` +0 −0
+- `assets/craft/mesta/gorod.webp` +0 −0
+- `assets/craft/mesta/lavka.webp` +0 −0
+- `assets/craft/mesta/les-1.webp` +0 −0
+- `assets/craft/mesta/les-2.webp` +0 −0
+- `assets/craft/mesta/les-3.webp` +0 −0
+- `assets/craft/mesta/les-4.webp` +0 −0
+- `assets/craft/mesta/les-5.webp` +0 −0
+- `assets/craft/mesta/lug-1.webp` +0 −0
+- `assets/craft/mesta/lug-2.webp` +0 −0
+- `assets/craft/mesta/lug-3.webp` +0 −0
+- `assets/craft/mesta/lug-4.webp` +0 −0
+- `assets/craft/mesta/lug-5.webp` +0 −0
+- `assets/craft/mesta/pob-1.webp` +0 −0
+- `assets/craft/mesta/pob-2.webp` +0 −0
+- `assets/craft/mesta/pob-3.webp` +0 −0
+- `assets/craft/mesta/pob-4.webp` +0 −0
+- `assets/craft/mesta/pob-5.webp` +0 −0
+- `assets/craft/mesta/pod-1.webp` +0 −0
+- …и ещё 14 файлов — см. полный патч
+
+</details>
+
+<a id="v5.22.0"></a>
+## v5.22.0 — 13 декабря 2026
+
+✨ Ремесло открыто всем: пункт «Ремесло» в боковом меню виден без ?craft=1. У 37 катализаторов появились картинки (Сумка, рынок, тропа, справочник ингредиентов). Места троп получили 40 своих картинок — по одной на каждое название места, в одной тропе картинки не повторяются. При первом открытии Ремесла картинки докачиваются в кэш для работы без сети (кроме режима экономии трафика). В светлой теме экран Ремесла остаётся тёмным: заголовки и шапка больше не сливаются с фоном.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/a57c9d66...5961018b) · 102 файлов, +458 −103
+
+<details><summary>Коммиты и файлы</summary>
+
+**Коммиты (1):**
+
+- [`5961018b`](https://github.com/D1MANYCH/dnd-app/commit/5961018b) v5.22.0: feat(ремесло): Ремесло открыто всем, картинки катализаторов и мест троп, офлайн-докачка, тёмный экран в светлой теме
+
+**Файлы (102):**
 
 - `index.html` +61 −61
-- `docs/alch-sheets.md` +110 −0
+- `docs/alch-sheets.md` +111 −0
 - `docs/alch-prompts.md` +103 −0
+- `docs/RELEASES.md` +67 −6
 - `docs/alch-images-brief.md` +54 −0
 - `app-craft-env.js` +9 −10
 - `app-craft.js` +17 −2
 - `sw.js` +8 −8
+- `docs/map.md` +7 −7
 - `version.js` +10 −2
 - `CHANGELOG.md` +6 −1
 - `app-core.js` +0 −6
@@ -61,9 +122,7 @@ _Список собран при подготовке релиза, по раб
 - `assets/craft/ig/52.webp` +0 −0
 - `assets/craft/ig/53.webp` +0 −0
 - `assets/craft/ig/54.webp` +0 −0
-- `assets/craft/ig/55.webp` +0 −0
-- `assets/craft/ig/56.webp` +0 −0
-- …и ещё 60 файлов — см. полный патч
+- …и ещё 62 файлов — см. полный патч
 
 </details>
 
