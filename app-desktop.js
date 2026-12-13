@@ -23,7 +23,6 @@
 
   const RAIL_HTML = `
     <div class="rr-strip">
-      <button type="button" class="rr-strip-btn rr-strip-toggle" data-rr-open="" title="Развернуть панель" aria-label="Развернуть панель">«</button>
       <button type="button" class="rr-strip-btn" data-rr-open="" title="Хиты"><span data-ico="heart" data-ico-size="18">❤</span><span class="rr-strip-val" id="rr-s-hp">10</span></button>
       <button type="button" class="rr-strip-btn" id="rr-s-d20-btn" title="Бросить d20"><span data-ico="d20" data-ico-size="18">🎲</span><span class="rr-strip-val" id="rr-s-d20"></span></button>
       <button type="button" class="rr-strip-btn" data-rr-open="" title="Класс доспеха"><span data-ico="shield" data-ico-size="18">🛡</span><span class="rr-strip-val" id="rr-s-ac">10</span></button>

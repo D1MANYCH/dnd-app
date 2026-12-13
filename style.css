@@ -15765,7 +15765,6 @@ button.modal-close-bottom,
 .rr-strip-btn:focus-visible { background: none; color: var(--accent-lo); }
 @media (hover: hover) { .rr-strip-btn:hover { background: none; color: var(--accent-lo); } }
 .rr-strip-btn:focus-visible { outline: none; box-shadow: var(--sh-glow); }
-.rr-strip-toggle { font-size: var(--fs-18); line-height: 1; border-bottom: 1px solid var(--home-rule); }
 .rr-strip-val { font-family: var(--font-display); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text); line-height: 1.1; }
 .rr-strip-val:empty { display: none; }
 .rr-collapse {

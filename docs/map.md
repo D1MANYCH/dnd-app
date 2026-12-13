@@ -171,7 +171,7 @@
 | 14510–14776 | STYLE-8b3b: два оставшихся блока «Магии» |
 | 14777–15237 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
 | 15238–15272 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
-| 15273–17039 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
+| 15273–17038 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
 
 ## index.html — блоки верхнего уровня (`#id:строки`)
 
@@ -256,8 +256,8 @@ anDef:17 anLoad:18 anT:25 K:61 fmt:62 gp:63 plural:64 rgbOf:65 rgba:66 mixc:67 e
 **app-creator.js** (1167 строк, 111 функций)  
 _crChar:27 _crVisible:31 _crStepIndex:37 openCharOrCreator:43 openCreator:48 creatorRender:58 creatorRefresh:82 _crSyncNext:86 creatorHostsPanels:98 creatorSpellRoom:103 _crLockIndex:112 _crRenderFrozen:117 _crGo:122 creatorNext:136 creatorPrev:143 creatorExit:146 creatorManual:149 _crLeaveToSheet:151 _crSetField:167 _crValidBase:177 _crSeg:182 _crRenderBase:195 creatorSetEdition:216 creatorSetName:223 creatorRollName:228 creatorSetGender:236 creatorSetLevel:241 _crCard:255 _crSelectOptions:263 _crRaceData:279 _crSpeciesSingles:284 _crValidRace:288 _crRaceMeta:295 _crRaceDesc:309 _crRenderRaceList:315 _crRenderRace:337 creatorRaceSearch:371 creatorPickRace:378 creatorPickSpeciesOpt:385 _crClassMeta:409 _crSubclassOpen:420 _crValidClass:425 _crBuildsFor:430 _crRenderClass:437 creatorPickClass:485 creatorPickSubclass:495 creatorPickBuild:502 _crBgDef:512 _crFeatName:516 _crValidBg:521 _crBgMeta:530 _crRenderBg:542 _crRenderBgStats:564 _crChip:601 creatorPickBg:605 creatorBgStatMode:612 creatorBgStat:613 creatorBgCustomStat:614 creatorBgCustomFeat:615 _crRenderAbil:623 _crAfterAbil:627 _crValidAbil:633 _crLeaveAbil:637 _crTodo:664 _crValidChoices:668 _crRenderChoices:670 _crAfterChoices:678 _crMount:689 _crUnmountPanels:700 creatorChoicesSync:713 _crTodoGo:728 _crGoTo:732 _crRenderMastery:742 creatorToggleMastery:754 _crRenderClassChoices:767 _crTargetLevel:785 _crLevelPending:787 _crValidLevels:791 _crRenderLevels:795 _crAfterLevels:803 creatorLevelsSync:819 creatorHpMode:837 creatorLevelUp:839 _crRollLevelHp:852 _crSpellRows:868 _crSpellRow:886 _crValidSpells:890 _crListRoom:895 _crBuildSpells:905 push:909 _crHasSpell:919 _crRenderSpells:923 _crRenderMySpells:950 creatorRemoveSpell:972 creatorOpenSpells:981 creatorToggleSpellPrep:985 creatorAddBuildSpells:995 _crGearTodo:1021 _crValidGear:1025 _crRenderGear:1027 creatorGearSync:1033 _crBgEquip24:1047 _crRenderPersona:1067 creatorSetAlign:1084 creatorSetDeity:1091 creatorPersonaGen:1093 creatorPersonaVariant:1100 put:1109 _crRenderSummary:1122 _crSummaryTodo:1148 _crGoStep:1159
 
-**app-desktop.js** (525 строк, 15 функций)  
-syncFromStatusBar:143 syncStrip:202 setRailOpen:213 syncRdToggles:220 _esc:240 _stripEmoji:246 _condIcon:250 setRowExpanded:256 collapseRow:262 renderRrConditions:264 renderRailSlots:310 renderRailConc:352 updateRailHpRow:367 rrApplyHP:382 init:395
+**app-desktop.js** (524 строк, 15 функций)  
+syncFromStatusBar:142 syncStrip:201 setRailOpen:212 syncRdToggles:219 _esc:239 _stripEmoji:245 _condIcon:249 setRowExpanded:255 collapseRow:261 renderRrConditions:263 renderRailSlots:309 renderRailConc:351 updateRailHpRow:366 rrApplyHP:381 init:394
 
 **app-dice.js** (1717 строк, 83 функций)  
 openDiceModal:6 _prewarmDiceBox:60 openDiceModalForRoll:75 closeDiceModal:82 _diceModalActive:98 showDiceRollOverlay:104 hideDiceRollOverlay:118 toggleDicePopover:126 closeDicePopovers:149 clearDiceHistory:159 _diceHistoryRefresh:175 resetDiceResult:181 _updateDiceHistoryBadge:193 rollCustomFormulaFromMain:206 diceInsertToken:210 diceFormulaBackspace:216 setDiceMode:235 rollDiceWithSelectedMode:242 rollDice:246 _quickRollCompute:341 _quickRollModStr:360 _emitDiceRolled:366 _setDiceSettled:374 _setSettledDice:384 _quickRollRecord:401 _quickRollInfoText:408 _quickRollToastText:415 _rollSrc:433 quickRoll:440 renderQuickRollStrip:501 updateQuickRollStripVisibility:524 dismissQuickRollStrip:540 openDiceRollHistory:545 drawDiceSVG:558 _waitDiceBoxModule:577 _diceLsGet:597 _getAccentColor:605 _getDiceTheme:624 _getDiceThemeColor:631 setDiceTheme:634 _syncDiceThemeButtons:640 _getDiceBg:650 setDiceBg:657 _syncDiceBgButtons:663 _diceDbg:673 _initDiceBox:678 _diceFaceValue:773 animateDice3d:795 animateDice2d:999 buildDie:1025 tick:1093 _applyDiceCritGlow:1116 parseDiceFormula:1137 _formulaCanon:1173 _renderFormulaResult:1185 rollFormula:1221 _rollFormulaFrom:1303 _diceFieldErrOpts:1318 diceFormulaBlur:1324 rollCustomFormula:1334 renderDiceHistory:1337 createParticles:1363 _diceShapeSvg:1397 renderDiceFan:1404 _paintSelectedDie:1423 _diceHeroSvg:1447 _paintDiceMode:1457 selectDie:1472 rollSelectedDie:1491 toggleDiceFormulaPanel:1500 _savedRollFormula:1519 _savedRollsClean:1522 _savedRollNewId:1537 _savedRollLabel:1540 renderSavedRolls:1544 savedRollRoll:1564 savedRollTap:1571 savedRollEdit:1587 savedRollCancel:1604 savedRollSubmit:1609 savedRollDelete:1630 savedRollFromDice:1648 _diceHotkeys:1669
@@ -333,7 +333,7 @@ dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji
 
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**version.js** (238 строк)  
+**version.js** (246 строк)  
 APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
 
 **data.js** (4008 строк)  
