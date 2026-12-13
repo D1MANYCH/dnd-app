@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v662';
+const CACHE_NAME = 'dnd-sheet-v663';
 
 const FILES_TO_CACHE = [
   './',
@@ -153,14 +153,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '19955efbae1dced8f590',
-  './index.html': '19955efbae1dced8f590',
-  './style.css': '63ece85c3a5eb85b49ef',
+  './': 'cfa4fbca6bcf0bd4e57c',
+  './index.html': 'cfa4fbca6bcf0bd4e57c',
+  './style.css': '799614e87c3f197782f1',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': '28370adcc628dbc457a0',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '1634a47c28aef03558e9',
+  './version.js': 'bf52a154c03479f4e952',
   './data.js': '326f2c8afc1aa56133bf',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -185,7 +185,7 @@ const FILE_HASHES = {
   './start-equip-2014.js': 'b17c6279841b71455449',
   './class-choices.js': 'a93af282129763a6034b',
   './subclass-choices-data.js': 'ae5fac7812d18a0e5923',
-  './app-notes.js': 'd147732de2b1404bad31',
+  './app-notes.js': 'b6061db7769645ec06df',
   './notes-gen-data.js': '4e79af340e55516dd838',
   './changelog-data.js': '0a91170b83e7382607e2',
   './assets/schools/abjuration.webp': '16484747b2a6b35a3a0b',
@@ -243,8 +243,8 @@ const FILE_HASHES = {
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
   './crafting-rules.js': 'e48ac41c554c4361f27e',
-  './app-craft.js': '05a72c3c1fdd000965e8',
-  './app-craft.css': '6c74f1a8189944cc4871',
+  './app-craft.js': '882024d57e7922d095f7',
+  './app-craft.css': '132180ca327856a09021',
   './app-craft-env.js': '54beb38eef0c058813ea',
   './app-party.js': 'dee764650792728e4923',
   './monsters-srd.js': 'b8abf656f043b05c1413',
@@ -257,10 +257,10 @@ const FILE_HASHES = {
   './app-asi.js': 'd9986a95026aa22d30a1',
   './app-creator.js': '926f5f743730c40d5217',
   './app-progress.js': '0e0317a676b681b25ca7',
-  './app-desktop.js': '2159269b4b9e082de690',
+  './app-desktop.js': 'b2e1fb2fbcf1e8345930',
   './history-stack.js': '8b4b8b208c65ccd9a571',
   './app-help.js': 'fb63610a4894540e8a02',
-  './app-wiki.js': '138fc911879107386063',
+  './app-wiki.js': '5a682d81e72ba002b596',
   './app-sheet2.js': '6f5288d6d0f2cf6645a6',
   './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',

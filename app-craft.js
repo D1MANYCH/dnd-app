@@ -290,7 +290,7 @@
       '<nav class="kt-nav" aria-label="Разделы алхимии">' +
       '<button type="button" class="act kt-bkopen" id="kt-bkopen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO.book + '"/></svg><span class="t">Книга</span></button>' +
       '<button type="button" class="act kt-stopen" id="kt-stopen" aria-label="Настройки алхимии"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO.gear + '"/></svg><span class="t">Настройки</span><small id="kt-stcur"></small></button></nav>' +
-      '<div class="kt-head"><select id="kt-rc" aria-label="Рецепт"></select><p class="kt-rc" id="kt-rcline"></p>' +
+      '<div class="kt-head"><select id="kt-rc" aria-label="Рецепт"></select><button type="button" class="kt-rcbtn" id="kt-rcbtn" aria-label="Выбрать рецепт" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><p class="kt-rc" id="kt-rcline"></p>' +
       '<div class="kt-brew"><span class="grp"><span class="lbl">Партия</span><span class="seg" id="kt-batch"></span></span>' + btn("restart", "Заново") + "</div></div>" +
       '<section class="kt-fig" aria-label="Котёл"><div class="fig"><canvas id="kt-cv" role="img" aria-label="Общая карта котла"></canvas></div>' +
       '<button type="button" class="zoom" id="kt-zoom" aria-pressed="false" style="visibility:hidden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO.zoom + '"/></svg><span class="t">Вся карта</span></button>' +
@@ -308,7 +308,9 @@
       '<section id="kt-bk" hidden aria-labelledby="kt-bkh" data-kn="pots"><div class="bk-top"><button type="button" id="kt-bkback">‹ Котёл</button><h2 id="kt-bkh" tabindex="-1">Книга</h2><span></span></div>' +
       '<div class="seg" id="kt-bktabs" role="group" aria-label="Раздел Книги"><button type="button" data-v="pots">Зелья</button><button type="button" data-v="ing">Ингредиенты</button></div><div id="kt-bkbody"></div></section>' + stMarkup() + "</div>" +
       '<div class="kt-veil" id="kt-idveil" hidden></div><section class="kt-sheet" id="kt-idsheet" role="dialog" aria-modal="true" aria-labelledby="kt-idh" hidden>' +
-      '<div class="sh-top"><h2 id="kt-idh">Опознание</h2><button type="button" class="act" id="kt-idclose">Закрыть</button></div><div id="kt-idbody"></div><p class="idlog" id="kt-idlog" aria-live="polite"></p></section>';
+      '<div class="sh-top"><h2 id="kt-idh">Опознание</h2><button type="button" class="act" id="kt-idclose">Закрыть</button></div><div id="kt-idbody"></div><p class="idlog" id="kt-idlog" aria-live="polite"></p></section>' +
+      '<div class="kt-veil" id="kt-rcveil" hidden></div><section class="kt-sheet kt-rcsheet" id="kt-rcsheet" role="dialog" aria-modal="true" aria-labelledby="kt-rch" hidden>' +
+      '<div class="sh-top"><h2 id="kt-rch">Рецепт</h2><button type="button" class="act" id="kt-rcclose">Закрыть</button></div><div id="kt-rcbody"></div></section>';
   }
   function seg(el, vals, cur, lab, on) {
     var h = "";
@@ -339,7 +341,7 @@
   function catImg(n) { var i = CAT_PIC.indexOf(n); return i < 0 ? "" : '<img class="ii ig" src="assets/craft/ig/' + (28 + i) + '.webp" alt="" draggable="false" data-r="3" style="--rr:var(--r3)">'; }
   function renderShelf() {
     var T = FT(), b = batchN(), L = SV.inv.filter(function (s) { return craftIngBy(s.nm); }).sort(byOrd), h = "";
-    if (!L.length) h = '<p class="note">На полке пусто. «Стартовая Сумка» — в настройках варки, «Оборудование и бонусы».</p>';
+    if (!L.length) h = '<p class="note">На полке пусто. «Стартовая сумка» — в настройках варки, «Оборудование и бонусы».</p>';
     var unk = "";
     L.forEach(function (s) {
       var g = craftIngBy(s.nm), e = craftStackEff(s, T), f = craftFresh(s, T), off = f === 2 || s.n < b;
@@ -1310,7 +1312,7 @@
       if (L.length) h += '<section class="kn-g" style="--c:var(--s' + s + ')"><h3>' + SECT[s] + '</h3><ul class="kn-grid">' + L.map(function (g) { return knTile(g.n); }).join("") + "</ul></section>";
     }
     h += "</div>";
-    if (cat.length) h += '<section class="kn-g"><h3>Для особых зелий</h3><ul class="kn-cat">' + cat.map(function (n) { return '<li><button type="button" class="kn-i" data-herb="' + n + '"><b>' + n + "</b></button></li>"; }).join("") + "</ul></section>";
+    if (cat.length) h += '<section class="kn-g"><h3>Для особых зелий</h3><ul class="kn-grid">' + cat.map(knTile).join("") + "</ul></section>";
     if (no.length) {
       var U = no.filter(function (n) { return craftIngBy(n); }), c = no.length - U.length;
       h += '<section class="kn-g kn-no"><h3>Ещё не найдено</h3>' + (U.length ? '<ul class="kn-grid" aria-label="' + U.length + ' неизвестных ингредиентов">' + U.map(function (n) { return '<li class="kn-u" aria-hidden="true">' + knPic(n) + "<i>?</i></li>"; }).join("") + "</ul>" : "") +
@@ -1456,6 +1458,33 @@
       if (L.length) h += '<optgroup label="' + SECT[s] + '">' + L.map(function (p) { var w = lockWhy(p); return '<option value="' + p.id + '"' + (w ? " disabled" : "") + ">" + p.n + " · " + p.ring + (w ? " — " + (/^не хватает золота/.test(w) ? "мало золота" : w.split("; ")[0]) : "") + "</option>"; }).join("") + "</optgroup>";
     }
     K("rc").innerHTML = h; K("rc").value = SV.rc; fitRc();
+  }
+  // ВИЗ-2: на телефоне рецепт выбирается шторкой снизу — системный список мелкий, а стрелка селектора почти не видна
+  function rcEsc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function rcRow(o, cur) {
+    var t = o.text.split(" — ");
+    return '<button type="button" class="rc-o" data-v="' + rcEsc(o.value) + '"' + (o.disabled ? " disabled" : "") + (o.value === cur ? ' aria-current="true"' : "") + ">" +
+      rcEsc(t[0]) + (t[1] ? "<small>" + rcEsc(t.slice(1).join(" — ")) + "</small>" : "") + "</button>";
+  }
+  function rcOpen() {
+    var s = K("rc"), h = "";
+    [].forEach.call(s.children, function (n) {
+      if (n.tagName === "OPTION") { h += rcRow(n, s.value); return; }
+      h += '<h3 style="--c:var(--s' + SECT.indexOf(n.label) + ')">' + rcEsc(n.label) + "</h3>";
+      [].forEach.call(n.children, function (o) { h += rcRow(o, s.value); });
+    });
+    K("rcbody").innerHTML = h; K("rcsheet").hidden = false; K("rcveil").hidden = false;
+    (K("rcbody").querySelector("[aria-current]") || K("rcclose")).focus();
+  }
+  function rcClose() { K("rcsheet").hidden = true; K("rcveil").hidden = true; K("rcbtn").focus(); }
+  function rcInit() {
+    K("rcbtn").onclick = rcOpen; K("rcclose").onclick = rcClose; K("rcveil").onclick = rcClose;
+    K("rcsheet").onkeydown = function (e) { if (e.key === "Escape") rcClose(); };
+    K("rcbody").onclick = function (e) {
+      var b = e.target.closest ? e.target.closest(".rc-o") : null;
+      if (!b || b.disabled) return;
+      K("rc").value = b.getAttribute("data-v"); K("rc").dispatchEvent(new Event("change")); rcClose();
+    };
   }
   // ширина селектора — по выбранному рецепту, а не по самому длинному пункту списка (на телефоне — во всю строку)
   function fitRc() {
@@ -2073,7 +2102,7 @@
       '<div class="st-r st-s"><b>Котёл</b><span class="seg" id="kt-pot"></span></div>' +
       '<div class="kt-eqs">' + chk("eq-sieve", "Сито") + chk("eq-heat", "Горелка") + chk("eq-still", "Перегонный куб") + chk("eq-settle", "Отстойник") + chk("eq-mask", "Перчатки и маска") + chk("eq-rack", "Сушильная рама") + chk("eq-salt", "Соль или спирт") + "</div>" +
       '<div class="kt-eqs">' + chk("exp", "Экспертиза в наборе") + chk("all", "Открыть все места") + "</div>" +
-      '<div class="kt-bagb"><button type="button" class="act" id="kt-starter">Стартовая Сумка</button>' +
+      '<div class="kt-bagb"><button type="button" class="act" id="kt-starter">Стартовая сумка</button>' +
       '<button type="button" class="act" id="kt-probes" hidden>Пробы и непонятные зелья</button></div>' +
       '<h3>Движение на экране</h3><p class="note">Только на этом устройстве. Остальное хранится в персонаже.</p>' +
       '<div class="st-r st-s"><b>Варево</b><span class="seg" id="kt-stliq" role="group" aria-label="Варево"></span></div>' +
@@ -2257,11 +2286,18 @@
     built = true;
     kbInit();
     setEd(SV.ed);
-    fillRc(); bindSettings(); bindLayout(); bindActions(); bindCanvas(); nbInit(); identInit(); igScan(); bkInit(); stInit();
+    fillRc(); rcInit(); bindSettings(); bindLayout(); bindActions(); bindCanvas(); nbInit(); identInit(); igScan(); bkInit(); stInit();
     renderShelf(); resetAll();
     if (typeof window.craftEnvBuild === "function") window.craftEnvBuild();
     var ph = SCR.querySelector(".page-head"), nav = SCR.querySelector(".kt-nav");
     if (ph && nav) ph.appendChild(nav);
+    // ВИЗ-2: внутри вкладки «← Назад» ведёт к котлу — своя кнопка «‹ Котёл» у вкладок скрыта
+    var pb = ph && ph.querySelector(".page-back");
+    if (pb) pb.addEventListener("click", function (e) {
+      var sub = SCR.querySelector("#kt-nb:not([hidden]) #kt-nbback, #kt-bk:not([hidden]) #kt-bkback, #kt-st:not([hidden]) #kt-stback, #kt-env:not([hidden]) #kt-envback, #kt-bg:not([hidden]) #kt-bgback");
+      if (!sub) return;
+      e.preventDefault(); e.stopImmediatePropagation(); sub.click();
+    }, true);
     var brew = SCR.querySelector(".kt-brew");
     if (brew) brew.insertBefore(K("zoom"), K("restart"));
     if (window.ResizeObserver) new ResizeObserver(fit).observe(cv);

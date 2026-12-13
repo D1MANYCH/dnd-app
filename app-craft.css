@@ -1,3 +1,5 @@
+/* ВИЗ-2: высоты по окну делим на масштаб шрифта (zoom на body), иначе экран выше окна */
+#screen-craft{--kvh:calc(1dvh / var(--fs-zoom,1));--ksvh:calc(1svh / var(--fs-zoom,1))}
 /* АЛХ-8а: экран «Алхимия» — котёл. Грузится лениво (ensureCraftUI), все правила под #screen-craft.
    Вид перенесён из прототипа (kotel.css): тёмная палитра зашита здесь, светлая тема — АЛХ-12. */
 #screen-craft{color-scheme:dark;
@@ -65,7 +67,7 @@
 #screen-craft .kt :where(details){margin-top:14px}
 #screen-craft .kt :where(summary){cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;font-weight:600;color:var(--act)}
 #screen-craft .kt :where(select){font:inherit;font-size:16px;color:var(--ink);background:var(--band);border:0;border-radius:6px;min-height:44px;padding:6px 8px;max-width:100%;cursor:pointer;width:auto}
-#screen-craft .fig{position:relative;width:100%;max-width:min(660px,76svh);aspect-ratio:1;margin:0 auto}
+#screen-craft .fig{position:relative;width:100%;max-width:min(660px,calc(76 * var(--ksvh)));aspect-ratio:1;margin:0 auto}
 #screen-craft .fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #screen-craft .fig .zoom{position:absolute;top:0;right:0;font-size:15px;font-weight:600;color:var(--act);background:var(--band);padding:6px 10px}
 #screen-craft .fig .zoom[aria-pressed=true]{color:var(--nav)}
@@ -83,7 +85,7 @@
 #screen-craft .kt h2{font:400 21px/1.2 var(--kt-hf);margin:0 0 4px}
 #screen-craft .kt h2::before{display:none}
 #screen-craft .kt{display:grid;position:relative;isolation:isolate;gap:0;overflow:clip;
- height:calc(100dvh - 56px);min-height:560px;
+ height:calc(calc(100 * var(--kvh)) - 56px);min-height:560px;
  grid-template:"head" auto "fig" minmax(200px,1fr) "status" auto "shelf" auto "ctl" auto/minmax(0,1fr)}
 #screen-craft .kt::before{content:"";position:absolute;inset:0 0 35%;z-index:-1;opacity:var(--fon);
  mask:radial-gradient(closest-side,#000 35%,transparent)}
@@ -121,11 +123,11 @@
 #screen-craft .kt .pour .fc{grid-column:1/3;font-size:14px;font-weight:600;line-height:1.1}
 #screen-craft .kt .pour .fc:empty{display:none}
 #screen-craft .kt-info{display:none}
-#screen-craft .kt #kt-result{grid-row:4/6;grid-column:1;margin:0;padding:8px 16px 12px;border-bottom:0;max-height:46dvh;overflow:auto;background:var(--bg)}
+#screen-craft .kt #kt-result{grid-row:4/6;grid-column:1;margin:0;padding:8px 16px 12px;border-bottom:0;max-height:calc(46 * var(--kvh));overflow:auto;background:var(--bg)}
 #screen-craft .kt .qword{font-family:var(--kt-hf);font-weight:400}
 #screen-craft .kt:has(#kt-result:not([hidden])) :is(.kt-shelf,.kt-deck,.kt-status){display:none}
 @media(min-width:880px){
-#screen-craft .kt{height:calc(100dvh - 56px);padding:16px 32px 20px;column-gap:28px;
+#screen-craft .kt{height:calc(calc(100 * var(--kvh)) - 56px);padding:16px 32px 20px;column-gap:28px;
   grid-template:"fig head" auto "fig shelf" minmax(220px,1fr) "status shelf" auto "ctl shelf" auto/minmax(0,1fr) 320px}
 #screen-craft .kt::before{inset:0}
 #screen-craft .kt-head #kt-rc{font-size:27px;margin-bottom:4px}
@@ -251,13 +253,13 @@
 
 /* правки по арт-критику: настройки без наезда, перенос текста на полке, две строки полки на телефоне, итог под картой */
 #screen-craft .kt .shelf .ing{min-width:0}
-#screen-craft .kt .ing small{white-space:normal;overflow-wrap:anywhere}
+#screen-craft .kt .ing small{white-space:normal;overflow-wrap:break-word}
 #screen-craft .kt #kt-result #kt-again{padding-bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom))}
 #screen-craft .kt:has(#kt-result:not([hidden])) .kt-shelf{opacity:.6}
 @media(max-width:879px){
  #screen-craft .kt{min-height:0}
- #screen-craft .kt .shelf{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:196px;height:auto;min-height:0;max-height:34dvh;align-content:start}
- #screen-craft .kt #kt-result{grid-row:3/6;max-height:42dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ #screen-craft .kt .shelf{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:196px;height:auto;min-height:0;max-height:calc(34 * var(--kvh));align-content:start}
+ #screen-craft .kt #kt-result{grid-row:3/6;max-height:calc(42 * var(--kvh));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
 
 /* АЛХ-8б: «Набор» — перенос nabor.css прототипа */
@@ -505,7 +507,7 @@
 @media(min-width:880px){
 #screen-craft .st-g{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:64px;align-items:start;padding-top:8px}
 #screen-craft .st-fig{position:sticky;top:8px}
-#screen-craft #kt-stcv{width:min(100%,calc(100dvh - 220px),600px)}
+#screen-craft #kt-stcv{width:min(100%,calc(calc(100 * var(--kvh)) - 220px),600px)}
 #screen-craft .kt .st-d button{font-size:28px}
 }
 /* АЛХ-10а: Окрестности — тропа, место, поиск (перенос kotel/tropa.css); экран поверх котла, как Книга */
@@ -527,7 +529,7 @@
 #screen-craft #kt-env .tr-opt{position:absolute;right:0;top:100%;width:min(330px,calc(100vw - 24px));padding:10px 14px 14px;background:var(--band);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.5);display:grid;gap:8px;z-index:8}
 #screen-craft #kt-env .tr-opt .lbl{display:block;color:var(--mute);font-size:15px}
 #screen-craft #kt-env .tr-opt #kt-envnew{justify-self:start}
-#screen-craft #kt-envmap{position:relative;height:max(560px,calc(100dvh - 210px))}
+#screen-craft #kt-envmap{position:relative;height:max(560px,calc(calc(100 * var(--kvh)) - 210px))}
 #screen-craft #kt-envmap[hidden]{display:none}
 #screen-craft #kt-env .tr-way{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #screen-craft #kt-env .tr-way path{fill:none;stroke:var(--nav);stroke-width:2.5;stroke-dasharray:1 9;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.75}
@@ -609,7 +611,7 @@
  #screen-craft #kt-trp .tr-body>.tr-more{order:1}
  #screen-craft #kt-trp .tr-body>:is(.tr-go,.tr-acts){order:2;margin-top:auto}
  #screen-craft #kt-trp .tr-body>.tr-go~.tr-acts{margin-top:4px}
- #screen-craft #kt-envmap{height:max(640px,calc(100dvh - 180px))}
+ #screen-craft #kt-envmap{height:max(640px,calc(calc(100 * var(--kvh)) - 180px))}
  #screen-craft #kt-env .tr-hero{margin:0 -16px}
  #screen-craft #kt-trp .tr-acts.two,#screen-craft #kt-trp>.tr-body>.tr-go{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2}
  #screen-craft .kt #kt-env .tr-acts.two :is(.tr-go,.tr-home){flex:1 1 150px;width:auto;font-size:18px}
@@ -618,7 +620,7 @@
  #screen-craft #kt-envbody{padding:0 32px 32px}
  #screen-craft #kt-env::before{background-image:url(assets/craft/fon-les-pk.webp)}
  #screen-craft #kt-env .tr-lead{font-size:19px}
- #screen-craft #kt-envmap{height:clamp(400px,calc(100dvh - 300px),560px);margin-top:10px}
+ #screen-craft #kt-envmap{height:clamp(400px,calc(calc(100 * var(--kvh)) - 300px),560px);margin-top:10px}
  #screen-craft #kt-env .tr-way.v{display:none}
  #screen-craft #kt-env .tr-way.g{display:block}
  #screen-craft .kt #kt-env .tr-pt,#screen-craft .kt #kt-env .tr-pt.r{left:var(--x);right:auto;top:var(--gy);width:15.5%;translate:-50% -50%;display:grid;gap:6px;text-align:center;justify-items:center}
@@ -725,7 +727,7 @@
 #screen-craft .kt-brew .seg button{min-width:44px;justify-content:center}
 #screen-craft .kt #kt-drop:has(small) .ico{display:block}
 @media(min-width:880px){
-#screen-craft .kt{height:calc(100dvh - 58px)}
+#screen-craft .kt{height:calc(calc(100 * var(--kvh)) - 58px)}
 #screen-craft :is(.kt,.page-head){padding-right:max(16px,calc(32px - var(--kt-sbw,0px)))}
 #screen-craft .kt-brew .seg{padding-right:0}
 #screen-craft .kt-sec button{text-align:left;min-width:44px}
@@ -921,3 +923,41 @@
 #screen-craft #kt-env .tr-opt .seg button,#screen-craft #kt-env .tr-road .seg button{min-width:44px;min-height:44px;justify-content:center}
 /* АЛХ-ПТ (PT-840): на 360 px заголовок «Настройки алхимии» не режется */
 @media(max-width:400px){#screen-craft .bk-top{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}#screen-craft .kt .bk-top h2{font-size:20px;overflow-wrap:anywhere}}
+
+/* ВИЗ-2: правки по скринам с телефона 13.12 */
+#screen-craft .kt-rcbtn{display:none}
+@media(max-width:879px){
+ #screen-craft .kt-head #kt-rc{padding-right:34px;pointer-events:none}
+ #screen-craft .kt .kt-head .kt-rcbtn{display:flex;grid-row:1;grid-column:1;justify-self:stretch;align-self:stretch;justify-content:flex-end;align-items:center;min-height:44px;padding:0;margin:0;background:none;border:0;box-shadow:none;color:var(--act);cursor:pointer}
+ #screen-craft .kt-rcbtn .ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+ #screen-craft .kt-nav .act{min-width:40px;padding:0 4px}
+}
+#screen-craft .kt-rcsheet h3{font:400 19px/1.2 var(--kt-hf);color:var(--c);margin:14px 0 2px}
+#screen-craft .kt-rcsheet .rc-o{display:block;width:100%;text-align:left;border-top:1px solid var(--rule);border-radius:0;padding:8px 2px}
+#screen-craft .kt-rcsheet .rc-o[aria-current]{color:var(--nav);font-weight:600}
+#screen-craft .kt-rcsheet .rc-o:disabled{color:var(--mute);cursor:default}
+#screen-craft .kt-rcsheet .rc-o small{display:block;font-size:15px;color:var(--mute);font-weight:400}
+#screen-craft .kt-brew .lbl{margin-right:6px}
+#screen-craft :is(#kt-nbback,#kt-bkback,#kt-stback,#kt-envback,#kt-bgback){visibility:hidden}
+#screen-craft :is(#kt-bkbody,#kt-stbody,#kt-envbody){-webkit-mask:linear-gradient(transparent,#000 18px);mask:linear-gradient(transparent,#000 18px)}
+#screen-craft .st-s .seg{justify-content:flex-start}
+#screen-craft #kt-env .tr-opt{top:calc(100% + 6px);width:min(340px,calc(100vw - 24px));padding:14px 16px 16px;gap:14px;background:var(--bg);border:1px solid var(--rule);border-radius:12px}
+#screen-craft #kt-env .tr-opt .lbl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+#screen-craft #kt-env .tr-opt .seg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:3px;padding:3px;background:var(--band);border-radius:10px}
+#screen-craft #kt-env .tr-opt #kt-envps{grid-template-columns:repeat(4,minmax(0,1fr))}
+#screen-craft #kt-env .tr-opt .seg button{justify-content:center;min-width:0;min-height:40px;padding:6px 4px;border-radius:8px;color:var(--ink);font-size:16px}
+#screen-craft #kt-env .tr-opt .seg button[aria-pressed=true]{background:var(--nav);color:var(--bg)}
+#screen-craft #kt-env .tr-opt .seg button[aria-pressed=true]::before{display:none}
+#screen-craft #kt-env .tr-opt .note{margin:0;padding-top:10px;border-top:1px solid var(--rule)}
+@media(max-width:879px){
+ /* ВИЗ-2: на низком экране полка в один ряд, котёл ужимается — кнопки внизу не обрезаются */
+ #screen-craft .kt{container:kt/size;grid-template-rows:auto minmax(120px,1fr) auto auto auto}
+ #screen-craft .page-head .page-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:479px){
+ #screen-craft .page-head .page-back{font-size:0;min-width:40px}
+ #screen-craft .page-head .page-back::before{content:"←";font-size:22px}
+}
+@container kt (max-height:717px){
+ #screen-craft .kt .shelf{grid-template-rows:auto;max-height:none}
+}

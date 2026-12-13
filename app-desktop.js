@@ -31,7 +31,6 @@
       <button type="button" class="rr-strip-btn" data-rr-open="rr-slots-toggle" id="rr-s-slots-btn" title="Ячейки" style="display:none"><span data-ico="layers" data-ico-size="18">▤</span><span class="rr-strip-val" id="rr-s-slots">0/0</span></button>
       <button type="button" class="rr-strip-btn" data-rr-open="rr-cond-toggle" title="Состояния"><span data-ico="alert" data-ico-size="18">⚠</span><span class="rr-strip-val" id="rr-s-cond">0</span></button>
     </div>
-    <button type="button" class="rr-collapse" id="rr-collapse" title="Свернуть панель в полосу">Свернуть »</button>
     <div class="rr-hp">
       <div class="rr-group">Хиты<span id="rr-hp-form"></span></div>
       <div class="rr-hp-big"><span id="rr-hp-current">10</span><span class="rr-hp-big-sep">/</span><span id="rr-hp-max">10</span></div>
@@ -440,8 +439,6 @@
         if (row) setRowExpanded(document.getElementById(row), true);
       });
     });
-    const btnCollapse = document.getElementById('rr-collapse');
-    if (btnCollapse) btnCollapse.addEventListener('click', () => setRailOpen(false));
     const btnRdRail = document.getElementById('rd-rail-toggle');
     if (btnRdRail) btnRdRail.addEventListener('click', () => setRailOpen(!document.documentElement.classList.contains('rr-open')));
     const btnRdNav = document.getElementById('rd-nav-toggle');

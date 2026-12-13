@@ -3,67 +3,93 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v5.22.1**.
+Актуальная версия — **v5.22.2**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
-<a id="v5.22.1"></a>
-## v5.22.1 — 13 декабря 2026
+<a id="v5.22.2"></a>
+## v5.22.2 — 13 декабря 2026
 
-🐛 Ремесло: переходы между вкладками алхимии (Книга, Настройки, Окрестности, Сумка) — открытие вкладки закрывает предыдущую; раньше прошлая вкладка оставалась на экране заблокированной и не отвечала на нажатия.
+🐛 Правки вида на телефоне и ПК. Настройки: активный вариант в переключателях выделяется без смены ширины, «Показать заново» вместо «Показать обучение заново», варианты из трёх пунктов встают во всю ширину. Меню записей непрозрачное и не уходит за левый край экрана. Справочник: «✕ К персонажу» только в глубине, на корне его заменяет «← Назад». Алхимия на телефоне: рецепт выбирается шторкой снизу, высота экрана учитывает масштаб шрифта, на низком экране полка в один ряд, «← Назад» внутри вкладок ведёт к котлу, переделано меню настроек Окрестностей, катализаторы в Книге показаны картинками, «Стартовая сумка» со строчной. Картинки ремесла пересохранены в лучшем качестве. ПК: подпись класса в левом меню в одну строку — линия под ней на одной высоте с шапкой; убрана лишняя кнопка «Свернуть »» в правой панели, осталась «Панель »».
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/5961018b...main) · 54 файлов, +97 −73
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/12beefdb...main) · 96 файлов, +191 −100
 
 <details><summary>Файлы</summary>
 
 _Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
 
-**Файлы (54):**
+**Файлы (96):**
 
-- `index.html` +60 −60
-- `app-craft.js` +10 −4
-- `sw.js` +6 −6
+- `index.html` +61 −61
+- `app-craft.css` +52 −12
+- `app-craft.js` +42 −6
+- `sw.js` +10 −10
 - `version.js` +10 −2
+- `style.css` +6 −4
 - `CHANGELOG.md` +6 −1
-- `app-craft-env.js` +5 −0
+- `app-desktop.js` +0 −3
+- `app-wiki.js` +2 −1
+- `app-notes.js` +2 −0
 - `assets/craft/fon-les-pk.webp` +0 −0
 - `assets/craft/fon-les.webp` +0 −0
 - `assets/craft/fon-pk.webp` +0 −0
 - `assets/craft/fon-sumka-pk.webp` +0 −0
 - `assets/craft/fon-sumka.webp` +0 −0
 - `assets/craft/fon-tel.webp` +0 −0
-- `assets/craft/mesta/bol-1.webp` +0 −0
-- `assets/craft/mesta/bol-2.webp` +0 −0
-- `assets/craft/mesta/bol-3.webp` +0 −0
-- `assets/craft/mesta/bol-4.webp` +0 −0
-- `assets/craft/mesta/bol-5.webp` +0 −0
-- `assets/craft/mesta/gor-1.webp` +0 −0
-- `assets/craft/mesta/gor-2.webp` +0 −0
-- `assets/craft/mesta/gor-3.webp` +0 −0
-- `assets/craft/mesta/gor-4.webp` +0 −0
-- `assets/craft/mesta/gor-5.webp` +0 −0
-- `assets/craft/mesta/gorod.webp` +0 −0
-- `assets/craft/mesta/lavka.webp` +0 −0
-- `assets/craft/mesta/les-1.webp` +0 −0
-- `assets/craft/mesta/les-2.webp` +0 −0
-- `assets/craft/mesta/les-3.webp` +0 −0
-- `assets/craft/mesta/les-4.webp` +0 −0
-- `assets/craft/mesta/les-5.webp` +0 −0
-- `assets/craft/mesta/lug-1.webp` +0 −0
-- `assets/craft/mesta/lug-2.webp` +0 −0
-- `assets/craft/mesta/lug-3.webp` +0 −0
-- `assets/craft/mesta/lug-4.webp` +0 −0
-- `assets/craft/mesta/lug-5.webp` +0 −0
-- `assets/craft/mesta/pob-1.webp` +0 −0
-- `assets/craft/mesta/pob-2.webp` +0 −0
-- `assets/craft/mesta/pob-3.webp` +0 −0
-- `assets/craft/mesta/pob-4.webp` +0 −0
-- `assets/craft/mesta/pob-5.webp` +0 −0
-- `assets/craft/mesta/pod-1.webp` +0 −0
-- …и ещё 14 файлов — см. полный патч
+- `assets/craft/ig/01.webp` +0 −0
+- `assets/craft/ig/02.webp` +0 −0
+- `assets/craft/ig/03.webp` +0 −0
+- `assets/craft/ig/04.webp` +0 −0
+- `assets/craft/ig/05.webp` +0 −0
+- `assets/craft/ig/06.webp` +0 −0
+- `assets/craft/ig/07.webp` +0 −0
+- `assets/craft/ig/08.webp` +0 −0
+- `assets/craft/ig/09.webp` +0 −0
+- `assets/craft/ig/10.webp` +0 −0
+- `assets/craft/ig/11.webp` +0 −0
+- `assets/craft/ig/12.webp` +0 −0
+- `assets/craft/ig/13.webp` +0 −0
+- `assets/craft/ig/14.webp` +0 −0
+- `assets/craft/ig/15.webp` +0 −0
+- `assets/craft/ig/16.webp` +0 −0
+- `assets/craft/ig/17.webp` +0 −0
+- `assets/craft/ig/18.webp` +0 −0
+- `assets/craft/ig/19.webp` +0 −0
+- `assets/craft/ig/20.webp` +0 −0
+- `assets/craft/ig/21.webp` +0 −0
+- `assets/craft/ig/22.webp` +0 −0
+- `assets/craft/ig/23.webp` +0 −0
+- `assets/craft/ig/24.webp` +0 −0
+- …и ещё 56 файлов — см. полный патч
+
+</details>
+
+<a id="v5.22.1"></a>
+## v5.22.1 — 13 декабря 2026
+
+🐛 Ремесло: переходы между вкладками алхимии (Книга, Настройки, Окрестности, Сумка) — открытие вкладки закрывает предыдущую; раньше прошлая вкладка оставалась на экране заблокированной и не отвечала на нажатия.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/5961018b...12beefdb) · 8 файлов, +170 −87
+
+<details><summary>Коммиты и файлы</summary>
+
+**Коммиты (1):**
+
+- [`12beefdb`](https://github.com/D1MANYCH/dnd-app/commit/12beefdb) v5.22.1: fix(ремесло): переходы между вкладками алхимии закрывают предыдущую вкладку
+
+**Файлы (8):**
+
+- `index.html` +60 −60
+- `docs/RELEASES.md` +68 −9
+- `app-craft.js` +10 −4
+- `sw.js` +6 −6
+- `version.js` +10 −2
+- `docs/map.md` +5 −5
+- `CHANGELOG.md` +6 −1
+- `app-craft-env.js` +5 −0
 
 </details>
 

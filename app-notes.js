@@ -1278,6 +1278,8 @@ function notesToggleMenu(ev) {
   _notesMenuOpen = !_notesMenuOpen;
   dd.style.display = _notesMenuOpen ? 'flex' : 'none';
   if (_notesMenuOpen) {
+    dd.style.left = ''; dd.style.right = '';
+    if (dd.getBoundingClientRect().left < 8) { dd.style.left = '0'; dd.style.right = 'auto'; }
     setTimeout(function() {
       document.addEventListener('click', _notesMenuClose, { once: true });
     }, 0);

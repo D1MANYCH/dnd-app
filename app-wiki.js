@@ -85,7 +85,8 @@ function wikiCrumbs(screen, trail, extra) {
     return '<button type="button" class="wiki-crumb" onclick="_wikiCrumbGo(' + n + ')">' + escapeHtml(z.t) + '</button><span class="wiki-crumb-sep" aria-hidden="true">›</span>';
   }).join("");
   if (_wikiCrumbActs.length > 200) _wikiCrumbActs = [];
-  var hasChar = typeof currentId !== "undefined" && currentId;
+  // ВИЗ-1: на корне справочника «← Назад» и так ведёт к персонажу — выход нужен только в глубине
+  var hasChar = typeof currentId !== "undefined" && currentId && trail.length > 1;
   // НАВ-4: одно звено дублирует заголовок — не показываем.
   bar.innerHTML = (trail.length > 1 ? '<div class="wiki-crumb-trail">' + html + '</div>' : "") + (extra || "") +
     (hasChar ? '<button type="button" class="wiki-crumb-exit" onclick="wikiExit()">✕ К персонажу</button>' : "");

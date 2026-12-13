@@ -1457,7 +1457,8 @@ button.chip:disabled { cursor: default; }
 .seg:is(.active, .is-active, [aria-pressed="true"], [aria-checked="true"]) {
   background: var(--action);
   color: var(--on-accent);
-  font-weight: var(--fw-semibold);
+  /* ВИЗ-1: жирность без смены ширины — иначе пилюля прыгает при переключении */
+  text-shadow: 0 0 0.6px currentColor, 0 0 0.6px currentColor;
 }
 @media (max-width: 640px), (pointer: coarse) {
   .seg { min-height: 44px; }
@@ -11073,9 +11074,7 @@ body {
   z-index: 200;
   /* Поповер третьего уровня стекла: токена --bg-card в теме нет, из-за него
      меню было полностью прозрачным и налезало на под-табы. */
-  background: var(--surface-pop, var(--surface-pop));
-  backdrop-filter: blur(var(--pop-blur, 30px));
-  -webkit-backdrop-filter: blur(var(--pop-blur, 30px));
+  background: linear-gradient(var(--bg-1), var(--bg-1)), var(--bg-0); /* ВИЗ-1: непрозрачно в обеих темах */
   border: 1px solid var(--border-soft);
   border-radius: var(--r-4);
   box-shadow: inset 0 1px 0 var(--glass-hi), var(--sh-2);
@@ -16283,6 +16282,7 @@ button.modal-close-bottom,
   :root body:not(.screen-home):not(.screen-page) .side-drawer.hidden { display: flex !important; }
   :root .drawer-overlay, :root .drawer-close { display: none; }
   :root .drawer-header { box-sizing: border-box; min-height: var(--rd-head-h); padding: 0 var(--sp-2) 0 31px; border-bottom: var(--rd-bar-line); }
+  :root .drawer-char-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :root .drawer-nav { padding: var(--sp-2) 0; }
   :root .drawer-group { padding: var(--sp-4) var(--sp-4) var(--sp-1) 31px; }
   :root .drawer-item, :root .drawer-settings-btn { min-height: 40px; padding: 0 var(--sp-4) 0 28px; gap: var(--sp-2); border-left-width: 3px; color: var(--text); font-size: var(--fs-18); font-weight: var(--fw-regular); transform: none; box-shadow: none; }
@@ -16744,6 +16744,8 @@ html[style*="--fs-zoom"] :is(#bgGlass, .home-art, .drawer-overlay, .confirm-moda
   .cr-why { flex-basis: 100%; order: -1; text-align: left; }
   .cr-why:empty { display: none; }
   .seg-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  /* ВИЗ-1: три варианта и «Лист характеристик» встают под подпись во всю ширину, а не как придётся */
+  .theme-picker-row > .seg-group:is(:has(> .seg:nth-child(3)), .stats-layout-picker-btns) { flex: 1 0 100%; margin-top: var(--sp-2); }
 }
 /* действия мастера — видимые кнопки, а не подчёркнутый текст */
 #screen-creator :is(.hp-act, .race-extras-btn:not(.done)) { box-sizing: border-box; min-height: 44px; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r-4); background: var(--accent-soft); color: var(--accent-ink); text-decoration: none; text-align: left; }
