@@ -21,7 +21,8 @@
     if (s && typeof s === "object") for (k in o) if (k in s) o[k] = s[k];
     return o;
   }
-  var AN = anLoad(), RM = !AN.move;
+  var AN = anLoad(), RM = !AN.move, LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches), LDT = 0;
+  function dpr() { return Math.min(window.devicePixelRatio || 1, LITE ? 2 : 3); }
   function anT() { var d = Math.min(0.1, Math.max(0, tNow - ANL)); ANL = tNow; ANT += d * [0, 0.4, 1][AN.liq]; return ANT; }
   var G = CRAFT_G, NC = G.NC, OI = G.OI, CELLS = G.cells, NB = G.NB, DI = G.DI, RI = G.RI, SECI = G.SECI, TOC = G.TOC;
   var DIRS = CRAFT_DIRS, O = [0, 0], EQK = ["sieve", "heat", "still", "settle"];
@@ -29,8 +30,8 @@
   var SECT = CRAFT_SECT, QN = CRAFT_QN, RINGN = CRAFT_RINGN;
   var LVN = {
     e: "Лёгкий: карта постоянная, знаки секторов видны; туман — только над неизученными местами; опасные зоны видны все; пунктир на все ингредиенты; травы не портятся.",
-    n: "Обычный: карта постоянная, знаки видны; опасные зоны видны в 2 клетках от метки; пунктир — max(1, мод), с экспертизой — всегда.",
-    h: "Трудный: каждая варка — новый осадок и опасные зоны, карта повёрнута или отражена, знаков секторов нет; туман везде, кроме 2 клеток вокруг метки и пройденного пути; известные места не показаны; пунктир только с экспертизой."
+    n: "Обычный: карта постоянная, знаки видны; опасные зоны видны в 2 клетках от метки; пунктир на все ингредиенты.",
+    h: "Трудный: каждая варка — новый осадок и опасные зоны, карта повёрнута или отражена, знаков секторов нет; туман везде, кроме 2 клеток вокруг метки и пройденного пути; известные места не показаны; пунктир на все ингредиенты."
   };
   var ICO = {
     drop: "M12 3v9M8.5 8.5L12 12l3.5-3.5M4 14c0 4 3.6 7 8 7s8-3 8-7",
@@ -448,14 +449,14 @@
   }
   function fit() {
     if (!cv) return;
-    var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 3);
+    var r = cv.getBoundingClientRect(), d = dpr();
     CW = r.width; CH = r.height; cv.width = Math.max(1, Math.round(CW * d)); cv.height = Math.max(1, Math.round(CH * d)); ctx.setTransform(d, 0, 0, d, 0, 0);
     RIMK = ""; MAPK = "";
   }
 
   // ---------- слои: обод (экран), карта и туман (пространство карты) ----------
   function paintRim(g) {
-    var d = Math.min(window.devicePixelRatio || 1, 3), c = document.createElement("canvas");
+    var d = dpr(), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(CW * d)); c.height = Math.max(1, Math.round(CH * d));
     var x = c.getContext("2d"), k, gr;
     x.setTransform(d, 0, 0, d, 0, 0);
@@ -557,7 +558,7 @@
     var c2 = document.createElement("canvas"); c2.width = c2.height = S;
     var y = c2.getContext("2d");
     y.filter = "blur(" + Math.max(1, Math.round(k * 0.14)) + "px)"; y.drawImage(t, 0, 0); y.filter = "none";
-    ringMarks(y, k, Math.min(window.devicePixelRatio || 1, 3), M);
+    ringMarks(y, k, dpr(), M);
     FOGC = c2;
   }
   function drawTex(g, tex, k) {
@@ -1428,7 +1429,7 @@
     B.eq = eqNow();
     K("status").innerHTML = B.done ? "" : IGMSG && IGMSG.n === B.steps.length ? IGMSG.h : statusText();
     var h = K("hand"), left = hintCap() - ST.added,
-      hint = left === Infinity ? "пунктир пути — всегда" + (PC.exp ? " (экспертиза)" : "") : hintCap() === 0 ? "пунктира нет — нужна экспертиза" : left > 0 ? "пунктир пути — ещё на " + left + " " + plural(left, "ингредиент", "ингредиента", "ингредиентов") : "пунктир кончился, дальше вслепую",
+      hint = left === Infinity ? "пунктир пути — всегда" : hintCap() === 0 ? "пунктира нет — нужна экспертиза" : left > 0 ? "пунктир пути — ещё на " + left + " " + plural(left, "ингредиент", "ингредиента", "ингредиентов") : "пунктир кончился, дальше вслепую",
       g0 = pick >= 0 ? craftIngBy(stOf(PU) ? stOf(PU).nm : "") : null;
     hint = hint.charAt(0).toUpperCase() + hint.slice(1);
     h.innerHTML = B.done ? "" : g0 && !kP(g0.n) ? "В руке: <b>" + g0.n + "</b>. Свойство неизвестно — бросьте в котёл, и оно запишется в Книгу." : g0 ? "В руке: <b>" + g0.n + "</b> — коснитесь ещё раз или «Бросить». " + hint + "." : "Выберите ингредиент на полке. " + hint + ".";
@@ -1657,7 +1658,7 @@
   }
   function liquidGL(g) {
     if (!glOk()) return;
-    var c = GL.c, gl = GL.gl, u = GL.u, q = Math.min(window.devicePixelRatio || 1, 2) * 0.75, S = Math.max(2, Math.round(2 * g.Rl * q));
+    var c = GL.c, gl = GL.gl, u = GL.u, q = (LITE ? 1 : Math.min(window.devicePixelRatio || 1, 2)) * 0.75, S = Math.max(2, Math.round(2 * g.Rl * q));
     if (c.width !== S) { c.width = c.height = S; gl.viewport(0, 0, S, S); }
     var k = S / (2 * g.Rl);
     gl.uniform2f(u.uR, S, S); gl.uniform2f(u.uC, (g.Rl - CAM[0] * g.s) * k, (g.Rl - CAM[1] * g.s) * k); gl.uniform2f(u.uW, S / 2, S / 2); gl.uniform1f(u.uS, g.s * k); gl.uniform1f(u.uRl, S / 2);
@@ -1714,7 +1715,7 @@
   function fireFx(g) {
     var t = AN.fire ? tNow : 0, h = Math.min(CW, CH) / 2, fl = !AN.fire ? 1 : 0.82 + 0.18 * Math.sin(t * 6.3) * Math.sin(t * 2.7);
     if (fireOk()) {
-      var c = GF.c, gl = GF.gl, u = GF.u, q = Math.min(window.devicePixelRatio || 1, 2) * 0.6, W = Math.max(2, Math.round(CW * q)), H = Math.max(2, Math.round(CH * q));
+      var c = GF.c, gl = GF.gl, u = GF.u, q = (LITE ? 1 : Math.min(window.devicePixelRatio || 1, 2)) * 0.6, W = Math.max(2, Math.round(CW * q)), H = Math.max(2, Math.round(CH * q));
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; gl.viewport(0, 0, W, H); }
       var k = W / CW;
       gl.uniform2f(u.uR, W, H); gl.uniform2f(u.uO, g.x * k, g.y * k); gl.uniform1f(u.uRc, g.Rc * k); gl.uniform1f(u.uH, h * k); gl.uniform1f(u.uT, AN.fire ? tNow : 3); gl.uniform1f(u.uL, 0); gl.uniform1f(u.uF, fl);
@@ -1787,7 +1788,7 @@
         hexAt(ctx, HP(g, CELLS[c]), g.s * 0.86); ctx.fillStyle = rgba(col, base * pul); ctx.fill(); ctx.strokeStyle = rgba(lock ? "#d5dbe6" : "#ffc08f", 0.55 * pul); ctx.lineWidth = 1; ctx.stroke();
       }
       var cc = HP(g, p.t);
-      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 12; hexAt(ctx, cc, g.s * 0.97); ctx.setLineDash([4, 3]); ctx.lineDashOffset = RM ? 0 : -tNow * 10; ctx.strokeStyle = lock ? "#d5dbe6" : "#ffc08f"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = LITE ? 0 : 12; hexAt(ctx, cc, g.s * 0.97); ctx.setLineDash([4, 3]); ctx.lineDashOffset = RM ? 0 : -tNow * 10; ctx.strokeStyle = lock ? "#d5dbe6" : "#ffc08f"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
       if (lock) lockFx(cc[0], cc[1], g.s * 0.5, "#d5dbe6");
       LBL = [p.n, cc[0], cc[1] - g.s * 1.55, lock ? "#d5dbe6" : "#ffd2a8", Math.round(Math.max(13, Math.min(17, g.s * 0.95)))];
     }
@@ -1836,7 +1837,7 @@
     if (flask) return;
     var m = HP(g, PV), bob = RM ? 0 : Math.sin(tNow * 2.6) * g.s * 0.07, sx = shake ? Math.sin(tNow * 70) * shake * g.s * 0.28 : 0, x = m[0] + sx, y = m[1] + bob - g.s * 0.08, r = Math.max(7, g.s * 0.62);
     ctx.globalAlpha = 0.45; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(m[0] + 2, m[1] + r * 0.6, r * 0.8, r * 0.3, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.save(); ctx.shadowColor = "rgba(243,133,54,.9)"; ctx.shadowBlur = 16; dpath(x, y, r);
+    ctx.save(); ctx.shadowColor = "rgba(243,133,54,.9)"; ctx.shadowBlur = LITE ? 0 : 16; dpath(x, y, r);
     var lg = ctx.createLinearGradient(x, y - r, x, y + r);
     lg.addColorStop(0, "#ffe2c6"); lg.addColorStop(0.45, NAV); lg.addColorStop(1, "#9c3f15"); ctx.fillStyle = lg; ctx.fill(); ctx.restore();
     ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x - r, y); ctx.lineTo(x, y); ctx.closePath(); ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fill();
@@ -1862,7 +1863,7 @@
       ctx.globalAlpha = 0.2 + 0.45 * e; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(c[0], c[1], s * (1.3 - 0.55 * e), s * (0.6 - 0.25 * e), 0, 0, TAU); ctx.fill();
       var sc = (3.2 - 1.6 * e) * s / 24;
       ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * e; ctx.translate(c[0], c[1] - (1 - e) * s * 2.4); ctx.rotate((1 - e) * 1.6); ctx.scale(sc, sc); ctx.translate(-12, -12);
-      ctx.lineWidth = 3.2; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(3,7,15,.85)"; ctx.stroke(P2[f.kind].f); ctx.shadowColor = "rgba(255,255,255,.55)"; ctx.shadowBlur = 10; ctx.fillStyle = f.col; ctx.fill(P2[f.kind].f);
+      ctx.lineWidth = 3.2; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(3,7,15,.85)"; ctx.stroke(P2[f.kind].f); ctx.shadowColor = "rgba(255,255,255,.55)"; ctx.shadowBlur = LITE ? 0 : 10; ctx.fillStyle = f.col; ctx.fill(P2[f.kind].f);
       ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(5,13,30,.55)"; ctx.lineWidth = 1.4; ctx.lineCap = "round"; ctx.stroke(P2[f.kind].s); ctx.restore();
     });
     ctx.globalAlpha = 1;
@@ -1930,7 +1931,7 @@
         var k = Math.min(1, Math.max(0, (a - 1.9 - i * 0.15) / 0.3));
         if (k <= 0) continue;
         var dx = (i - (q - 1) / 2) * L * 0.15, dy = g.y + L * 0.83, rr = L * 0.05 * back(k);
-        ctx.save(); ctx.shadowColor = NAV; ctx.shadowBlur = 10; dpath(cx + dx, dy, rr); ctx.fillStyle = NAV; ctx.fill(); ctx.restore();
+        ctx.save(); ctx.shadowColor = NAV; ctx.shadowBlur = LITE ? 0 : 10; dpath(cx + dx, dy, rr); ctx.fillStyle = NAV; ctx.fill(); ctx.restore();
       }
       if (!RM && q >= 2 && Math.random() < dt * (q === 3 ? 16 : 6)) {
         var an = Math.random() * TAU, r2 = R * (1.1 + Math.random() * 0.5) / g.s;
@@ -1947,14 +1948,16 @@
     FX.pt = FX.pt.filter(function (p) { return p.age < p.life; });
     FX.pt.forEach(function (p) {
       var c = UP(g, p.u), k = p.age / p.life;
-      if (p.kind === "spark") { ctx.save(); ctx.shadowColor = p.col; ctx.shadowBlur = 10; star(c[0], c[1], p.sz * (1 - k * 0.5), p.col, Math.sin(k * Math.PI)); ctx.restore(); }
-      else if (p.kind === "orb") { ctx.save(); ctx.shadowColor = "#bfe6ff"; ctx.shadowBlur = 8; dot(c[0], c[1], p.sz, p.col, 1 - k * 0.6); ctx.restore(); }
+      if (p.kind === "spark") { ctx.save(); ctx.shadowColor = p.col; ctx.shadowBlur = LITE ? 0 : 10; star(c[0], c[1], p.sz * (1 - k * 0.5), p.col, Math.sin(k * Math.PI)); ctx.restore(); }
+      else if (p.kind === "orb") { ctx.save(); ctx.shadowColor = "#bfe6ff"; ctx.shadowBlur = LITE ? 0 : 8; dot(c[0], c[1], p.sz, p.col, 1 - k * 0.6); ctx.restore(); }
       else if (p.kind === "smoke") { ctx.globalAlpha = (1 - k) * 0.32; ctx.beginPath(); ctx.arc(c[0], c[1], g.s * (0.35 + k * 1.1), 0, TAU); ctx.fillStyle = p.col; ctx.fill(); ctx.globalAlpha = 1; }
       else dot(c[0], c[1], p.sz * (p.kind === "dust" ? 1.2 : 1), p.col, 1 - k);
     });
   }
   function frame() {
     if (!SCR || SCR.classList.contains("hidden")) { RUN = false; return; }
+    if (LITE && performance.now() - LDT < 31) { requestAnimationFrame(frame); return; }
+    LDT = performance.now();
     var t = now(), dt = Math.min(0.05, t - (lastT || t));
     lastT = t; tNow = t;
     if (STOPEN) stDraw();
@@ -1962,7 +1965,7 @@
       if (!camMode) setCam(CW < 560 ? "follow" : "all", true);
       var f = RM ? 1 : Math.min(1, dt * 5), tv = camMode === "all" ? MR : VR_F, ct = camTarget();
       VR += (tv - VR) * f; CAM = [CAM[0] + (ct[0] - CAM[0]) * f, CAM[1] + (ct[1] - CAM[1]) * f];
-      var g = geo(), d = Math.min(window.devicePixelRatio || 1, 3), rk = CW + "|" + CH + "|" + d + "|" + FONTV + "|" + SV.diff;
+      var g = geo(), d = dpr(), rk = CW + "|" + CH + "|" + d + "|" + FONTV + "|" + SV.diff;
       if (rk !== RIMK || !RIMC) { RIMK = rk; paintRim(g); }
       var k = Math.min(110, Math.round(g.Rl / VR_F * d * 4) / 4), mk = k + "|" + FONTV;
       if (mk !== MAPK || !MAPC) { MAPK = mk; paintMap(k, d); }

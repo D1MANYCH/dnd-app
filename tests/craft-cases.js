@@ -243,8 +243,8 @@ function craftCases(t, group) {
   });
 
   t("Пунктир по сложности", function () {
-    return craftHintCap('e', 0, false) === Infinity && craftHintCap('n', 3, false) === 3 && craftHintCap('n', -1, false) === 1 &&
-      craftHintCap('n', 1, true) === Infinity && craftHintCap('h', 3, false) === 0 && craftHintCap('h', 3, true) === 3 ? true : "пороги";
+    return craftHintCap('e', 0, false) === Infinity && craftHintCap('n', 3, false) === Infinity && craftHintCap('n', -1, false) === Infinity &&
+      craftHintCap('n', 1, true) === Infinity && craftHintCap('h', 3, false) === Infinity && craftHintCap('h', 3, true) === Infinity ? true : "пороги";
   });
 
   t("Симметрии: обратная к каждой из 12 возвращает клетку", function () {

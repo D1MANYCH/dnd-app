@@ -275,11 +275,9 @@ function craftLevel(diff, hseed, hzOn) {
   lv.xi = craftXfInv(lv.xk); lv.mud = craftMudOf(lv.hz);
   return lv;
 }
-// сколько ингредиентов показывают пунктир: лёгкий — все; обычный — max(1, мод), экспертиза — все; трудный — только экспертиза
+// сколько ингредиентов показывают пунктир: на всех сложностях — все
 function craftHintCap(diff, mod, exp) {
-  if (diff === 'e') return Infinity;
-  if (diff === 'h') return exp ? Math.max(1, mod) : 0;
-  return exp ? Infinity : Math.max(1, mod);
+  return Infinity;
 }
 
 // ---------- варка: состояние и действия ----------
