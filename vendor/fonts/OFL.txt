@@ -1,4 +1,5 @@
 Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12) EBGaramond-Italic[wght].ttf: Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+Old Standard TT (old-standard-tt-*.woff2): Copyright (c) 2006-2011, Alexey Kryukov, with Reserved Font Name "Old Standard".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

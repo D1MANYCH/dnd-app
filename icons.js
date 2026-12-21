@@ -240,7 +240,7 @@
     }
     var p = _qsIconIndex[icon] || _qsIconIndex.fire;
     var s = Math.round(size * 0.72);
-    return '<span class="qsi" style="' + box + ';--qc:' + p.color + '" aria-hidden="true"><svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none"' +
+    return '<span class="qsi" data-qs="' + p.id + '" style="' + box + ';--qc:' + p.color + '" aria-hidden="true"><svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none"' +
       ' stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + p.d + '</svg></span>';
   }
 

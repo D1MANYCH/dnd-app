@@ -2333,7 +2333,8 @@
   function warmPics() {
     if (warmed || !("serviceWorker" in navigator) || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
     warmed = true;
-    var L = ["fon-les-pk", "fon-les", "fon-pk", "fon-sumka-pk", "fon-sumka", "fon-tel", "kolba-bad", "kolba-ok", "mesta/gorod", "mesta/lavka"], i, t;
+    var de = document.documentElement, fl = de.hasAttribute("data-got") && de.getAttribute("data-theme") === "light" ? "-l" : "";
+    var L = ["fon-les-pk", "fon-les", "fon-pk", "fon-sumka-pk", "fon-sumka", "fon-tel"].map(function (n) { return n + fl; }).concat(["kolba-bad", "kolba-ok", "mesta/gorod", "mesta/lavka"]), i, t;
     for (i = 1; i <= 64; i++) L.push("ig/" + (i < 10 ? "0" : "") + i);
     CRAFT_TER.forEach(function (x) { for (t = 1; t <= 5; t++) L.push("mesta/" + x.id + "-" + t); });
     var go = function () { L.forEach(function (n) { fetch("assets/craft/" + n + ".webp").catch(function () {}); }); };

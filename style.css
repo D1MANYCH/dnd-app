@@ -9,6 +9,11 @@
 @font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 400; font-display: swap; src: url('vendor/fonts/eb-garamond-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('vendor/fonts/eb-garamond-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 700; font-display: swap; src: url('vendor/fonts/eb-garamond-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* ГОТ-1: заголовки оформления «Готика» (OFL); грузится только под [data-got] */
+@font-face { font-family: 'Old Standard TT'; font-style: normal; font-weight: 400; font-display: swap; src: url('vendor/fonts/old-standard-tt-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Old Standard TT'; font-style: normal; font-weight: 700; font-display: swap; src: url('vendor/fonts/old-standard-tt-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Old Standard TT'; font-style: normal; font-weight: 400; font-display: swap; src: url('vendor/fonts/old-standard-tt-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Old Standard TT'; font-style: normal; font-weight: 700; font-display: swap; src: url('vendor/fonts/old-standard-tt-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
   color-scheme: dark;
@@ -17035,3 +17040,876 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
   .craft-hub-later { padding-left: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { .craft-hub-card::before { transition: none; } }
+
+/* ============================================
+   ГОТ-1: оформление «Готика» (проба) — всё под :root[data-got] (ключ dnd_got, атрибут data-got на <html>).
+   Тёмная «Крипта» — гравюра алтаря при свече, светлая «Собор» — высокий неф
+   днём. Фон #gotBg (app-settings.js → _applyGotBg) заменяет космос; кадр
+   гравюры держит пропорции 672×1456, поэтому свеча и луч стоят в процентах.
+============================================ */
+:root[data-got][data-theme] {
+  --got-base: #0d171f;
+  --got-text: #ebe2cb; --got-dim: #c4b89c; --got-mute: #978c74;
+  --got-line: rgba(235, 226, 203, 0.13);
+  --got-glow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.85);
+  --got-art: url('assets/got/bg-d4.webp');
+  --got-art-w: min(calc(100vw / var(--fs-zoom, 1)), 560px);
+  --bg-0: var(--got-base);
+  --bg-1: rgba(13, 23, 31, 0.66);
+  --bg-2: rgba(235, 226, 203, 0.05);
+  --bg-3: rgba(235, 226, 203, 0.09);
+  --surface-sticky: rgba(13, 23, 31, 0.78);
+  --surface-pop: rgba(17, 29, 39, 0.95);
+  --glass-hi: rgba(235, 226, 203, 0.08);
+  --border: rgba(235, 226, 203, 0.16);
+  --border-soft: rgba(235, 226, 203, 0.10);
+  --text: var(--got-text); --text-dim: var(--got-dim); --text-mute: var(--got-mute);
+  --overlay: rgba(4, 8, 12, 0.6);
+  --font-display: 'Old Standard TT', var(--font-book);
+  --got-mask: #000;
+  --got-scrim: rgba(13, 23, 31, 0.55);
+  --got-dust: rgba(255, 214, 150, 0.9); --got-dust-day: rgba(255, 248, 230, 0.95);
+  --got-flame: rgba(255, 186, 104, 0.34); --got-flame-0: rgba(255, 186, 104, 0);
+  --got-beam: rgba(255, 246, 222, 0.42); --got-beam-0: rgba(255, 246, 222, 0);
+}
+:root[data-got][data-theme="light"] {
+  --got-base: #ebdec3;
+  --got-text: #2a2017; --got-dim: #352a1d; --got-mute: #4a3b29;
+  --got-line: rgba(42, 32, 23, 0.16);
+  --got-glow: 0 0 2px rgba(245, 236, 214, 1), 0 0 12px rgba(245, 236, 214, 0.95), 0 0 26px rgba(245, 236, 214, 0.85);
+  --got-art: url('assets/got/bg-l8.webp');
+  --got-scrim: rgba(235, 222, 195, 0.88);
+  --bg-1: rgba(240, 230, 208, 0.66);
+  --bg-2: rgba(42, 32, 23, 0.05);
+  --bg-3: rgba(42, 32, 23, 0.09);
+  --surface-sticky: rgba(235, 222, 195, 0.82);
+  --surface-pop: rgba(241, 232, 212, 0.96);
+  --glass-hi: rgba(255, 250, 238, 0.5);
+  --border: rgba(42, 32, 23, 0.2);
+  --border-soft: rgba(42, 32, 23, 0.12);
+  --overlay: rgba(42, 32, 23, 0.35);
+}
+/* Цвет действия следует за акцентом пользователя; не выбран — киноварь */
+:root[data-got][data-got-acc][data-theme] {
+  --accent: #d97a5a; --accent-hi: #e6927a; --accent-lo: #d0694a;
+  --accent-soft: rgba(200, 96, 63, 0.14); --accent-glow-token: rgba(200, 96, 63, 0.32);
+  --on-accent: #1a0a05; --accent-ink: var(--accent); --accent-fill: var(--accent);
+}
+:root[data-got][data-got-acc][data-theme="light"] {
+  --accent: #9b2d1f; --accent-hi: #b23a29; --accent-lo: #7f2216;
+  --accent-soft: rgba(155, 45, 31, 0.10); --accent-glow-token: rgba(155, 45, 31, 0.25);
+  --on-accent: #f6ecd8; --accent-ink: var(--accent); --accent-fill: var(--accent);
+}
+:root[data-got] #bgCanvas, :root[data-got] #bgGlass { display: none !important; }
+.got-only { display: none; }
+:root[data-got] .got-only { display: inline; }
+:root[data-got] .got-hide { display: none; }
+
+/* --- Фон: гравюра комнаты, маской уходит в ровный цвет низа --- */
+#gotBg { position: fixed; inset: 0; z-index: -2; pointer-events: none; overflow: hidden; }
+/* На остальных экранах картинка приглушена до ГОТ-4 (свои комнаты) */
+body:not(.screen-home) #gotBg { opacity: 0.16; }
+/* Телефон и планшет: на главной картинка прокручивается вместе с текстом,
+   иначе при прокрутке меню наезжает на гравюру */
+@media (max-width: 899px) { body.screen-home #gotBg { position: absolute; } }
+.got-bg-frame {
+  position: absolute; top: calc(var(--got-art-w) * -0.1); left: 50%;
+  width: var(--got-art-w); aspect-ratio: 672 / 1456;
+  transform: translateX(-50%);
+  background: var(--got-art) center top / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, var(--got-mask) 36%, transparent 58%);
+  mask-image: linear-gradient(180deg, var(--got-mask) 36%, transparent 58%);
+}
+.got-bg-frame::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--got-art-w) * 0.1 + 100px); background: linear-gradient(180deg, var(--got-scrim) 0, var(--got-scrim) calc(var(--got-art-w) * 0.1 + 64px), transparent); }
+@media (min-width: 561px) and (max-width: 899px) {
+  .got-bg-frame {
+    -webkit-mask-image: linear-gradient(180deg, var(--got-mask) 36%, transparent 58%), linear-gradient(90deg, transparent, var(--got-mask) 14%, var(--got-mask) 86%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, var(--got-mask) 36%, transparent 58%), linear-gradient(90deg, transparent, var(--got-mask) 14%, var(--got-mask) 86%, transparent);
+    mask-composite: intersect;
+  }
+}
+@media (min-width: 900px) {
+  :root[data-got][data-theme] { --got-art-w: calc(100vh / var(--fs-zoom, 1) * 0.71); }
+  .got-bg-frame {
+    top: 0; left: 0; transform: none;
+    -webkit-mask-image: linear-gradient(180deg, var(--got-mask) 60%, transparent 70%), linear-gradient(90deg, var(--got-mask) 60%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, var(--got-mask) 60%, transparent 70%), linear-gradient(90deg, var(--got-mask) 60%, transparent);
+    mask-composite: intersect;
+  }
+  .got-bg-frame::before { display: none; }
+}
+/* Пылинки в свете свечи (вверх) и в луче окна (вниз) */
+.got-mote {
+  position: absolute; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%; opacity: 0;
+  background: var(--got-dust); box-shadow: 0 0 5px var(--got-dust);
+  animation: got-up 9s linear infinite;
+}
+.got-mote--down {
+  background: var(--got-dust-day); box-shadow: 0 0 5px var(--got-dust-day);
+  animation-name: got-down;
+}
+.got-flame {
+  position: absolute; left: 31%; top: 42%; width: 56%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, var(--got-flame), var(--got-flame-0) 62%);
+  mix-blend-mode: screen;
+  animation: got-flick 3.4s ease-in-out infinite;
+}
+.got-beam {
+  position: absolute; left: 74%; top: 28.5%; width: 24%; height: 42%;
+  transform: translate(-50%, -50%) rotate(21deg);
+  background: linear-gradient(90deg, var(--got-beam-0), var(--got-beam), var(--got-beam-0));
+  filter: blur(8px); mix-blend-mode: screen;
+  animation: got-breathe 8s ease-in-out infinite;
+}
+@keyframes got-up { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 0.95; } 100% { transform: translate(-18px, -110px); opacity: 0; } }
+@keyframes got-down { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translate(-34px, 46px); opacity: 0; } }
+@keyframes got-flick { 0%, 100% { opacity: 0.5; } 30% { opacity: 0.78; } 55% { opacity: 0.58; } 75% { opacity: 0.86; } }
+@keyframes got-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) {
+  .got-mote { display: none; }
+  .got-flame, .got-beam { animation: none; }
+}
+
+/* --- Главный экран: картинка сверху, под ней герой, «Продолжить», меню --- */
+:root[data-got] #screen-home { position: relative; }
+:root[data-got] #screen-home .home-art { display: none; }
+:root[data-got] #screen-home .home-brand,
+:root[data-got] #screen-home .home-hero,
+:root[data-got] #screen-home .home-menu-row { animation: none; }
+:root[data-got] .home-brand { display: flex; position: absolute; top: 18px; left: 24px; margin: 0; padding: 0; z-index: 1; }
+:root[data-got] .home-brand-text {
+  font-family: var(--font-display); font-weight: 400; font-size: calc(21px * var(--fs-scale));
+  color: var(--got-text); text-shadow: var(--got-glow);
+}
+:root[data-got] .home-brand-text i { display: none; }
+:root[data-got][data-theme="light"] .home-brand-text { font-weight: 700; }
+
+:root[data-got] .home-hero { order: -1; flex: 0 0 auto; align-items: flex-start; text-align: left; gap: 6px; padding: 0 24px; border-left: 0; }
+:root[data-got] .home-hero-emblem { display: none; }
+:root[data-got] .home-hero-text { display: flex; flex-direction: column; gap: 6px; text-shadow: var(--got-glow); }
+:root[data-got] .home-hero-cap { margin: 0; font-size: calc(16px * var(--fs-scale)); letter-spacing: 0; text-transform: none; color: var(--got-dim); }
+:root[data-got] .home-hero .home-hero-name {
+  font-family: var(--font-display); font-weight: 400; font-size: calc(42px * var(--fs-scale)); line-height: 1.04;
+  color: var(--got-text); white-space: normal; overflow-wrap: anywhere;
+}
+:root[data-got] .home-hero-sub { margin: 0; font-size: calc(19px * var(--fs-scale)); color: var(--got-dim); white-space: normal; }
+:root[data-got] .home-hero-chips { margin: 0; gap: 0 8px; align-items: center; font-size: calc(17px * var(--fs-scale)); color: var(--got-dim); font-variant-numeric: tabular-nums; }
+:root[data-got] .home-chip { gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; font-weight: 400; }
+:root[data-got] .home-chip-ico { display: none; }
+:root[data-got] .home-chip:first-child::before { content: "Хиты"; }
+:root[data-got] .home-chip + .home-chip::before { content: "·"; color: var(--got-mute); margin-right: 2px; }
+
+:root[data-got] .home-menu { max-width: none; padding-right: 0; }
+:root[data-got] .home-menu-list { display: flex; flex-wrap: wrap; }
+:root[data-got] .home-menu-row { flex: 0 0 calc(100% - 48px); margin: 0 24px; }
+:root[data-got] .home-menu-row + .home-menu-row { border-top: 0; }
+:root[data-got] .home-menu-row--primary + .home-menu-row { border-top: 1px solid var(--got-line); }
+:root[data-got] .home-menu-item {
+  flex-wrap: wrap; column-gap: 14px; row-gap: 2px;
+  min-height: 60px; padding: 10px 0; border-left: 0; color: var(--got-text);
+}
+:root[data-got] .home-menu-label { font-family: var(--font-book); font-size: calc(20px * var(--fs-scale)); font-weight: 400; }
+:root[data-got] .home-menu-hint {
+  flex: 0 0 100%; margin: 0; padding-left: calc(var(--home-bullet) + 14px);
+  font-size: calc(16px * var(--fs-scale)); color: var(--got-mute);
+}
+:root[data-got] .home-bullet { border-color: var(--accent); }
+:root[data-got] .home-menu-sub { padding: 0 0 var(--sp-3) 26px; }
+:root[data-got] .home-menu-subitem { font-size: calc(18px * var(--fs-scale)); color: var(--got-dim); border-left: 0; }
+:root[data-got] .home-menu-row:has(#home-menu-settings) { border-bottom: 1px solid var(--got-line); }
+
+/* «Продолжить» — залитая кнопка цветом действия сразу под героем */
+:root[data-got] .home-menu-row--primary { padding: 14px 0 20px; }
+:root[data-got] .home-menu-row--primary:has(> .home-menu-item:disabled) { display: none; }
+:root[data-got] .home-menu-row--primary > .home-menu-item {
+  flex-wrap: nowrap; justify-content: center; gap: 10px;
+  min-height: 56px; padding: 0 20px; border-radius: 6px;
+  background: var(--accent); color: var(--on-accent);
+}
+:root[data-got] .home-menu-row--primary .home-bullet,
+:root[data-got] .home-menu-row--primary .home-menu-hint,
+:root[data-got] .home-menu-row--primary .home-menu-label::after { display: none; }
+:root[data-got] .home-menu-row--primary .home-menu-label { font-weight: 600; }
+:root[data-got] .home-menu-row--primary > .home-menu-item::after {
+  content: "→"; font-size: calc(20px * var(--fs-scale)); line-height: 1;
+  transition: transform var(--t2) var(--ez-out);
+}
+:root[data-got] .home-menu-row--primary > .home-menu-item:not(:disabled):focus-visible {
+  transform: none; color: var(--on-accent); outline: 2px solid var(--got-text); outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--got-base), 0 0 0 4px var(--got-text);
+}
+:root[data-got] .home-menu-row--primary > .home-menu-item:not(:disabled):active { transform: none; background: var(--accent-lo); }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-got] .home-menu-row--primary > .home-menu-item:not(:disabled):hover { transform: none; color: var(--on-accent); background: var(--accent-hi); }
+  :root[data-got] .home-menu-row--primary > .home-menu-item:not(:disabled):hover::after { transform: translateX(4px); }
+}
+
+/* «О версии» и «Поддержать проект» — мелкие ссылки в строку под меню */
+:root[data-got] .home-menu-row:has(#home-menu-about),
+:root[data-got] #home-menu-support-row { flex: 0 0 auto; border-top: 0; }
+:root[data-got] .home-menu-row:has(#home-menu-about) { margin-right: 6px; }
+:root[data-got] #home-menu-about,
+:root[data-got] #home-menu-support { flex-wrap: nowrap; gap: 6px; min-height: 44px; padding: 14px 0; color: var(--got-mute); }
+:root[data-got] #home-menu-support-row { margin-left: 0; }
+:root[data-got] #home-menu-support .home-menu-label::before { content: "· "; }
+:root[data-got] #home-menu-about .home-bullet,
+:root[data-got] #home-menu-support .home-bullet,
+:root[data-got] #home-menu-support .home-menu-hint { display: none; }
+:root[data-got] #home-menu-about .home-menu-label,
+:root[data-got] #home-menu-support .home-menu-label { font-size: calc(16px * var(--fs-scale)); }
+:root[data-got] #home-menu-about .home-menu-hint { flex: 0 1 auto; padding-left: 0; }
+:root[data-got] #home-menu-about .home-menu-hint.is-update { color: var(--accent); }
+:root[data-got] .home-install { padding: 0 24px; }
+:root[data-got] .home-install .install-btn {
+  width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; color: var(--got-mute); font-size: calc(16px * var(--fs-scale)); font-weight: 400;
+}
+
+@media (max-width: 899px) {
+  :root[data-got] .home-stage { gap: 0; max-width: 560px; padding: calc(var(--got-art-w) * 1.04) 0 var(--sp-6); }
+}
+@media (min-width: 900px) {
+  :root[data-got] #screen-home { padding-left: var(--got-art-w); }
+  :root[data-got] #screen-home .home-menu { display: contents; }
+  :root[data-got] .home-brand { position: static; order: -2; margin: 0 24px 24px; }
+  :root[data-got] .home-stage {
+    flex-direction: column; align-items: stretch; justify-content: center;
+    gap: 0; max-width: 560px; padding: 56px 24px;
+  }
+  :root[data-got] .home-brand-text { font-size: calc(26px * var(--fs-scale)); }
+  :root[data-got] .home-hero .home-hero-name { font-size: calc(56px * var(--fs-scale)); line-height: 1; }
+  :root[data-got] .home-hero-sub { font-size: calc(20px * var(--fs-scale)); }
+  :root[data-got] .home-hero-chips { font-size: calc(18px * var(--fs-scale)); }
+  :root[data-got] .home-menu-row--primary > .home-menu-item { width: 280px; }
+}
+
+/* ============================================
+   ГОТ-2: выбор персонажа — колода карт. Гравюры классов (assets/got/cls)
+   — маски белого штриха: цвет даёт тема (слоновая кость / чернила).
+   Герой экрана — плашка #char-hero: гравюра, имя, «Продолжить →».
+============================================ */
+.got-card-art, .got-hero-art, .got-empty-art, .char-hero-go { display: none; }
+:root[data-got] .got-card-art::before, :root[data-got] .got-hero-art::before, :root[data-got] .got-empty-art i {
+  content: ""; position: absolute; background: currentColor;
+  -webkit-mask: var(--art) center bottom / contain no-repeat; mask: var(--art) center bottom / contain no-repeat;
+}
+
+/* --- Герой экрана --- */
+:root[data-got] #char-hero {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: stretch;
+  gap: 0; padding: 0; margin: 4px 0 32px; text-align: left;
+}
+:root[data-got] #char-hero.is-empty { display: none; }
+:root[data-got] #char-hero .home-hero-emblem {
+  display: block; position: relative; width: 100%; height: clamp(260px, 40vh, 340px);
+  margin: 0 0 -28px; border: 0; border-radius: 0; background: none; overflow: visible;
+  color: var(--got-text);
+}
+:root[data-got] #char-hero .home-hero-img { display: none; }
+/* Свеча слева сверху — единственный тёплый свет на гравюре */
+:root[data-got] #char-hero .home-hero-emblem::before {
+  content: ""; position: absolute; inset: 0 8% 18%;
+  background: radial-gradient(closest-side at 38% 40%, var(--got-flame), var(--got-flame-0));
+}
+:root[data-got] .got-hero-art { display: block; position: absolute; inset: 0; }
+:root[data-got] .got-hero-art::before {
+  inset: 0;
+  -webkit-mask: var(--art) center bottom / contain no-repeat, linear-gradient(180deg, var(--got-mask) 62%, transparent 96%);
+  -webkit-mask-composite: source-in;
+  mask: var(--art) center bottom / contain no-repeat, linear-gradient(180deg, var(--got-mask) 62%, transparent 96%);
+  mask-composite: intersect;
+}
+:root[data-got] .got-hero-art.is-letter, :root[data-got] .got-card-art.is-letter {
+  display: grid; place-items: center; font-family: var(--font-display); color: var(--got-mute);
+}
+:root[data-got] .got-hero-art.is-letter { font-size: calc(140px * var(--fs-scale)); }
+:root[data-got] #char-hero .home-hero-text { position: relative; gap: 6px; }
+:root[data-got] #char-hero .home-hero-name { font-size: calc(40px * var(--fs-scale)); }
+:root[data-got] #char-hero .char-hero-actions {
+  gap: 4px 18px; margin-top: 16px; padding-top: 0; border-top: 0;
+}
+:root[data-got] .char-hero-go {
+  display: flex; flex: 0 0 100%; align-items: center; justify-content: center; gap: 10px;
+  min-height: 56px; margin: 0 0 6px; padding: 0 20px; border: 0; border-radius: 6px;
+  background: var(--accent); color: var(--on-accent); box-shadow: none;
+  font-family: var(--font-book); font-size: calc(20px * var(--fs-scale)); font-weight: 600; cursor: pointer;
+  transition: background var(--t1) var(--ez-out);
+}
+:root[data-got] .char-hero-go::after { content: "→"; line-height: 1; transition: transform var(--t2) var(--ez-out); }
+:root[data-got] .char-hero-go:focus-visible { outline: 2px solid var(--got-text); outline-offset: 3px; }
+:root[data-got] .char-hero-go:active { background: var(--accent-lo); }
+@media (hover: hover) {
+  :root[data-got] .char-hero-go:hover { background: var(--accent-hi); }
+  :root[data-got] .char-hero-go:hover::after { transform: translateX(4px); }
+}
+:root[data-got] #char-hero .char-hero-act { font-family: var(--font-book); font-size: calc(16px * var(--fs-scale)); color: var(--got-mute); }
+
+/* --- Колода --- */
+:root[data-got] #screen-characters .page-title { font-weight: 400; font-size: calc(26px * var(--fs-scale)); }
+:root[data-got] #screen-characters .page-title::before { display: none; }
+:root[data-got] #screen-characters .page-title { padding-left: 0; }
+:root[data-got] #screen-characters .page-head { background: none; }
+:root[data-got] #character-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 22px 14px; margin: 0;
+}
+:root[data-got] #character-list .char-menu-row { flex: none; margin: 0; border: 0; animation: none; }
+:root[data-got] #character-list .char-ed-group,
+:root[data-got] #character-list .empty-list { grid-column: 1 / -1; }
+:root[data-got] #character-list .home-menu-item {
+  flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px;
+  min-height: 0; padding: 0; border: 0; text-align: left; color: var(--got-dim);
+}
+:root[data-got] #character-list .home-menu-item:hover,
+:root[data-got] #character-list .home-menu-item:focus-visible { transform: none; background: none; }
+:root[data-got] #character-list .home-bullet { display: none; }
+:root[data-got] .got-card-art {
+  display: block; position: relative; aspect-ratio: 3 / 4; margin-bottom: 6px;
+  border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--got-line);
+  color: var(--got-dim); transition: color var(--t2) var(--ez-out), box-shadow var(--t2) var(--ez-out);
+}
+:root[data-got] .got-card-art::before { inset: 10px 6px 0; }
+:root[data-got] .got-card-art.is-letter { font-size: calc(48px * var(--fs-scale)); }
+:root[data-got] #character-list .home-menu-label {
+  font-family: var(--font-display); font-size: calc(18px * var(--fs-scale)); line-height: 1.15;
+  color: var(--got-text); overflow-wrap: anywhere;
+}
+:root[data-got] #character-list .home-menu-hint {
+  flex: none; margin: 0; padding: 0; white-space: normal; font-size: calc(14px * var(--fs-scale)); color: var(--got-mute);
+}
+/* Карта героя в плашке и карта под курсором — освещены */
+:root[data-got] #character-list .is-plate .got-card-art,
+:root[data-got] #character-list .home-menu-item:focus-visible .got-card-art {
+  color: var(--got-text);
+  background: radial-gradient(closest-side at 40% 38%, var(--got-flame), var(--got-flame-0)), var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--got-dim);
+}
+@media (hover: hover) {
+  :root[data-got] #character-list .home-menu-item:hover .got-card-art { color: var(--got-text); box-shadow: inset 0 0 0 1px var(--got-dim); }
+}
+:root[data-got] #character-list .home-menu-item.is-selected .got-card-art { box-shadow: inset 0 0 0 2px var(--accent); }
+:root[data-got] #character-list .home-menu-item.is-selected .home-menu-label { color: var(--accent); }
+:root[data-got] #screen-characters .char-menu-actions { margin-top: 32px; border-top: 0; }
+:root[data-got] #screen-characters .char-menu-actions .home-menu-row { flex: 0 0 100%; margin: 0; }
+
+/* --- Пустая колода: три гравюры вместо серой фразы --- */
+:root[data-got] #character-list .empty-list { padding: 8px 0 0; font-style: normal; color: var(--got-dim); }
+:root[data-got] .got-empty-art { display: flex; justify-content: center; height: 230px; color: var(--got-dim); }
+:root[data-got] .got-empty-art i { position: relative; flex: 0 0 120px; margin: 0 -18px; }
+:root[data-got] .got-empty-art i::before { content: none; }
+:root[data-got] .got-empty-art i { background: currentColor; }
+:root[data-got] .got-empty-art i:nth-child(2) { color: var(--got-text); z-index: 1; }
+:root[data-got] .got-empty-art i:not(:nth-child(2)) { margin-top: 26px; opacity: 0.6; }
+:root[data-got] #character-list .got-empty-text { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; font-size: calc(17px * var(--fs-scale)); }
+:root[data-got] .got-empty-text b { font-family: var(--font-display); font-weight: 400; font-size: calc(30px * var(--fs-scale)); color: var(--got-text); }
+
+/* --- Светлая «Собор»: гравюра в стрельчатой арке --- */
+:root[data-got][data-theme="light"] #char-hero .home-hero-emblem {
+  width: min(100%, 250px); height: auto; aspect-ratio: 100 / 136; margin: 0 auto 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M1 135V58Q3 14 50 1Q97 14 99 58V135' fill='none' stroke='%232a2017' stroke-opacity='.45' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    radial-gradient(closest-side at 50% 30%, var(--surface-pop), var(--glass-hi));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+:root[data-got][data-theme="light"] #char-hero .home-hero-emblem::before { display: none; }
+:root[data-got][data-theme="light"] .got-hero-art { inset: 14% 8% 0; }
+:root[data-got][data-theme="light"] .got-hero-art::before { -webkit-mask: var(--art-l) center bottom / contain no-repeat; mask: var(--art-l) center bottom / contain no-repeat; }
+:root[data-got][data-theme="light"] .got-card-art { border-radius: 50% 50% 6px 6px / 24% 24% 6px 6px; background: var(--glass-hi); }
+:root[data-got][data-theme="light"] .got-card-art::before { inset: 16% 6px 0; }
+:root[data-got][data-theme="light"] #character-list .is-plate .got-card-art,
+:root[data-got][data-theme="light"] #character-list .home-menu-item:focus-visible .got-card-art {
+  background: radial-gradient(closest-side at 50% 30%, var(--surface-pop), var(--glass-hi));
+}
+
+/* --- Телефон и планшет: заголовок → герой → поиск → колода → «Новый персонаж» --- */
+@media (max-width: 899px) {
+  :root[data-got] #screen-characters .page-stage--split { gap: 0; max-width: 560px; margin: 0 auto; }
+  :root[data-got] #screen-characters .home-menu { display: contents; }
+  :root[data-got] #screen-characters .page-head { order: 0; }
+  :root[data-got] #char-hero { order: 1; }
+  :root[data-got] #screen-characters .char-controls { order: 2; }
+  :root[data-got] #character-list { order: 3; }
+  :root[data-got] #screen-characters .char-menu-actions { order: 4; }
+}
+/* --- ПК: слева герой (прилипает), справа колода --- */
+@media (min-width: 900px) {
+  :root[data-got] #screen-characters .page-stage--split { gap: 72px; }
+  :root[data-got] #char-hero { flex: 0 0 380px; position: sticky; top: 32px; margin: 0; }
+  :root[data-got] #char-hero .home-hero-emblem { height: min(52vh, 440px); }
+  :root[data-got] #char-hero .home-hero-name { font-size: calc(52px * var(--fs-scale)); line-height: 1; }
+  :root[data-got][data-theme="light"] #char-hero .home-hero-emblem { width: min(100%, 300px); height: auto; }
+  :root[data-got] #screen-characters .home-menu { max-width: none; }
+  :root[data-got] #character-list { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 28px 20px; }
+}
+/* ГОТ-2, круг 1 арт-критика */
+:root[data-got] .got-hero-art.is-letter::before, :root[data-got] .got-card-art.is-letter::before { content: none; }
+:root[data-got] #screen-characters .page-head { background: linear-gradient(180deg, var(--bg-0) 78%, transparent); padding-bottom: 8px; }
+@media (max-width: 899px) {
+  :root[data-got] #character-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  :root[data-got] #screen-characters .page-stage--split { max-width: 1240px; }
+  :root[data-got] #screen-characters .home-menu { flex: 1 1 0; min-width: 0; }
+}
+/* ГОТ-2, круг 2 арт-критика */
+:root[data-got] #char-hero .home-hero-emblem { box-shadow: none; }
+:root[data-got] #screen-characters .page-head { background: var(--bg-0); }
+:root[data-got] #screen-characters .char-count-badge { font-size: calc(15px * var(--fs-scale)); color: var(--got-mute); white-space: nowrap; }
+:root[data-got] #character-list { gap: 22px; }
+:root[data-got] #character-list .char-ed-group { padding-left: 0; padding-right: 0; }
+:root[data-got] .got-card-art { color: var(--got-text); }
+:root[data-got] #character-list .home-menu-label {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word;
+}
+:root[data-got] #screen-characters:has(.got-empty-art) .char-controls { display: none; }
+@media (max-width: 899px) {
+  :root[data-got] #char-hero .home-hero-emblem { height: clamp(220px, 32vh, 290px); }
+  :root[data-got][data-theme="light"] #char-hero .home-hero-emblem { width: min(100%, 200px); height: auto; }
+}
+:root[data-got][data-theme="light"] .got-card-art::before, :root[data-got][data-theme="light"] .got-empty-art i {
+  -webkit-mask-image: var(--art-l); mask-image: var(--art-l);
+}
+/* Светлая: у карт та же стрельчатая арка, что у героя */
+:root[data-got][data-theme="light"] .got-card-art {
+  border-radius: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+:root[data-got][data-theme="light"] .got-card-art::before { inset: 22% 6px 0; }
+/* Светлая: контур арки рисуется по маске — box-shadow маска срезала сверху */
+:root[data-got][data-theme="light"] #character-list .home-menu-item .got-card-art.got-card-art { box-shadow: none; }
+:root[data-got][data-theme="light"] .got-card-art { --arch-c: color-mix(in srgb, var(--got-text) 32%, transparent); }
+:root[data-got][data-theme="light"] .got-card-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--arch-c); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z' fill='none' stroke='%23000' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z' fill='none' stroke='%23000' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+:root[data-got][data-theme="light"] #character-list :is(.is-plate, .home-menu-item:focus-visible) .got-card-art { --arch-c: var(--got-dim); }
+@media (hover: hover) { :root[data-got][data-theme="light"] #character-list .home-menu-item:hover .got-card-art { --arch-c: var(--got-dim); } }
+:root[data-got][data-theme="light"] #character-list .home-menu-item.is-selected .got-card-art { --arch-c: var(--accent); }
+:root[data-got][data-theme="light"] #character-list .home-menu-item.is-selected .got-card-art::after { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z' fill='none' stroke='%23000' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 136' preserveAspectRatio='none'%3E%3Cpath d='M0 136V58Q2 13 50 0Q98 13 100 58V136Z' fill='none' stroke='%23000' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+/* Тёмная: свеча у героя крупнее — пятно света, а не точка */
+:root[data-got] #char-hero .home-hero-emblem::before { inset: -8% -6% 6%; }
+
+/* ============================================
+   ГОТ-3: значки — гравюры (assets/got/ico, маски белого штриха).
+   Старые <img> не трогаем: под флагом картинка уводится за край,
+   видна заливка цветом текста через маску нужной гравюры.
+============================================ */
+:root[data-got] img:is([src*="assets/classes/"], [src*="assets/abilities/"], [src*="assets/conditions/"], [src*="assets/schools/"], [src*="assets/d20-fab"], [src*="assets/avatar-fallback"]) {
+  object-position: -9999px 0; background: currentColor; filter: none; box-shadow: none; border-radius: 0;
+  -webkit-mask: var(--gi) center / contain no-repeat; mask: var(--gi) center / contain no-repeat;
+}
+:root[data-got] .ability-icon-svg { color: inherit; }
+:root[data-got] .tab-dice-fab { color: var(--got-text); }
+:root[data-got] img[src*="assets/d20-fab"] { --gi: url("assets/got/ico/d20.webp"); --gi-l: url("assets/got/ico-l/d20.webp"); }
+:root[data-got] img[src*="assets/avatar-fallback"] { --gi: url("assets/got/ico/hood.webp"); --gi-l: url("assets/got/ico-l/hood.webp"); }
+:root[data-got] .class-filter-btn[data-class="artificer"] img { --gi: url("assets/got/ico/artificer.webp"); --gi-l: url("assets/got/ico-l/artificer.webp"); }
+:root[data-got] .empty-state-ico svg { display: none; }
+:root[data-got] .empty-state-ico::before {
+  content: ""; width: 44px; height: 44px; background: currentColor;
+  -webkit-mask: url("assets/got/ico/book.webp") center / contain no-repeat; mask: url("assets/got/ico/book.webp") center / contain no-repeat;
+}
+:root[data-got] img[src*="classes/barbarian."] { --gi: url("assets/got/ico/barbarian.webp"); --gi-l: url("assets/got/ico-l/barbarian.webp"); }
+:root[data-got] img[src*="classes/bard."] { --gi: url("assets/got/ico/bard.webp"); --gi-l: url("assets/got/ico-l/bard.webp"); }
+:root[data-got] img[src*="classes/cleric."] { --gi: url("assets/got/ico/cleric.webp"); --gi-l: url("assets/got/ico-l/cleric.webp"); }
+:root[data-got] img[src*="classes/druid."] { --gi: url("assets/got/ico/druid.webp"); --gi-l: url("assets/got/ico-l/druid.webp"); }
+:root[data-got] img[src*="classes/fighter."] { --gi: url("assets/got/ico/fighter.webp"); --gi-l: url("assets/got/ico-l/fighter.webp"); }
+:root[data-got] img[src*="classes/monk."] { --gi: url("assets/got/ico/monk.webp"); --gi-l: url("assets/got/ico-l/monk.webp"); }
+:root[data-got] img[src*="classes/paladin."] { --gi: url("assets/got/ico/paladin.webp"); --gi-l: url("assets/got/ico-l/paladin.webp"); }
+:root[data-got] img[src*="classes/ranger."] { --gi: url("assets/got/ico/ranger.webp"); --gi-l: url("assets/got/ico-l/ranger.webp"); }
+:root[data-got] img[src*="classes/rogue."] { --gi: url("assets/got/ico/rogue.webp"); --gi-l: url("assets/got/ico-l/rogue.webp"); }
+:root[data-got] img[src*="classes/sorcerer."] { --gi: url("assets/got/ico/sorcerer.webp"); --gi-l: url("assets/got/ico-l/sorcerer.webp"); }
+:root[data-got] img[src*="classes/warlock."] { --gi: url("assets/got/ico/warlock.webp"); --gi-l: url("assets/got/ico-l/warlock.webp"); }
+:root[data-got] img[src*="classes/wizard."] { --gi: url("assets/got/ico/wizard.webp"); --gi-l: url("assets/got/ico-l/wizard.webp"); }
+:root[data-got] img[src*="abilities/str."] { --gi: url("assets/got/ico/str.webp"); --gi-l: url("assets/got/ico-l/str.webp"); }
+:root[data-got] img[src*="abilities/dex."] { --gi: url("assets/got/ico/dex.webp"); --gi-l: url("assets/got/ico-l/dex.webp"); }
+:root[data-got] img[src*="abilities/constitution."] { --gi: url("assets/got/ico/constitution.webp"); --gi-l: url("assets/got/ico-l/constitution.webp"); }
+:root[data-got] img[src*="abilities/int."] { --gi: url("assets/got/ico/int.webp"); --gi-l: url("assets/got/ico-l/int.webp"); }
+:root[data-got] img[src*="abilities/wis."] { --gi: url("assets/got/ico/wis.webp"); --gi-l: url("assets/got/ico-l/wis.webp"); }
+:root[data-got] img[src*="abilities/cha."] { --gi: url("assets/got/ico/cha.webp"); --gi-l: url("assets/got/ico-l/cha.webp"); }
+:root[data-got] img[src*="schools/abjuration."] { --gi: url("assets/got/ico/abjuration.webp"); --gi-l: url("assets/got/ico-l/abjuration.webp"); }
+:root[data-got] img[src*="schools/conjuration."] { --gi: url("assets/got/ico/conjuration.webp"); --gi-l: url("assets/got/ico-l/conjuration.webp"); }
+:root[data-got] img[src*="schools/divination."] { --gi: url("assets/got/ico/divination.webp"); --gi-l: url("assets/got/ico-l/divination.webp"); }
+:root[data-got] img[src*="schools/enchantment."] { --gi: url("assets/got/ico/enchantment.webp"); --gi-l: url("assets/got/ico-l/enchantment.webp"); }
+:root[data-got] img[src*="schools/evocation."] { --gi: url("assets/got/ico/evocation.webp"); --gi-l: url("assets/got/ico-l/evocation.webp"); }
+:root[data-got] img[src*="schools/illusion."] { --gi: url("assets/got/ico/illusion.webp"); --gi-l: url("assets/got/ico-l/illusion.webp"); }
+:root[data-got] img[src*="schools/necromancy."] { --gi: url("assets/got/ico/necromancy.webp"); --gi-l: url("assets/got/ico-l/necromancy.webp"); }
+:root[data-got] img[src*="schools/transmutation."] { --gi: url("assets/got/ico/transmutation.webp"); --gi-l: url("assets/got/ico-l/transmutation.webp"); }
+:root[data-got] img[src*="conditions/blinded."] { --gi: url("assets/got/ico/blinded.webp"); --gi-l: url("assets/got/ico-l/blinded.webp"); }
+:root[data-got] img[src*="conditions/charmed."] { --gi: url("assets/got/ico/charmed.webp"); --gi-l: url("assets/got/ico-l/charmed.webp"); }
+:root[data-got] img[src*="conditions/deafened."] { --gi: url("assets/got/ico/deafened.webp"); --gi-l: url("assets/got/ico-l/deafened.webp"); }
+:root[data-got] img[src*="conditions/frightened."] { --gi: url("assets/got/ico/frightened.webp"); --gi-l: url("assets/got/ico-l/frightened.webp"); }
+:root[data-got] img[src*="conditions/grappled."] { --gi: url("assets/got/ico/grappled.webp"); --gi-l: url("assets/got/ico-l/grappled.webp"); }
+:root[data-got] img[src*="conditions/incapacitated."] { --gi: url("assets/got/ico/incapacitated.webp"); --gi-l: url("assets/got/ico-l/incapacitated.webp"); }
+:root[data-got] img[src*="conditions/invisible."] { --gi: url("assets/got/ico/invisible.webp"); --gi-l: url("assets/got/ico-l/invisible.webp"); }
+:root[data-got] img[src*="conditions/paralyzed."] { --gi: url("assets/got/ico/paralyzed.webp"); --gi-l: url("assets/got/ico-l/paralyzed.webp"); }
+:root[data-got] img[src*="conditions/petrified."] { --gi: url("assets/got/ico/petrified.webp"); --gi-l: url("assets/got/ico-l/petrified.webp"); }
+:root[data-got] img[src*="conditions/poisoned."] { --gi: url("assets/got/ico/poisoned.webp"); --gi-l: url("assets/got/ico-l/poisoned.webp"); }
+:root[data-got] img[src*="conditions/prone."] { --gi: url("assets/got/ico/prone.webp"); --gi-l: url("assets/got/ico-l/prone.webp"); }
+:root[data-got] img[src*="conditions/restrained."] { --gi: url("assets/got/ico/restrained.webp"); --gi-l: url("assets/got/ico-l/restrained.webp"); }
+:root[data-got] img[src*="conditions/stunned."] { --gi: url("assets/got/ico/stunned.webp"); --gi-l: url("assets/got/ico-l/stunned.webp"); }
+:root[data-got] img[src*="conditions/unconscious."] { --gi: url("assets/got/ico/unconscious.webp"); --gi-l: url("assets/got/ico-l/unconscious.webp"); }
+:root[data-got] img[src*="conditions/exhaustion_1."] { --gi: url("assets/got/ico/exhaustion_1.webp"); --gi-l: url("assets/got/ico-l/exhaustion_1.webp"); }
+:root[data-got] img[src*="conditions/exhaustion_2."] { --gi: url("assets/got/ico/exhaustion_2.webp"); --gi-l: url("assets/got/ico-l/exhaustion_2.webp"); }
+:root[data-got] img[src*="conditions/exhaustion_3."] { --gi: url("assets/got/ico/exhaustion_3.webp"); --gi-l: url("assets/got/ico-l/exhaustion_3.webp"); }
+:root[data-got] img[src*="conditions/exhaustion_4."] { --gi: url("assets/got/ico/exhaustion_4.webp"); --gi-l: url("assets/got/ico-l/exhaustion_4.webp"); }
+:root[data-got] img[src*="conditions/exhaustion_5."] { --gi: url("assets/got/ico/exhaustion_5.webp"); --gi-l: url("assets/got/ico-l/exhaustion_5.webp"); }
+:root[data-got] img[src*="conditions/exhaustion_6."] { --gi: url("assets/got/ico/exhaustion_6.webp"); --gi-l: url("assets/got/ico-l/exhaustion_6.webp"); }
+/* ГОТ-3, круг 1 арт-критика: светлая — штрих тени (ico-l), изобретатель в строках, цвет и шаг значков */
+:root[data-got][data-theme="light"] img:is([src*="assets/classes/"], [src*="assets/abilities/"], [src*="assets/conditions/"], [src*="assets/schools/"], [src*="assets/d20-fab"], [src*="assets/avatar-fallback"]) {
+  -webkit-mask-image: var(--gi-l); mask-image: var(--gi-l);
+}
+:root[data-got][data-theme="light"] .empty-state-ico::before { -webkit-mask-image: url("assets/got/ico-l/book.webp"); mask-image: url("assets/got/ico-l/book.webp"); }
+:root[data-got] img.gi-artificer { --gi: url("assets/got/ico/artificer.webp"); --gi-l: url("assets/got/ico-l/artificer.webp"); }
+:root[data-got] .class-filter-btn img { color: var(--got-text); }
+:root[data-got] .class-filter-btn.active img { color: var(--accent); }
+:root[data-got] .spell-class-icon { margin-right: 3px; }
+:root[data-got] .class-filter-all:not(.active) .cf-all-ico { color: var(--got-text); }
+
+/* ============ ГОТ-4: комнаты разделов ============
+   Фон #gotBg меняет гравюру по открытому экрану и вкладке листа (:has, без JS).
+   Пока только тёмная тема; светлые листы — следующим шагом. */
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-sheet.active),
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-progress.active) { --got-art: url('assets/got/room-sheet-d.webp'); }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-battle.active) { --got-art: url('assets/got/room-combat-d.webp'); }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-spells.active) { --got-art: url('assets/got/room-magic-d.webp'); }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-notes.active),
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-journal.active) { --got-art: url('assets/got/room-notes-d.webp'); }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-party.active) { --got-art: url('assets/got/room-party-d.webp'); }
+:root[data-got]:not([data-theme="light"]):has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) { --got-art: url('assets/got/room-lib-d.webp'); }
+/* В комнате картинка заметнее, чем приглушённый общий фон (0.16) */
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-spells, #tab-notes, #tab-journal, #tab-party).active) body:not(.screen-home) #gotBg,
+:root[data-got]:not([data-theme="light"]):has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) body:not(.screen-home) #gotBg { opacity: 0.34; }
+/* Пылинки и пламя стоят по свече bg-d4 — в комнатах свет в другом месте */
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-spells, #tab-notes, #tab-journal, #tab-party).active) body:not(.screen-home) :is(.got-mote, .got-flame),
+:root[data-got]:not([data-theme="light"]):has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) body:not(.screen-home) :is(.got-mote, .got-flame) { display: none; }
+/* Сумка и Ремесло — фоны алхимии (сумка, лаборатория), кадр 9:16 → cover */
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-inventory.active) { --got-art: url('assets/craft/fon-sumka.webp'); }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-craft.active) { --got-art: url('assets/craft/fon-tel.webp'); }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) :is(#tab-inventory, #tab-craft).active) .got-bg-frame { background-size: cover; }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) :is(#tab-inventory, #tab-craft).active) body:not(.screen-home) #gotBg { opacity: 0.34; }
+:root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) :is(#tab-inventory, #tab-craft).active) body:not(.screen-home) :is(.got-mote, .got-flame) { display: none; }
+/* Телефон и планшет: лист лежит прямо на гравюре — тише, чтобы строки и киноварь читались */
+@media (max-width: 899px) {
+  :root[data-got]:not([data-theme="light"]) body:not(.screen-home) #gotBg#gotBg#gotBg#gotBg { opacity: 0.15; }
+  /* Комната — полосой сверху (шапка, первые строки), ниже лист на ровном цвете: киноварь на камне не читалась */
+  :root[data-got]:not([data-theme="light"]) body:not(.screen-home) .got-bg-frame {
+    -webkit-mask-image: linear-gradient(180deg, var(--got-mask) 14%, transparent 30%);
+    mask-image: linear-gradient(180deg, var(--got-mask) 14%, transparent 30%);
+  }
+}
+/* ГОТ-4, светлая: комнаты днём */
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-sheet.active),
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-progress.active) { --got-art: url('assets/got/room-sheet-l.webp'); }
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-battle.active) { --got-art: url('assets/got/room-combat-l.webp'); }
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-notes.active),
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-journal.active) { --got-art: url('assets/got/room-notes-l.webp'); }
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-party.active) { --got-art: url('assets/got/room-party-l.webp'); }
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-spells.active) { --got-art: url('assets/got/room-magic-l.webp'); }
+:root[data-got][data-theme="light"]:has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) { --got-art: url('assets/got/room-lib-l.webp'); }
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-notes, #tab-journal, #tab-party, #tab-spells).active) body:not(.screen-home) #gotBg,
+:root[data-got][data-theme="light"]:has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) body:not(.screen-home) #gotBg { opacity: 0.15; }
+:root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-notes, #tab-journal, #tab-party, #tab-spells).active) body:not(.screen-home) :is(.got-mote, .got-flame),
+:root[data-got][data-theme="light"]:has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) body:not(.screen-home) :is(.got-mote, .got-flame) { display: none; }
+@media (max-width: 899px) {
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-notes, #tab-journal, #tab-party, #tab-spells).active) body:not(.screen-home) #gotBg,
+:root[data-got][data-theme="light"]:has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) body:not(.screen-home) #gotBg#gotBg#gotBg#gotBg { opacity: 0.15; }
+  :root[data-got][data-theme="light"] body:not(.screen-home) .got-bg-frame {
+    -webkit-mask-image: linear-gradient(180deg, var(--got-mask) 14%, transparent 30%);
+    mask-image: linear-gradient(180deg, var(--got-mask) 14%, transparent 30%);
+  }
+}
+/* ГОТ-4, круг 2 арт-критика */
+/* Справочные экраны: свой сплошной фон закрывал библиотеку */
+:root[data-got] :is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide) { background: transparent; }
+:root[data-got] :is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide) .page-head { background: linear-gradient(180deg, var(--bg-0) 78%, transparent); padding-bottom: 8px; }
+/* Отряд: плашка шапки «Мир» не доходила до краёв */
+:root[data-got] .party-page-head { background: none; position: static; }
+/* Телефон: под шапкой был потолок (одинаковый у всех комнат) — кадр сдвинут на мебель */
+@media (max-width: 899px) {
+  :root[data-got]:is(:has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-spells, #tab-notes, #tab-journal, #tab-party).active), :has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden))) body:not(.screen-home) .got-bg-frame { background-position: center calc(var(--got-art-w) * -0.38); }
+  :root[data-got]:is(:has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-spells, #tab-notes, #tab-journal, #tab-party).active), :has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden))):not([data-theme="light"]) body:not(.screen-home) #gotBg#gotBg#gotBg#gotBg { opacity: 0.3; }
+  :root[data-got]:not([data-theme="light"]):is(:has(#screen-character:not(.hidden) :is(#tab-sheet, #tab-progress, #tab-battle, #tab-spells, #tab-notes, #tab-journal, #tab-party).active), :has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)))[data-theme="light"] body:not(.screen-home) #gotBg#gotBg#gotBg#gotBg { opacity: 0.4; }
+}
+/* ГОТ-5, читаемость светлой готики: приглушённые подписи без полупрозрачности */
+:root[data-got][data-theme="light"] .status-hp .hp-max,
+:root[data-got][data-theme="light"] .status-inspiration:not(.active),
+:root[data-got][data-theme="light"] :is(.class-filter-btn, .class-filter-all):not(.active) { opacity: 1; }
+/* ГОТ-5: карточка Алхимии в хабе Ремесла — пергамент вместо тёмной вклейки */
+:root[data-got][data-theme="light"] { --craft-bg: var(--got-base); --craft-ink: var(--got-text); --craft-mute: var(--got-mute); --craft-sub: var(--got-dim); --craft-title: var(--got-text); --craft-fire: var(--accent); }
+:root[data-got][data-theme="light"] .craft-hub-card::before { background-image: url(assets/craft/fon-pk-l.webp); opacity: .5; }
+:root[data-got][data-theme="light"] .craft-hub-h { text-shadow: none; }
+/* ГОТ-5: шапка «← Назад» — без прямоугольной плашки с жёсткими краями; пергамент растушёван во все стороны */
+:root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head { background: none; isolation: isolate; }
+:root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head::before {
+  content: ""; position: absolute; inset: -36px -48px -32px; z-index: -1; pointer-events: none; background: var(--bg-0);
+  -webkit-mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 40px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 40px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
+  mask-composite: intersect;
+}
+:root[data-got][data-theme="light"] .page-screen { overflow-x: clip; }
+
+/* ============ ГОТ-6: хром и окна ============
+   Без стекла: поверхности плотные, глубина — тенью, а не размытием.
+   Шапка и вкладки — строка над камнем; меню — лист из темноты; тосты —
+   записка на полях; окна — лист с волосяной линией. Арена кубов до
+   картинок стола — ровная тьма / пергамент, космос-канвас скрыт. */
+:root[data-got][data-theme] {
+  --glass-blur: 0px; --sticky-blur: 0px; --pop-blur: 0px;
+  --glass-hi: transparent;
+  --header-sh: none;
+  --hdr-btn-bg: none; --hdr-btn-edge: none;
+  --surface-sticky: var(--got-base);
+  --overlay: rgba(4, 8, 12, 0.74);
+  --surface-pop: #111d27;
+  --drawer-bg: #0f1a23; --drawer-edge-r: none;
+  --dice-arena-bg: rgba(8, 13, 18, 0.94);
+  --got-ochre: #c9a55a;
+  --got-sheet-sh: 0 24px 60px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.5);
+  --got-drawer-sh: -18px 0 48px rgba(0, 0, 0, 0.5);
+  --got-d2-hi: #e6dcc2; --got-d2-lo: #b9aa8a; --got-d2-ink: #1a1410;
+}
+:root[data-got][data-theme="light"] {
+  --surface-sticky: var(--got-base);
+  --overlay: rgba(42, 32, 23, 0.5);
+  --surface-pop: #f1e8d4;
+  --drawer-bg: #efe4cc;
+  /* диск под значком класса и аватаром: пергамент вместо сине-фиолетового «космоса» */
+  --class-disc-bg: rgba(42, 32, 23, 0.06); --class-disc-edge: none;
+  --avatar-disc-bg: rgba(42, 32, 23, 0.06); --avatar-disc-edge: 1px solid var(--border);
+  --dice-arena-bg: rgba(235, 222, 195, 0.95);
+  --got-ochre: #7a5c16;
+  --got-sheet-sh: 0 22px 50px rgba(42, 32, 23, 0.28), 0 2px 5px rgba(42, 32, 23, 0.18);
+  --got-drawer-sh: -14px 0 40px rgba(42, 32, 23, 0.22);
+  --got-d2-hi: #8a7458; --got-d2-lo: #5f4b33; --got-d2-ink: #f6ecd8;
+}
+/* Шапка и нижние вкладки: плотная строка, волосяная линия, без тени-ореола */
+:root[data-got] header,
+:root[data-got] .tab-nav { box-shadow: none; border-color: var(--got-line); }
+
+/* Боковое меню: плотный лист, тень в сторону экрана; затемнение без размытия */
+:root[data-got] .side-drawer {
+  border-left: 1px solid var(--got-line);
+  box-shadow: var(--got-drawer-sh);
+}
+
+/* Тосты: записка на полях — прямые углы, линии сверху и снизу, ромб типа */
+:root[data-got] .app-toast {
+  border-radius: 2px; border: 0;
+  border-top: 1px solid var(--got-line); border-bottom: 1px solid var(--got-line);
+  box-shadow: var(--got-sheet-sh);
+}
+:root[data-got] .app-toast { width: min(320px, calc(100vw - 2 * var(--sp-3))); }
+:root[data-got] .app-toast-success { --toast-c: var(--got-ochre); }
+:root[data-got] .app-toast-info { --toast-c: var(--got-text); }
+:root[data-got] .app-toast-error { --toast-c: var(--accent); }
+
+/* Окна: лист с волосяной линией, тень вместо стеклянного блика */
+:root[data-got] .modal-content:not(.dice-modal-content),
+:root[data-got] .confirm-modal-box {
+  border-radius: 3px; border: 1px solid var(--got-line);
+  box-shadow: var(--got-sheet-sh);
+}
+@media (max-width: 767px) {
+  :root[data-got] .modal.active .modal-content:not(.dice-modal-content) {
+    border-radius: 0; border-width: 1px 0 0;
+  }
+  :root[data-got] .confirm-modal-box,
+  :root[data-got] .conc-details-box { border-radius: 0; border-width: 1px 0 0; }
+  :root[data-got] .modal.active .modal-content::before,
+  :root[data-got] .confirm-modal-box::before,
+  :root[data-got] .conc-details-box::before,
+  :root[data-got] .notes-modal::before {
+    width: 28px; height: 2px; border-radius: 0; background: var(--got-line);
+  }
+}
+
+/* Размытие задаёт и ползунок стекла (inline --glass-blur на <html>) — под готикой снять явно */
+:root[data-got] :is(header, .tab-nav, .side-drawer, .drawer-overlay, .app-toast, .modal-content, .confirm-modal-box, .quick-roll-strip) {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* «Последний бросок»: плоская строка над вкладками — волосяная линия сверху, без рамки-плашки */
+:root[data-got] .quick-roll-strip {
+  border: 0; border-top: 1px solid var(--got-line); border-radius: 0;
+  background: var(--got-base); box-shadow: var(--got-sheet-sh);
+}
+
+/* «Быстрый доступ» над вкладками: строка без рамки-плашки, линия сверху; тосты выше него */
+@media (max-width: 1023px) {
+  :root[data-got] #rd-quick-dock:not([hidden]) {
+    left: 0; right: 0; border: 0; border-top: 1px solid var(--got-line); border-radius: 0;
+    background: var(--got-base); box-shadow: none;
+  }
+  :root[data-got].rd-dock-on #hp-toast-container {
+    bottom: calc(var(--rd-tabbar-h) + var(--rd-dock-h) + env(safe-area-inset-bottom, 0px) + var(--sp-3));
+  }
+}
+:root[data-got] #dice-modal.dice-rolling .dice-arena-col::after {
+  color: var(--got-text); font-size: var(--fs-14); text-shadow: var(--got-glow);
+}
+
+/* Выбор фона арены (Космос/Сияние/Звёзды) под готикой не действует — фон один, стол */
+:root[data-got] .dice-theme-row:has(.dice-bg-btn) { display: none; }
+/* Плоский кубик (2D, когда 3D недоступен): слоновая кость / умбра вместо золота */
+:root[data-got] #dice2d-grad stop { stop-color: var(--got-d2-hi); }
+:root[data-got] #dice2d-grad stop:last-child { stop-color: var(--got-d2-lo); }
+:root[data-got] .dice2d-text { fill: var(--got-d2-ink); }
+
+/* Экраны-страницы (Настройки и др.) прозрачны — под ними виден фон-гравюра, а не ровная заливка */
+:root[data-got] .page-screen { background: transparent; }
+
+/* Арена кубов: стол при свече / в луче вместо космоса (assets/got/dice-*) */
+:root[data-got] .dice-arena-bg { display: none !important; }
+:root[data-got][data-theme] { --got-dice: url('assets/got/dice-d.webp'); }
+:root[data-got][data-theme="light"] { --got-dice: url('assets/got/dice-l.webp'); }
+@media (min-aspect-ratio: 1/1) {
+  :root[data-got][data-theme] { --got-dice: url('assets/got/dice-d-pk.webp'); }
+  :root[data-got][data-theme="light"] { --got-dice: url('assets/got/dice-l-pk.webp'); }
+}
+:root[data-got] .dice-arena-col .dsvg-container {
+  background: var(--got-base) var(--got-dice) center / cover no-repeat;
+}
+
+/* ============ ГОТ-8: правки хрома по арт-критику ГОТ-7 ============ */
+/* Хаб «Ремесло»: кнопка — главное действие (карточка остаётся в рамке) */
+:root[data-got] .craft-hub-go { min-height: 56px; border-radius: 6px; background: var(--accent); color: var(--on-accent); }
+:root[data-got] .craft-hub-card:focus-visible { outline-color: var(--got-text); }
+
+
+/* Тосты: одна ширина у всех; на ПК — в правом нижнем углу, а не поверх середины */
+:root[data-got] .hp-toast.app-toast { box-sizing: border-box; max-width: none; }
+@media (min-width: 1024px) {
+  :root[data-got] #hp-toast-container { left: auto; right: var(--sp-5); bottom: var(--sp-5); transform: none; align-items: flex-end; }
+}
+
+/* Шапка персонажа: значки одним цветом (кость), цвет только у числа; подписи без полупрозрачности */
+:root[data-got] header .status-bar .status-chip .dico { color: var(--got-dim) !important; }
+:root[data-got] .status-inspiration { opacity: 1; background: none; }
+:root[data-got] .status-inspiration.active .status-lbl { color: var(--accent); }
+
+/* Шапка листа на телефоне: «Подробнее ▾» стоит в строке класса, подзаголовок — во всю ширину */
+@media (max-width: 1023px) {
+  :root[data-got] .id-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: baseline; }
+  :root[data-got] .id-sum-lines { display: contents; }
+  :root[data-got] .id-sum-l1 { grid-column: 1; grid-row: 1; }
+  :root[data-got] .id-sum-l2 { grid-column: 1 / -1; grid-row: 2; }
+  :root[data-got] .id-sum-more { grid-column: 2; grid-row: 1; }
+  /* d20-кнопка не налезает на «Закрепить» в доке */
+  :root[data-got].rd-dock-on #rd-quick-dock:not([hidden]) { padding-right: 76px; }
+}
+
+/* Левое меню: один маркер на строку — значок; ромб не нужен. Подпись героя на ПК — в две строки, без «…» */
+:root[data-got] :is(.drawer-item, .drawer-settings-btn) .home-bullet { display: none; }
+@media (min-width: 1024px) {
+  :root[data-got] .drawer-char-sub { white-space: normal; overflow: visible; }
+  :root[data-got] .drawer-settings-btn .drawer-item-label { white-space: normal; text-align: left; }
+}
+
+/* Настройки: «Акцент по классу» не заходит под переключатель (на узком — в две строки), «100%» отступает от сброса */
+:root[data-got] .theme-picker-row:has([aria-label^="Акцент по"]) .theme-picker-label { flex: 1 1 auto; min-width: 0; white-space: normal; text-wrap: balance; }
+:root[data-got] .theme-picker-row:has([aria-label^="Акцент по"]) { flex-wrap: nowrap; }
+:root[data-got] .theme-picker-row:has([aria-label^="Акцент по"]) .theme-picker-btns { flex-shrink: 0; margin-left: var(--sp-3); }
+:root[data-got] .fs-scale-value { margin-right: var(--sp-2); }
+/* ГОТ-8, круг 2 арт-критика */
+/* Хаб: «Позже» приглушено целиком, метка темнее; статус мельче подзаголовка */
+:root[data-got] .craft-hub-later { color: var(--text-dim); }
+:root[data-got] .craft-hub-later span { color: var(--text-mute); }
+:root[data-got] .craft-hub-st { font-size: var(--fs-14); }
+/* Шапка: КД без синего — в готике цвет у числа только у хитов (состояние) */
+:root[data-got][data-theme] { --st-ac-fg: var(--got-text); }
+/* Шапка листа на телефоне: «Подробнее» тише строки класса */
+@media (max-width: 1023px) { :root[data-got] .id-sum-more { font-size: var(--fs-14); font-weight: var(--fw-regular, 400); } }
+/* ПК: тосты выше строки «Быстрый доступ» правой панели; имя героя в меню не прижато к верху */
+@media (min-width: 1024px) {
+  :root[data-got] #hp-toast-container { bottom: 112px; }
+  :root[data-got] .drawer-header { padding-top: var(--sp-3); padding-bottom: var(--sp-2); }
+}
+/* ГОТ-8, после показа: «Непрозрачность» и «Размытие фона» под готикой ничего не меняют (стекла нет) — скрыты; подложка постоянная */
+:root[data-got] .theme-picker-row:has(#glass-alpha-slider, #glass-blur-slider) { display: none; }
+/* Окна-экраны (Добавить предмет и др.): над липкой шапкой не просвечивает прокрученное, низ шапки растушёван */
+:root[data-got] .modal.rd-screen .modal-content > .page-head::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: var(--bg-0); pointer-events: none; }
+:root[data-got] .modal.rd-screen .modal-content > .page-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--sp-4); background: linear-gradient(var(--bg-0), transparent); pointer-events: none; }
+/* Иконки быстрых слотов: штрих одним цветом (кость / тушь), без цветных плиток и свечения */
+:root[data-got] .qsi:not(.qsi-img) { border: 0; background: none; box-shadow: none; }
+:root[data-got] .qsi svg, :root[data-got] .rd-qd-slot .qsi svg { color: var(--text); filter: none; }
+:root[data-got] .qsi .f { fill-opacity: .14; }
+:root[data-got] .rd-qsi-cell { border: 1px solid var(--got-line); border-radius: 2px; }
+:root[data-got] .rd-qsi-cell.on { border-color: var(--accent); }
+:root[data-got] .rd-qsi-cell.on .qsi svg { color: var(--accent); }
+
+/* ============================================
+   ГОТ-9: свои картинки 16:9 для ПК (главная и комнаты, обе темы)
+   и гравюры значков быстрых слотов (assets/got/qs, светлая — qs-l).
+============================================ */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .got-bg-frame {
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: max(100%, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  /* Под колонкой текста кадр уходит почти в ровный цвет: текст читается, края плашек не видны */
+  body:not(.screen-home) .got-bg-frame {
+    -webkit-mask-image: linear-gradient(90deg, var(--got-mask) 10%, color-mix(in srgb, var(--got-mask) 14%, transparent) 30%, color-mix(in srgb, var(--got-mask) 14%, transparent) 70%, var(--got-mask) 90%);
+    mask-image: linear-gradient(90deg, var(--got-mask) 10%, color-mix(in srgb, var(--got-mask) 14%, transparent) 30%, color-mix(in srgb, var(--got-mask) 14%, transparent) 70%, var(--got-mask) 90%);
+  }
+  /* Главная: правая часть кадра под колонкой меню притушена */
+  body.screen-home .got-bg-frame {
+    -webkit-mask-image: linear-gradient(90deg, var(--got-mask) 34%, color-mix(in srgb, var(--got-mask) 10%, transparent) 50%, color-mix(in srgb, var(--got-mask) 10%, transparent) 86%, color-mix(in srgb, var(--got-mask) 35%, transparent));
+    mask-image: linear-gradient(90deg, var(--got-mask) 34%, color-mix(in srgb, var(--got-mask) 10%, transparent) 50%, color-mix(in srgb, var(--got-mask) 10%, transparent) 86%, color-mix(in srgb, var(--got-mask) 35%, transparent));
+  }
+  .got-flame { left: 13%; top: 49%; width: 20%; }
+  .got-beam { display: none; }
+  :root[data-got]:not([data-theme="light"]) { --got-art: url('assets/got/home-d-pk.webp'); }
+  :root[data-got][data-theme="light"] { --got-art: url('assets/got/home-l-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-sheet.active),
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-progress.active) { --got-art: url('assets/got/room-sheet-d-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-battle.active) { --got-art: url('assets/got/room-combat-d-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-spells.active) { --got-art: url('assets/got/room-magic-d-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-notes.active),
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-journal.active) { --got-art: url('assets/got/room-notes-d-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-party.active) { --got-art: url('assets/got/room-party-d-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) { --got-art: url('assets/got/room-lib-d-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-inventory.active) { --got-art: url('assets/craft/fon-sumka-pk.webp'); }
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-craft.active) { --got-art: url('assets/craft/fon-pk.webp'); }
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-sheet.active),
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-progress.active) { --got-art: url('assets/got/room-sheet-l-pk.webp'); }
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-battle.active) { --got-art: url('assets/got/room-combat-l-pk.webp'); }
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-spells.active) { --got-art: url('assets/got/room-magic-l-pk.webp'); }
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-notes.active),
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-journal.active) { --got-art: url('assets/got/room-notes-l-pk.webp'); }
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-party.active) { --got-art: url('assets/got/room-party-l-pk.webp'); }
+  :root[data-got][data-theme="light"]:has(:is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide):not(.hidden)) { --got-art: url('assets/got/room-lib-l-pk.webp'); }
+}
+
+/* Значки быстрых слотов: SVG-пресет прячется, видна гравюра через маску */
+:root[data-got] .qsi[data-qs] svg { display: none; }
+:root[data-got] .qsi[data-qs]::before {
+  content: ""; width: 88%; height: 88%; background: currentColor;
+  -webkit-mask: var(--qs) center / contain no-repeat; mask: var(--qs) center / contain no-repeat;
+}
+:root[data-got][data-theme="light"] .qsi[data-qs]::before { -webkit-mask-image: var(--qs-l); mask-image: var(--qs-l); }
+:root[data-got] .qsi[data-qs="fire"] { --qs: url('assets/got/qs/fire.webp'); --qs-l: url('assets/got/qs-l/fire.webp'); }
+:root[data-got] .qsi[data-qs="frost"] { --qs: url('assets/got/qs/frost.webp'); --qs-l: url('assets/got/qs-l/frost.webp'); }
+:root[data-got] .qsi[data-qs="lightning"] { --qs: url('assets/got/qs/lightning.webp'); --qs-l: url('assets/got/qs-l/lightning.webp'); }
+:root[data-got] .qsi[data-qs="heal"] { --qs: url('assets/got/qs/heal.webp'); --qs-l: url('assets/got/qs-l/heal.webp'); }
+:root[data-got] .qsi[data-qs="shield"] { --qs: url('assets/got/qs/shield.webp'); --qs-l: url('assets/got/qs-l/shield.webp'); }
+:root[data-got] .qsi[data-qs="arrows"] { --qs: url('assets/got/qs/arrows.webp'); --qs-l: url('assets/got/qs-l/arrows.webp'); }
+:root[data-got] .qsi[data-qs="dark"] { --qs: url('assets/got/qs/dark.webp'); --qs-l: url('assets/got/qs-l/dark.webp'); }
+:root[data-got] .qsi[data-qs="nature"] { --qs: url('assets/got/qs/nature.webp'); --qs-l: url('assets/got/qs-l/nature.webp'); }
+:root[data-got] .qsi[data-qs="potion-heal"] { --qs: url('assets/got/qs/potion-heal.webp'); --qs-l: url('assets/got/qs-l/potion-heal.webp'); }
+:root[data-got] .qsi[data-qs="potion-mana"] { --qs: url('assets/got/qs/potion-mana.webp'); --qs-l: url('assets/got/qs-l/potion-mana.webp'); }
+:root[data-got] .qsi[data-qs="poison"] { --qs: url('assets/got/qs/poison.webp'); --qs-l: url('assets/got/qs-l/poison.webp'); }
+:root[data-got] .qsi[data-qs="elixir"] { --qs: url('assets/got/qs/elixir.webp'); --qs-l: url('assets/got/qs-l/elixir.webp'); }
+:root[data-got] .qsi[data-qs="holy-water"] { --qs: url('assets/got/qs/holy-water.webp'); --qs-l: url('assets/got/qs-l/holy-water.webp'); }
+:root[data-got] .qsi[data-qs="alch-fire"] { --qs: url('assets/got/qs/alch-fire.webp'); --qs-l: url('assets/got/qs-l/alch-fire.webp'); }
+:root[data-got] .qsi[data-qs="oil"] { --qs: url('assets/got/qs/oil.webp'); --qs-l: url('assets/got/qs-l/oil.webp'); }
+:root[data-got] .qsi[data-qs="scroll"] { --qs: url('assets/got/qs/scroll.webp'); --qs-l: url('assets/got/qs-l/scroll.webp'); }
+:root[data-got] .qsi[data-qs="herb"] { --qs: url('assets/got/qs/herb.webp'); --qs-l: url('assets/got/qs-l/herb.webp'); }
+:root[data-got] .qsi[data-qs="gem"] { --qs: url('assets/got/qs/gem.webp'); --qs-l: url('assets/got/qs-l/gem.webp'); }
+:root[data-got] .qsi[data-qs="ration"] { --qs: url('assets/got/qs/ration.webp'); --qs-l: url('assets/got/qs-l/ration.webp'); }
+:root[data-got] .qsi[data-qs="torch"] { --qs: url('assets/got/qs/torch.webp'); --qs-l: url('assets/got/qs-l/torch.webp'); }
+:root[data-got] .qsi[data-qs] { color: var(--text); }
+:root[data-got] .rd-qsi-cell.on .qsi[data-qs] { color: var(--accent); }
+:root[data-got] .cr-nav { background: linear-gradient(0deg, color-mix(in srgb, var(--bg-0) 80%, transparent), color-mix(in srgb, var(--bg-0) 30%, transparent)); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }

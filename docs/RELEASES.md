@@ -3,33 +3,97 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v5.22.5**.
+Актуальная версия — **v6.0.0**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
+<a id="v6.0.0"></a>
+## v6.0.0 — 21 декабря 2026
+
+✨ Новое оформление «Готика» стало оформлением по умолчанию: шрифт Old Standard TT, палитры тёмной и светлой темы, вместо космоса на фоне — гравюры комнат по разделам (главный экран, Лист, Бой, Магия, Записи, Отряд, Справочник), для ПК отдельные кадры 16:9. В списке персонажей — гравюры классов; медальоны классов, характеристик и школ; гравюры быстрых слотов; кубики цвета слоновой кости. «Космос» можно выбрать в «Настройках оформления». «Отдых» стал вкладкой листа вместо отдельного экрана. «Изменить» на листе открывает мастер «Изменить персонажа» на первом незаполненном шаге.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/c3c9cc36...main) · 235 файлов, +1493 −386
+
+<details><summary>Коммиты и файлы</summary>
+
+**Коммиты (1):**
+
+- [`b874fa93`](https://github.com/D1MANYCH/dnd-app/commit/b874fa93) chore(claude): список файлов перенесён из CLAUDE.md в .claude/rules/code.md, разделы о выпуске и процедурах сжаты
+
+**Файлы (235):**
+
+- `style.css` +878 −0
+- `docs/map.md` +213 −208
+- `index.html` +126 −113
+- `app-settings.js` +72 −1
+- `app-craft.css` +49 −1
+- `app-creator.js` +38 −2
+- `CLAUDE.md` +12 −28
+- `sw.js` +24 −16
+- `app-core.js` +23 −4
+- `.claude/rules/code.md` +16 −0
+- `version.js` +11 −3
+- `app-dice.js` +8 −1
+- `app-hp.js` +4 −3
+- `CHANGELOG.md` +6 −1
+- `app-ui.js` +3 −1
+- `assets/got/ico/NOTICE.txt` +4 −0
+- `app-craft.js` +2 −1
+- `app-combat.js` +1 −1
+- `app-sheet2.js` +1 −1
+- `icons.js` +1 −1
+- `vendor/fonts/OFL.txt` +1 −0
+- `assets/craft/fon-kniga-l.webp` +0 −0
+- `assets/craft/fon-kniga-pk-l.webp` +0 −0
+- `assets/craft/fon-kniga-pk.webp` +0 −0
+- `assets/craft/fon-kniga.webp` +0 −0
+- `assets/craft/fon-les-l.webp` +0 −0
+- `assets/craft/fon-les-pk-l.webp` +0 −0
+- `assets/craft/fon-pk-l.webp` +0 −0
+- `assets/craft/fon-sumka-l.webp` +0 −0
+- `assets/craft/fon-sumka-pk-l.webp` +0 −0
+- `assets/craft/fon-tel-l.webp` +0 −0
+- `assets/got/bg-d4.webp` +0 −0
+- `assets/got/bg-l8.webp` +0 −0
+- `assets/got/cls/artificer-l.webp` +0 −0
+- `assets/got/cls/artificer.webp` +0 −0
+- `assets/got/cls/barbarian-l.webp` +0 −0
+- `assets/got/cls/barbarian.webp` +0 −0
+- `assets/got/cls/bard-l.webp` +0 −0
+- `assets/got/cls/bard.webp` +0 −0
+- `assets/got/cls/cleric-l.webp` +0 −0
+- …и ещё 195 файлов — см. полный патч
+
+</details>
+
 <a id="v5.22.5"></a>
 ## v5.22.5 — 17 декабря 2026
 
 🐛 ремесло: котёл алхимии на телефонах и планшетах работает в облегчённом режиме — холст не выше 2× плотности экрана, огонь и жидкость в 1×, до 30 кадров/с, без размытых теней у частиц; на ПК без изменений. Пунктир пути теперь показан для всех ингредиентов на любой сложности, без требования мода и экспертизы
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/2868225f...main) · 7 файлов, +106 −92
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/2868225f...c3c9cc36) · 10 файлов, +144 −103
 
-<details><summary>Файлы</summary>
+<details><summary>Коммиты и файлы</summary>
 
-_Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
+**Коммиты (1):**
 
-**Файлы (7):**
+- [`c3c9cc36`](https://github.com/D1MANYCH/dnd-app/commit/c3c9cc36) v5.22.5: fix(ремесло): облегчённый котёл алхимии на телефонах и планшетах, пунктир пути для всех ингредиентов
+
+**Файлы (10):**
 
 - `index.html` +60 −60
+- `docs/RELEASES.md` +32 −5
 - `app-craft.js` +19 −16
 - `version.js` +11 −3
 - `sw.js` +6 −6
+- `docs/map.md` +5 −5
 - `CHANGELOG.md` +6 −1
 - `crafting-rules.js` +2 −4
 - `tests/craft-cases.js` +2 −2
+- `tools/typo-baseline.json` +1 −1
 
 </details>
 

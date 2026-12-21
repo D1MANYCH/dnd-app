@@ -31,7 +31,9 @@ function _applyTheme(t) {
   // В localStorage (через setTheme) сохраняется исходный выбор пользователя.
   document.documentElement.setAttribute('data-theme', _resolveTheme(t));
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', _isEffectiveLight(t) ? '#e1e4eb' : '#050a14');
+  if (meta) meta.setAttribute('content', _isGot()
+    ? (_isEffectiveLight(t) ? '#ebdec3' : '#0d171f')
+    : (_isEffectiveLight(t) ? '#e1e4eb' : '#050a14'));
   // Обновить тему кубиков (цвет акцента)
   if (typeof _diceBoxInstance !== 'undefined' && _diceBoxInstance) {
     try { _diceBoxInstance.updateConfig({ themeColor: _getDiceThemeColor() }); } catch(e) {}
@@ -71,6 +73,7 @@ function _applyAccent(name) {
 function setAccent(name) {
   if (ACCENTS.indexOf(name) === -1) return;
   try { localStorage.setItem('dnd_accent', name); } catch (e) {}
+  document.documentElement.removeAttribute('data-got-acc');
   // UI-3: ручной выбор чипа выключает авто-режим
   if (_getAutoAccent()) {
     try { localStorage.setItem('dnd_auto_accent', '0'); } catch (e) {}
@@ -1395,6 +1398,8 @@ function _applySpaceBg() {
   if (!canvas) return;
   if (_spaceDestroy) { try { _spaceDestroy(); } catch (e) {} _spaceDestroy = null; }
   var mode = _getSpaceMode();
+  _applyGotBg(mode);
+  if (_isGot()) { canvas.style.display = 'none'; return; }
   // «Выкл» полностью убирает канвас (не рисуем и не держим последний кадр)
   canvas.style.display = mode === 'off' ? 'none' : '';
   if (mode === 'off' || typeof window.initSpaceBg !== 'function') return;
@@ -1405,6 +1410,72 @@ function _applySpaceBg() {
     motion: !reduced
   });
 }
+// ГОТ-1: оформление «Готика» (проба) — атрибут data-got на <html> (ключ dnd_got, ставится и в head).
+// Фон — гравюра комнаты (#gotBg, вместо космоса), режимы те же: Выкл — только
+// картинка, Тихий — пылинки, Живой — пылинки + мерцание свечи (в светлой — луч).
+function _isGot() { return document.documentElement.hasAttribute('data-got'); }
+function setGot(on) {
+  try { localStorage.setItem('dnd_got', on ? '1' : '0'); } catch (e) {}
+  if (on) document.documentElement.setAttribute('data-got', ''); else document.documentElement.removeAttribute('data-got');
+  _applyTheme(_getTheme());
+  _applySpaceBg();
+  _syncGotButtons();
+}
+function _syncGotButtons() {
+  var active = _isGot() ? '1' : '0';
+  document.querySelectorAll('[data-got-btn]').forEach(function (b) {
+    b.classList.toggle('is-active', b.getAttribute('data-got-btn') === active);
+  });
+}
+// Точки света — в процентах кадра гравюры (672×1456): свеча bg-d4, луч bg-l8.
+var GOT_CANDLE = [31, 42];
+var GOT_BEAM = [[88, 12], [60, 45]];
+// ПК: кадр 16:9 (ГОТ-9) — свеча и луч на других местах
+var GOT_WIDE_Q = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
+var GOT_CANDLE_W = [13, 49];
+var GOT_BEAM_W = [[62, 8], [30, 60]];
+if (window.matchMedia) {
+  var _gotWideMq = matchMedia(GOT_WIDE_Q);
+  var _gotWideFn = function () { if (_isGot()) _applyGotBg(_getSpaceMode()); };
+  if (_gotWideMq.addEventListener) _gotWideMq.addEventListener('change', _gotWideFn);
+  else if (_gotWideMq.addListener) _gotWideMq.addListener(_gotWideFn);
+}
+function _applyGotBg(mode) {
+  var host = document.getElementById('gotBg');
+  if (!_isGot()) { if (host) host.parentNode.removeChild(host); return; }
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'gotBg';
+    host.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(host, document.body.firstChild);
+  }
+  var light = _resolveTheme(_getTheme()) === 'light';
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var live = !reduced && mode !== 'off';
+  var n = live ? (mode === 'lively' ? 16 : 8) : 0;
+  var wide = window.matchMedia && matchMedia(GOT_WIDE_Q).matches;
+  var candle = wide ? GOT_CANDLE_W : GOT_CANDLE, beam = wide ? GOT_BEAM_W : GOT_BEAM;
+  var seed = 7;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  var out = '<div class="got-bg-frame">';
+  if (live && mode === 'lively') out += light ? '<i class="got-beam"></i>' : '<i class="got-flame"></i>';
+  for (var i = 0; i < n; i++) {
+    var x, y;
+    if (light) {
+      var k = rnd();
+      x = beam[0][0] + (beam[1][0] - beam[0][0]) * k + (rnd() - 0.5) * 14;
+      y = beam[0][1] + (beam[1][1] - beam[0][1]) * k + (rnd() - 0.5) * 5;
+    } else {
+      x = candle[0] + (rnd() * 26 - 12) * (wide ? 0.4 : 1);
+      y = candle[1] - 2 + rnd() * 10;
+    }
+    out += '<span class="got-mote' + (light ? ' got-mote--down' : '') + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) +
+      '%;animation-duration:' + ((light ? 9 : 6) + rnd() * 7).toFixed(1) + 's;animation-delay:-' + (rnd() * 12).toFixed(1) + 's"></span>';
+  }
+  host.innerHTML = out + '</div>';
+}
+document.addEventListener('DOMContentLoaded', _syncGotButtons);
+
 function setSpaceMode(m) {
   if (SPACE_MODES.indexOf(m) === -1) return;
   try { localStorage.setItem('dnd_space_mode', m); } catch (e) {}

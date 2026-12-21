@@ -5,15 +5,16 @@
 
 function openRestModal() {
 if (!currentId) { showToast("Сначала выберите персонажа!", "warn"); return; }
+// ГОТ-9: «Отдых» — вкладка листа, а не экран с «← Назад»
+if (typeof currentScreenName === "function" && currentScreenName() !== "character" && typeof showScreen === "function") showScreen("character");
 showRestMain();
-if (typeof showScreen === "function") showScreen("rest");
+switchTab("rest", null);
 }
 function closeRestModal() {
-// STYLE-8M-3: «Отдых» — экран; уходим только если он и открыт.
-if (typeof currentScreenName === "function" && currentScreenName() === "rest") screenBack();
 currentRestType = null;
 hitDiceToSpend = 0;
 hitDiceBySize = {};
+showRestMain();
 }
 function showRestMain() {
 const main = $("rest-main-screen");

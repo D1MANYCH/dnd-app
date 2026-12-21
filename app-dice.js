@@ -626,9 +626,16 @@ function _getDiceTheme() {
     var t = _diceLsGet('diceTheme');
     if (t && DICE_THEMES.indexOf(t) !== -1) return t;
   } catch (e) {}
-  return 'steel';
+  return _diceGotDefault() ? 'rock' : 'steel';
+}
+// ГОТ-6: в «Готике», пока тема кубиков не выбрана, — матовая слоновая кость
+function _diceGotDefault() {
+  var t = null;
+  try { t = _diceLsGet('diceTheme'); } catch (e) {}
+  return !t && document.documentElement.hasAttribute('data-got');
 }
 function _getDiceThemeColor() {
+  if (_diceGotDefault()) return document.documentElement.getAttribute('data-theme') === 'light' ? '#6e5a42' : '#d8cbb0';
   return DICE_THEME_COLORS[_getDiceTheme()] || '#c0c5ca';
 }
 function setDiceTheme(name) {

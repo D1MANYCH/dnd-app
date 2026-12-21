@@ -45,6 +45,36 @@ function openCharOrCreator(id) {
   if (char && char._wizStep) openCreator(id); else loadCharacter(id);
 }
 
+/** «Изменить» на листе: мастер на первом незаполненном шаге вместо старого листа. */
+function editInCreator() {
+  var char = getCurrentChar();
+  if (!char) return;
+  var from = char.basicLocked ? _crLockIndex() + 1 : 0, vis = _crVisible(char), at = -1;
+  for (var k = 0; k < vis.length; k++) {
+    var i = vis[k];
+    if (i < from) continue;
+    if (at < 0) at = i;
+    if (CREATOR_STEPS[i].valid && !CREATOR_STEPS[i].valid(char)) { at = i; break; }
+  }
+  char._wizStep = CREATOR_STEPS[at < 0 ? 0 : at].id;
+  char._wizEdit = true;
+  char.sheetLocked = false;
+  saveToLocal();
+  openCreator(char.id);
+}
+
+/** Уход с мастера мимо «← Выйти» (системная «Назад»): правка завершается, лист снова зафиксирован. */
+function creatorEditLeave(screenName) {
+  var char = _crChar();
+  if (!char || !char._wizEdit || ["character", "home", "characters"].indexOf(screenName) === -1) return;
+  delete char._wizStep;
+  delete char._wizEdit;
+  char.basicLocked = true;
+  char.sheetLocked = true;
+  saveToLocal();
+  if (typeof applySheetLockUI === "function") setTimeout(applySheetLockUI, 0);
+}
+
 function openCreator(id) {
   if (_crId !== id) { _crRaceQuery = ""; _crHpMode = "avg"; }
   _crId = id;
@@ -68,6 +98,9 @@ function creatorRender() {
   $("cr-progress").innerHTML = '<div class="cr-dots" aria-hidden="true">' + dots + '</div>' +
     '<div class="cr-step-label">Шаг ' + (_crVisible(char).indexOf(idx) + 1) + ' · <b>' + escapeHtml(step.title) + '</b></div>';
   var frozen = char.basicLocked && idx <= _crLockIndex();
+  var title = $("cr-title"), manual = document.querySelector(".cr-manual");
+  if (title) title.textContent = char._wizEdit ? "Изменить персонажа" : "Новый персонаж";
+  if (manual) manual.style.display = char._wizEdit ? "none" : "";
   _crUnmountPanels();
   body.innerHTML = frozen ? _crRenderFrozen() : step.render ? step.render(char) :
     '<p class="cr-hint">Этот шаг ещё в&nbsp;работе. Пока его можно заполнить на&nbsp;листе — ссылка внизу.</p>';
@@ -126,7 +159,7 @@ function _crGo(delta) {
   // пустые шаги (уровни на 1-м, заклинания у незаклинателя) проходим насквозь
   while (idx > 0 && idx < CREATOR_STEPS.length && CREATOR_STEPS[idx].skip && CREATOR_STEPS[idx].skip(char)) idx += delta;
   if (idx < 0) return;
-  if (idx >= CREATOR_STEPS.length) { _crLeaveToSheet(); lockSheet(); return; }
+  if (idx >= CREATOR_STEPS.length) { var ed = char._wizEdit; _crLeaveToSheet(); if (!ed) lockSheet(); return; }
   char._wizStep = CREATOR_STEPS[idx].id;
   saveToLocal();
   creatorRender();
@@ -143,7 +176,7 @@ function creatorNext() {
 function creatorPrev() { _crGo(-1); }
 
 /** «← Выйти»: шаг уже сохранён, черновик без имени вычистит _purgeDraftChars. */
-function creatorExit() { screenBack(); }
+function creatorExit() { if (_crChar() && _crChar()._wizEdit) _crLeaveToSheet(); else screenBack(); }
 
 /** «Заполнить вручную» и конец мастера: дальше — обычный лист. */
 function creatorManual() { _crLeaveToSheet(); }
@@ -154,10 +187,13 @@ function _crLeaveToSheet() {
   var lvl = char._wizLevel;
   delete char._wizStep;
   delete char._wizLevel;
+  var edit = char._wizEdit;
+  if (edit) { delete char._wizEdit; char.basicLocked = true; char.sheetLocked = true; }
   saveToLocal();
   // Ушли на лист до шага «Уровни» — стартовый уровень ставится полем листа, как при ручном создании
   if (lvl > (char.level || 1)) _crSetField("char-level", String(lvl), true);
   showScreen("character");
+  if (edit && typeof applySheetLockUI === "function") applySheetLockUI();
   // PLAY7-1 (PT-798): панели рисовались в мастере без снаряжения — на листе перерисовать
   _CR_HOSTED.forEach(function(h) { if (typeof window[h[2]] === "function") window[h[2]](); });
   if (typeof maybeStartSheetTour === "function") maybeStartSheetTour();

@@ -287,7 +287,9 @@ function swWatchFirstInstall(worker, retry) {
   worker.addEventListener('statechange', function() {
     if (worker.state === 'activated') {
       swProgressToastRemove();
-      showToast("Сохранено: приложение работает без интернета", "success");
+      var savedShown = false;
+      try { savedShown = localStorage.getItem("dnd_sw_saved_toast") === "1"; localStorage.setItem("dnd_sw_saved_toast", "1"); } catch (e) {}
+      if (!savedShown) showToast("Сохранено: приложение работает без интернета", "success");
     } else if (worker.state === 'redundant') {
       swInstallFailed(retry);
     }

@@ -675,6 +675,7 @@ saveToLocal();
 
 function showScreen(screenName) {
 if (screenName !== "creator" && typeof _crUnmountPanels === "function") _crUnmountPanels();
+if (screenName !== "creator" && currentScreenName() === "creator" && typeof creatorEditLeave === "function") creatorEditLeave(screenName);
 // МАСТ-6: возврат в мастер (из поиска заклинаний и т.п.) — шаг перерисовывается по свежим данным
 if (screenName === "creator" && currentScreenName() !== "creator" && typeof creatorRender === "function") setTimeout(creatorRender, 0);
 if (screenName === "home" || screenName === "characters") _purgeDraftChars();
@@ -1165,6 +1166,17 @@ function getClassIcon(cls) {
   if (!slug) return '<img class="class-icon-fallback-img" src="assets/avatar-fallback.webp" alt="" aria-hidden="true">';
   return '<img class="class-icon-svg" src="assets/classes/' + slug + '.webp" loading="lazy" alt="" aria-hidden="true">';
 }
+// ГОТ-2: гравюра класса для колоды героев — маска (белый штрих на прозрачном), цвет даёт тема;
+// *-l.webp — тот же рисунок тушью для светлой. Нет гравюры класса (свой класс) — странник.
+var GOT_CLASS_ART = { artificer:1, barbarian:1, bard:1, cleric:1, druid:1, fighter:1, monk:1, paladin:1, ranger:1, rogue:1, sorcerer:1, warlock:1, wizard:1 };
+function gotArtStyle(slug) {
+  return '--art:url(assets/got/cls/' + slug + '.webp);--art-l:url(assets/got/cls/' + slug + '-l.webp)';
+}
+function gotClassArtHtml(char, cls) {
+  var slug = char.class === "Изобретатель" ? "artificer" : CLASS_ICON_SLUGS[char.class];
+  if (!slug || !GOT_CLASS_ART[slug]) slug = "wanderer";
+  return '<span class="' + cls + '" style="' + gotArtStyle(slug) + '" aria-hidden="true"></span>';
+}
 // 'con' переименован в 'constitution.png' — Windows резервирует CON как имя DOS-устройства.
 const ABILITY_ICON_FILES = {str:'str', dex:'dex', con:'constitution', int:'int', wis:'wis', cha:'cha'};
 function getAbilityIcon(key) {
@@ -1227,6 +1239,7 @@ const SPELL_CLASS_RU = {
 function getSpellClassIcon(key) {
   var ru = SPELL_CLASS_RU[key] || '';
   var slug = SPELL_CLASS_ICON_SLUGS[key];
+  if (key === 'artificer' && document.documentElement.hasAttribute('data-got')) return '<img class="spell-class-icon gi-artificer" src="assets/avatar-fallback.webp" title="' + ru + '" alt="' + ru + '">';
   if (!slug) return '<span class="spell-class-emoji"' + (ru ? ' title="' + ru + '"' : '') + ' aria-hidden="true">' + (CLASS_ICONS_MAP[key] || '✨') + '</span>';
   return '<img class="spell-class-icon" src="assets/classes/' + slug + '.webp" loading="lazy" title="' + ru + '" alt="' + ru + '">';
 }
@@ -1252,7 +1265,7 @@ function getSchoolIcon(school) {
   ru = ru.charAt(0).toUpperCase() + ru.slice(1);
   // Дымка v5: линейная SVG-иконка школы, тонированная цветом из SCHOOL_META
   var meta = (typeof SCHOOL_META !== 'undefined') ? SCHOOL_META[ru] : null;
-  if (meta && typeof dndIcon === 'function') {
+  if (meta && typeof dndIcon === 'function' && !document.documentElement.hasAttribute('data-got')) {
     return '<span class="school-icon-svg" style="color:' + meta.color + '" title="Школа: ' + ru + '">' + dndIcon(meta.ico, 16) + '</span>';
   }
   return '<img class="school-icon-svg" src="assets/schools/' + slug + '.webp?v=6" title="Школа: ' + ru + '" alt="' + ru + '">';
@@ -1448,7 +1461,9 @@ filtered = filtered.slice().sort(function(a, b) {
 });
 if (filtered.length === 0) {
   list.innerHTML = characters.length === 0
-    ? "<li class=\"empty-list\">" + dndIcoHtml("inbox", 22) + " Список пуст. Создайте персонажа!</li>"
+    ? "<li class=\"empty-list\"><span class=\"got-empty-art\" aria-hidden=\"true\"><i style=\"" + gotArtStyle("fighter") + "\"></i><i style=\"" + gotArtStyle("wizard") + "\"></i><i style=\"" + gotArtStyle("rogue") + "\"></i></span>" +
+      "<span class=\"got-hide\">" + dndIcoHtml("inbox", 22) + " Список пуст. Создайте персонажа!</span>" +
+      "<span class=\"got-only got-empty-text\"><b>Колода пуста</b>Выберите ремесло первого героя: воин, волшебник, плут — или любой из двенадцати</span></li>"
     : "<li class=\"empty-list\">" + dndIcoHtml("search", 22) + " Ничего не\u00a0найдено</li>";
   _charVisibleIds = [];
   _updateCharSelectBar();
@@ -1498,11 +1513,12 @@ btn.onclick = function() {
 // Плашка следует за курсором и фокусом — на клавиатуре список читается так же.
 btn.addEventListener("mouseenter", function() { renderCharPlate(char); });
 btn.addEventListener("focus", function() { renderCharPlate(char); });
-btn.innerHTML = "<span class=\"home-bullet\" aria-hidden=\"true\"></span>" +
+btn.innerHTML = gotClassArtHtml(char, "got-card-art") +
+  "<span class=\"home-bullet\" aria-hidden=\"true\"></span>" +
   "<span class=\"home-menu-label\">" + escapeHtml(char.name || "Без\u00a0имени") + "</span>" +
   "<span class=\"home-menu-hint\">" +
     escapeHtml((char.classes && char.classes.length > 1 ? getClassLabel(char) : char.class) || "класс не\u00a0указан") +
-    " · " + (char.level || 1) + " ур." +
+    " · " + (char.level || 1) + " ур." +
     (edSplit ? " · " + charEd : "") +
     (char._wizStep ? " · не закончен" : "") +
   "</span>";
@@ -1532,6 +1548,7 @@ var nameEl = $("char-hero-name");
 var subEl = $("char-hero-sub");
 var chipEl = $("char-hero-chips");
 var actEl = $("char-hero-actions");
+hero.classList.toggle("is-empty", !char);
 if (!char) {
   hero.style.removeProperty("--home-accent");
   if (emblem) emblem.innerHTML = "<img class=\"home-hero-img\" src=\"assets/avatar-fallback.webp\" alt=\"\" aria-hidden=\"true\">";
@@ -1555,6 +1572,7 @@ if (emblem) {
   } else {
     emblem.innerHTML = "<img class=\"home-hero-img\" src=\"assets/avatar-fallback.webp\" alt=\"\" aria-hidden=\"true\">";
   }
+  emblem.innerHTML += gotClassArtHtml(char, "got-hero-art");
 }
 if (capEl) {
   capEl.textContent = char.edition === "2024" ? "Редакция 2024" : "";
@@ -1571,6 +1589,7 @@ if (chipEl && typeof _homeHeroChips === "function") {
 }
 if (actEl) {
   actEl.innerHTML =
+    "<button type=\"button\" class=\"char-hero-go\" data-id=\"" + escapeHtml(char.id) + "\" onclick=\"openCharOrCreator(Number(this.dataset.id))\">" + (char._wizStep ? "Продолжить создание" : "Продолжить") + "</button>" +
     "<button type=\"button\" class=\"char-hero-act\" data-id=\"" + escapeHtml(char.id) + "\" onclick=\"exportOneCharacter(Number(this.dataset.id), event)\">" + dndIcoHtml("download", 14) + " Выгрузить</button>" +
     (typeof navigator.canShare === "function"
       ? "<button type=\"button\" class=\"char-hero-act\" data-id=\"" + escapeHtml(char.id) + "\" onclick=\"shareOneCharacter(Number(this.dataset.id), event)\">" + dndIcoHtml("upload", 14) + " Отправить</button>"

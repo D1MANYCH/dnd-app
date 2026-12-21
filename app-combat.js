@@ -2576,7 +2576,7 @@ function renderIdentitySummary() {
     : [cls[0].class, cls[0].subclass, char.level + " ур."].filter(Boolean).join("\u00a0·\u00a0");
   var l2 = [char.race, char.background, char.alignment].filter(Boolean).join("\u00a0·\u00a0");
   el.innerHTML = '<span class="id-sum-lines"><span class="id-sum-l1">' + escapeHtml(l1) + '</span>' +
-    '<span class="id-sum-l2">' + escapeHtml(l2) + '</span></span>' +
+    '<span class="id-sum-l2">' + escapeHtml(l2.replace(/-/g, "\u2011")) + '</span></span>' +
     '<span class="id-sum-more">' + (_idMoreOpen ? "Свернуть ▴" : "Подробнее ▾") + '</span>';
   _mobMarkClamp();
 }
