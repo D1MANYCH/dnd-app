@@ -1735,6 +1735,7 @@ if (typeof renderLanguages === "function") renderLanguages();
 if (typeof renderTools === "function") renderTools();
 if (typeof renderArmorProf === "function") renderArmorProf();
 if (typeof renderWeaponProf === "function") renderWeaponProf();
+["cp", "sp", "ep", "gp", "pp"].forEach(function(k) { safeSet("coin-" + k, char.coins[k]); });
 calcCoinWeight();
 calcSpellStats();
 recalculateHP();
