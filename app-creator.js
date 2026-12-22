@@ -17,7 +17,7 @@ var CREATOR_STEPS = [
   { id: "choices",    title: "Выборы",          render: _crRenderChoices, after: _crAfterChoices, valid: _crValidChoices, why: function(c) { return "осталось пунктов: " + _crTodo(c).length + " — список выше"; } },
   { id: "levels",     title: "Уровни",          render: _crRenderLevels, after: _crAfterLevels, valid: _crValidLevels, skip: function(c) { return _crTargetLevel(c) <= 1; },
     why: function(c) { return (c.level || 1) < _crTargetLevel(c) ? "повысьте уровень до " + _crTargetLevel(c) + "-го" : "сделайте выборы этого уровня"; } },
-  { id: "spells",     title: "Заклинания",      render: _crRenderSpells, valid: _crValidSpells, skip: function(c) { return !_crSpellRows(c).length && !_charMaxCastableLevel(c); },
+  { id: "spells",     title: "Заклинания",      render: _crRenderSpells, valid: _crValidSpells, skip: function(c) { return !c._wizEdit && !_crSpellRows(c).length && !_charMaxCastableLevel(c); },
     why: function(c) { return _crSpellRows(c).filter(function(r) { return r.have !== r.need; }).map(function(r) { return r.label.toLowerCase() + " " + r.have + " из " + r.need; }).join("; "); } },
   { id: "gear",       title: "Снаряжение",      render: _crRenderGear, after: creatorGearSync, valid: _crValidGear, why: function(c) { return "выдайте: " + _crGearTodo(c).map(function(r) { return r[0].replace(/<[^>]+>/g, "").toLowerCase(); }).join(", "); } },
   { id: "tune",       title: "Числа и\u00a0владения", render: _crRenderTune, after: _crAfterTune, skip: function(c) { return !c._wizEdit; } },
@@ -52,6 +52,7 @@ function openCharOrCreator(id) {
 function editInCreator() {
   var char = getCurrentChar();
   if (!char) return;
+  char._wizEdit = true;
   char._wizStep = "base"; // в мастере недобор заклинаний считает свой шаг, а не «Выборы»
   var from = char.basicLocked ? _crLockIndex() + 1 : 0, vis = _crVisible(char), at = -1;
   for (var k = 0; k < vis.length; k++) {
@@ -62,7 +63,6 @@ function editInCreator() {
   }
   char._wizStep = CREATOR_STEPS[at < 0 ? 0 : at].id;
   _crAgFor = null; // значения генератора — от свежих характеристик, а не от прошлой правки
-  char._wizEdit = true;
   char.sheetLocked = false;
   saveToLocal();
   openCreator(char.id);
@@ -173,6 +173,7 @@ function creatorHostsPanels() {
 
 /** Есть ли место под заклинание по лимитам класса; иначе подсказка и отказ (addSpell в мастере). */
 function creatorSpellRoom(char, sp) {
+  if (char._wizEdit) return true; // правка: мастер игры мог дать заклинание сверх лимита, круга и класса
   var cap = _charMaxCastableLevel(char);
   if (sp.level > 0 && cap && sp.level > cap) { showToast("Заклинания " + sp.level + "-го круга пока недоступны — до " + cap + "-го", "warn"); return false; }
   var c = _crSpellRow(char, "cantrips");
@@ -768,9 +769,9 @@ function _crTodo(char) {
 
 function _crValidChoices(char) { return !_crTodo(char).length; }
 
-function _crRenderChoices() {
+function _crRenderChoices(char) {
   var html = '<p class="cr-hint">Выборы расы, класса и&nbsp;предыстории. «Далее» откроется, когда список «Осталось выбрать» опустеет.</p><div id="cr-todo"></div>';
-  return html + _crHostSlots("choices") + '<div id="cr-wm"></div><div id="cr-cc"></div>';
+  return html + _crHostSlots("choices") + (char._wizEdit ? '<div class="cr-host"><button type="button" class="hp-act" onclick="openExtraFeatModal()">Добавить черту от&nbsp;мастера игры →</button></div>' : "") + '<div id="cr-wm"></div><div id="cr-cc"></div>';
 }
 
 function _crHostSlots(step) {
@@ -996,7 +997,7 @@ function _crSpellRow(char, id) {
 }
 
 function _crValidSpells(char) {
-  return _crSpellRows(char).every(function(r) { return r.have === r.need; });
+  return _crSpellRows(char).every(function(r) { return char._wizEdit ? r.have >= r.need : r.have === r.need; });
 }
 
 /** Есть ли место ещё для одного заклинания 1+ круга в списке (известные, книга или список подготовки). */
@@ -1030,18 +1031,19 @@ function _crHasSpell(char, sp) {
 
 function _crRenderSpells(char) {
   var rows = _crSpellRows(char), cap = _charMaxCastableLevel(char), lvl = char.level || 1;
-  if (!rows.length && !cap) {
+  if (!rows.length && !cap && !char._wizEdit) {
     return '<p class="cr-hint">На&nbsp;' + lvl + '-м уровне у&nbsp;класса «' + escapeHtml(char.class || "") + '» своих заклинаний нет — шаг можно пропустить. Заклинания от&nbsp;вида и&nbsp;черт уже на&nbsp;листе.</p>';
   }
-  var html = '<p class="cr-hint">Заклинания по&nbsp;таблице класса на&nbsp;' + lvl + '-м уровне' + (cap ? ', доступны круги до&nbsp;' + cap + '-го' : '') +
-    '. Заклинания от&nbsp;вида, черт и&nbsp;подкласса в&nbsp;счёт не&nbsp;идут.</p>';
+  var html = rows.length || cap ? '<p class="cr-hint">Заклинания по&nbsp;таблице класса на&nbsp;' + lvl + '-м уровне' + (cap ? ', доступны круги до&nbsp;' + cap + '-го' : '') +
+    '. Заклинания от&nbsp;вида, черт и&nbsp;подкласса в&nbsp;счёт не&nbsp;идут.</p>' : "";
+  if (char._wizEdit) html += '<p class="cr-hint">Заклинание от&nbsp;мастера игры можно добавить сверх лимита, из&nbsp;любого класса и&nbsp;круга.</p>';
   if (rows.length) {
     // PLAY7-1 (PT-797): готовить нечего — «Отметить ↓» открывает поиск, а не прокручивает к пустому месту
     var canPrep = (char.spells.mySpells || []).some(function(s) { return s && !s.grantedBy && spellNeedsPrep(char, s); });
     html += '<div class="pg-grp">' + (_crValidSpells(char) ? "Всё выбрано" : "Осталось выбрать") + '</div><div class="hp-rows">' + rows.map(function(r) {
       var full = r.have >= r.need, over = r.have > r.need;
       var go = over || (r.id === "prepared" && canPrep) ? "_crGoTo('cr-sp-list')" : "creatorOpenSpells()";
-      return _pgAttn(escapeHtml(r.label) + ' <u>·\u00a0' + r.have + '/' + r.need + (over ? " · лишних " + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" && canPrep ? "Отметить ↓" : "Выбрать →", go);
+      return _pgAttn(escapeHtml(r.label) + ' <u>·\u00a0' + r.have + '/' + r.need + (over ? (char._wizEdit ? " · сверх лимита " : " · лишних ") + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" && canPrep ? "Отметить ↓" : "Выбрать →", go);
     }).join("") + '</div>';
   }
   var rec = _crBuildSpells(char), recLeft = rec.filter(function(sp) { return !_crHasSpell(char, sp); });
@@ -1050,7 +1052,7 @@ function _crRenderSpells(char) {
       '<div class="list-row cr-row"><button type="button" class="btn btn-primary cr-rec-btn" onclick="creatorAddBuildSpells()"' + (recLeft.length ? "" : " disabled") + '>' +
       (recLeft.length ? "Взять советы билда (" + recLeft.length + ")" : "Советы билда добавлены") + '</button></div>';
   }
-  html += '<div class="list-row cr-row"><button type="button" class="btn btn-secondary cr-rec-btn" onclick="creatorOpenSpells()">Выбрать из&nbsp;списка класса →</button></div>';
+  html += '<div class="list-row cr-row"><button type="button" class="btn btn-secondary cr-rec-btn" onclick="creatorOpenSpells()">' + (char._wizEdit ? 'Добавить заклинание →' : 'Выбрать из&nbsp;списка класса →') + '</button></div>';
   return html + _crRenderMySpells(char);
 }
 
@@ -1061,7 +1063,7 @@ function _crRenderMySpells(char) {
   var byLvl = {};
   my.forEach(function(s) { var l = s.level || 0; (byLvl[l] = byLvl[l] || []).push(s); });
   var html = '<div id="cr-sp-list"><div class="pg-grp">Вы выбрали</div>', over = _crSpellRows(char).some(function(r) { return r.have > r.need; });
-  if (over) html += '<p class="cr-hint">Выбрано больше, чем позволяет класс: уберите лишние.</p>';
+  if (over && !char._wizEdit) html += '<p class="cr-hint">Выбрано больше, чем позволяет класс: уберите лишние.</p>';
   Object.keys(byLvl).sort(function(a, b) { return a - b; }).forEach(function(l) {
     html += '<div class="cr-group-title">' + (l === "0" ? "Заговоры" : l + "-й круг") + '</div><div class="hp-rows">';
     byLvl[l].forEach(function(s) {

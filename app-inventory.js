@@ -2564,7 +2564,7 @@ function rdFindPick(k, i) {
   else if (r.spellOwn != null) _rdReveal(document.querySelector('#my-spells-list .my-spell-item[data-spell-id="' + String(r.spellOwn).replace(/"/g, '\\"') + '"]'));
   else if (r.gear) { openItemModal(null, -1); fillFromGearItem(r.gear); }
   else if (r.magic) { openItemModal(null, -1); fillFromMagicItem(r.magic); }
-  else if (r.spell != null) { addSpell(r.spell); if (typeof showToast === "function") showToast("Добавлено: " + r.t, "success"); }
+  else if (r.spell != null) { addSpell(r.spell); if (typeof showToast === "function" && (getCurrentChar().spells.mySpells || []).some(function(s) { return s.id === r.spell; })) showToast("Добавлено: " + r.t, "success"); }
   else if (r.create && k === "inv") { openItemModal("other", -1); safeSet("new-item-name", r.create); }
   else if (r.create) { openAddSpellForm(); safeSet("new-spell-name", r.create); }
 }

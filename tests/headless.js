@@ -13550,6 +13550,52 @@
         return c.combat.hpMax === 90 ? true : "стало " + c.combat.hpMax;
       });
     });
+    ["2014", "2024"].forEach(function(ed) {
+      t("[лист2] " + ed + ": заклинание сверх лимита добавляется и убирается только в правке", function(){
+        return edit(ed, false, function(c) {
+          var n = function() { return c.spells.mySpells.length; };
+          var foreign = SPELL_DATABASE.find(function(s) { return s.level === 9 && Array.isArray(s.classes) && s.classes.indexOf("wizard") === -1; });
+          var was = n();
+          addSpell(foreign.id);
+          if (n() !== was) return "добавилось на запертом листе";
+          editInCreator();
+          var before = dump(c);
+          addSpell(foreign.id);
+          if (!c.spells.mySpells.some(function(s) { return s.id === foreign.id; })) return "в правке не добавилось";
+          creatorRemoveSpell(String(foreign.id));
+          _crLeaveToSheet();
+          before.sheetLocked = true;
+          var d = diff(before, dump(c));
+          return d ? d : true;
+        });
+      });
+      t("[лист2] " + ed + ": черта от мастера игры не тратит повышение и не сбрасывает остальное", function(){
+        return edit(ed, false, function(c) {
+          var f = edData(c).FEATS_DATA.find(function(x) { return x.id !== "alert" && !(x.effects || []).some(function(e) { return /^(stat|armor|hp|init|weapon)/.test(e.type); }) && !x.spellPick && !x.skillPick && !x.asi; });
+          editInCreator();
+          var before = dump(c), mode = window.getASIMode;
+          asiCurrentLevel = "extra"; asiCurrentClass = null; asiFeatSelected = f.id;
+          window.getASIMode = getASIMode = function() { return "feat"; };
+          try { applyASI(); } finally { window.getASIMode = getASIMode = mode; }
+          var rec = c.feats[c.feats.length - 1];
+          if (rec.id !== f.id || !rec.extra) return "черта не записана";
+          c.feats.pop(); delete before.journal; delete c.journal;
+          var d = diff(before, dump(c));
+          return d ? d : true;
+        });
+      });
+    });
+    t("[лист2] жрец добавляет заклинание своего списка на запертом листе — это подготовка", function(){
+      return edit("2014", false, function(c) {
+        c.class = "Жрец"; c.subclass = ""; c.classes = [{ class: "Жрец", level: 5, subclass: "", hitDie: 8 }];
+        rulesApplySpellSlots(c);
+        var own = SPELL_DATABASE.find(function(s) { return s.level === 1 && s.source === "PH14" && s.classes.indexOf("cleric") !== -1; });
+        var cant = SPELL_DATABASE.find(function(s) { return s.level === 0 && s.source === "PH14" && s.classes.indexOf("cleric") !== -1; });
+        addSpell(own.id); addSpell(cant.id);
+        var has = function(x) { return c.spells.mySpells.some(function(s) { return s.id === x.id; }); };
+        return has(own) && !has(cant) ? true : "своё " + has(own) + ", заговор " + has(cant);
+      });
+    });
     t("[лист2] старого пути разблокировки листа нет", function(){
       if (typeof unlockSheet !== "undefined") return "unlockSheet жив";
       return typeof __indexHtmlSource === "string" && __indexHtmlSource.indexOf("sheet-unlock-btn") !== -1 ? "кнопка осталась" : true;

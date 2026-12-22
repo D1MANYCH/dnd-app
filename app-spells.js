@@ -1090,12 +1090,23 @@ function _thirdCasterSchoolWarn(char, spell) {
   if (off < free) return null;
   return "«" + spell.name + "» — школа «" + spell.school + "». " + sub + " изучает заклинания школ «" + ok[0] + "» и «" + ok[1] + "»; любой школы — " + free + " (за 3, 8, 14, 20\u00a0ур.), уже взято " + off;
 }
+// Жрец, друид, паладин и следопыт готовят из всего списка класса: добавить такое заклинание —
+// это подготовка (игровое), а не новое известное заклинание.
+function _spellAddIsPrep(char, spell) {
+  if (!(spell.level > 0) || spell.level > _charMaxCastableLevel(char)) return false;
+  var sc = Array.isArray(spell.classes) ? spell.classes : [spell.class || "both"];
+  return _prepEntries(char).some(function(e) {
+    if (["Жрец", "Друид", "Паладин", "Следопыт", "Изобретатель"].indexOf(e.cls) === -1) return false;
+    return sc.indexOf("both") !== -1 || sc.indexOf(edData(char).CLASS_SPELL_LIST_KEY[e.cls]) !== -1;
+  });
+}
 function addSpell(spellId) {
 const char = getCurrentChar();
 if (!char) return;
 var spell = SPELL_DATABASE.find(function(s) { return s.id === spellId; });
 if (!spell && typeof packSpells === "function") spell = packSpells(char).find(function(s) { return s.id === spellId; });  // ХБП-2
 if (!spell) return;
+if (!_spellAddIsPrep(char, spell) && sheetLockGuard()) return;
 if (!char.spells.mySpells) char.spells.mySpells = [];
 if (!char.spells.mySpells.some(function(s) { return s.id === spellId; })) {
 if (char._wizStep && typeof creatorSpellRoom === "function" && !creatorSpellRoom(char, spell)) return; // мастер: лимиты класса
@@ -1137,6 +1148,7 @@ var _rm = char.spells.mySpells.find(function(s) { return s.id === spellId; });
 if (_rm && _rm.grantedBy && String(_rm.grantedBy).indexOf("Черта · ") === 0) { showToast("Заклинание даёт " + _rm.grantedBy + " — меняется в\u00a0выборе заклинаний черты", "info"); return; }
 if (_rm && _rm.grantedBy) { showToast("Заклинание даёт " + _rm.grantedBy + " — снимается сменой вида или\u00a0его выбора", "info"); return; }
 char.spells.mySpells = char.spells.mySpells.filter(function(s) { return s.id !== spellId; });
+if (Array.isArray(char.spells.prepared)) char.spells.prepared = char.spells.prepared.filter(function(id) { return id !== spellId; });
 if (window.AppLog) AppLog.action("spells", "заклинание удалено" + (_rm ? ": " + _rm.name : ""), { id: spellId });
 saveToLocal();
 renderSpellSearch();

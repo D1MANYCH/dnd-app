@@ -32,6 +32,18 @@ function openASIModalForLevel(level, className) {
   openASIModal();
 }
 
+/** Черта сверх выборов уровня (дал мастер игры): слот повышения не тратит, требования не держат. */
+function openExtraFeatModal() {
+  if (!currentId || sheetLockGuard()) return;
+  openASIModalForLevel("extra");
+  var modal = $("asi-modal");
+  if (!modal) return;
+  modal.querySelector('input[value="feat"]').checked = true;
+  _asiShowStatModes(modal, false);
+  modal.querySelector("h4").textContent = "Черта от\u00a0мастера игры";
+  updateASIPreview();
+}
+
 function openASIModal() {
   if (!currentId) return;
   var char = getCurrentChar();
@@ -254,6 +266,7 @@ function _featPickerList(char) {
   var out = list.filter(function(f) {
     if (f.asi) return false;
     if (lvl === "race") return f.category === "origin";
+    if (lvl === "extra") return true;
     if (f.category === "general") return true;
     return f.category === "epic" && typeof lvl === "number" && lvl >= 19;
   });
@@ -278,7 +291,7 @@ function buildFeatList() {
       if (feat.category === "epic" && i === 0) grpH = '<div class="feat-group-h">Эпические дары</div>';
       else if (feat.category !== "epic" && i > 0 && featList[i - 1].category === "epic") grpH = '<div class="feat-group-h">Другие черты</div>';
       var taken = !feat.repeatable && takenFeats.some(function(f) { return f.id === feat.id; });
-      var prereqMiss = !taken && char ? rulesFeatPrereqMissing(char, feat) : null;
+      var prereqMiss = !taken && char && asiCurrentLevel !== "extra" ? rulesFeatPrereqMissing(char, feat) : null;
       var selected = asiFeatSelected === feat.id;
       var isRec = recFeatId && feat.id === recFeatId;
       return grpH + '<div class="feat-item' + (selected ? " selected" : "") + (taken || prereqMiss ? " taken" : "") + (isRec ? " is-rec" : "") + '" onclick="selectFeat(\'' + feat.id + '\')" data-id="' + feat.id + '" data-name="' + escapeHtml(feat.name.toLowerCase()) + '">' +
@@ -341,7 +354,7 @@ function _asiFeatBlocked(char, feat) {
   if (!char || !feat) return null;
   if (!feat.repeatable && (char.feats || []).some(function(f) { return f.id === feat.id; })) return "Черта уже взята";
   var miss = rulesFeatPrereqMissing(char, feat);
-  if (miss) return "Требование не\u00a0выполнено: " + miss;
+  if (miss && asiCurrentLevel !== "extra") return "Требование не\u00a0выполнено: " + miss;
   var eff = rulesFeatStatChoice(feat);
   if (eff && !rulesFeatStatOptions(char, eff).length) {
     return eff.type === "stat_choice_save" ? "Нет характеристики на\u00a0выбор: у\u00a0подходящих уже есть спасбросок или\u00a0значение " + (eff.max || 20)
@@ -428,7 +441,7 @@ function _statGain(char, field, k, d) {
 
 function applyASI() {
   var mode = getASIMode();
-  if (mode !== "feat" && asiCurrentLevel === "race") return;
+  if (mode !== "feat" && (asiCurrentLevel === "race" || asiCurrentLevel === "extra")) return;
   if (mode !== "feat") {
     // stat mode
     if (!currentId || asiSelectedStats.length === 0) return;
@@ -552,6 +565,8 @@ function applyASI() {
     if (!Array.isArray(char.raceFeats)) char.raceFeats = [];
     char.raceFeats.push({ id: feat.id, name: feat.name });
   }
+  var isExtraFeat = asiCurrentLevel === "extra";
+  if (isExtraFeat) { featRecord.extra = true; delete featRecord.level; }
   char.feats.push(featRecord);
   // FSP-2: фиксированные заклинания черты (Туманный шаг, Обнаружение мыслей) — сразу в гримуар
   if (feat.spellPick && typeof featAddFixedSpells === "function" && featAddFixedSpells(char, featRecord, feat)) {
@@ -572,7 +587,7 @@ function applyASI() {
   addJournalEntry("feat", "Черта: " + feat.name, appliedDesc.length > 0 ? "Применено: " + appliedDesc.join(", ") : feat.desc.slice(0, 80));
 
   // Расовые черты НЕ занимают слот ASI
-  if (!isRaceFeat) asiMarkUsed(char, asiCurrentLevel);
+  if (!isRaceFeat && !isExtraFeat) asiMarkUsed(char, asiCurrentLevel);
   asiCurrentLevel = null;
   asiCurrentClass = null;
   closeASIModal();
@@ -619,6 +634,7 @@ function renderTakenFeats() {
     var data = getFeatDef(char, f.id);
     var desc = data ? data.desc : "";
     var lvlBadge = f.origin ? '<span class="feat-taken-lvl">предыстория</span>'
+      : f.extra ? '<span class="feat-taken-lvl">от&nbsp;мастера</span>'
       : (f.level ? '<span class="feat-taken-lvl">ур. ' + f.level + '</span>' : "");
     // E24-3: пометка категории 2024 (происхождение / боевой стиль / эпический дар)
     var catLabel = data && data.category && FEAT_CATEGORY_LABELS[data.category];
@@ -676,6 +692,7 @@ function removeFeat(i) {
       char.feats.splice(i, 1);
       _fsp.forEach(function(n) { if (n && !_skillTakenElsewhere(char, n)) _raceSkillSet(char, n, false); });
       saveToLocal();
+      if (((_def && _def.effects) || []).some(function(e) { return e.type.indexOf("hp_") === 0; })) recalculateHP();
       renderTakenFeats();
       if (_fsp.length) { calcStats(); if (typeof updateSkillProfCount === "function") updateSkillProfCount(); }
     }

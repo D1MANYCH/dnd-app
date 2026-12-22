@@ -16532,6 +16532,7 @@ html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)
 [data-step="tune"] .race-extras-stat-pick.selected::after { line-height: 1; }
 .cr-host[data-cr-host$="-prof-container"] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .cr-host > .prof-categorized-body { padding: 0 var(--sp-3); }
+.cr-host > .hp-act { margin: var(--sp-2) var(--sp-3) 0; }
 #screen-creator .cr-host .prof-cat-title { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); }
 #screen-creator .prof-add-row button { min-height: 44px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .cr-mc-row { padding: 0 var(--sp-3); }
