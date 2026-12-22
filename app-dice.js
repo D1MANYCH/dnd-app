@@ -614,12 +614,16 @@ function _getAccentColor() {
   return '#d4a843';
 }
 
-var DICE_THEMES = ['steel','rock','wooden','smooth'];
+var DICE_THEMES = ['steel','rock','wooden','smooth','bone','obsidian','bronze'];
 var DICE_THEME_COLORS = {
   steel: '#c0c5ca',
   rock: '#b7aca1',
   wooden: '#b78a55',
-  smooth: '#3a6ea5'
+  smooth: '#3a6ea5',
+  // КУБЫ-2: текстурные темы (материал «standard»), themeColor движком не применяется
+  bone: '#d8cbb0',
+  obsidian: '#2a2a33',
+  bronze: '#a07a3c'
 };
 function _getDiceTheme() {
   try {

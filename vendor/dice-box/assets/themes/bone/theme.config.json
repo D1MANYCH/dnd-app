@@ -1,0 +1,25 @@
+{
+  "name": "Bone",
+  "systemName": "bone",
+  "author": "custom",
+  "version": 0.1,
+  "meshName": "smoothDice",
+  "meshFile": "smoothDice.json",
+  "material": {
+    "type": "standard",
+    "diffuseTexture": "diffuse.jpg",
+    "bumpTexture": "normal.jpg",
+    "specularTexture": "specularity.jpg",
+    "diffuseLevel": 1,
+    "bumpLevel": 0.6
+  },
+  "diceAvailable": [
+    "d4",
+    "d6",
+    "d8",
+    "d10",
+    "d12",
+    "d20",
+    "d100"
+  ]
+}

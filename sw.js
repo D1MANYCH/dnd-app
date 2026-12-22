@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v675';
+const CACHE_NAME = 'dnd-sheet-v676';
 
 const FILES_TO_CACHE = [
   './',
@@ -155,13 +155,29 @@ const FILES_TO_CACHE = [
   './vendor/dice-box/assets/themes/steel/diffuse-light.png',
   './vendor/dice-box/assets/themes/steel/normal.png',
   './vendor/dice-box/assets/themes/steel/specular.jpg',
-  './vendor/dice-box/assets/themes/steel/theme.config.json'
+  './vendor/dice-box/assets/themes/steel/theme.config.json',
+  // КУБЫ-2: темы «Кость», «Обсидиан», «Старая бронза»
+  './vendor/dice-box/assets/themes/bone/smoothDice.json',
+  './vendor/dice-box/assets/themes/bone/diffuse.jpg',
+  './vendor/dice-box/assets/themes/bone/normal.jpg',
+  './vendor/dice-box/assets/themes/bone/specularity.jpg',
+  './vendor/dice-box/assets/themes/bone/theme.config.json',
+  './vendor/dice-box/assets/themes/obsidian/smoothDice.json',
+  './vendor/dice-box/assets/themes/obsidian/diffuse.jpg',
+  './vendor/dice-box/assets/themes/obsidian/normal.jpg',
+  './vendor/dice-box/assets/themes/obsidian/specularity.jpg',
+  './vendor/dice-box/assets/themes/obsidian/theme.config.json',
+  './vendor/dice-box/assets/themes/bronze/smoothDice.json',
+  './vendor/dice-box/assets/themes/bronze/diffuse.jpg',
+  './vendor/dice-box/assets/themes/bronze/normal.jpg',
+  './vendor/dice-box/assets/themes/bronze/specularity.jpg',
+  './vendor/dice-box/assets/themes/bronze/theme.config.json'
 ];
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '79a7671cc266d3ce1440',
-  './index.html': '79a7671cc266d3ce1440',
+  './': '8db4e05c86f9badb9c22',
+  './index.html': '8db4e05c86f9badb9c22',
   './style.css': 'ab8b67f77b98bc102e99',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
@@ -260,7 +276,7 @@ const FILE_HASHES = {
   './monsters-srd.js': 'b8abf656f043b05c1413',
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
-  './app-dice.js': '066cd4c2910813f26a73',
+  './app-dice.js': '7d1c9b85935b3b790f9f',
   './app-settings.js': '4dcefe9de4e0f91dd646',
   './app-ui.js': '1ecc70cb3b04ce6a5244',
   './app-home.js': 'd51f92601ecbe9b36934',
@@ -308,7 +324,22 @@ const FILE_HASHES = {
   './vendor/dice-box/assets/themes/steel/diffuse-light.png': 'de15a8eed40be8123d30',
   './vendor/dice-box/assets/themes/steel/normal.png': '8537c1015de5cc33d202',
   './vendor/dice-box/assets/themes/steel/specular.jpg': '55d3eee2b69008ad3701',
-  './vendor/dice-box/assets/themes/steel/theme.config.json': '6b3ca85984f8dc9c3eb9'
+  './vendor/dice-box/assets/themes/steel/theme.config.json': '6b3ca85984f8dc9c3eb9',
+  './vendor/dice-box/assets/themes/bone/smoothDice.json': '09137cad0f4fc2a6e4ce',
+  './vendor/dice-box/assets/themes/bone/diffuse.jpg': '2ac7e27811b51212f582',
+  './vendor/dice-box/assets/themes/bone/normal.jpg': '2c0b79b2196cda6a73c4',
+  './vendor/dice-box/assets/themes/bone/specularity.jpg': '664e51245a13c7b571c2',
+  './vendor/dice-box/assets/themes/bone/theme.config.json': 'c641d775df35c04a6ef9',
+  './vendor/dice-box/assets/themes/obsidian/smoothDice.json': '09137cad0f4fc2a6e4ce',
+  './vendor/dice-box/assets/themes/obsidian/diffuse.jpg': '60756ed6e4889060c3fa',
+  './vendor/dice-box/assets/themes/obsidian/normal.jpg': '71e853072f20c39296c6',
+  './vendor/dice-box/assets/themes/obsidian/specularity.jpg': 'df95d43e1463ced3e0aa',
+  './vendor/dice-box/assets/themes/obsidian/theme.config.json': 'a255c4072a1d96bf8966',
+  './vendor/dice-box/assets/themes/bronze/smoothDice.json': '09137cad0f4fc2a6e4ce',
+  './vendor/dice-box/assets/themes/bronze/diffuse.jpg': 'a96050f327613c403d2b',
+  './vendor/dice-box/assets/themes/bronze/normal.jpg': '51858a75ccecfe1eb24d',
+  './vendor/dice-box/assets/themes/bronze/specularity.jpg': '40abff42d6fdf404b9ad',
+  './vendor/dice-box/assets/themes/bronze/theme.config.json': '34a72fc501160fcb8a30'
 };
 
 const OPTIONAL_RE = /^\.\/(assets|icons|vendor\/dice-box\/assets\/themes)\//;

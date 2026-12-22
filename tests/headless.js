@@ -1240,6 +1240,22 @@
       return true;
     });
 
+    t("[кубы2] темы «Кость», «Обсидиан», «Старая бронза»: в списке, цвета, выбор сохраняется, кнопки в разметке", function(){
+      var names = ["bone", "obsidian", "bronze"], saved = null;
+      try { saved = localStorage.getItem("dnd_diceTheme"); } catch (e) {}
+      try {
+        for (var i = 0; i < names.length; i++) {
+          if (DICE_THEMES.indexOf(names[i]) === -1) return "нет в DICE_THEMES: " + names[i];
+          if (!/^#[0-9a-f]{6}$/i.test(DICE_THEME_COLORS[names[i]] || "")) return "нет цвета: " + names[i];
+          setDiceTheme(names[i]);
+          if (_diceLsGet("diceTheme") !== names[i]) return "не сохранилась: " + names[i];
+          if (typeof window.__indexHtmlSource === "string" && window.__indexHtmlSource.indexOf("data-dice-theme=\"" + names[i] + "\"") === -1) return "нет кнопки: " + names[i];
+        }
+        if (DICE_THEMES.length !== 7) return "состав тем изменён: " + DICE_THEMES.join(",");
+        return true;
+      } finally { try { if (saved === null) localStorage.removeItem("dnd_diceTheme"); else localStorage.setItem("dnd_diceTheme", saved); } catch (e) {} }
+    });
+
     t("[кубы1] звуки кубов: выключены по умолчанию, выбор по результату, тихо без файла", function(){
       localStorage.removeItem("dnd_diceSound"); localStorage.removeItem("diceSound");
       if (_getDiceSound() !== false) return "по умолчанию не выключено";
