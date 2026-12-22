@@ -15097,6 +15097,11 @@ body:not(#_):not(#_) #rd-persona .s2-bgf :is(.bg-feature-label, .bg-feature-text
 :root .notes-header .notes-regen-btn { background: none; border: 0; box-shadow: none; color: var(--accent-ink); }
 /* лента бросков не закрывает конец страницы */
 body.qrs-on .container { padding-bottom: calc(var(--sp-3) + 96px); }
+/* алхимия на ПК ровно в высоту окна: без отступа, плашка в самом углу, мимо «Разлить» */
+@media (min-width: 1220px) {
+  body.qrs-on .container:has(> #screen-craft:not(.hidden)) { padding-bottom: 0; }
+  body:has(#screen-craft:not(.hidden)) .quick-roll-strip { right: calc(18px + env(safe-area-inset-right, 0px)); }
+}
 /* настройки: чипы акцента одним рядом, ромб по центру первой строки, без второго значка */
 :root .accent-picker-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; }
 :root .theme-picker-label::before { top: calc(0.5lh - var(--home-bullet) / 2); }
