@@ -1269,14 +1269,14 @@ function creatorSetAc(v) {
 }
 
 function creatorToggleSave(k) {
-  var cb = $("save-prof-" + k);
-  if (cb) { cb.checked = !cb.checked; calcStats(); }
+  var char = getCurrentChar();
+  if (char) { setCharField("save-prof-" + k, !_saveProf(char, k)); calcStats(); }
   creatorRender();
 }
 function creatorToggleSkill(id) {
-  var cb = $("skill-prof-" + id);
+  var char = getCurrentChar();
   if (id.charAt(0) === "c") toggleCustomSkill(+id.slice(1), "prof");
-  else if (cb) { cb.checked = !cb.checked; calcStats(); updateSkillProfCount(); }
+  else if (char) { setCharField("skill-prof-" + id, !(char.skills && char.skills[id])); calcStats(); updateSkillProfCount(); }
   creatorRender();
 }
 function creatorToggleExpert(id) {

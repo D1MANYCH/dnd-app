@@ -124,9 +124,8 @@ function rollSavingThrow(saveKey) {
   if (!save) return;
   var hint = rulesConditionRollMods(char, "save", saveKey);
   showRollModePopup(function(mode) {
-    var checkbox = $("save-prof-" + saveKey);
     // PLAY2-2: тот же расчёт, что на листе (с Аурой защиты)
-    var bonus = rulesSaveBonus(char, saveKey, parseInt($("char-level")?.value, 10) || 1, !!(checkbox && checkbox.checked)) + hint.penalty;
+    var bonus = rulesSaveBonus(char, saveKey, char.level || 1, _saveProf(char, saveKey)) + hint.penalty;
     quickRoll({ label: "Спас. " + save.name, sides: 20, mod: bonus, mode: mode });
   }, hint);
 }
@@ -151,7 +150,7 @@ function rollInitiative() {
   if (!char) return;
   var hint = rulesConditionRollMods(char, "check", "dex");
   showRollModePopup(function(mode) {
-    var bonus = getInitiativeMod(char, parseInt($("char-level")?.value, 10) || char.level || 1) + hint.penalty;
+    var bonus = getInitiativeMod(char, char.level || 1) + hint.penalty;
     quickRoll({ label: "Инициатива", sides: 20, mod: bonus, mode: mode });
   }, hint);
 }
@@ -166,9 +165,7 @@ function rollSkillCheck(skillIndex) {
   // AUD-8 (L34): доспех с помехой Скрытности — подсказка в окне режима броска
   if (skill && skill.name === "Скрытность" && rulesArmorStealthDisadv(char)) hint.dis.push("armor_stealth");
   showRollModePopup(function(mode) {
-    var bonusEl = $("skill-bonus-" + skillIndex);
-    var bonus = bonusEl ? parseInt(bonusEl.innerText, 10) : 0;
-    if (isNaN(bonus)) bonus = 0;
+    var bonus = rulesSkillBonus(char, skillIndex, char.level || 1, !!(char.skills && char.skills[skillIndex]));
     quickRoll({ label: skill.name, sides: 20, mod: bonus + hint.penalty, mode: mode });
   }, hint);
 }
@@ -201,7 +198,7 @@ item.innerHTML = `
 <div class="save-value">
 <div class="save-bonus save-bonus-clickable" id="save-bonus-${save.key}" onclick="rollSavingThrow('${save.key}')" title="Бросить спасбросок">+0</div>
 <div class="save-proficiency">
-<input type="checkbox" id="save-prof-${save.key}" onchange="calcStats()">
+<input type="checkbox" id="save-prof-${save.key}" onchange="setCharField(this.id, this.checked); calcStats()">
 <label for="save-prof-${save.key}">Владение</label>
 </div>
 </div>
@@ -215,30 +212,25 @@ function autoSelectProficiencies() {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-const className = $("char-class")?.value || "";
+const className = char.class || "";
 if (!className) return;
+if (!char.saves) char.saves = {};
 
 // ── ИСПРАВЛЕНИЕ: сначала СНИМАЕМ все спасброски, затем ставим новые ──────
 SAVES_DATA.forEach(function(save) {
-  const checkbox = $("save-prof-" + save.key);
-  if (checkbox) checkbox.checked = false;
-  if (char.saves) char.saves[save.key] = false;
+  char.saves[save.key] = false;
 });
 
 // Ставим спасброски нового класса
 if (edData(char).CLASS_SAVE_PROFICIENCIES[className]) {
   edData(char).CLASS_SAVE_PROFICIENCIES[className].forEach(function(saveKey) {
-    const checkbox = $("save-prof-" + saveKey);
-    if (checkbox) { checkbox.checked = true; }
-    if (char.saves) char.saves[saveKey] = true;
+    char.saves[saveKey] = true;
   });
 }
 // АУД4-3 (C4): спасброски от черт («Устойчивый») не зависят от класса
 (char.feats || []).forEach(function(f) {
   if (!f || !f.saveStat) return;
-  const checkbox = $("save-prof-" + f.saveStat);
-  if (checkbox) checkbox.checked = true;
-  if (char.saves) char.saves[f.saveStat] = true;
+  char.saves[f.saveStat] = true;
 });
 
 calcStats();
@@ -269,7 +261,7 @@ const row = document.createElement("div");
 row.className = "skill-row-compact";
 row.id = "skill-row-" + index;
 row.innerHTML =
-  '<input type="checkbox" id="skill-prof-' + index + '" class="skill-cb" onchange="calcStats(); updateSkillProfCount()">' +
+  '<input type="checkbox" id="skill-prof-' + index + '" class="skill-cb" onchange="setCharField(this.id, this.checked); calcStats(); updateSkillProfCount()">' +
   '<label for="skill-prof-' + index + '" class="skill-name-compact">' + escapeHtml(skill.name) + '</label>' +
   '<span class="prof-chip-src skill-src" id="skill-src-' + index + '"></span>' +
   '<span class="skill-stat-compact">' + escapeHtml(skill.stat.toUpperCase().slice(0,3)) + '</span>' +
@@ -367,8 +359,7 @@ if (sheetLockGuard()) return;
 var char = getCurrentChar();
 if (!char) return;
 if (!char.expertiseSkills) char.expertiseSkills = [];
-var profCb = $("skill-prof-" + index);
-if (!profCb || !profCb.checked) {
+if (!char.skills || !char.skills[index]) {
   showToast("Сначала отметьте владение навыком", "error");
   return;
 }
@@ -455,21 +446,20 @@ function rollCustomSkill(i) {
   if (!x) return;
   var hint = rulesConditionRollMods(x.char, "check", x.row.stat, { skill: x.row.title });
   showRollModePopup(function(mode) {
-    var lvl = parseInt($("char-level")?.value, 10) || x.char.level || 1;
+    var lvl = x.char.level || 1;
     quickRoll({ label: x.row.title, sides: 20, mod: rulesCustomSkillBonus(x.char, x.row.key, lvl, x.row.stat) + hint.penalty, mode: mode });
   }, hint);
 }
 function updateSkillProfCount() {
 const countEl = $("skills-prof-count");
 if (!countEl) return;
-var count = 0;
+var count = 0, char = currentId && getCurrentChar();
 for (var i = 0; i < skills.length; i++) {
-  var cb = $("skill-prof-" + i);
-  if (cb && cb.checked) count++;
+  if (char && char.skills && char.skills[i]) count++;
 }
 for (var j = 0; j < _customSkillRows.length; j++) {
-  var ccb = $("cskill-prof-" + j);
-  if (ccb && ccb.checked) count++;
+  var ce = char && rulesCustomSkill(char, _customSkillRows[j].key);
+  if (ce && ce.prof) count++;
 }
 countEl.textContent = count > 0 ? count + " ✓" : "";
 updateSkillSources();
@@ -487,9 +477,8 @@ var race = (char && char.raceSkillChoice) || [];
 for (var i = 0; i < skills.length; i++) {
   var el = $("skill-src-" + i);
   if (!el) continue;
-  var cb = $("skill-prof-" + i);
   var n = skills[i].name, src = [];
-  if (char && cb && cb.checked) {
+  if (char && char.skills && char.skills[i]) {
     if (race.indexOf(n) !== -1) src.push("race");
     if (cls.indexOf(n) !== -1) src.push("class");
     if (bg.indexOf(n) !== -1) src.push("background");
@@ -661,9 +650,9 @@ function updateInspirationLabels(char) {
   if (rr) rr.title = name + " (клик — переключить)";
 }
 function updateStatDisplay(stat) {
-  var inp = $("val-" + stat);
+  var char = currentId ? getCurrentChar() : null;
   var disp = $("val-display-" + stat);
-  if (inp && disp) disp.textContent = inp.value || "10";
+  if (disp) disp.textContent = (char && char.stats && char.stats[stat]) || "10";
 }
 function updateAllStatDisplays() {
   ["str","dex","con","int","wis","cha"].forEach(updateStatDisplay);
@@ -671,13 +660,13 @@ function updateAllStatDisplays() {
 
 function adjustStat(stat, delta) {
 if (sheetLockGuard()) return;
-const input = $("val-" + stat);
-if (!input) return;
-let value = parseInt(input.value, 10) || 10;
+const char = currentId ? getCurrentChar() : null;
+if (!char) return;
+let value = parseInt(char.stats[stat], 10) || 10;
 value += delta;
 if (value < 1) value = 1;
 if (value > 30) value = 30;
-input.value = value;
+setCharField("val-" + stat, value);
 updateStatDisplay(stat);
 // Haptic feedback on mobile
 if (navigator.vibrate) navigator.vibrate(delta > 0 ? 15 : 8);
@@ -987,6 +976,30 @@ updateStatusBar();
 updateHPDisplay();
 }
 
+// ЛИСТ-4: истина — персонаж; поля листа и мастера пишут в него отсюда, из полей ничего не читается.
+var CHAR_FIELD_GROUPS = {
+  "val": function(char, key, v) { char.stats[key] = parseInt(v, 10) || 10; },
+  "save-prof": function(char, key, v) {
+    // PLAY5-1б: владение от умения класса (Алмазная душа, Скользкий ум) в char.saves не пишется
+    if (!rulesClassSaveProf(char, key)) { char.saves = char.saves || {}; char.saves[key] = !!v; }
+  },
+  "skill-prof": function(char, key, v) { char.skills = char.skills || {}; char.skills[key] = !!v; }
+};
+/** Записать значение в текущего персонажа по id поля листа; само поле, если оно есть, показывает записанное. */
+function setCharField(id, v) {
+  var char = currentId ? getCurrentChar() : null;
+  if (!char) return false;
+  var m = /^(val|save-prof|skill-prof)-(.+)$/.exec(id);
+  if (!m) return false;
+  CHAR_FIELD_GROUPS[m[1]](char, m[2], v);
+  var el = $(id);
+  // поле, в котором печатают, не трогаем: иначе прыгает курсор и пропадает пустое значение
+  if (el && el !== document.activeElement) { if (typeof v === "boolean") el.checked = v; else el.value = v; }
+  return true;
+}
+/** Владение спасброском: отмеченное или от умения класса. */
+function _saveProf(char, key) { return !!(char.saves && char.saves[key]) || !!rulesClassSaveProf(char, key); }
+
 function updateChar() {
 if (!currentId) return;
 const char = getCurrentChar();
@@ -1081,7 +1094,7 @@ function calcStats() {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-const level = parseInt($("char-level")?.value, 10) || 1;
+const level = parseInt(char.level, 10) || 1;
 const proficiencyBonus = getProficiencyBonus(level);
 const profBonusEl = $("proficiency-bonus");
 if (profBonusEl) profBonusEl.innerText = "+" + proficiencyBonus;
@@ -1089,59 +1102,49 @@ if (profBonusEl) profBonusEl.innerText = "+" + proficiencyBonus;
 const profBonusEl2024 = $("proficiency-bonus-2024");
 if (profBonusEl2024) profBonusEl2024.innerText = "+" + proficiencyBonus;
 const stats = ["str", "dex", "con", "int", "wis", "cha"];
+if (!char.stats) char.stats = {};
 stats.forEach(function(s) {
-const val = parseInt($("val-" + s)?.value, 10) || 10;
+const val = parseInt(char.stats[s], 10) || 10;
 char.stats[s] = val;
 const effVal = rulesStat(char, s, val);
 const mod = getMod(effVal);
 const modEl = $("mod-" + s);
-if (modEl) { modEl.innerText = formatMod(mod); modEl.title = effVal !== val ? "С предметами: " + effVal : ""; }
+if (modEl) { modEl.innerText = formatMod(mod); modEl.title = effVal !== val ? "С предметами: " + effVal : ""; }
 });
 var initBonus = getInitiativeMod(char, level);
 const initEl = $("combat-init");
 if (initEl) initEl.value = formatMod(initBonus);
+if (!char.saves) char.saves = {};
 SAVES_DATA.forEach(function(save) {
-const checkbox = $("save-prof-" + save.key);
-const item = $("save-item-" + save.key);
-if(checkbox) {
 // PLAY5-1б: владение от умения класса (Алмазная душа, Скользкий ум) — отмечено, в char.saves не пишется
-const classProf = rulesClassSaveProf(char, save.key);
-if (classProf) checkbox.checked = true;
-let bonus = rulesSaveBonus(char, save.key, level, checkbox.checked);
+const prof = _saveProf(char, save.key);
+if (!rulesClassSaveProf(char, save.key)) char.saves[save.key] = prof;
+const checkbox = $("save-prof-" + save.key);
+if (checkbox) checkbox.checked = prof;
 const bonusEl = $("save-bonus-" + save.key);
-if (bonusEl) bonusEl.innerText = formatMod(bonus);
-if (!classProf) char.saves[save.key] = checkbox.checked;
-}
-if (item) {
-if (checkbox && checkbox.checked) {
-item.classList.add("proficient");
-} else {
-item.classList.remove("proficient");
-}
-}
+if (bonusEl) bonusEl.innerText = formatMod(rulesSaveBonus(char, save.key, level, prof));
+const item = $("save-item-" + save.key);
+if (item) item.classList.toggle("proficient", prof);
 });
 if (!char.expertiseSkills) char.expertiseSkills = [];
+if (!char.skills) char.skills = {};
 skills.forEach(function(skill, index) {
-const checkbox = $("skill-prof-" + index);
-const expBtn = $("skill-exp-" + index);
-if(checkbox) {
+const prof = !!char.skills[index];
 var hasExpertise = rulesHasExpertise(char, index);
-if (!checkbox.checked && hasExpertise) {
+if (!prof && hasExpertise) {
   char.expertiseSkills.splice(char.expertiseSkills.indexOf(index), 1);
   hasExpertise = false;
 }
-let bonus = rulesSkillBonus(char, index, level, checkbox.checked);
+char.skills[index] = prof;
+const checkbox = $("skill-prof-" + index);
+if (checkbox) checkbox.checked = prof;
 const bonusEl = $("skill-bonus-" + index);
-if (bonusEl) bonusEl.innerText = formatMod(bonus);
-char.skills[index] = checkbox.checked;
-if (expBtn) {
-  if (hasExpertise) { expBtn.classList.add("active"); } else { expBtn.classList.remove("active"); }
-}
-}
+if (bonusEl) bonusEl.innerText = formatMod(rulesSkillBonus(char, index, level, prof));
+const expBtn = $("skill-exp-" + index);
+if (expBtn) expBtn.classList.toggle("active", hasExpertise);
 });
 renderCustomSkills(char, level);
-var perceptionCheckbox = $("skill-prof-3");
-let passivePerception = rulesPassivePerception(char, level, !!(perceptionCheckbox && perceptionCheckbox.checked));
+let passivePerception = rulesPassivePerception(char, level, !!char.skills[3]);
 const passiveEl = $("passive-perception");
 if (passiveEl) passiveEl.innerText = passivePerception;
 // UI6-4: зеркало пассивной внимательности — футер карточки МУД в листе 2024
@@ -1166,7 +1169,7 @@ function calcSpellStats() {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-const level = parseInt($("char-level")?.value, 10) || 1;
+const level = parseInt(char.level, 10) || 1;
 // BUILD-FIX-7: миграция старых en-lowercase значений в ru-uppercase.
 // Покрывает сейвы, созданные до фикса applyBuild, плюс случайные несоответствия.
 const _statMigrate = { "int":"ИНТ", "wis":"МУД", "cha":"ХАР" };
@@ -1919,9 +1922,10 @@ function _raceSkillSet(char, name, on) {
     if (r) setCustomSkill(char, r, "prof", on);
     return;
   }
-  var cb = $("skill-prof-" + si);
-  if (cb) cb.checked = on;
-  if (char.skills) char.skills[si] = on;
+  if (!char) return;
+  if (!char.skills) char.skills = {};
+  char.skills[si] = !!on;
+  safeSetChecked("skill-prof-" + si, !!on);
 }
 
 // СОЗД-2: набранный выбор навыков сворачивается до выбранных; «Изменить» раскрывает список.
@@ -2728,14 +2732,8 @@ function _bgUncheckOld(char, prevBg, bg) {
 
 // Отметить навыки предыстории (чекбоксы листа). Общий для 2014/2024/«своей».
 function _bgCheckSkills(skillList) {
-  (skillList || []).forEach(function(skillName) {
-    var idx = skills.findIndex(function(s) { return s.name === skillName; });
-    if (idx === -1) _raceSkillSet(getCurrentChar(), skillName, true);
-    else {
-      var cb = $("skill-prof-" + idx);
-      if (cb && !cb.checked) { cb.checked = true; }
-    }
-  });
+  var char = getCurrentChar();
+  (skillList || []).forEach(function(skillName) { _raceSkillSet(char, skillName, true); });
 }
 
 // FIN-4: панель «умение предыстории» под селектом (образец — race-bonus-display).

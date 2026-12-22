@@ -1444,7 +1444,7 @@ div.className = "weapon-row list-row";
 // AUD-7 (L22): владение пересчитывается каждый раз — после новых владений (мультикласс, черта)
 weapon.proficient = checkWeaponProficiency(char, weapon.name);
 // Calculate attack bonus for display
-var wmods = rulesWeaponMods(char, weapon, parseInt($("char-level")?.value, 10) || 1);
+var wmods = rulesWeaponMods(char, weapon, char.level || 1);
 var _strikeDice = rulesDivineStrikeDice(char);
 var attackBonus = wmods.attack;
 var attackStr = (attackBonus >= 0 ? "+" : "") + attackBonus;
@@ -1492,7 +1492,7 @@ container.appendChild(div);
 });
 // PLAY2-3 (PT-079): безоружный удар — всегда последней строкой, без правки и удаления
 var ua = _unarmedStrike(char);
-var uaMods = rulesWeaponMods(char, ua, parseInt($("char-level")?.value, 10) || 1);
+var uaMods = rulesWeaponMods(char, ua, char.level || 1);
 var uaDiv = document.createElement("div");
 uaDiv.className = "weapon-row list-row";
 uaDiv.innerHTML =
@@ -1556,7 +1556,7 @@ function rollTWFAttack(index) {
   if (!weapon) return;
   var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon) });
   showRollModePopup(function(mode) {
-    var attackBonus = rulesWeaponMods(char, weapon, parseInt($("char-level")?.value, 10) || 1).attack + hint.penalty;
+    var attackBonus = rulesWeaponMods(char, weapon, char.level || 1).attack + hint.penalty;
     var d = rollD20WithMode(mode);
     openDiceModalForRoll();
     var qty = (mode === 'adv' || mode === 'dis') ? 2 : 1;
@@ -1665,7 +1665,7 @@ if (!weapon) return;
 var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon) });
 _attackDamageToken++;
 showRollModePopup(function(mode) {
-  var attackBonus = rulesWeaponMods(char, weapon, parseInt($("char-level")?.value, 10) || 1).attack + hint.penalty;
+  var attackBonus = rulesWeaponMods(char, weapon, char.level || 1).attack + hint.penalty;
   var d = rollD20WithMode(mode);
   openDiceModalForRoll();
   var _rb = $("dice-result-big"); if (_rb) _rb.textContent = "…";

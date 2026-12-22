@@ -13715,6 +13715,40 @@
         return has(own) && !has(cant) ? true : "своё " + has(own) + ", заговор " + has(cant);
       });
     });
+    // ────────── БЛОК ЛИСТ-4: модель читает персонажа, а не поля старого листа ──────────
+    var FOUR = [["2014", false], ["2014", true], ["2024", false], ["2024", true]];
+    // чужие значения в полях старого листа: пересчёт их не должен забрать
+    var DIRTY = { "val-str": "3", "val-dex": "3", "val-con": "3", "val-int": "3", "val-wis": "3", "val-cha": "3", "char-level": "19" };
+    function dirty() {
+      Object.keys(DIRTY).forEach(function(id) { safeSet(id, DIRTY[id]); });
+      ["str", "dex", "con", "int", "wis", "cha"].forEach(function(k) { safeSetChecked("save-prof-" + k, true); });
+      skills.forEach(function(s, i) { safeSetChecked("skill-prof-" + i, true); });
+    }
+    FOUR.forEach(function(v) {
+      var tag = v[0] + (v[1] ? ", мультикласс" : "");
+      t("[лист4] характеристики, владения, уровень: чужие значения в полях листа не попадают в персонажа (" + tag + ")", function(){
+        return edit(v[0], v[1], function(c) {
+          calcStats(); calcSpellStats();
+          var a = dump(c);
+          dirty();
+          calcStats(); calcSpellStats(); updateSkillProfCount(); refreshSaveBonuses();
+          return diff(a, dump(c)) || true;
+        });
+      });
+    });
+    t("[лист4] запись по id поля: характеристика, спасбросок, навык; умение класса в спасброски не пишется", function(){
+      return edit("2014", false, function(c) {
+        setCharField("val-str", "17"); setCharField("val-dex", "");
+        setCharField("save-prof-cha", true); setCharField("save-prof-int", false);
+        setCharField("skill-prof-0", true);
+        if (c.stats.str !== 17 || c.stats.dex !== 10) return "характеристики " + JSON.stringify(c.stats);
+        if (c.saves.cha !== true || c.saves.int !== false || c.skills[0] !== true) return "владения";
+        if (setCharField("нет-такого", 1)) return "неизвестное поле принято";
+        c.class = "Монах"; c.level = 14; c.classes = [{ class: "Монах", level: 14, subclass: "", hitDie: 8 }]; c.saves = { str: true, dex: true, con: false, int: false, wis: false, cha: false };
+        calcStats();
+        return c.saves.con === false && _saveProf(c, "con") ? true : "Алмазная душа записалась в спасброски";
+      });
+    });
     t("[лист2] старого пути разблокировки листа нет", function(){
       if (typeof unlockSheet !== "undefined") return "unlockSheet жив";
       return typeof __indexHtmlSource === "string" && __indexHtmlSource.indexOf("sheet-unlock-btn") !== -1 ? "кнопка осталась" : true;

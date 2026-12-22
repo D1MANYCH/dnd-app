@@ -340,11 +340,10 @@ refreshSaveBonuses();
 function refreshSaveBonuses() {
 const char = getCurrentChar();
 if (!char || !char.stats) return;
-const level = parseInt($("char-level")?.value, 10) || 1;
+const level = char.level || 1;
 SAVES_DATA.forEach(function(save) {
-const checkbox = $("save-prof-" + save.key);
 const bonusEl = $("save-bonus-" + save.key);
-if (checkbox && bonusEl) bonusEl.innerText = formatMod(rulesSaveBonus(char, save.key, level, checkbox.checked));
+if (bonusEl) bonusEl.innerText = formatMod(rulesSaveBonus(char, save.key, level, _saveProf(char, save.key)));
 });
 }
 var _fxFilter = { q: "", type: "all", activeOnly: false };

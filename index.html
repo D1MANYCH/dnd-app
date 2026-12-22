@@ -1092,7 +1092,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="abil-card-score">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('str',-1)" aria-label="Уменьшить Силу">−</button>
 <span class="stat-compact-val" id="val-display-str">10</span>
-<input type="number" id="val-str" value="10" class="stat-compact-inp" oninput="calcStats(); updateStatDisplay('str')">
+<input type="number" id="val-str" value="10" class="stat-compact-inp" oninput="setCharField(this.id, this.value); calcStats(); updateStatDisplay('str')">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('str',1)" aria-label="Увеличить Силу">+</button>
 </div>
 <div class="abil-save-slot" id="abil-save-slot-str"></div>
@@ -1105,7 +1105,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="abil-card-score">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('dex',-1)" aria-label="Уменьшить Ловкость">−</button>
 <span class="stat-compact-val" id="val-display-dex">10</span>
-<input type="number" id="val-dex" value="10" class="stat-compact-inp" oninput="calcStats(); updateStatDisplay('dex')">
+<input type="number" id="val-dex" value="10" class="stat-compact-inp" oninput="setCharField(this.id, this.value); calcStats(); updateStatDisplay('dex')">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('dex',1)" aria-label="Увеличить Ловкость">+</button>
 </div>
 <div class="abil-save-slot" id="abil-save-slot-dex"></div>
@@ -1118,7 +1118,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="abil-card-score">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('int',-1)" aria-label="Уменьшить Интеллект">−</button>
 <span class="stat-compact-val" id="val-display-int">10</span>
-<input type="number" id="val-int" value="10" class="stat-compact-inp" oninput="calcStats(); updateStatDisplay('int')">
+<input type="number" id="val-int" value="10" class="stat-compact-inp" oninput="setCharField(this.id, this.value); calcStats(); updateStatDisplay('int')">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('int',1)" aria-label="Увеличить Интеллект">+</button>
 </div>
 <div class="abil-save-slot" id="abil-save-slot-int"></div>
@@ -1133,7 +1133,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="abil-card-score">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('con',-1)" aria-label="Уменьшить Телосложение">−</button>
 <span class="stat-compact-val" id="val-display-con">10</span>
-<input type="number" id="val-con" value="10" class="stat-compact-inp" oninput="calcStats(); updateStatDisplay('con')">
+<input type="number" id="val-con" value="10" class="stat-compact-inp" oninput="setCharField(this.id, this.value); calcStats(); updateStatDisplay('con')">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('con',1)" aria-label="Увеличить Телосложение">+</button>
 </div>
 <div class="abil-save-slot" id="abil-save-slot-con"></div>
@@ -1146,7 +1146,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="abil-card-score">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('wis',-1)" aria-label="Уменьшить Мудрость">−</button>
 <span class="stat-compact-val" id="val-display-wis">10</span>
-<input type="number" id="val-wis" value="10" class="stat-compact-inp" oninput="calcStats(); updateStatDisplay('wis')">
+<input type="number" id="val-wis" value="10" class="stat-compact-inp" oninput="setCharField(this.id, this.value); calcStats(); updateStatDisplay('wis')">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('wis',1)" aria-label="Увеличить Мудрость">+</button>
 </div>
 <div class="abil-save-slot" id="abil-save-slot-wis"></div>
@@ -1159,7 +1159,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="abil-card-score">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('cha',-1)" aria-label="Уменьшить Харизму">−</button>
 <span class="stat-compact-val" id="val-display-cha">10</span>
-<input type="number" id="val-cha" value="10" class="stat-compact-inp" oninput="calcStats(); updateStatDisplay('cha')">
+<input type="number" id="val-cha" value="10" class="stat-compact-inp" oninput="setCharField(this.id, this.value); calcStats(); updateStatDisplay('cha')">
 <button type="button" class="stat-btn-sm" onclick="adjustStat('cha',1)" aria-label="Увеличить Харизму">+</button>
 </div>
 <div class="abil-save-slot" id="abil-save-slot-cha"></div>
