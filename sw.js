@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v676';
+const CACHE_NAME = 'dnd-sheet-v677';
 
 const FILES_TO_CACHE = [
   './',
@@ -176,8 +176,8 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '8db4e05c86f9badb9c22',
-  './index.html': '8db4e05c86f9badb9c22',
+  './': 'b416005ed8cacb52595c',
+  './index.html': 'b416005ed8cacb52595c',
   './style.css': 'ab8b67f77b98bc102e99',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
@@ -326,9 +326,9 @@ const FILE_HASHES = {
   './vendor/dice-box/assets/themes/steel/specular.jpg': '55d3eee2b69008ad3701',
   './vendor/dice-box/assets/themes/steel/theme.config.json': '6b3ca85984f8dc9c3eb9',
   './vendor/dice-box/assets/themes/bone/smoothDice.json': '09137cad0f4fc2a6e4ce',
-  './vendor/dice-box/assets/themes/bone/diffuse.jpg': '2ac7e27811b51212f582',
-  './vendor/dice-box/assets/themes/bone/normal.jpg': '2c0b79b2196cda6a73c4',
-  './vendor/dice-box/assets/themes/bone/specularity.jpg': '664e51245a13c7b571c2',
+  './vendor/dice-box/assets/themes/bone/diffuse.jpg': 'c3b1b35e4675d020d75c',
+  './vendor/dice-box/assets/themes/bone/normal.jpg': 'dd367e48fdfb6155b960',
+  './vendor/dice-box/assets/themes/bone/specularity.jpg': '79c7b761877e99086cc4',
   './vendor/dice-box/assets/themes/bone/theme.config.json': 'c641d775df35c04a6ef9',
   './vendor/dice-box/assets/themes/obsidian/smoothDice.json': '09137cad0f4fc2a6e4ce',
   './vendor/dice-box/assets/themes/obsidian/diffuse.jpg': '60756ed6e4889060c3fa',
