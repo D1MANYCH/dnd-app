@@ -1122,7 +1122,7 @@ function renderRaceExtras() {
     }
     if (pending.length) {
       panel.innerHTML = '<div class="race-extras-hint">' + dndIcoHtml("lock", 13) + ' ' + escapeHtml(race) + ': ' +
-        escapeHtml(pending.join(", ")) + ' — выбор появится здесь после «Сохранить и\u00a0зафиксировать основу».</div>';
+        escapeHtml(pending.join(", ")) + ' — выбор появится здесь, когда основа будет заполнена.</div>';
       panel.style.display = "flex";
     } else { panel.style.display = "none"; panel.innerHTML = ""; }
     return;
@@ -1514,7 +1514,7 @@ function renderClassSkills() {
   if (!char.basicLocked) {
     html = '<div class="race-extras-hint">' + dndIcoHtml("lock", 13) + ' ' + list.map(function(e) {
       return escapeHtml(e.cls) + ': ' + e.count + (e.count > 1 ? ' навыка' : ' навык') + ' класса на\u00a0выбор';
-    }).join(", ") + ' — выбор появится здесь после «Сохранить и\u00a0зафиксировать основу».</div>';
+    }).join(", ") + ' — выбор появится здесь, когда основа будет заполнена.</div>';
     panel.innerHTML = html;
     panel.style.display = "flex";
     return;
