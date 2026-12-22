@@ -198,8 +198,8 @@
     if (r.wilted.length) x.push("завяло: " + r.wilted.join(", "));
     if (r.spoiled.length) x.push("испортилось: " + r.spoiled.join(", "));
     saveSV(); renderShelf();
-    if (window.AppLog) AppLog.action("craft", p.n + " ×" + n + ": " + t.days + " дн., " + gp(t.gp) + ", день " + r.day);
-    return { ok: true, html: '<p class="note">' + (t.herb ? "Травы вместо золота (хоумбрю): " + (t.days ? daysTxt(t.days) + " работы" : "готово сразу") + ", золото не списано" : "По книге (" + t.src + "): " + daysTxt(t.days) + " работы, " + gp(t.gp) + " списано с монет") + ". День алхимии — " + r.day + (x.length ? "; " + x.join("; ") : "") + (c.length ? ". Разрешено мастером: " + c.join("; ") : "") + ".</p>" };
+    if (window.AppLog) AppLog.action("craft", p.n + " ×" + n + ": " + t.days + " дн., " + gp(t.gp) + ", день " + (r.day + 1));
+    return { ok: true, html: '<p class="note">' + (t.herb ? "Травы вместо золота (хоумбрю): " + (t.days ? daysTxt(t.days) + " работы" : "готово сразу") + ", золото не списано" : "По книге (" + t.src + "): " + daysTxt(t.days) + " работы, " + gp(t.gp) + " списано с монет") + ". День алхимии — " + (r.day + 1) + (x.length ? "; " + x.join("; ") : "") + (c.length ? ". Разрешено мастером: " + c.join("; ") : "") + ".</p>" };
   }
   function ownAt(c) { var j = Z.own[c]; return j >= 0 && Z.dz[c] <= CRAFT_TIERS[craftBmKey(PC.pb)][2] ? j : -1; }
   function hintCap() { return craftHintCap(SV.diff, PC.mod, PC.exp); }
@@ -297,7 +297,7 @@
   function markup() {
     return '<div class="kt" id="kt-pane">' +
       '<nav class="kt-nav" aria-label="Разделы алхимии">' +
-      '<button type="button" class="act kt-bkopen" id="kt-bkopen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO.book + '"/></svg><span class="t">Книга</span></button>' +
+      '<button type="button" class="act kt-bkopen" id="kt-bkopen" aria-label="Книга алхимии"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO.book + '"/></svg><span class="t">Книга</span></button>' +
       '<button type="button" class="act kt-stopen" id="kt-stopen" aria-label="Настройки алхимии"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO.gear + '"/></svg><span class="t">Настройки</span><small id="kt-stcur"></small></button></nav>' +
       '<div class="kt-head"><select id="kt-rc" aria-label="Рецепт"></select><button type="button" class="kt-rcbtn" id="kt-rcbtn" aria-label="Выбрать рецепт" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><p class="kt-rc" id="kt-rcline"></p>' +
       '<div class="kt-brew"><span class="grp"><span class="lbl">Партия</span><span class="seg" id="kt-batch"></span></span>' + btn("restart", "Заново") + "</div></div>" +
@@ -781,7 +781,7 @@
     if (r.spoiled.length) x.push("испортилось: " + r.spoiled.join(", "));
     if (PU && !stOf(PU)) { PU = ""; pick = -1; }
     saveSV(); fillRc(); renderShelf(); update();
-    if (window.AppLog) AppLog.action("craft", "починка набора: " + gp(FIXGP) + ", день " + r.day);
+    if (window.AppLog) AppLog.action("craft", "починка набора: " + gp(FIXGP) + ", день " + (r.day + 1));
     if (typeof showToast === "function") showToast("Набор починен: " + gp(FIXGP) + " и\u00a01\u00a0день" + (x.length ? "; " + x.join("; ") : ""), "success");
   }
   function renderHz() {
@@ -852,6 +852,7 @@
     if (it) it.qty = (parseInt(it.qty, 10) || 0) + n;
     else L.push({ name: name, qty: n, weight: 0.5, desc: "Сварено в котле, качество «" + QN[q] + "»" + (q === 3 ? ", мастерская работа" : "") + ". Эффект: " + craftEffect(p, probe, ED) + "." });
     if (typeof saveToLocal === "function") saveToLocal();
+    if (typeof renderInventory === "function") renderInventory();
     if (window.AppLog) AppLog.action("craft", "в инвентарь: " + name + " ×" + n);
     return '<p class="note">В инвентарь: «' + esc(name) + "» ×" + n + ".</p>";
   }

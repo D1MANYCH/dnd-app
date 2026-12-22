@@ -1013,3 +1013,28 @@
 :root[data-got][data-theme="light"] #screen-craft .kt #kt-env .tr-back{color:var(--act);text-shadow:none;background:none}
 :root[data-got][data-theme="light"] #screen-craft #kt-bg .bg-head{background:none}
 :root[data-got][data-theme="light"] #screen-craft .act:disabled{opacity:1}
+
+/* АЛХ-ПТ3 (PT-868): телефон боком — котёл слева, рецепт, полка и действия справа */
+@media(max-width:879px) and (max-height:500px) and (orientation:landscape){
+ #screen-craft .kt{min-height:304px;grid-template:"fig head" auto "fig shelf" minmax(0,1fr) "status ctl" auto/minmax(0,1fr) minmax(0,1.25fr)}
+ #screen-craft .kt-shelf{min-height:0;justify-content:center}
+ #screen-craft .kt-head #kt-rc{grid-row:1;grid-column:1;appearance:none}
+ #screen-craft .kt-fig{grid-row:1/4;margin-bottom:46px}
+ #screen-craft .kt-status{align-self:end;padding-bottom:4px}
+ #screen-craft .kt .kt-acts button{height:48px;min-height:0}
+ #screen-craft .kt-deck{padding-bottom:4px}
+ #screen-craft #kt-stb{max-height:calc(calc(100 * var(--kvh)) - 212px);overflow:auto}
+ #screen-craft .kt #kt-result{grid-row:1/4;grid-column:2;max-height:none}
+ #screen-craft .kt:has(#kt-result:not([hidden])) .kt-head{display:none}
+ #screen-craft .kt #kt-nb{grid-template:"top top" auto "sec bot" auto "grid bot" minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+ #screen-craft .nb-top{grid-area:top}
+ #screen-craft #kt-nbsec{grid-area:sec}
+ #screen-craft #kt-nbgrid{grid-area:grid}
+ #screen-craft .nb-bot{grid-area:bot;align-self:end}
+ #screen-craft #kt-bkbody{padding-top:72px}
+ #screen-craft #kt-bkbody::before{height:120px}
+ #screen-craft #kt-bgbody{padding-top:64px}
+ #screen-craft #kt-bgbody::before{opacity:calc(var(--fon)*.6)}
+ #screen-craft #kt-env .tr-opt{max-height:calc(calc(100 * var(--kvh)) - 124px);overflow:auto;overscroll-behavior:contain}
+ #screen-craft #kt-env .tr-big{aspect-ratio:auto;height:200px}
+}
