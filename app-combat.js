@@ -2606,6 +2606,11 @@ function toggleProfCard() {
 }
 function openAcSheet() {
   if (!_isMobSheet()) return;
+  if (isSheetLocked() && window.sheet2AcHtml) {
+    var ch = getCurrentChar();
+    openMobSheet("Класс доспеха " + rulesAC(ch).ac, "<div class='s2-box mob-sheet-ac'>" + sheet2AcHtml(ch) + "</div>");
+    return;
+  }
   var total = $("ac-total"), f = $("ac-formula"), m = $("ac-modifiers");
   openMobSheet("Класс доспеха " + (total ? total.textContent : ""),
     '<div class="mob-sheet-ac"><div class="ac-formula">' + escapeHtml(f ? f.textContent : "") + '</div>' +
@@ -3249,6 +3254,8 @@ function renderBackgroundExtras() {
 // Значение селекта брони → combat.armorId; «inv:<имя>» — доспех из инвентаря (+ armorItem).
 function _armorFromSelect(char) {
   var v = $("char-armor")?.value || "none";
+  // ручной КД помнит прежний доспех — для «Вернуть расчёт»
+  if (v === "custom" && char.combat.armorId !== "custom") char.combat.armorAuto = char.combat.armorItem ? "inv:" + char.combat.armorItem : (char.combat.armorId || "none");
   if (v.indexOf("inv:") !== 0) { char.combat.armorId = v; char.combat.armorItem = ""; return; }
   var nm = v.slice(4);
   var item = ((char.inventory && char.inventory.armor) || []).find(function(it) { return it && it.name === nm; });
@@ -3361,6 +3368,39 @@ function onManualAC() {
   var armorEl = $("char-armor");
   if (armorEl && armorEl.value !== "custom") armorEl.value = "custom";
   updateChar();
+}
+
+// Ручной КД — один и тот же для листа и шага мастера «Числа и владения»
+function setManualAC(v) {
+  var n = parseInt(v, 10);
+  if (!currentId || !(n >= 1)) return;
+  safeSet("combat-ac", n);
+  onManualAC();
+  calculateAC(); // шапка
+  updateStatusBar();
+}
+// Доспех, к которому вернётся расчёт: прежний, если он ещё есть, иначе надетый из инвентаря
+function _armorAutoValue(char) {
+  var v = char.combat.armorAuto || "";
+  var inv = ((char.inventory && char.inventory.armor) || []).filter(function(it) {
+    var b = it && rulesItemArmor(it).base;
+    return b && b !== "shield";
+  });
+  if (v.indexOf("inv:") === 0 ? inv.some(function(it) { return "inv:" + it.name === v; })
+    : v === "none" || ARMOR_PRESETS.some(function(a) { return a.id === v && v !== "custom"; })) return v;
+  var worn = inv.find(function(it) { return it.location === "worn"; });
+  return worn ? "inv:" + worn.name : "none";
+}
+function restoreAutoAC() {
+  var char = currentId ? getCurrentChar() : null;
+  if (!char || char.combat.armorId !== "custom") return;
+  renderArmorSelect(char);
+  safeSet("char-armor", _armorAutoValue(char));
+  onArmorPick();
+  updateChar();
+  calculateAC();
+  saveToLocal();
+  updateStatusBar();
 }
 
 function onManualMaxHP() {

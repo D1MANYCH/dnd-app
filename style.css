@@ -15941,7 +15941,34 @@ button.modal-close-bottom,
 :root :is(#sheet2, .s2-box) .s2-trio div { padding:var(--sp-2) 0 }
 :root :is(#sheet2, .s2-box) .s2-trio small { display:block;font-size:var(--fs-12);color:var(--text-mute) }
 :root :is(#sheet2, .s2-box) .s2-trio b { font-family:var(--font-display);}
-:root :is(#sheet2, .s2-box) .s2-ds { display:flex;gap:var(--sp-4);font-size:var(--fs-14);color:var(--text-dim);margin:var(--sp-2) 0 }
+:root :is(#sheet2, .s2-box) .s2-trio b small { display:inline }
+:root :is(#sheet2, .s2-box) .s2-ac { display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:var(--sp-2) 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer }
+:root :is(#sheet2, .s2-box) .s2-ac b { position:relative }
+:root :is(#sheet2, .s2-box) .s2-ac .disc-diamond { position:absolute;left:calc(100% + var(--sp-2));top:calc(50% - 4px) }
+@media (hover: hover) { :root :is(#sheet2, .s2-box) .s2-ac:hover b { color:var(--accent-hover) } }
+:root :is(#sheet2, .s2-box) .s2-ac:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+:root :is(#sheet2, .s2-box) .s2-acx { padding:var(--sp-2) 0;border-bottom:1px solid var(--s2-line) }
+:root :is(#sheet2, .s2-box) .s2-fresh { animation:page-fade .18s ease-out }
+:root :is(#sheet2, .s2-box) .s2-sum { max-width:16em }
+:root :is(#sheet2, .s2-box) .s2-sum .s2-res { align-items:baseline }
+:root :is(#sheet2, .s2-box) .s2-res b { font-family:var(--font-display);font-size:var(--fs-18);font-variant-numeric:tabular-nums }
+:root :is(#sheet2, .s2-box) .s2-total { margin-top:var(--sp-1);border-top:1px solid var(--text-mute);font-weight:600 }
+:root :is(#sheet2, .s2-box) .s2-res .s2-num { padding-right:0 }
+:root :is(#sheet2, .s2-box) .s2-dmg .s2-hpctl { margin-bottom:var(--sp-2) }
+:root :is(#sheet2, .s2-box) .s2-state { font:600 var(--fs-18) var(--font-display);color:var(--text) }
+:root :is(#sheet2, .s2-box) .s2-dead { color:var(--danger) }
+:root :is(#sheet2, .s2-box) .s2-res select { field-sizing:content;min-width:0;max-width:60%;height:auto;min-height:0;width:auto;padding:0;border:0;border-bottom:1px dashed var(--s2-line);border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;text-align:right;cursor:pointer }
+:root :is(#sheet2, .s2-box) .s2-res input[type="checkbox"] { appearance:none;flex:none;width:auto;height:auto;min-height:0;margin:0;border:0;background:none;color:var(--text-mute);font-size:var(--fs-14);cursor:pointer }
+:root :is(#sheet2, .s2-box) .s2-res input[type="checkbox"]::before { content:"◇" }
+:root :is(#sheet2, .s2-box) .s2-res input[type="checkbox"]:checked { color:var(--s2-action) }
+:root :is(#sheet2, .s2-box) .s2-res input[type="checkbox"]:checked::before { content:"◆" }
+:root :is(#sheet2, .s2-box) .s2-res input[type="checkbox"]:focus-visible { outline:2px solid var(--focus-ring);outline-offset:4px }
+:root :is(#sheet2, .s2-box) .s2-res select:focus-visible { outline:2px solid var(--focus-ring);outline-offset:2px }
+:root :is(#sheet2, .s2-box) .s2-ds>span { white-space:nowrap }
+:root :is(#sheet2, .s2-box) .s2-ds i { display:inline-block;min-width:4em;font-style:normal }
+:root :is(#sheet2, .s2-box) .s2-ds + .s2-acts { margin-bottom:var(--sp-4) }
+:root :is(#sheet2, .s2-box) label.s2-res { margin:0;color:inherit;font-weight:inherit;cursor:pointer }
+:root :is(#sheet2, .s2-box) .s2-ds { display:flex;flex-wrap:wrap;gap:0 var(--sp-4);font-size:var(--fs-14);color:var(--text-dim);margin:var(--sp-2) 0 }
 :root :is(#sheet2, .s2-box) .s2-pip { background:none;border:0;padding:2px;cursor:pointer;color:var(--text-mute);font-size:var(--fs-14) }
 :root :is(#sheet2, .s2-box) .s2-pip.on { color:var(--s2-action) }
 :root :is(#sheet2, .s2-box) .s2-dice { grid-template-columns:repeat(3,1fr);margin:var(--sp-2) 0 }
@@ -16648,6 +16675,8 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
   :root :is(#sheet2, .s2-box) .s2-die { min-width: 44px; min-height: 44px; }
   .accordion-toggle { min-height: 44px; }
   :root :is(#sheet2, .s2-box) .s2-pip { min-width: 30px; min-height: 44px; }
+  :root :is(#sheet2, .s2-box) .s2-res :is(select, .s2-num) { min-height: 44px; }
+  :root :is(#sheet2, .s2-box) label.s2-res { min-height: 44px; }
   .tab-help-row .tab-help-btn--text { display: inline-flex; align-items: center; min-height: 44px; }
   #tab-notes .notes-menu-btn { min-width: 44px; min-height: 44px; }
   .section-header-row.stats-collapse-header,
@@ -16767,7 +16796,7 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
    у свёрнутых записей — первая строка текста вместо счётчика символов. */
 @media (max-width: 1023px) {
   :root #rd-battle .s2-trio { grid-template-columns: repeat(2, 1fr); }
-  :root #rd-battle .s2-trio > div:first-child,
+  :root #rd-battle :is(.s2-ac, .s2-acx),
   :root #rd-battle .s2-hp { display: none; }
   :root :is(#sheet2, .s2-box) .s2-atk .s2-atk-n,
   :root :is(#sheet2, .s2-box) .s2-atk .s2-atk-d { min-height: 44px; }

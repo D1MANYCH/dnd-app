@@ -99,9 +99,19 @@
     nodes.root.style.display = on ? "" : "none";
     [nodes.battle, nodes.rail].forEach(function (n) { if (n) { n.style.display = on ? "" : "none"; if (!on) n.innerHTML = ""; } });
     if (!on) return;
+    // перерисовка пересоздаёт кнопку КД — фокус возвращается на неё
+    var act = document.activeElement;
+    var acHost = act && act.classList.contains("s2-ac") ? act.closest("#rd-rail, #rd-battle, #sheet2") : null;
     nodes.root.innerHTML = build(char);
     if (nodes.battle) nodes.battle.innerHTML = buildBattle(char);
     if (nodes.rail) nodes.rail.innerHTML = buildRail(char);
+    if (acHost) acHost.querySelector(".s2-ac").focus({ preventScroll: true });
+    // шторка КД на телефоне (тап по щиту в шапке) показывает тот же расчёт
+    var acSheet = document.querySelector("#mob-sheet.active .mob-sheet-ac.s2-box");
+    if (acSheet) {
+      acSheet.innerHTML = acHtml(char);
+      document.getElementById("mob-sheet-title").textContent = "Класс доспеха " + rulesAC(char).ac;
+    }
   }
 
   function build(c) {
@@ -256,21 +266,51 @@
   }
 
   // ── РД-6: блоки боя — общие для листа, вкладки «Бой» и правой панели ПК
+  var acOpenFor = null; // у какого персонажа раскрыт расчёт КД
+  function acHtml(c) {
+    var ac = rulesAC(c), manual = ac.mode === "manual", h = ["<div class='s2-sum'>"];
+    var row = function (n, v) { return "<div class='s2-res'><span>" + n + "</span>" + v + "</div>"; };
+    var field = function (v) {
+      return "<input class='s2-num' type='number' min='1' inputmode='numeric' value='" + v + "' placeholder='—' onfocus='this.select()' onchange='sheet2AC(this.value,this)' aria-label='Свой класс доспеха'>";
+    };
+    rulesACParts(c, ac).forEach(function (p, i) {
+      h.push(row(esc(stripLeadingEmoji(p.name)), "<b>" + (i ? fm(p.value) : p.value) + "</b>"));
+    });
+    if (!manual) h.push("<div class='s2-res s2-total'><span>КД</span><b>" + ac.ac + "</b></div>");
+    ac.modifiers.forEach(function (m) { if (m.type === "note") h.push("<div class='s2-kv'>" + esc(m.name) + "</div>"); });
+    h.push(row("Свой КД", field(manual ? ac.ac : "")));
+    if (manual) h.push("<div class='s2-kv'>Доспех, щит и\u00a0эффекты не\u00a0прибавляются.</div><div class='s2-acts'><button type='button' class='s2-link' onclick='sheet2AcAuto(this)'>Вернуть расчёт</button></div>");
+    return h.join("") + "</div>";
+  }
+  window.sheet2AcHtml = acHtml;
+  var acFresh = false; // раскрыт только что — строки появляются мягко, при других перерисовках — сразу
+  window.sheet2AcToggle = function (btn) {
+    acOpenFor = acOpenFor === currentId ? null : currentId;
+    acFresh = true;
+    acRender(btn);
+    acFresh = false;
+  };
+  // после ввода и «Вернуть расчёт» фокус — на КД той же панели
+  function acRender(el) {
+    var host = el && el.closest("#rd-rail, #rd-battle, #sheet2");
+    render();
+    if (host) host.querySelector(".s2-ac").focus({ preventScroll: true });
+  }
+  window.sheet2AC = function (v, el) { setManualAC(v); acRender(el); };
+  window.sheet2AcAuto = function (btn) { restoreAutoAC(); acRender(btn); };
+
   function hpBlock(c) {
     var lvl = c.level || 1, cm = c.combat || {}, h = [];
     var spd = parseInt(cm.speed, 10) || 30;
     if (typeof rulesEffectiveSpeed === "function") spd = rulesEffectiveSpeed(c, spd).speed;
     var hpMax = (typeof rulesEffectiveHpMax === "function" ? rulesEffectiveHpMax(c) : cm.hpMax) || cm.hpMax || 1;
     var hpCur = cm.hpCurrent || 0;
-    var ac = rulesAC(c);
-    var acVal = (cm.armorId === "custom" && cm.ac) ? cm.ac : (ac && ac.ac) || cm.ac || 10;
-    h.push("<div class='s2-trio'><div><small>КД</small><b>" + acVal + "</b></div><div><small>Инициатива</small><b>" + fm(getInitiativeMod(c, lvl)) + "</b></div><div><small>Скорость</small><b>" + spd + "<small> фт.</small></b></div></div>");
+    var acOpen = acOpenFor === currentId;
+    h.push("<div class='s2-trio'><button type='button' class='s2-ac' onclick='sheet2AcToggle(this)' aria-expanded='" + acOpen + "' title='Из\u00a0чего складывается КД'><small>КД" + (cm.armorId === "custom" ? " · свой" : "") + "</small><b" + (acOpen ? " class='is-open'" : "") + ">" + rulesAC(c).ac + "<span class='disc-diamond' aria-hidden='true'></span></b></button><div><small>Инициатива</small><b>" + fm(getInitiativeMod(c, lvl)) + "</b></div><div><small>Скорость</small><b>" + spd + "<small> фт.</small></b></div></div>");
+    if (acOpen) h.push("<div class='s2-acx" + (acFresh ? " s2-fresh" : "") + "'>" + acHtml(c) + "</div>");
     if (c.concentration) h.push("<div class='s2-acts'><span class='s2-kv'>Концентрация: <b>" + esc(c.concentration) + "</b></span><button type='button' class='s2-link' onclick='endConcentration()'>Снять</button></div>");
     h.push("<div class='s2-hp'><span>Хиты" + (cm.hpTemp ? " <small style='color:var(--info)'>+" + cm.hpTemp + " врем.</small>" : "") + "</span><span class='s2-big'>" + hpCur + "<small> / " + hpMax + "</small></span></div>");
     h.push("<div class='s2-hpbar'><i style='width:" + Math.max(0, Math.min(100, Math.round(100 * hpCur / hpMax))) + "%'></i></div>");
-    h.push("<div class='s2-hpctl'><input type='number' min='0' inputmode='numeric' placeholder='урон (Enter) / лечение' title='Enter — урон; лечение — кнопкой «+»' aria-label='Сколько хитов: Enter — урон, лечение — кнопкой плюс' onkeydown=\"if(event.key==='Enter')sheet2HP(this,-1)\">");
-    h.push("<button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,-1)' title='Урон' aria-label='Урон'>−</button><button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,1)' title='Лечение' aria-label='Лечение'>+</button></div>");
-    h.push("<div class='s2-acts'><span class='s2-kv'>Временные хиты: <b>" + (cm.hpTemp || 0) + "</b></span></div>");
     if (hpCur <= 0) {
       var ds = c.deathSaves || { successes: [], failures: [] };
       var pips = function (arr, type) {
@@ -278,8 +318,16 @@
         for (var i = 0; i < 3; i++) o += "<button type='button' class='s2-pip" + (arr[i] ? " on" : "") + "' onclick=\"toggleDeathSave('" + type + "'," + i + ")\">" + (arr[i] ? "◆" : "◇") + "</button>";
         return o;
       };
-      h.push("<div class='s2-ds'><span>Успехи " + pips(ds.successes || [], "success") + "</span><span>Провалы " + pips(ds.failures || [], "failure") + "</span></div>");
+      h.push("<div class='s2-ds'><span><i>Успехи</i> " + pips(ds.successes || [], "success") + "</span><span><i>Провалы</i> " + pips(ds.failures || [], "failure") + "</span></div>");
+      h.push("<div class='s2-acts'>" + (rulesIsDead(c) ? "<span class='s2-state s2-dead'>Персонаж погиб</span>" : rulesIsStable(c) ? "<span class='s2-state'>Стабилизирован</span>"
+        : "<button type='button' class='s2-btn' onclick='rollDeathSave()'>Спасбросок от\u00a0смерти</button>") + "</div>");
     }
+    h.push("<div class='s2-dmg'><div class='s2-hpctl'><input type='number' min='0' inputmode='numeric' placeholder='урон (Enter) / лечение' title='Enter — урон; лечение — кнопкой «+»' aria-label='Сколько хитов: Enter — урон, лечение — кнопкой плюс' onkeydown=\"if(event.key==='Enter')sheet2HP(this,-1)\">");
+    h.push("<button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,-1)' title='Урон' aria-label='Урон'>−</button><button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,1)' title='Лечение' aria-label='Лечение'>+</button></div>");
+    h.push("<div class='s2-res'><span>Тип урона</span><select aria-label='Тип урона'><option value=''>без\u00a0типа</option>" +
+      DAMAGE_TYPES.map(function (t) { return "<option>" + t + "</option>"; }).join("") + "</select></div>" +
+      (hpCur <= 0 && !rulesIsDead(c) ? "<label class='s2-res'><span>Крит: два провала</span><input type='checkbox'></label>" : "") + "</div>");
+    h.push("<div class='s2-res'><span>Временные хиты</span><input class='s2-num' type='number' min='0' inputmode='numeric' value='" + (cm.hpTemp || 0) + "' onfocus='this.select()' onchange='sheet2Temp(this.value)' aria-label='Временные хиты'></div>");
     return h.join("");
   }
 
@@ -564,11 +612,21 @@
     rollFormula(f, { label: f, openArena: true, noMin: true });
   };
   window.sheet2HP = function (btn, sign) {
-    var el = btn.parentNode.querySelector("input");
-    var n = parseInt(el && el.value, 10);
+    var box = btn.closest(".s2-dmg"), el = box.querySelector("input"), sel = box.querySelector("select");
+    var n = parseInt(el.value, 10);
     if (!n || n < 0) return;
-    quickHP(sign * n);
+    // тип действует на один удар; на лечение не влияет
+    var type = sign < 0 ? sel.value : "";
+    var critEl = box.querySelector("input[type=checkbox]"), crit = !!(sign < 0 && critEl && critEl.checked);
+    el.value = sel.value = "";
+    if (critEl) critEl.checked = false;
+    if (sign > 0) { quickHP(n); return; }
+    var got = rulesDamageAfterDefenses(getCurrentChar(), n, type);
+    quickHP(-n, type || crit ? "Урон" + (type ? " (" + type + ")" : "") + (crit ? ", крит" : "") : "", { type: type, crit: crit });
+    if (got > 0 && got !== n) showToast("Урон " + n + " → " + got + (got < n ? ": сопротивление" : ": уязвимость"), "info");
   };
+  // новые временные хиты заменяют старые, не складываются
+  window.sheet2Temp = function (v) { safeSet("hp-temp", v); saveTempHP(); };
   // sign 1 — потратить ячейку, -1 — вернуть (лист зафиксирован: adjustSpellSlots меняет slotsUsed)
   window.sheet2Slot = function (level, sign) { adjustSpellSlots(level, -sign); };
   // старая карточка оружия (правка, удаление, мастерство, второе оружие) — по запросу

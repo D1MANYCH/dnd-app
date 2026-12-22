@@ -64,6 +64,7 @@ const files = [
   'app-backup.js',           // FIN-12: авто-бэкап IndexedDB — smoke: константы/наличие/чистые хелперы (БЛОК 30)
   'app-pdf.js',              // РОСТ-4: в проде лениво (PDF-стек) — чистые _spellCardList/_spellCardFit (БЛОК 70)
   'app-sync.js',             // SYNC-2: syncMerge/syncHashChar — движок слияния (БЛОК 67)
+  'app-sheet2.js',           // ЛИСТ-3: новый лист — последним, как в index.html
   'tests/fixtures.js',
   'tests/rules-cases.js',    // SETUP-5.3: кейсы rules.js со страницы tests.html — гоняет БЛОК 50 в headless.js
   'tests/property-cases.js', // ПРОП-1: property-тесты — генератор персонажей и инварианты (БЛОК ПРОП-1)

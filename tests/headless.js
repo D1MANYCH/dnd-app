@@ -11712,8 +11712,7 @@
     return (a && b) ? true : "нет Math.max(0) в " + (a ? "" : "updateChar ") + (b ? "" : "saveTempHP");
   });
 
-  t("[AUD-4 R3] ручной максимум: recalculateHP берёт hpMaxManual, onManualMaxHP его сохраняет", function(){
-    if (String(recalculateHP).indexOf("hpMaxManual") === -1) return "recalculateHP не знает hpMaxManual";
+  t("[AUD-4 R3] ручной максимум: onManualMaxHP сохраняет hpMaxManual (recalculateHP его берёт — [лист2])", function(){
     if (String(onManualMaxHP).indexOf("hpMaxManual") === -1) return "onManualMaxHP не сохраняет hpMaxManual";
     return true;
   });
@@ -13546,6 +13545,116 @@
         if (_crRenderBase(c).indexOf("cr-level") !== -1) return "в правке осталось поле стартового уровня";
         creatorSetName("  ");
         return c.name === "Тест" ? true : "имя стёрто";
+      });
+    });
+    // ────────── БЛОК ЛИСТ-3: КД, временные хиты, спасбросок от смерти, тип урона на новом листе ──────────
+    function acSum(c) { return rulesACParts(c).reduce(function(a, p) { return a + p.value; }, 0); }
+    t("[лист3] слагаемые КД сходятся с КД: все доспехи, щит, расы, классы, эффекты, обе редакции", function(){
+      var bad = [], n = 0;
+      ["2014", "2024"].forEach(function(ed) {
+        ["Человек", "Людоящер", "Локсодон", "Локатах", "Тортл", "Кованый", "Автогном"].forEach(function(race) {
+          ["Воин", "Варвар", "Монах", "Чародей"].forEach(function(cls) {
+            ["none"].concat(ARMOR_PRESETS.map(function(a) { return a.id; })).forEach(function(arm) {
+              if (arm === "custom") return;
+              [false, true].forEach(function(sh) { [[], ["mage_armor"], ["shield_of_faith", "haste"]].forEach(function(fx) { [6, 18].forEach(function(dex) {
+                var c = migrateCharacter(JSON.parse(JSON.stringify(DEFAULT_CHARACTER)));
+                c.edition = ed; c.race = race; c.class = cls; c.level = 5; c.classes = [{ class: cls, level: 5, subclass: "", hitDie: 8 }];
+                c.stats = { str: 10, dex: dex, con: 16, int: 10, wis: 14, cha: 12 }; c.effects = fx;
+                c.combat.armorId = arm; c.combat.hasShield = sh; n++;
+                var ac = rulesAC(c).ac;
+                if (acSum(c) !== ac) bad.push([ed, race, cls, arm, sh, fx, dex, acSum(c), ac].join(" "));
+              }); }); });
+            });
+          });
+        });
+      });
+      return n > 1000 && !bad.length ? true : n + " вариантов, мимо " + bad.length + ": " + bad[0];
+    });
+    t("[лист3] магический доспех и щит из инвентаря названы в расчёте, сумма сходится", function(){
+      return edit("2014", false, function(c) {
+        c.inventory.armor = [{ name: "Кираса (мифрил)", armorBase: "breastplate", acBonus: 1, location: "worn" }, { name: "Щит стража", armorBase: "shield", acBonus: 2, location: "wielded" }];
+        c.combat.armorId = "breastplate"; c.combat.armorItem = "Кираса (мифрил)"; c.combat.hasShield = true; c.combat.shieldItem = "Щит стража";
+        var s = rulesACParts(c).map(function(p) { return p.name + " " + p.value; }).join("|");
+        return acSum(c) === rulesAC(c).ac && s === "Кираса (мифрил) 14|Ловкость 2|Магия доспеха 1|Щит стража 4" ? true : s;
+      });
+    });
+    ["2014", "2024"].forEach(function(ed) {
+      t("[лист3] свой КД с листа = КД мастера, «Вернуть расчёт» надевает прежний доспех (" + ed + ")", function(){
+        return edit(ed, false, function(c) {
+          c.inventory.armor = [{ name: "Кираса +1", armorBase: "breastplate", acBonus: 1, location: "worn" }];
+          c.combat.armorId = "breastplate"; c.combat.armorItem = "Кираса +1";
+          safeSet("char-armor", "inv:Кираса +1");
+          calculateAC();
+          var auto = c.combat.ac;
+          sheet2AC("21");
+          if (c.combat.ac !== 21 || c.combat.armorId !== "custom" || rulesAC(c).ac !== 21) return "свой КД " + c.combat.ac + " " + c.combat.armorId;
+          if (String($("status-ac").textContent) !== "21") return "шапка показывает " + $("status-ac").textContent;
+          if (sheet2AcHtml(c).indexOf("value='21'") === -1) return "нет поля со своим КД";
+          sheet2AC(""); sheet2AC("-3");
+          if (c.combat.ac !== 21) return "пустое или отрицательное значение прошло";
+          editInCreator(); _crGoStep("tune");
+          if (_crRenderTune(c).indexOf('value="21"') === -1) return "мастер показывает другой КД";
+          creatorSetAc("19"); creatorExit();
+          if (rulesAC(c).ac !== 19) return "КД из мастера не дошёл до листа";
+          restoreAutoAC();
+          return c.combat.ac === auto && c.combat.armorItem === "Кираса +1" && c.inventory.armor[0].location === "worn" && acSum(c) === auto ? true
+            : "ожидал " + auto + ", стало " + c.combat.ac + " " + c.combat.armorId + " " + c.combat.armorItem;
+        });
+      });
+    });
+    t("[лист3] «Вернуть расчёт» без прежнего доспеха берёт надетый из инвентаря, иначе — без доспехов", function(){
+      return edit("2014", false, function(c) {
+        c.combat.armorId = "custom"; c.combat.ac = 25; safeSet("char-armor", "custom"); safeSet("combat-ac", 25);
+        c.inventory.armor = [{ name: "Кольчуга", armorBase: "chain_mail", location: "worn" }];
+        restoreAutoAC();
+        if (c.combat.ac !== 16) return "надетая кольчуга: " + c.combat.ac;
+        sheet2AC("25"); c.inventory.armor = [];
+        restoreAutoAC();
+        return c.combat.armorId === "none" && c.combat.ac === 12 ? true : c.combat.armorId + " " + c.combat.ac;
+      });
+    });
+    t("[лист3] временные хиты: новое значение заменяет старое, минус и пусто — ноль", function(){
+      return edit("2014", false, function(c) {
+        var r = ["9", "3", "-5", "7", ""].map(function(v) { sheet2Temp(v); return c.combat.hpTemp; }).join();
+        return r === "9,3,0,7,0" && c.combat.hpCurrent === 12 ? true : r + " хиты " + c.combat.hpCurrent;
+      });
+    });
+    t("[лист3] спасбросок от смерти: 1, 20, третий успех, третий провал; лишний бросок не проходит", function(){
+      return edit("2014", false, function(c) {
+        var rnd = Math.random;
+        function roll(n, s, f) {
+          c.combat.hpCurrent = 0; c.conditions = ["unconscious"];
+          c.deathSaves = { successes: [s > 0, s > 1, s > 2], failures: [f > 0, f > 1, f > 2] };
+          Math.random = function() { return (n - 0.5) / 20; };
+          rollDeathSave();
+          var k = function(a) { return a.filter(Boolean).length; };
+          return [c.combat.hpCurrent, k(c.deathSaves.successes), k(c.deathSaves.failures), c.conditions.length].join("/");
+        }
+        try {
+          var got = [roll(1, 0, 0), roll(20, 2, 2), roll(10, 2, 1), roll(9, 1, 2), roll(1, 0, 2), roll(15, 3, 0), roll(15, 0, 3)].join(" ");
+          return got === "0/0/2/1 1/0/0/0 0/3/1/1 0/1/3/1 0/0/3/1 0/3/0/1 0/0/3/1" ? true : got;
+        } finally { Math.random = rnd; }
+      });
+    });
+    t("[лист3] тип урона: защиты считаются, действует на один удар, на лечение не влияет", function(){
+      return edit("2024", false, function(c) {
+        c.resistances = ["Огненный"]; c.vulnerabilities = ["Холод"]; c.immunities = ["Яд"];
+        c.combat.hpTemp = 0; c.effects = []; c.conditions = [];
+        var inp = { value: "" }, sel = { value: "" };
+        var btn = { closest: function() { return { querySelector: function(q) { return q === "select" ? sel : inp; } }; } };
+        function hit(n, type, sign) {
+          c.combat.hpCurrent = 30; inp.value = String(n); sel.value = type;
+          sheet2HP(btn, sign || -1);
+          return c.combat.hpCurrent + (sel.value || inp.value ? "!" : "");
+        }
+        var got = [hit(9, ""), hit(9, "Огненный"), hit(9, "Холод"), hit(9, "Яд"), hit(9, ""), hit(9, "Огненный", 1)].join();
+        if (got !== "21,26,12,30,21,39") return got;
+        c.combat.hpCurrent = 0; c.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
+        var crit = { checked: true };
+        btn.closest = function() { return { querySelector: function(q) { return q === "select" ? sel : q === "input" ? inp : crit; } }; };
+        inp.value = "3"; sheet2HP(btn, -1);
+        var f = c.deathSaves.failures.filter(Boolean).length;
+        return f === 2 && !crit.checked ? true : "крит на 0 хитов: провалов " + f;
       });
     });
     t("[лист2] ручной максимум с «Даром стойкости» не растёт при пересчёте", function(){

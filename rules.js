@@ -943,6 +943,28 @@ function rulesAC(char) {
   return { mode: "unarmored", ac: ac, formula: formulaParts, modifiers: modifiers };
 }
 
+/** Слагаемые КД строками {name, value} — разбор формулы rulesAC: сумма всегда равна её ac.
+ *  В ручном режиме слагаемых нет. */
+function rulesACParts(char, res) {
+  res = res || rulesAC(char);
+  if (res.mode === "manual") return [];
+  var names = { "ЛОВ": "Ловкость", "ТЕЛ": "Телосложение", "МУД": "Мудрость", "ХАР": "Харизма", "магия": "Магия доспеха" };
+  var way = res.modifiers[0] ? res.modifiers[0].name : "";
+  return res.formula.map(function(f, i) {
+    var m = i === 0 ? /^(.*) (?:— КД |\()(\d+)\)?$/.exec(f) : null;
+    if (m) return { name: m[1] === "Без брони" ? "Без доспехов" : m[1], value: parseInt(m[2], 10) };
+    m = /^([+-]?\d+) \((.*)\)$/.exec(f);
+    if (!m) return { name: f, value: 0 };
+    var n = m[2];
+    if (i === 0 && (n === "база" || n === "магия")) n = way;
+    else if (n === "щит") {
+      var sh = rulesArmorItem(char, char.combat.shieldItem, "shield");
+      n = sh ? sh.name : "Щит";
+    } else n = names[n] || n.charAt(0).toUpperCase() + n.slice(1);
+    return { name: n, value: parseInt(m[1], 10) };
+  });
+}
+
 // ── Ячейки заклинаний ───────────────────────────────────────
 /** Уровень заклинателя (PHB стр. 164): полные классы входят целиком, паладин и
  *  следопыт — половиной, мистический рыцарь и ловкач — третью. Пакт-магия

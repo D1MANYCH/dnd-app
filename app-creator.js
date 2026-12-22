@@ -1264,7 +1264,7 @@ function creatorSetSize(v) { safeSet("char-size", v); updateChar(); creatorRende
 function creatorSetArmor(v) { safeSet("char-armor", v); onArmorPick(); updateChar(); onArmorChange(); creatorRender(); }
 function creatorSetShield(v) { safeSetChecked("char-shield", !!v); onShieldPick(); updateChar(); onArmorChange(); creatorRender(); }
 function creatorSetAc(v) {
-  if (parseInt(v, 10) >= 1) { safeSet("combat-ac", parseInt(v, 10)); onManualAC(); }
+  setManualAC(v);
   _crTuneSync();
 }
 

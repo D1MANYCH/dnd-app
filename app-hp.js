@@ -2130,6 +2130,7 @@ if (resultEl) {
 resultEl.textContent = msg;
 resultEl.className = "ds-roll-result " + (isSuccess ? "ds-result-ok" : "ds-result-fail");
 }
+if (isSheetLocked(char)) showToast("Спасбросок от\u00a0смерти: " + msg, isSuccess ? "success" : "error");
 saveToLocal();
 loadDeathSaves();
 }
