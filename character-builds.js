@@ -2437,24 +2437,14 @@ window.getBuildRecommendationForLevel = function(buildId, level) {
 };
 
 // BUILD-FIX-6: runtime-валидатор. Сверяет race/className/background каждого билда
-// со значениями <select> в DOM. Для background допускает старые переводы, которые
-// applyBuild() мапит через BACKGROUND_ALIASES (data.js) на канонические опции.
+// с таблицами данных (RACE_DATA, _CR_CLASS_ORDER, BACKGROUND_SKILLS). Для background
+// допускает старые переводы, которые applyBuild() мапит через BACKGROUND_ALIASES (data.js).
 (function validateBuildOptions(){
-  function readOptions(id){
-    var sel = document.getElementById(id);
-    if (!sel) return null;
-    var out = [];
-    for (var i = 0; i < sel.options.length; i++) {
-      var v = sel.options[i].value;
-      if (v) out.push(v);
-    }
-    return out;
-  }
   function run(){
-    var races = readOptions("char-race");
-    var classes = readOptions("char-class");
-    var backgrounds = readOptions("char-background");
-    if (!races || !classes || !backgrounds) return; // DOM ещё не готов
+    if (typeof RACE_DATA === "undefined" || typeof BACKGROUND_SKILLS === "undefined" || typeof _CR_CLASS_ORDER === "undefined") return;
+    var races = Object.keys(RACE_DATA);
+    var classes = _CR_CLASS_ORDER;
+    var backgrounds = Object.keys(BACKGROUND_SKILLS);
     // Та же таблица алиасов, что применяет applyBuild(), — единый источник в data.js.
     // Своя копия здесь однажды разошлась с оригиналом и давала ложный warn на 13 билдов.
     var bgAliases = (typeof BACKGROUND_ALIASES !== "undefined") ? BACKGROUND_ALIASES : {};

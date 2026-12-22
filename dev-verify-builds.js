@@ -158,12 +158,9 @@
     var expStat = _spellStatExp(b);
     if (expStat) {
       checks.push(_check("spells.stat", ch.spells.stat === expStat, ch.spells.stat, expStat));
-      var selVal = document.getElementById("spell-stat") ? document.getElementById("spell-stat").value : "";
-      checks.push(_check("<select spell-stat> sync", selVal === expStat, selVal, expStat));
-      var dc = document.getElementById("spell-dc") ? document.getElementById("spell-dc").value : "";
-      checks.push(_check("spell-dc computed", !!dc && dc !== "0" && dc !== "8", dc, ">8"));
-      var atk = document.getElementById("spell-attack") ? document.getElementById("spell-attack").value : "";
-      checks.push(_check("spell-attack computed", !!atk && atk !== "+0", atk, "non-zero"));
+      var ss = rulesSpellStats(ch, parseInt(ch.level, 10) || 1);
+      checks.push(_check("spell-dc computed", !!ss.dc && ss.dc !== 8, ss.dc, ">8"));
+      checks.push(_check("spell-attack computed", !!ss.attack, ss.attack, "non-zero"));
       var slot1 = (ch.spells.slots && ch.spells.slots[1]) || 0;
       // Паладин/Следопыт получают первые слоты только с 2 ур (PHB) — допускается 0.
       if (_noSlotsAtLvl1(b)) {

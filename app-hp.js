@@ -1525,10 +1525,6 @@ syncSelfBattleStatus();
 // удар в бою стоил бы лишнего тапа по раскрытию.
 // ============================================
 
-// Пользователь свернул/раскрыл строку урона сам — уважаем его выбор, пока
-// герой не вылечится до максимума (тогда автоматика включается заново).
-var hpDmgRowManual = false;
-
 function hpToggleRow(rowEl) {
   if (!rowEl) return;
   var open = rowEl.classList.toggle("is-open");

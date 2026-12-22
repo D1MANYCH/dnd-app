@@ -900,26 +900,10 @@ function switchTab(tabName, btnEl) {
   if (typeof maybeStartTabTour === "function") maybeStartTabTour(_btnTab);
 }
 
-// РД-3: блоки старого листа, которые живут на «Характ.»; остальное — «Главная».
-// Демо-лист (#sheet2) делится CSS по data-rd-view. Деление действует только на телефоне (style.css).
-var RD_STATS_BLOCKS = "#stats-collapse-btn, #abilities-region, .legacy-saves-card, .legacy-skills-card, #prof-card";
+// РД-3: лист (#sheet2) делится CSS по data-rd-view на «Главная» и «Характ.»; только телефон (style.css).
 function _rdSheetView(view) {
   var tab = $("tab-sheet");
-  if (!tab) return;
-  tab.setAttribute("data-rd-view", view);
-  tab.querySelectorAll(".rd-off").forEach(function(el) { el.classList.remove("rd-off"); });
-  if (view !== "stats") {
-    tab.querySelectorAll(RD_STATS_BLOCKS).forEach(function(el) { el.classList.add("rd-off"); });
-    return;
-  }
-  (function walk(node) {
-    for (var i = 0; i < node.children.length; i++) {
-      var el = node.children[i];
-      if (el.id === "sheet2" || el.matches(RD_STATS_BLOCKS)) continue;
-      if (el.querySelector(RD_STATS_BLOCKS)) walk(el);
-      else el.classList.add("rd-off");
-    }
-  })(tab);
+  if (tab) tab.setAttribute("data-rd-view", view);
 }
 
 function openDrawer() {

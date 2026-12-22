@@ -1001,14 +1001,11 @@ function renderClassResources() {
   if (!char) return;
   initCharResources(char);
 
-  var sheet = $("cd-res");
   var battle = $("battle-res-rows");
   var battleCard = $("battle-res-card");
-  if (!sheet && !battle) return;
+  if (!battle) return;
 
   var html = crRowsHtml(char);
-  crSetRows(sheet, html);
-  if (sheet) sheet.style.display = html ? "" : "none";
   crSetRows(battle, html);
   if (battleCard) battleCard.style.display = html ? "" : "none";
 }

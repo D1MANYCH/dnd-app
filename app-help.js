@@ -946,29 +946,6 @@ function _buildSheetSteps() {
       text: 'Нажмите строку — бросок проверки или\u00a0спасброска с\u00a0нужным бонусом. ◆ — владение, ◇ — нет. Рядом владения: доспехи, оружие, инструменты и\u00a0языки; навыки ниже.'
     },
     {
-      // DISC-3: знак раскрытия. Цель — первая строка характеристики; она есть
-      // на листе всегда, но в «классической» раскладке ромба у неё нет —
-      // отсюда requireTarget по селектору, который живёт только в 2024.
-      requireTarget: true,
-      target: function () {
-        return _tourFirstVisible(['html[data-stats-layout="2024"] #stat-block-str .abil-card-head']);
-      },
-      title: 'Ромб слева — есть продолжение',
-      text: 'Половина ромба закрашена — строка раскрывается по\u00a0нажатию: внутри навыки, броски и\u00a0описание. Когда раскроете, заливка ляжет вниз. Пустой ромб значит, что раскрывать нечего.',
-      novice: 'Все знаки собраны в\u00a0«Справочнике» → «Условные знаки».'
-    },
-    {
-      // E24-16: панель предыстории 2024 видна только у персонажа 2024 после
-      // фиксации основы — у 2014 шаг выпадает сам.
-      requireTarget: true,
-      target: function () {
-        return _tourFirstVisible(['#bg-extras-panel']);
-      },
-      title: 'Происхождение 2024',
-      text: 'В\u00a0редакции 2024 характеристики повышает предыстория: распределите +2/+1 или\u00a0+1/+1/+1 между её тремя характеристиками. Здесь же черта происхождения и\u00a0стартовое снаряжение.',
-      novice: 'Вид в\u00a02024 не\u00a0даёт прибавок к\u00a0характеристикам — только размер, скорость и\u00a0видовые черты.'
-    },
-    {
       requireTarget: true,
       target: function () {
         return _tourFirstVisible(['#sheet2 .s2-hacts .s2-link[onclick="editInCreator()"]']);
@@ -977,14 +954,10 @@ function _buildSheetSteps() {
       text: 'Характеристики, владения, известные заклинания и\u00a0черты на\u00a0листе закрыты от\u00a0случайных правок. «Изменить» открывает их в\u00a0мастере; невыбранное — по\u00a0«Осталось выбрать →».'
     },
     {
-      // Без requireTarget: на свежем персонаже #basic-locked-bar скрыт
-      // (основа не зафиксирована) и шаг молча выпадал. Фолбэк — «Справочник»
-      // в сайдбаре (виден на ≥1200); совсем без цели — центрированная карточка.
+      // Без requireTarget: цель — «Справочник» в сайдбаре (виден на ≥1200);
+      // совсем без цели — центрированная карточка.
       target: function () {
-        return _tourFirstVisible([
-          '#basic-locked-bar .tab-help-btn',
-          '.side-drawer .drawer-item[onclick*="openWiki"]'
-        ]);
+        return _tourFirstVisible(['.side-drawer .drawer-item[onclick*="openWiki"]']);
       },
       title: 'Справочник по\u00a0разделу',
       text: 'Кнопка «?\u00a0Справочник» есть в\u00a0каждом разделе — открывает подсказки именно по\u00a0текущему экрану.'
@@ -1006,27 +979,27 @@ function _buildStatsSteps() {
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(1)', '#abilities-region']); },
+      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(1)']); },
       title: 'Характеристики',
       text: 'Значение и\u00a0модификатор каждой характеристики. Нажмите строку — бросок проверки, рядом всплывёт разбор бонуса.',
       novice: 'Модификатор — то, что прибавляется к\u00a0броску d20: (значение − 10) ÷ 2 с\u00a0округлением вниз.'
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(2)', '.legacy-saves-card']); },
+      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(2)']); },
       title: 'Спасброски',
       text: '◆ — владение спасброском, к\u00a0нему прибавляется бонус мастерства; ◇ — нет. Нажатие на\u00a0строку бросает спасбросок.',
       novice: 'Спасбросок — попытка избежать опасности: яда, заклинания, ловушки. Сложность называет мастер.'
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(3)', '#prof-card']); },
+      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(3)']); },
       title: 'Владения',
       text: 'Доспехи, оружие, инструменты и\u00a0языки, которыми владеет персонаж. Меняются при\u00a0создании и\u00a0повышении уровня.'
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-skills', '.legacy-skills-card']); },
+      target: function () { return _tourFirstVisible(['#sheet2 .s2-skills']); },
       title: 'Навыки',
       text: 'Навыки сгруппированы по\u00a0характеристикам. ◆ — владение, ◆◆ — компетентность (двойной бонус мастерства). Нажатие на\u00a0навык бросает проверку.'
     },
