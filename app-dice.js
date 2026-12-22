@@ -652,6 +652,47 @@ function _syncDiceThemeButtons() {
 }
 document.addEventListener('DOMContentLoaded', _syncDiceThemeButtons);
 
+// КУБЫ-1: звуки кубов (бросок / крит / провал). По умолчанию выключены; выключено — файлы не грузятся.
+var DICE_SOUND_FILES = {
+  roll: 'assets/dice-sounds/roll.ogg',
+  crit: 'assets/dice-sounds/crit.ogg',
+  fail: 'assets/dice-sounds/fail.ogg'
+};
+var _diceSoundCache = {};
+function _getDiceSound() {
+  try { return _diceLsGet('diceSound') === '1'; } catch (e) {}
+  return false;
+}
+function setDiceSound(on) {
+  try { localStorage.setItem('dnd_diceSound', on ? '1' : '0'); localStorage.removeItem('diceSound'); } catch (e) {}
+  _syncDiceSoundButtons();
+  if (on) playDiceSound('roll');
+}
+function _syncDiceSoundButtons() {
+  var on = _getDiceSound();
+  document.querySelectorAll('.dice-sound-btn').forEach(function(b) {
+    b.classList.toggle('is-active', (b.getAttribute('data-dice-sound') === '1') === on);
+  });
+}
+document.addEventListener('DOMContentLoaded', _syncDiceSoundButtons);
+// Чистая функция: какой звук играть по результату. Крит важнее провала (преимущество 20 и 1).
+function _diceSoundKind(sides, v1, v2) {
+  if (sides !== 20) return null;
+  if (v1 === 20 || v2 === 20) return 'crit';
+  if (v1 === 1 || v2 === 1) return 'fail';
+  return null;
+}
+function playDiceSound(kind) {
+  try {
+    if (!_getDiceSound() || !DICE_SOUND_FILES[kind] || typeof Audio !== 'function') return;
+    var a = _diceSoundCache[kind];
+    if (!a) { a = _diceSoundCache[kind] = new Audio(DICE_SOUND_FILES[kind]); a.preload = 'auto'; }
+    a.currentTime = 0;
+    var p = a.play();
+    if (p && typeof p.catch === 'function') p.catch(function() {});
+  } catch (e) {}
+}
+
 // UX-3: вариант фона арены (cosmos/aurora/starfield), персист рядом с diceTheme.
 var DICE_BGS = ['cosmos', 'aurora', 'starfield'];
 function _getDiceBg() {
@@ -804,6 +845,7 @@ function animateDice3d(sides, result, callback, opts) {
   var reduced = prefersReducedMotion();
   // UX-3: открыть полноэкранный оверлей с броском (телефон и ПК)
   try { _setDiceSettled(false); } catch (e) {}
+  playDiceSound('roll');
   try { showDiceRollOverlay(); } catch (e) {}
   // v3.17: импульс космо-арены (shockwave + ускорение орбит на 1с)
   try { if (window.DiceArenaBg) window.DiceArenaBg.pulse(); } catch (e) {}
@@ -1122,6 +1164,7 @@ window.animateDice2d = animateDice2d;
 // DICE2-5: кратковременный glow контейнера кубиков на крит. d20.
 function _applyDiceCritGlow(sides, v1, v2) {
   if (sides !== 20) return;
+  playDiceSound(_diceSoundKind(sides, v1, v2));
   var el = document.getElementById('dsvg-container');
   if (!el) return;
   el.classList.remove('crit-success', 'crit-fail');

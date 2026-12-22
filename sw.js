@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v674';
+const CACHE_NAME = 'dnd-sheet-v675';
 
 const FILES_TO_CACHE = [
   './',
@@ -90,6 +90,9 @@ const FILES_TO_CACHE = [
   './assets/conditions/unconscious.webp',
   './assets/d20-fab.webp',
   './assets/textures/dice-tray.jpg',
+  './assets/dice-sounds/roll.ogg',
+  './assets/dice-sounds/crit.ogg',
+  './assets/dice-sounds/fail.ogg',
   './app-inventory.js',
   './magic-items.js',
   './gear-catalog.js',
@@ -157,8 +160,8 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'dccb58e6cf4b6a1ea3b7',
-  './index.html': 'dccb58e6cf4b6a1ea3b7',
+  './': '79a7671cc266d3ce1440',
+  './index.html': '79a7671cc266d3ce1440',
   './style.css': 'ab8b67f77b98bc102e99',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
@@ -242,6 +245,9 @@ const FILE_HASHES = {
   './assets/conditions/unconscious.webp': '48d48a5d637ee0b3edf0',
   './assets/d20-fab.webp': '16fa31348567bf909cbf',
   './assets/textures/dice-tray.jpg': '92822b7a73279a5fafbe',
+  './assets/dice-sounds/roll.ogg': 'e0b8c370503b2c5c2a72',
+  './assets/dice-sounds/crit.ogg': '589753ea21b1955626e8',
+  './assets/dice-sounds/fail.ogg': '399520d483a1466fcaa8',
   './app-inventory.js': 'c49a3546ad90bbb379b0',
   './magic-items.js': 'e300e84c82746e4356dd',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
@@ -254,7 +260,7 @@ const FILE_HASHES = {
   './monsters-srd.js': 'b8abf656f043b05c1413',
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
-  './app-dice.js': '9e46243d37fc5a87b4ca',
+  './app-dice.js': '066cd4c2910813f26a73',
   './app-settings.js': '4dcefe9de4e0f91dd646',
   './app-ui.js': '1ecc70cb3b04ce6a5244',
   './app-home.js': 'd51f92601ecbe9b36934',

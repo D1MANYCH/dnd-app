@@ -1240,6 +1240,24 @@
       return true;
     });
 
+    t("[кубы1] звуки кубов: выключены по умолчанию, выбор по результату, тихо без файла", function(){
+      localStorage.removeItem("dnd_diceSound"); localStorage.removeItem("diceSound");
+      if (_getDiceSound() !== false) return "по умолчанию не выключено";
+      var made = 0, oldAudio = window.Audio;
+      window.Audio = function() { made++; this.play = function() { return Promise.reject(new Error("blocked")); }; };
+      playDiceSound("roll");
+      if (made !== 0) return "файл создан при выключенном звуке";
+      localStorage.setItem("dnd_diceSound", "1");
+      if (_getDiceSound() !== true) return "включённый не читается";
+      var ok = true; try { playDiceSound("roll"); playDiceSound(null); playDiceSound("нет"); } catch (e) { ok = false; }
+      window.Audio = oldAudio; localStorage.removeItem("dnd_diceSound");
+      if (!ok) return "бросил исключение";
+      if (_diceSoundKind(20, 20) !== "crit" || _diceSoundKind(20, 1) !== "fail") return "нат. 20/1";
+      if (_diceSoundKind(20, 1, 20) !== "crit") return "преимущество 1 и 20 — крит";
+      if (_diceSoundKind(20, 11) !== null || _diceSoundKind(6, 1) !== null || _diceSoundKind(100, 20) !== null) return "лишний звук";
+      return true;
+    });
+
     t("[rt] миграция v0→12: легаси-Колдун L5 — языки/инструменты/заметки/пакт-ячейки", function(){
       var legacy = {
         id: 9301, name: "Легаси", class: "Колдун", level: 5,
