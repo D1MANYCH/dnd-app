@@ -6993,9 +6993,8 @@
         c.packsOff = [];
         setBooksOff([code]);
         if (charHasBook(c, code) || charHasBook(null, code)) return "глобальный выкл не сработал";
-        if (packBookCodes(c).length) return "packBookCodes видит выключенный";
         setBooksOff([]);
-        if (packBookCodes(c).join() !== code || packBookCodes({ edition: "2024" }).length) return "packBookCodes " + packBookCodes(c).join();
+        if (!charHasBook(c, code)) return "включённый пакет не виден персонажу";
         if (charHasBook(c, "HB:нет-такого")) return "несуществующий пакет включён";
         return true;
       });
@@ -8946,18 +8945,6 @@
 
     }
 
-    t("[lvl5] _pgSubclassRows: выбранный, ожидающий выбора и ещё не открытый", function(){
-      var html = _pgSubclassRows([
-        { cls:"Плут",       level:3, sub:"Мошенник", die:8,  idx:0 },
-        { cls:"Воин",       level:3, sub:"",         die:10, idx:1 },
-        { cls:"Волшебник",  level:1, sub:"",         die:6,  idx:2 }
-      ]);
-      if (html.indexOf("Плут — Мошенник") === -1) return "нет выбранного подкласса";
-      if (html.indexOf("Воин — не\u00a0выбран") === -1) return "нет ожидающего выбора";
-      if (html.indexOf("pgFocusSubclass('Воин')") === -1) return "ожидающий не ведёт к выбору";
-      if (html.indexOf("Волшебник — с 2 уровня класса") === -1) return "нет ещё не открытого";
-      return true;
-    });
   })();
 
   // ────────── БЛОК 53 (E24-2): заклинания PH24 = книга, prepared-модель 2024 ──────────

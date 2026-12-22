@@ -398,21 +398,6 @@ function selectFeat(id) {
   _asiFeatPreview();
 }
 
-// PLAY2-4 (PT-125): уровень понижен полем на незафиксированном листе — отметки АСИ
-// выше нового уровня снимаются (как _mlPruneAsi у мультикласса)
-function asiPruneToLevel() {
-  var char = getCurrentChar();
-  if (!char || !char.class || (char.classes && char.classes.length > 1)) return;
-  var used = char.asiUsed && !Array.isArray(char.asiUsed) ? char.asiUsed[char.class] : null;
-  if (!Array.isArray(used)) return;
-  var lvl = char.level || 1;
-  var kept = used.filter(function(l) { return typeof l !== "number" || l <= lvl; });
-  if (kept.length === used.length) return;
-  char.asiUsed[char.class] = kept;
-  saveToLocal();
-  updateClassFeatures();
-}
-
 // Режимы «+2 к одной» / «+1 к двум» окна УХ: скрыты для расовой черты.
 function _asiShowStatModes(modal, show) {
   ["plus2", "plus1each"].forEach(function(v) {
@@ -745,16 +730,6 @@ function _agBase(k) {
 function _agReady() {
   if (_ag.mode === "pb" && _agPbSpent() < AG_PB_POOL) return false;
   return AG_KEYS.every(function(k) { return _agBase(k) != null; });
-}
-
-function openAbilGen() {
-  var char = getCurrentChar();
-  if (!char) return;
-  if (char.basicLocked) { showToast("Способ генерации выбирается до\u00a0фиксации основы", "warn"); return; }
-  _agHost = "ag-body";
-  _agInit(char);
-  _agRender();
-  showScreen("abilgen");
 }
 
 function _agInit(char) {

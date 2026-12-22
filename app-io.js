@@ -1386,13 +1386,6 @@ function packByCode(code) {
   var id = code.slice(3);
   return PACKS.find(function(p) { return p.id === id; }) || null;
 }
-// Коды пакетов редакции персонажа (без char — все), включённые глобально.
-function packBookCodes(char) {
-  _packsSync();
-  var ed = char ? (char.edition === "2024" ? "2024" : "2014") : null;
-  return PACKS.filter(function(p) { return !ed || p.edition === ed; })
-    .map(function(p) { return "HB:" + p.id; }).filter(bookGloballyOn);
-}
 function _packLabelName(name, p) { return name + " (" + (p.name.length > 24 ? p.name.slice(0, 23) + "…" : p.name) + ")"; }
 // Подклассы пакетов редакции поверх таблиц: все установленные, выбор фильтрует subclassInBooks —
 // выключенный пакет прячет подкласс из списка, а уже выбранный остаётся с пометкой.

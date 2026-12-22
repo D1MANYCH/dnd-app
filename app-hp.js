@@ -1506,16 +1506,6 @@ saveToLocal();
 loadDeathSaves();
 }
 
-function resetDeathSaves() {
-if (!currentId) return;
-const char = getCurrentChar();
-if (!char) return;
-char.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
-if (window.AppLog) AppLog.action("hp", "спасброски смерти сброшены");
-saveToLocal();
-loadDeathSaves();
-}
-
 // ============================================
 // ОТОБРАЖЕНИЕ ХП — полная синхронизация с index.html
 // ============================================

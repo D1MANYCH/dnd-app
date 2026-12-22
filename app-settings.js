@@ -1161,11 +1161,6 @@ function _applyStatsCollapsed(on) {
   var btn = document.getElementById('stats-collapse-btn');
   if (btn) btn.setAttribute('aria-expanded', on ? 'false' : 'true');
 }
-function toggleStatsCollapsed() {
-  var on = !_getStatsCollapsed();
-  try { localStorage.setItem('dnd_stats_collapsed', on ? '1' : '0'); } catch (e) {}
-  _applyStatsCollapsed(on);
-}
 document.addEventListener('DOMContentLoaded', function() {
   _applyStatsCollapsed(_getStatsCollapsed());
 });

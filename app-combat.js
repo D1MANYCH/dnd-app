@@ -963,19 +963,6 @@ function _speciesEffective(char, data) {
   return out;
 }
 
-function _renderSpeciesBar(race, data, eff) {
-  var sizeTxt = Array.isArray(data.size) ? data.size.join(" или ") : (data.size || "Средний");
-  var badges = '<span class="race-bonus-badge">' + escapeHtml(sizeTxt) + '</span>' +
-    '<span class="race-bonus-badge race-speed">' + eff.speed + ' фт</span>' +
-    (eff.darkvision ? '<span class="race-bonus-badge race-speed">Тёмное зрение ' + eff.darkvision + ' фт</span>' : '');
-  // СОЗД-6: у данных 2014 (фолбэк, пока data-2024 не загружен) traits — строка, а не массив
-  var traits = Array.isArray(data.traits) ? data.traits.map(function(t) {
-    return '<div class="race-trait-row"><span class="race-trait-name">' + escapeHtml(t.name) + '</span> — ' + escapeHtml(t.desc) + '</div>';
-  }).join("") : (data.traits ? '<div class="race-trait-row">' + escapeHtml(String(data.traits)) + '</div>' : "");
-  return '<span class="race-bonus-label">' + dndIcoHtml("zap", 12) + ' ' + escapeHtml(race) + ':</span>' + badges +
-    '<div class="race-bonus-traits">' + traits + '</div>';
-}
-
 var SPECIES_STAT_SHORT = { int: "ИНТ", wis: "МУД", cha: "ХАР" };
 
 function _speciesChoiceOptions(ch) {

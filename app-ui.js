@@ -170,20 +170,6 @@ function removeAvatar(event) {
 const AVATAR_FALLBACK_IMG = '<img class="avatar-modal-fallback" src="assets/avatar-fallback.webp" alt="">';
 
 /** Обновить аватар в шапке листа персонажа */
-function renderSheetAvatar() {
-  const el = $("sheet-avatar");
-  if (!el) return;
-  const char = getCurrentChar();
-  if (char && safeImageSrc(char.avatar)) {
-    el.innerHTML = "<img src=\"" + escapeHtml(safeImageSrc(char.avatar)) + "\" alt=\"Аватар\" onclick=\"openAvatarModal(event)\">";
-    el.classList.add("has-avatar");
-  } else {
-    const inner = (char && char.class) ? getClassIcon(char.class) : AVATAR_FALLBACK_IMG;
-    el.innerHTML = "<button type=\"button\" class=\"avatar-icon-btn\" onclick=\"openAvatarModal(event)\" aria-label=\"Сменить аватар\">" + inner + "</button>";
-    el.classList.remove("has-avatar");
-  }
-  if (typeof creatorRefresh === "function") creatorRefresh();
-}
 
 
 function prefersReducedMotion() {

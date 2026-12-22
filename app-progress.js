@@ -530,113 +530,17 @@ function pgAddClass() {
   if (typeof openMulticlassNewClass === "function") openMulticlassNewClass();
 }
 
-// ── LVL-3 · Раздел «Класс и развитие» на листе ──────────────
-// Сводка и «Осталось выбрать» — те же кирпичи, что на экране: список умений
-// с листа уехал, здесь остаются только сводка, ресурсы (рендерит app-ui.js),
-// невыбранное ИМЕНЕМ и текстовые действия.
-function renderClassDev() {
-  var head = $("cd-head");
-  if (!head) return;
-  var char = (typeof getCurrentChar === "function") ? getCurrentChar() : null;
-  if (!char) return;
-  if (typeof migrateToMulticlass === "function") migrateToMulticlass(char);
-  var list = _pgClassList(char);
-  head.innerHTML = _pgHeadInner(char, list);
-  var attn = $("cd-attn");
-  if (attn) attn.innerHTML = _pgAttention(char);
-  // LVL-4: то же объяснение, что на экране, но короче — новичку хватает его,
-  // не уходя с листа; за подробностями строка ведёт в справку.
-  var about = $("cd-about");
-  if (about) about.innerHTML = _pgSheetAboutRow(char, list);
-}
-
 /** Раскрытие «что это значит» в разделе листа: три величины, которые
  *  мультикласс путает чаще всего, — уровень, бонус мастерства, кость хитов. */
-function _pgSheetAboutRow(char, list) {
-  var lvl = char.level || 1;
-  var prof = (typeof getProficiencyBonus === "function") ? getProficiencyBonus(lvl) : 2;
-  var multi = list.length > 1;
-  var body =
-    "<p><b>Уровень персонажа</b> — " + lvl + ", это сумма уровней всех классов. От\u00a0него считается " +
-    "бонус мастерства <b>+" + prof + "</b>, один на\u00a0все классы.</p>" +
-    "<p><b>Уровень класса</b> — сколько уровней взято в\u00a0этом классе. От\u00a0него зависят умения, " +
-    "заряды и\u00a0уровень, на\u00a0котором открывается подкласс" +
-    (multi ? ": " + list.map(function(e) { return escapeHtml(e.cls) + " " + e.level; }).join(", ") : "") + ".</p>" +
-    "<p>Кость хитов у\u00a0каждого класса своя, поэтому хиты растут костью того класса, чей уровень вы повышаете.</p>" +
-    _pgActRow('<button type="button" class="hp-act" onclick="openProgress()">Развитие →</button>' +
-      '<button type="button" class="hp-act" onclick="openHelp(\'progress\')">Подробно в\u00a0справочнике →</button>');
-  return _pgDisc("Что это значит", "", body, false, { mute: true });
-}
 
 /** Подкласс по каждому классу строками: выбранный, ожидающий выбора и ещё
  *  не открытый по уровню класса. */
-function _pgSubclassRows(list) {
-  var out = "";
-  var _ed = edData((typeof getCurrentChar === "function") ? getCurrentChar() : null);  // E24-7
-  list.forEach(function(e) {
-    var at = _ed.SUBCLASS_LEVEL[e.cls] || 3;
-    var val, act, go;
-    if (e.sub) {
-      val = e.sub; act = "Развитие →"; go = "openProgress()";
-    } else if (e.level >= at) {
-      val = "не\u00a0выбран"; act = "Выбрать →"; go = "pgFocusSubclass('" + _pgArg(e.cls) + "')";
-    } else {
-      val = "с " + at + " уровня класса"; act = ""; go = "openProgress()";
-    }
-    out += '<div class="cd-class-mc" onclick="' + go + '">' +
-      "<span>" + escapeHtml(e.cls) + " — " + escapeHtml(val) + "</span>" +
-      (act ? '<span class="cd-class-mc-act">' + act + "</span>" : "") +
-      "</div>";
-  });
-  return out;
-}
 
 /** Поля «Класс», «Уровень» и «Подкласс» на листе: каждое умеет только первый
  *  класс (а уровень — и вовсе сумма), поэтому у мультикласса они прячутся, и на
  *  их месте встают строки со всеми классами и входом в «Развитие».
  *  Сами поля остаются в разметке — их значения читают updateChar() и calcStats(),
  *  поэтому скрывать можно только через display, но не disabled. */
-function syncClassFieldUI(char) {
-  var sel = $("char-class"), mc = $("char-class-mc"), lbl = $("char-class-mc-label");
-  if (!sel || !mc) return;
-  var multi = !!(char && char.classes && char.classes.length > 1);
-  sel.style.display = multi ? "none" : "";
-  mc.style.display = multi ? "" : "none";
-  var addBtn = $("char-add-class");
-  if (addBtn) {
-    var open = !!(char && !char.basicLocked);
-    addBtn.style.display = (char && char.class && (open || (char.level || 1) < 20)) ? "" : "none";
-    addBtn.textContent = (multi && open) ? "Классы и\u00a0уровни (мультикласс) →" : multi ? "+ Ещё класс (мультикласс) →" : "+ Второй класс (мультикласс) →";
-  }
-  if (multi && lbl && typeof getClassLabel === "function") lbl.textContent = getClassLabel(char);
-  var pgMob = $("char-progress-mob");
-  if (pgMob) {
-    pgMob.style.display = (char && char.class && char.basicLocked) ? "" : "none";
-    if (char && char.class) pgMob.textContent = "Развитие · " + (multi ? getClassLabel(char) : char.class + " " + (char.level || 1)) + " →";
-  }
-
-  var list = multi ? _pgClassList(char) : [];
-
-  var lvlInp = $("char-level"), lvlMc = $("char-level-mc");
-  if (lvlInp && lvlMc) {
-    lvlInp.style.display = multi ? "none" : "";
-    lvlMc.style.display = multi ? "" : "none";
-    if (multi) {
-      lvlMc.innerHTML = '<span class="cd-level-mc-val">' + (char.level || 1) + "</span>" +
-        '<span class="cd-level-mc-hint">сумма классов</span>';
-    }
-  }
-
-  var subSel = $("char-subclass"), subRec = $("char-subclass-rec"), subMc = $("char-subclass-mc");
-  if (subSel && subMc) {
-    subSel.style.display = multi ? "none" : "";
-    subMc.style.display = multi ? "" : "none";
-    if (multi) {
-      if (subRec) subRec.style.display = "none";
-      subMc.innerHTML = _pgSubclassRows(list);
-    }
-  }
-}
 
 // ── HB-9: свой подкласс ───────────────────────
 // Форма-экран по образцу своего оружия. Запись живёт в char.customSubclasses, а в
