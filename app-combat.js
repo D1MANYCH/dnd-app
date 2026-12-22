@@ -599,8 +599,7 @@ condBtn.dataset.cond = totalConditions;
 var condCount = $("conditions-btn-count");
 if (condCount) condCount.textContent = total;
 condBtn.classList.toggle("hidden", total === 0);
-var popup = $("conditions-popup");
-if (popup && !popup.classList.contains("hidden")) renderConditionsPopup();
+if (currentScreenName() === "conditions") renderConditionsPopup();
 }
 function updateStatusBar() {
 const statusBar = $("status-bar");
@@ -3447,35 +3446,42 @@ function getActiveConditionsForRender() {
 window.getActiveConditionsForRender = getActiveConditionsForRender;
 
 function toggleConditionsPopup() {
-  var overlay = $("conditions-popup-overlay");
-  var popup = $("conditions-popup");
-  if (!overlay || !popup) return;
-  if (popup.classList.contains("hidden")) openConditionsPopup();
-  else closeConditionsPopup();
+  if (currentScreenName() === "conditions") closeConditionsPopup();
+  else openConditionsPopup();
 }
+// ЛИСТ-1: экран «Состояния и эффекты»; на запертом листе здесь же блок правки #cond-manage
 function openConditionsPopup() {
-  var overlay = $("conditions-popup-overlay");
-  var popup = $("conditions-popup");
-  if (!overlay || !popup) return;
+  var char = getCurrentChar();
+  if (!char) return;
   renderConditionsPopup();
-  overlay.classList.remove("hidden");
-  popup.classList.remove("hidden");
+  if (currentScreenName() !== "conditions") {
+    _condSort = { conditions: (char.conditions || []).slice(), effects: (char.effects || []).slice() };
+    renderConditionsGrid();
+    renderEffectsGrid();
+  }
+  var host = $("cond-manage-screen");
+  if (host && !host.querySelector('.accordion-toggle[aria-expanded="true"]')) {
+    var first = host.querySelector(".accordion-toggle");
+    if (first) toggleAccordion(first);
+  }
+  showScreen("conditions");
 }
-document.addEventListener("keydown", function(e) {
-  if (e.key !== "Escape" || e.defaultPrevented) return;
-  var popup = $("conditions-popup");
-  if (!popup || popup.classList.contains("hidden") || (typeof topLayer === "function" && topLayer())) return;
-  e.preventDefault();
-  closeConditionsPopup();
-});
 function closeConditionsPopup() {
-  var overlay = $("conditions-popup-overlay");
-  var popup = $("conditions-popup");
-  if (overlay) overlay.classList.add("hidden");
-  if (popup) popup.classList.add("hidden");
+  if (currentScreenName() === "conditions") screenBack();
 }
+// Перерисовка списка после «Снять»: фокус остаётся на той же позиции, а не падает на body
 function renderConditionsPopup() {
-  var list = $("conditions-popup-list");
+  var box = $("cond-active");
+  if (!box) return;
+  var at = Array.prototype.indexOf.call(box.querySelectorAll("button"), document.activeElement);
+  _renderCondActive();
+  if (at < 0) return;
+  var btns = box.querySelectorAll("button");
+  var next = btns[Math.min(at, btns.length - 1)] || document.querySelector("#screen-conditions .page-back");
+  if (next) next.focus({ preventScroll: true });
+}
+function _renderCondActive() {
+  var list = $("cond-active");
   if (!list) return;
   list.innerHTML = "";
   var data = getActiveConditionsForRender();
@@ -3493,7 +3499,7 @@ function renderConditionsPopup() {
     cGroup.className = "popup-group";
     cGroup.innerHTML = '<div class="popup-group-label">' + dndIcoHtml("focus", 13) + ' Концентрация</div>' +
       '<div class="popup-group-row"><span class="popup-row-name">' + escapeHtml(concName) + '</span>' +
-      '<button type="button" class="popup-row-act" onclick="closeConditionsPopup();openConcDetails()">Подробнее</button></div>';
+      '<button type="button" class="popup-row-act" onclick="openConcDetails()">Подробнее</button></div>';
     list.appendChild(cGroup);
   }
   if (ritOn) {
@@ -3507,63 +3513,33 @@ function renderConditionsPopup() {
   }
   if (concName || ritOn) { /* есть что показать */ }
   else if (!baseConditions.length && !exhLevel && !buffs.length && !debuffs.length) {
-    list.innerHTML = '<div style="color:var(--text-dim);text-align:center;padding:var(--sp-3);">Нет активных состояний</div>';
+    var injured = char ? rulesInjuries(char).length : 0;
+    list.innerHTML = '<p class="ag-note">Нет активных состояний и эффектов' + (injured ? ' · травмы: ' + injured : '') + '</p>';
     return;
   }
-  // Группа: Состояния
-  if (baseConditions.length > 0 || exhLevel > 0) {
-    var group = document.createElement("div");
-    group.className = "popup-group";
-    group.innerHTML = '<div class="popup-group-label">' + dndIcoHtml("alert", 13) + ' Состояния</div>';
-    var badges = document.createElement("div");
-    badges.className = "popup-group-badges";
-    baseConditions.forEach(function(c) {
-      var badge = document.createElement("span");
-      badge.className = "condition-badge cond-chip on";
-      if (DYMKA_CONDITION_META[c.id]) badge.style.setProperty("--sc", DYMKA_CONDITION_META[c.id].color);
-      badge.innerHTML = getConditionChipIcon(c.id) + '<span>' + escapeHtml(stripLeadingEmoji(c.name)) + '</span>';
-      badges.appendChild(badge);
-    });
-    if (exhLevel > 0) {
-      var exhBadge = document.createElement("span");
-      exhBadge.className = "condition-badge exhaustion cond-chip on";
-      exhBadge.style.setProperty("--sc", "var(--danger)");
-      exhBadge.innerHTML = getConditionChipIcon('exhaustion_' + exhLevel) + '<span>Истощение ' + exhLevel + (exhLevel >= 6 ? ' — смерть' : '/6') + '</span>';
-      badges.appendChild(exhBadge);
-    }
-    group.appendChild(badges);
-    list.appendChild(group);
+  function addGroup(cls, ico, title, rows) {
+    if (!rows.length) return;
+    var g = document.createElement("div");
+    g.className = "popup-group";
+    g.innerHTML = '<div class="popup-group-label' + cls + '">' + dndIcoHtml(ico, 13) + ' ' + title + '</div>' + rows.join("");
+    list.appendChild(g);
   }
-  // Группа: Баффы
-  if (buffs.length > 0) {
-    var bGroup = document.createElement("div");
-    bGroup.className = "popup-group";
-    bGroup.innerHTML = '<div class="popup-group-label buff">' + dndIcoHtml("sparkle", 13) + ' Баффы</div>';
-    var bBadges = document.createElement("div");
-    bBadges.className = "popup-group-badges";
-    buffs.forEach(function(e) {
-      var badge = document.createElement("span");
-      badge.className = "condition-badge buff";
-      badge.innerHTML = escapeHtml(e.name.split(' ').slice(1).join(' ') || e.name) + '<span class="badge-duration">' + escapeHtml(e.duration) + '</span>';
-      bBadges.appendChild(badge);
-    });
-    bGroup.appendChild(bBadges);
-    list.appendChild(bGroup);
+  function row(ico, name, dur, act) {
+    return '<div class="popup-group-row">' + ico +
+      '<span class="popup-row-name">' + escapeHtml(name) + '</span>' +
+      (dur ? '<span class="cond-active-dur">' + escapeHtml(dur) + '</span>' : '') +
+      '<button type="button" class="popup-row-act" onclick="' + act + '" aria-label="Снять: ' + escapeHtml(name) + '">Снять</button></div>';
   }
-  // Группа: Дебаффы
-  if (debuffs.length > 0) {
-    var dGroup = document.createElement("div");
-    dGroup.className = "popup-group";
-    dGroup.innerHTML = '<div class="popup-group-label debuff">' + dndIcoHtml("skull", 13) + ' Дебаффы</div>';
-    var dBadges = document.createElement("div");
-    dBadges.className = "popup-group-badges";
-    debuffs.forEach(function(e) {
-      var badge = document.createElement("span");
-      badge.className = "condition-badge debuff";
-      badge.innerHTML = escapeHtml(e.name.split(' ').slice(1).join(' ') || e.name) + '<span class="badge-duration">' + escapeHtml(e.duration) + '</span>';
-      dBadges.appendChild(badge);
-    });
-    dGroup.appendChild(dBadges);
-    list.appendChild(dGroup);
+  var condRows = baseConditions.map(function(c) {
+    return row(getConditionChipIcon(c.id), stripLeadingEmoji(c.name), "", "toggleCondition('" + c.id + "')");
+  });
+  if (exhLevel > 0) condRows.push(row(getConditionChipIcon("exhaustion_" + exhLevel),
+    "Истощение " + exhLevel + (exhLevel >= 6 ? " — смерть" : "/6"), "", "adjustExhaustion(-" + exhLevel + ")"));
+  function fxRow(e) {
+    var dur = (char && char.edition === "2024" && e.duration2024) || e.duration;
+    return row("", e.name.replace(/^[^0-9A-Za-zА-Яа-яЁё«]+/, ""), dur, "toggleEffect('" + e.id + "')");
   }
+  addGroup("", "alert", "Состояния", condRows);
+  addGroup(" buff", "sparkle", "Баффы", buffs.map(fxRow));
+  addGroup(" debuff", "skull", "Дебаффы", debuffs.map(fxRow));
 }

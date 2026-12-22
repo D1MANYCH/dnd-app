@@ -1658,6 +1658,7 @@ function openSettingsModal() {
   try { _syncWakeLockButtons(); } catch (e) {}
   try { _syncHeaderAutohideButtons(); } catch (e) {}
   try { _syncTrackXpButtons(); } catch (e) {}
+  try { _syncPrefButtons(); } catch (e) {}
   try { _syncAttackDamageButtons(); } catch (e) {}
   try { _syncEditionSplitButtons(); } catch (e) {}
   if (typeof showScreen === 'function') showScreen('settings');

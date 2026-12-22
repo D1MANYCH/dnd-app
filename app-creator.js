@@ -49,6 +49,7 @@ function openCharOrCreator(id) {
 function editInCreator() {
   var char = getCurrentChar();
   if (!char) return;
+  char._wizStep = "base"; // в мастере недобор заклинаний считает свой шаг, а не «Выборы»
   var from = char.basicLocked ? _crLockIndex() + 1 : 0, vis = _crVisible(char), at = -1;
   for (var k = 0; k < vis.length; k++) {
     var i = vis[k];

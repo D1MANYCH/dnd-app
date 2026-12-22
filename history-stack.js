@@ -180,7 +180,8 @@
   // STYLE-8M-3: повышение уровня, отдых и два каталога — тоже экраны.
   var SCREEN_DEPTH = { home: 0, characters: 1, character: 2, data: 3, settings: 3, about: 3,
                        help: 3, builds: 3, buildguide: 4, buildplan: 4, abilityinfo: 3,
-                       featureinfo: 4, levelup: 3, rest: 3, magiccatalog: 3, gearcatalog: 3 };
+                       featureinfo: 4, levelup: 3, rest: 3, magiccatalog: 3, gearcatalog: 3,
+                       conditions: 3 };
   function wrapShowScreen() {
     var orig = window.showScreen;
     if (typeof orig !== "function") return false;
@@ -237,8 +238,7 @@
       // STYLE-8M-2: пара настроек снята — это экран, слой пушит wrapShowScreen.
       ["drawer",        "openDrawer",          "closeDrawer",    "side-drawer"],
       // STYLE-8M-4: поиск заклинаний и история ХП — тоже экраны.
-      ["dice",          "openDiceModal",       "closeDiceModal", "dice-modal"],
-      ["conditions",    "openConditionsPopup", "closeConditionsPopup", "conditions-popup"]
+      ["dice",          "openDiceModal",       "closeDiceModal", "dice-modal"]
     ].forEach(function(p){
       if (wrapPair(p[0], p[1], p[2], p[3])) applied.push(p[1]);
     });

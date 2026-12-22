@@ -90,7 +90,7 @@
     if (nodes.spellHead) nodes.spellHead.innerHTML = on ? buildSpellHead(char) : "";
     document.body.classList.toggle("sheet2-on", on);
     var manage = document.getElementById("cond-manage");
-    var manageHost = document.getElementById(on ? "conditions-popup-manage" : "cond-manage-home");
+    var manageHost = document.getElementById(on ? "cond-manage-screen" : "cond-manage-home");
     if (manage && manageHost && manage.parentNode !== manageHost) manageHost.appendChild(manage);
     var tabEl = document.getElementById("tab-sheet");
     var scr = document.getElementById("screen-character");

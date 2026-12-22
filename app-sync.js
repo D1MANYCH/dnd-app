@@ -19,6 +19,28 @@ var _syncCorrupt = false;
 var _syncExpiredToast = false;
 var _syncDupeChoice;
 
+// Персонаж изменён на двух устройствах: сообщать о замене (dnd_sync_notice, по умолчанию вкл.),
+// оставлять вторую версию в списке (dnd_sync_copy, по умолчанию выкл.). Настройки — свои на каждом устройстве.
+function _getSyncNotice() { try { return localStorage.getItem("dnd_sync_notice") !== "0"; } catch (e) { return true; } }
+function _getSyncCopy() { try { return localStorage.getItem("dnd_sync_copy") === "1"; } catch (e) { return false; } }
+function setSyncNotice(on) { try { localStorage.setItem("dnd_sync_notice", on ? "1" : "0"); } catch (e) {} _syncPrefButtons(); }
+function setSyncCopy(on) { try { localStorage.setItem("dnd_sync_copy", on ? "1" : "0"); } catch (e) {} _syncPrefButtons(); }
+function _syncPrefButtons() {
+  [["data-sync-notice-btn", _getSyncNotice()], ["data-sync-copy-btn", _getSyncCopy()]].forEach(function(p) {
+    document.querySelectorAll("[" + p[0] + "]").forEach(function(b) {
+      b.classList.toggle("is-active", b.getAttribute(p[0]) === (p[1] ? "on" : "off"));
+    });
+  });
+}
+function _syncConflictText(conflicts) {
+  var out = _getSyncNotice() ? conflicts.filter(function(c) { return c.winner; }).map(function(c) {
+    return "«" + c.name + "»: новее версия с " + (c.winner === "local" ? "этого устройства" : c.device);
+  }) : [];
+  var copies = conflicts.filter(function(c) { return !c.winner; }).map(function(c) { return "«" + c.name + "»"; });
+  if (copies.length) out.push("Создана копия " + copies.join(", "));
+  return out.join(". ");
+}
+
 function _syncLog(level, msg) {
   try { if (window.AppLog && AppLog[level]) AppLog[level]("sync", msg); } catch (e) {}
 }
@@ -509,7 +531,7 @@ function _syncRun(attempt, dropDupes, overwrite) {
     var res;
     try {
       res = syncMerge(local, remote, remote ? (state.base || {}) : {}, state.tombstones,
-        { device: _syncDevice(), fixChar: _syncFixChar, raw: remote ? state.raw : null, force: extras.length > 0 || overwrite });
+        { device: _syncDevice(), fixChar: _syncFixChar, keepBoth: _getSyncCopy(), raw: remote ? state.raw : null, force: extras.length > 0 || overwrite });
     } catch (e) { throw { corrupt: true }; }
     var pk = _syncPacks(res.chars, remote, state.packs);
     res.doc.packParts = pk.parts;
@@ -582,11 +604,9 @@ function syncNow(manual, overwrite) {
     _syncCorrupt = false;
     _syncExpiredToast = false;
     if (res.conflicts.length) {
-      var copies = res.conflicts.filter(function(c) { return !c.winner; });
-      _syncStatus = res.conflicts.filter(function(c) { return c.winner; }).map(function(c) {
-        return "«" + c.name + "»: оставлена более новая версия (" + (c.winner === "local" ? "с этого устройства" : "с " + c.device) + "), прежняя — в резервной копии";
-      }).concat(copies.length ? ["Конфликт: создана копия " + copies.map(function(c) { return "«" + c.name + "»"; }).join(", ")] : []).join(". ");
-      showToast(_syncStatus, "warn");
+      _syncStatus = _syncConflictText(res.conflicts);
+      if (_syncStatus) showToast(_syncStatus, res.conflicts.some(function(c) { return !c.winner; }) ? "warn" : "info");
+      else if (manual) showToast("Синхронизировано", "success");
     } else if (manual) {
       showToast("Синхронизировано", "success");
     }

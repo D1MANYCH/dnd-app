@@ -97,18 +97,6 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <body class="screen-home no-character">
 <canvas id="bgCanvas" aria-hidden="true"></canvas>
 <div id="bgGlass" aria-hidden="true"></div>
-<!-- Попап активных состояний -->
-<div class="conditions-popup-overlay hidden" id="conditions-popup-overlay" onclick="closeConditionsPopup()"></div>
-<div class="conditions-popup hidden" id="conditions-popup">
-  <div class="conditions-popup-header">
-    <span>Состояния и&nbsp;эффекты</span>
-    <button class="conditions-popup-close" onclick="closeConditionsPopup()">✕</button>
-  </div>
-  <div class="conditions-popup-scroll">
-    <div class="conditions-popup-list" id="conditions-popup-list"></div>
-    <div id="conditions-popup-manage"></div>
-  </div>
-</div>
 
 <!-- Drawer overlay -->
 <div class="drawer-overlay hidden" id="drawer-overlay" onclick="closeDrawer()"></div>
@@ -328,6 +316,21 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       <span class="theme-picker-label"><span data-ico="book" data-ico-size="16">📖</span> Хоумбрю</span>
       <div class="theme-picker-btns seg-group">
         <button type="button" class="theme-picker-btn seg" onclick="event.stopPropagation();openHomebrewScreen()" title="Пакеты хоумбрю: импорт, экспорт, свои пакеты">Пакеты</button>
+      </div>
+    </div>
+    <!-- Синхронизация: персонаж изменён на двух устройствах (app-sync.js) -->
+    <div class="theme-picker-row list-row">
+      <span class="theme-picker-label"><span data-ico="info" data-ico-size="16">ℹ️</span> Сообщать о&nbsp;замене версии</span>
+      <div class="theme-picker-btns seg-group" role="radiogroup" aria-label="Сообщать о&nbsp;замене версии при&nbsp;синхронизации">
+        <button type="button" class="theme-picker-btn seg" data-sync-notice-btn="on"  onclick="setSyncNotice(true)"  title="Когда персонаж изменён на&nbsp;двух устройствах — короткое сообщение, какая версия осталась">Вкл</button>
+        <button type="button" class="theme-picker-btn seg" data-sync-notice-btn="off" onclick="setSyncNotice(false)" title="Версия заменяется без&nbsp;сообщения">Выкл</button>
+      </div>
+    </div>
+    <div class="theme-picker-row list-row">
+      <span class="theme-picker-label"><span data-ico="copy" data-ico-size="16">⧉</span> Копия при&nbsp;синхронизации</span>
+      <div class="theme-picker-btns seg-group" role="radiogroup" aria-label="Копия персонажа при&nbsp;синхронизации">
+        <button type="button" class="theme-picker-btn seg" data-sync-copy-btn="on"  onclick="setSyncCopy(true)"  title="Персонаж изменён на&nbsp;двух устройствах — вторая версия добавляется в&nbsp;список как «Имя (с&nbsp;устройства)»">Вкл</button>
+        <button type="button" class="theme-picker-btn seg" data-sync-copy-btn="off" onclick="setSyncCopy(false)" title="Остаётся только более новая версия, прежняя — в&nbsp;резервной копии">Выкл</button>
       </div>
     </div>
     <!-- INST-1: установка PWA; строку показывает _syncInstallUi (app-settings.js) -->
@@ -1383,7 +1386,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="ac-modifiers" id="ac-modifiers"></div>
 </div>
 
-<!-- На запертом листе блок #cond-manage живёт в окне «Состояния и эффекты» (app-sheet2.js) -->
+<!-- На запертом листе блок #cond-manage живёт на экране «Состояния и эффекты» (app-sheet2.js) -->
 <div id="cond-manage-home">
 <div id="cond-manage">
 <div class="accordion-card-inner">
@@ -2785,6 +2788,17 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 </div>
 <div class="srd-monster-count" id="ws-limits"></div>
 <div id="ws-results"></div>
+</div>
+</div>
+
+<!-- ЛИСТ-1: состояния, эффекты, травмы, сопротивления -->
+<div id="screen-conditions" class="page-screen hidden">
+<div class="page-stage">
+<div class="page-head"><h2 class="page-title">Состояния и&nbsp;эффекты</h2><button type="button" class="page-back" onclick="closeConditionsPopup()">← Назад</button></div>
+<div class="cond-screen">
+<div class="cond-active" id="cond-active"></div>
+<div id="cond-manage-screen"></div>
+</div>
 </div>
 </div>
 

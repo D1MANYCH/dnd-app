@@ -1017,9 +1017,21 @@ function _applyBuildCore(buildId) {
   };
   _syncHp();
   setTimeout(_syncHp, 0);
+  // После onRaceChange из loadCharacter: только тогда известны выборы расы и языков
+  setTimeout(function() { _finishBuildSheet(newChar.id); }, 0);
   if (typeof showToast === "function") showToast("Билд применён: " + b.title, "success");
   // BUILD-DESC-3: открыть модалку с гайдом по билду сразу после применения.
   if (b.guide) setTimeout(function(){ openBuildGuide(b.id); }, 250);
+}
+
+/** Персонаж из билда: всё выбрано — сразу запертый лист, иначе мастер на первом незаполненном шаге. */
+function _finishBuildSheet(id) {
+  var char = getCurrentChar();
+  if (!char || char.id !== id || char.sheetLocked) return;
+  if (_creationTodo(char).length) { editInCreator(); return; }
+  char.sheetLocked = true;
+  saveToLocal();
+  applySheetLockUI();
 }
 
 // ── UX-4: глоссарий-тултипы ──────────────────────────────────────────────────

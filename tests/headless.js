@@ -3504,6 +3504,26 @@
       if (ch.basicLockedOnce !== true) return "basicLockedOnce: ожидал true, получено " + ch.basicLockedOnce;
       return true;
     });
+    t("[лист1] персонаж из билда: всё выбрано → лист заперт, есть выборы → мастер", function(){
+      var sv = { todo: window._creationTodo, ed: window.editInCreator, ui: window.applySheetLockUI, save: window.saveToLocal, get: window.getCurrentChar };
+      var ch = { id: "tbuild1", basicLocked: true, sheetLocked: false }, left = [["", "", "Языки"]], opened = 0;
+      window._creationTodo = function(){ return left; };
+      window.editInCreator = function(){ opened++; };
+      window.applySheetLockUI = window.saveToLocal = function(){};
+      window.getCurrentChar = function(){ return ch; };
+      try {
+        _finishBuildSheet("другой");
+        if (opened || ch.sheetLocked) return "сработало для чужого персонажа";
+        _finishBuildSheet("tbuild1");
+        if (opened !== 1 || ch.sheetLocked) return "с выборами: ожидал мастер без замка";
+        left = [];
+        _finishBuildSheet("tbuild1");
+        if (opened !== 1 || ch.sheetLocked !== true) return "без выборов: ожидал запертый лист";
+        return true;
+      } finally {
+        window._creationTodo = sv.todo; window.editInCreator = sv.ed; window.applySheetLockUI = sv.ui; window.saveToLocal = sv.save; window.getCurrentChar = sv.get;
+      }
+    });
     t("[Х-5] билды 2014: навыки класса — нужное число, из списка класса, не из предыстории", function(){
       var bad = [];
       (window.CHARACTER_BUILDS || []).forEach(function(b){
@@ -8813,6 +8833,22 @@
         || JSON.stringify(SCREEN_DEPTH);
     });
 
+    t("[лист1] «Состояния и эффекты» — экран глубже листа, открывается и закрывается через экраны", function(){
+      if (PAGE_SCREENS.indexOf("conditions") < 0 || !PAGE_TITLES.conditions) return "экран не зарегистрирован";
+      if (!(SCREEN_DEPTH.conditions > SCREEN_DEPTH.character)) return "глубина " + SCREEN_DEPTH.conditions;
+      var show = showScreen, back = screenBack, cur = currentScreenName, id = currentId, on = "character", log = [];
+      showScreen = function(n){ log.push(n); on = n; };
+      screenBack = function(){ log.push("назад"); on = "character"; };
+      currentScreenName = function(){ return on; };
+      try {
+        currentId = null; openConditionsPopup();
+        if (log.length) return "без персонажа открылся: " + log.join();
+        currentId = characters.length ? characters[0].id : 1;
+        toggleConditionsPopup(); toggleConditionsPopup(); closeConditionsPopup();
+      } finally { showScreen = show; screenBack = back; currentScreenName = cur; currentId = id; }
+      return log.join() === "conditions,назад" || log.join();
+    });
+
     setChars(_charsBackup);
   })();
 
@@ -12491,6 +12527,31 @@
           });
         }
         return run(false).then(function(v){ return v !== true ? v : run(true).then(function(c){ return c === "backup0" || c; }); });
+      });
+
+      ta("[sync] настройки: копия в списке вкл/выкл, сообщение о замене вкл/выкл", function(){
+        var old = C(1,"А",{level:2,updatedAt:20}), fresh = C(1,"А",{level:4,updatedAt:30});
+        var kn = localStorage.getItem("dnd_sync_notice"), kc = localStorage.getItem("dnd_sync_copy");
+        function back() {
+          [["dnd_sync_notice", kn], ["dnd_sync_copy", kc]].forEach(function(p) { if (p[1] == null) localStorage.removeItem(p[0]); else localStorage.setItem(p[0], p[1]); });
+        }
+        function run() {
+          return withDrive([{ id: "f1", version: "1", doc: doc([fresh]) }], false, function(){
+            characters = [_syncClone(old)];
+            localStorage.setItem(SYNC_DATA_KEY, JSON.stringify({ base: { "1": "иное" }, raw: { "1": "иное" }, tombstones: {}, lastAt: 1 }));
+            return _syncRun(0).then(function(res){ return characters.map(function(c){ return c.name + c.level; }).join() + "|" + _syncConflictText(res.conflicts); });
+          });
+        }
+        localStorage.removeItem("dnd_sync_notice"); localStorage.removeItem("dnd_sync_copy");
+        return run().then(function(v){
+          if (v !== "А4|«А»: новее версия с Android") return "по умолчанию: " + v;
+          setSyncNotice(false);
+          return run();
+        }).then(function(v){
+          if (v !== true && v !== "А4|") return v.indexOf("по умолч") === 0 ? v : "без сообщения: " + v;
+          setSyncCopy(true);
+          return run();
+        }).then(function(v){ back(); return v === "А2,А (с Android)4|Создана копия «А (с Android)»" || "копия: " + v; }, function(e){ back(); throw e; });
       });
 
       ta("[sync] принятая с Диска версия открытого персонажа сохраняет свою дату и совпадает с базой", function(){

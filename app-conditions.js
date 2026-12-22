@@ -130,6 +130,11 @@ function toggleConditionsActiveOnly() {
   if (btn) btn.classList.toggle("active", _condFilter.activeOnly);
   renderConditionsGrid();
 }
+// ЛИСТ-1: пока открыт экран состояний, строки не переезжают под пальцем — порядок взят на входе
+var _condSort = null;
+function _condSortSet(kind, activeSet) {
+  return _condSort && currentScreenName() === "conditions" ? _condSort[kind] : activeSet;
+}
 function renderConditionsGrid() {
   const grid = $("conditions-grid");
   if (!grid) return;
@@ -140,9 +145,10 @@ function renderConditionsGrid() {
   var condSet = (typeof edData === "function") ? edData(char).CONDITIONS : CONDITIONS;
   var baseConditions = condSet.filter(function(c) { return c.id.indexOf("exhaustion_") === -1; });
   // активные сначала
+  var sortSet = _condSortSet("conditions", activeSet);
   baseConditions = baseConditions.slice().sort(function(a, b) {
-    var aa = activeSet.indexOf(a.id) !== -1 ? 0 : 1;
-    var bb = activeSet.indexOf(b.id) !== -1 ? 0 : 1;
+    var aa = sortSet.indexOf(a.id) !== -1 ? 0 : 1;
+    var bb = sortSet.indexOf(b.id) !== -1 ? 0 : 1;
     if (aa !== bb) return aa - bb;
     return stripLeadingEmoji(a.name).localeCompare(stripLeadingEmoji(b.name), 'ru');
   });
@@ -398,10 +404,11 @@ function renderEffectsGrid() {
     groups[cat].push(fx);
   });
   // Внутри группы: активные сначала, дальше по имени
+  var sortSet = _condSortSet("effects", activeSet);
   Object.keys(groups).forEach(function(cat) {
     groups[cat].sort(function(a, b) {
-      var aa = activeSet.indexOf(a.id) !== -1 ? 0 : 1;
-      var bb = activeSet.indexOf(b.id) !== -1 ? 0 : 1;
+      var aa = sortSet.indexOf(a.id) !== -1 ? 0 : 1;
+      var bb = sortSet.indexOf(b.id) !== -1 ? 0 : 1;
       if (aa !== bb) return aa - bb;
       return stripLeadingEmoji(a.name).localeCompare(stripLeadingEmoji(b.name), 'ru');
     });

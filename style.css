@@ -241,7 +241,6 @@
 --hp-bar-fill: linear-gradient(90deg, color-mix(in oklab, var(--success) 88%, black), var(--success));
 --hp-bar-edge: none; --hp-bar-overflow: visible;
 --tab-hover-bg: none; --tab-on-bg: var(--accent-glow-token);
---cpop-bg: var(--surface-pop, var(--bg-1)); --cpop-edge: var(--border-soft);
 --overlay-blur: none;
 --drawer-bg: var(--surface-sticky, var(--bg-2)); --drawer-edge-r: none; 
 
@@ -415,7 +414,6 @@ html.glass-adjusting *::after {
   /* полоса HP в светлой — сплошная заливка и волосяная рамка */
   --hp-bar-fill: var(--success); --hp-bar-edge: 1px solid var(--border-soft); --hp-bar-overflow: hidden;
   --tab-hover-bg: var(--bg-2); --tab-on-bg: var(--accent-soft);
-  --cpop-bg: var(--bg-1); --cpop-edge: var(--border);
   --overlay-blur: blur(2px);
   --drawer-bg: var(--bg-1); --drawer-edge-r: 1px solid var(--border); 
 
@@ -1632,85 +1630,27 @@ user-select: none;
 }
 .conditions-btn-count { font-size: var(--fs-14); }
 
-/* Попап состояний */
-.conditions-popup-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: var(--overlay);
-  z-index: calc(var(--z-drawer) - 10);
+/* Экран «Состояния и эффекты»: сверху активное, ниже правка; на ПК — две колонки */
+.cond-active { margin-bottom: var(--sp-5); }
+.cond-active .popup-group-label { margin-bottom: 0; }
+.cond-active .popup-group-row { justify-content: flex-start; margin-top: 0; min-height: 44px; }
+.cond-active .popup-row-name { white-space: normal; }
+.cond-active .popup-row-act { margin-left: auto; padding-right: 0; min-height: 44px; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: var(--fw-regular); }
+.cond-active-dur { color: var(--home-sub); font-size: var(--fs-sm); }
+#cond-manage-screen .accordion-card-inner { margin: 0; }
+@media (min-width: 1024px) {
+  .cond-screen:has(#cond-manage) {
+    display: grid;
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    column-gap: 56px;
+    align-items: start;
+  }
+  .cond-screen:has(#cond-manage) .cond-active { position: sticky; top: 56px; max-height: calc(100vh - 136px); overflow-y: auto; }
+  #screen-conditions .page-stage { max-width: 1040px; }
 }
-.conditions-popup {
-  position: fixed;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 90%;
-  max-width: 560px;
-  max-height: calc(100vh - 140px);
-  max-height: calc(100dvh - 140px);
-  display: flex;
-  flex-direction: column;
-  /* Дымка v5: уровень 3 стекла — поповер */
-  background: var(--cpop-bg);
-  backdrop-filter: blur(var(--pop-blur, 30px));
-  -webkit-backdrop-filter: blur(var(--pop-blur, 30px));
-  border: 1px solid var(--cpop-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), var(--sh-2);
-  border-radius: var(--r-8);
-  z-index: calc(var(--z-drawer) - 9);
-  overflow: hidden;
-  box-shadow: var(--sh-2);
-}
-.conditions-popup-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#cond-manage-screen :is(.conditions-grid, .effects-grid) { grid-template-columns: 1fr; }
 #cond-manage-home, #cond-manage-home > #cond-manage { display: contents; }
-#conditions-popup-manage { padding: 0 var(--sp-4) var(--sp-3); }
-#conditions-popup-manage .accordion-card-inner { margin: 0; }
-#conditions-popup-manage :is(.conditions-grid, .effects-grid) { grid-template-columns: 1fr; }
-.conditions-popup-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--sp-3) var(--sp-4);
-  border-bottom: 1px solid var(--border);
-  font-weight: var(--fw-bold);
-  font-size: var(--fs-14);
-  color: var(--text);
-}
-.conditions-popup-close {
-  background: none;
-  border: none;
-  color: var(--text-dim);
-  font-size: var(--fs-18);
-  cursor: pointer;
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-4);
-  width: auto;
-}
-@media (hover: hover) { .conditions-popup button.conditions-popup-close:hover { background: var(--bg-3); } }
-.conditions-popup-list {
-  padding: var(--sp-2) var(--sp-4) var(--sp-3);
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.conditions-popup-list .condition-badge {
-  padding: var(--sp-2) var(--sp-3);
-  font-size: var(--fs-12);
-}
-.popup-group {
-  padding: var(--sp-3) 0 var(--sp-2);
-}
-.popup-group + .popup-group {
-  border-top: 1px solid var(--border);
-  margin-top: var(--sp-2);
-  padding-top: var(--sp-3);
-}
-.popup-group-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-}
+.popup-group { padding: var(--sp-3) 0 var(--sp-2); }
 .status-level {
 background: var(--accent-soft);
 border-color: color-mix(in srgb, var(--accent) 40%, transparent);
@@ -15265,8 +15205,7 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
 button.notes-modal-close,
 button.conc-details-close,
 button.qrs-close,
-button.aef-close,
-button.conditions-popup-close {
+button.aef-close {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -15290,8 +15229,7 @@ button.conditions-popup-close {
 @media (hover: hover) { button.notes-modal-close:hover,
 button.conc-details-close:hover,
 button.qrs-close:hover,
-button.aef-close:hover,
-button.conditions-popup-close:hover {
+button.aef-close:hover {
   color: var(--text);
   background: var(--bg-3);
   box-shadow: none;
@@ -16429,8 +16367,6 @@ button.modal-close-bottom,
 /* статус-бар: показатели текстом цвета состояния, без пилюль и пульса */
 :root .status-chip { background: none; border-color: transparent; border-radius: var(--r-4); box-shadow: none; animation: none; }
 @media (hover: hover) { :root .status-chip:hover { background: none; box-shadow: none; color: var(--accent-ink); } }
-:root .conditions-popup-list .condition-badge { border-radius: var(--r-4); }
-:root .popup-group + .popup-group { border-top-color: var(--border-soft); }
 
 /* кубы, чип эффектов, лента бросков — без прыжков и масштаба */
 @media (hover: hover) { :root .tab-dice-fab:is(:hover, :active) { transform: none; background: transparent !important; } }
