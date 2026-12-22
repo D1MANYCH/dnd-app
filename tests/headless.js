@@ -12161,6 +12161,22 @@
       return true;
     });
 
+    t("[sync] правка с обеих сторон, даты есть → остаётся более новая, вторая в lost", function(){
+      var b = baseOf([C(1,"А",{updatedAt:10})]), old = C(1,"А",{level:2,updatedAt:20}), fresh = C(1,"А",{level:4,updatedAt:30});
+      var r = M([old], [fresh], b);
+      if (names(r) !== "А:4" || !r.changed || r.toUpload) return "новее на Диске: " + names(r) + " up=" + !!r.toUpload;
+      if (r.conflicts.length !== 1 || r.conflicts[0].winner !== "remote" || r.base["1"] !== syncHashChar(fresh)) return "Диск: " + JSON.stringify(r.conflicts);
+      r = M([fresh], [old], b);
+      if (names(r) !== "А:4" || r.changed || !r.toUpload || r.toUpload.chars.length !== 1 || r.toUpload.chars[0].level !== 4) return "новее здесь: " + names(r);
+      var c = r.conflicts[0];
+      if (c.winner !== "local" || c.lost.level !== 2 || c.lost.id === 1 || c.lost.name !== "А (с Android)") return "lost: " + JSON.stringify(c);
+      // второе устройство со старой версией спокойно берёт новую
+      var r2 = syncMerge({ chars: [old], spells: [] }, r.toUpload, baseOf([old]), {}, { now: NOW, device: "Android" });
+      if (r2.conflicts.length || names(r2) !== "А:4") return "второе устройство: " + names(r2);
+      r = M([old], [C(1,"А",{level:4,updatedAt:20})], b);
+      return names(r) === "А:2,А (с Android):4" || "равные даты: " + names(r);
+    });
+
     t("[sync-2] новый персонаж на обоих устройствах — оба остаются", function(){
       var r = M([C(1,"А")], [C(2,"Б")], {});
       if (names(r) !== "А:1,Б:1" || !r.changed || !r.toUpload) return names(r);
@@ -12455,6 +12471,42 @@
             if (log.writes.length !== 1 || log.writes[0].id !== "f1") return "запись: " + JSON.stringify(log.writes.map(function(w){ return w.id; }));
             if (log.deletes.join() !== "f2") return "удаления: " + log.deletes.join();
             return true;
+          });
+        });
+      });
+
+      ta("[sync] конфликт по дате: проигравшая версия с Диска уходит в резервную копию; без копии — остановка до записи", function(){
+        var old = C(1,"А",{level:2,updatedAt:20}), fresh = C(1,"А",{level:4,updatedAt:30});
+        function run(fails) {
+          return withDrive([{ id: "f1", version: "1", doc: doc([old]) }], fails, function(log){
+            var snaps = [], stub = window.createBackupSnapshot;
+            window.createBackupSnapshot = function(reason, extra) { snaps.push([reason, extra]); return stub(); };
+            characters = [_syncClone(fresh)];
+            localStorage.setItem(SYNC_DATA_KEY, JSON.stringify({ base: { "1": "иное" }, raw: { "1": "иное" }, tombstones: {}, lastAt: 1 }));
+            return _syncRun(0).then(function(){
+              if (characters.length !== 1 || characters[0].level !== 4) return "персонажи: " + JSON.stringify(characters);
+              if (snaps.length !== 1 || snaps[0][0] !== "conflict" || snaps[0][1].length !== 1 || snaps[0][1][0].level !== 2) return "снимок: " + JSON.stringify(snaps);
+              return log.writes.length === 1 || "записей " + log.writes.length;
+            }, function(e){ return code(e) + log.writes.length; });
+          });
+        }
+        return run(false).then(function(v){ return v !== true ? v : run(true).then(function(c){ return c === "backup0" || c; }); });
+      });
+
+      ta("[sync] принятая с Диска версия открытого персонажа сохраняет свою дату и совпадает с базой", function(){
+        var old = C(1,"А",{level:2,updatedAt:20}), fresh = C(1,"А",{level:4,updatedAt:30});
+        return withDrive([{ id: "f1", version: "1", doc: doc([fresh]) }], false, function(log){
+          var snap = _curCharSnap;
+          characters = [_syncClone(old)];
+          currentId = 1;
+          _curCharSnap = { id: null, json: "" };
+          _stampCurrentCharUpdated();
+          localStorage.setItem(SYNC_DATA_KEY, JSON.stringify({ base: { "1": syncHashChar(old) }, tombstones: {}, lastAt: 1 }));
+          return _syncRun(0).then(function(){
+            _curCharSnap = snap;
+            var c = characters[0];
+            if (c.level !== 4 || c.updatedAt !== 30) return "уровень " + c.level + ", дата " + c.updatedAt;
+            return _syncLoadState().base["1"] === syncHashChar(c) || "база не совпадает";
           });
         });
       });

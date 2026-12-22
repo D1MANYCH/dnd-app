@@ -13,6 +13,7 @@ var BACKUP_DB_NAME = "dnd-backups";
 var BACKUP_STORE = "snapshots";
 var BACKUP_KEEP = 7;
 var BACKUP_KEEP_SYNC = 3;
+var BACKUP_KEEP_CONFLICT = 5;
 var BACKUP_DAY_KEY = "dnd_backup_day";
 
 var BACKUP_REASON_LABELS = {
@@ -20,7 +21,8 @@ var BACKUP_REASON_LABELS = {
   "pre-import": "перед импортом",
   "pre-restore": "перед восстановлением",
   "manual": "вручную",
-  "sync": "перед синхронизацией"
+  "sync": "перед синхронизацией",
+  "conflict": "конфликт версий"
 };
 
 function _backupLog(level, msg, data) {
@@ -59,13 +61,15 @@ function listBackupSnapshots() {
   });
 }
 
-// reason: 'auto' | 'pre-import' | 'pre-restore' | 'manual'.
+// reason: 'auto' | 'pre-import' | 'pre-restore' | 'manual' | 'sync' | 'conflict'.
+// extraChars — персонажи, которых нет на устройстве, но которые надо сохранить в копии.
 // Resolve: true — записан, null — пустое состояние (снапшот не нужен,
 // чтобы ротация не вытесняла полезные копии пустыми).
-function createBackupSnapshot(reason) {
+function createBackupSnapshot(reason, extraChars) {
   var snap;
   try {
     snap = JSON.parse(JSON.stringify(_buildExportPayload()));
+    if (extraChars && extraChars.length) snap.characters = snap.characters.concat(JSON.parse(JSON.stringify(extraChars)));
   } catch (e) {
     _backupLog("error", "не\u00a0удалось построить снапшот: " + ((e && e.message) || e));
     return Promise.reject(e);
@@ -83,13 +87,14 @@ function createBackupSnapshot(reason) {
         charCount: snap.characters.length,
         payload: snap
       });
-      // Ротация в той же транзакции: снимки синхронизации — свои BACKUP_KEEP_SYNC, остальные — BACKUP_KEEP
+      // Ротация в той же транзакции: снимки синхронизации — свои BACKUP_KEEP_SYNC, конфликты — BACKUP_KEEP_CONFLICT, остальные — BACKUP_KEEP
       var all = store.getAll();
       all.onsuccess = function() {
         var rows = all.result || [];
         rows.sort(function(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
         rows.filter(function(r) { return r.reason === "sync"; }).slice(BACKUP_KEEP_SYNC).forEach(function(r) { store.delete(r.id); });
-        rows.filter(function(r) { return r.reason !== "sync"; }).slice(BACKUP_KEEP).forEach(function(r) { store.delete(r.id); });
+        rows.filter(function(r) { return r.reason === "conflict"; }).slice(BACKUP_KEEP_CONFLICT).forEach(function(r) { store.delete(r.id); });
+        rows.filter(function(r) { return r.reason !== "sync" && r.reason !== "conflict"; }).slice(BACKUP_KEEP).forEach(function(r) { store.delete(r.id); });
       };
       tx.oncomplete = function() {
         db.close();

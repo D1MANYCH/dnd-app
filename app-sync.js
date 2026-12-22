@@ -339,6 +339,8 @@ function _syncApply(res, before, pk) {
       if (packsNew && typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
       if (packsNew && pk.added.length) showToast("Добавлено из\u00a0синхронизации: " + pk.added.map(function(n) { return "пакет «" + n + "»"; }).join(", "), "info");
     }
+    // принятая версия — не правка на этом устройстве: updatedAt остаётся с Диска
+    if (typeof _curCharSnap !== "undefined") _curCharSnap.id = null;
     saveToLocal();
     renderCharacterList();
     var scr = currentScreenName();
@@ -350,6 +352,7 @@ function _syncApply(res, before, pk) {
       } else if (packsNew || syncHashChar(now) !== openHash) {
         var tabEl = document.querySelector(".tab-content.active");
         var tab = tabEl ? tabEl.id.replace("tab-", "") : "";
+        if (typeof _curCharSnap !== "undefined") _curCharSnap.id = null;
         loadCharacter(currentId);
         if (tab && tab !== "sheet") switchTab(tab);
       }
@@ -372,7 +375,7 @@ function _syncMergeExtra(remote, doc) {
   if (!x) return remote;
   if (!remote) return x;
   var m = syncMerge({ chars: (x.chars || []).map(_syncUnpackChar).map(_syncFixChar), spells: x.spells || [] }, remote, {}, x.tombstones || {},
-    { device: x.device || "", fixChar: _syncFixChar });
+    { device: x.device || "", fixChar: _syncFixChar, keepBoth: true });
   var out = m.toUpload || remote;
   out.packParts = _mergePackParts(_syncClone([_syncParts(remote), _syncParts(x)]));
   return out;
@@ -513,7 +516,11 @@ function _syncRun(attempt, dropDupes, overwrite) {
     if (pk.upload) res.toUpload = res.doc;
     var apply = res.changed || Object.keys(dropIds).length || pk.packs;
     var snap = Promise.resolve();
-    if (apply && (pk.replaced || _syncDestructive(res, before)) && typeof createBackupSnapshot === "function") {
+    var newer = res.conflicts.filter(function(c) { return c.winner; });
+    if (newer.length && typeof createBackupSnapshot === "function") {
+      // местная версия попадает в копию сама, проигравшая с Диска — отдельным персонажем
+      snap = createBackupSnapshot("conflict", newer.map(function(c) { return c.lost; }).filter(Boolean)).catch(function() { throw { backup: true }; });
+    } else if (apply && (pk.replaced || _syncDestructive(res, before)) && typeof createBackupSnapshot === "function") {
       snap = createBackupSnapshot("sync").catch(function() { throw { backup: true }; });
     }
     return snap.then(function() {
@@ -575,7 +582,10 @@ function syncNow(manual, overwrite) {
     _syncCorrupt = false;
     _syncExpiredToast = false;
     if (res.conflicts.length) {
-      _syncStatus = "Конфликт: создана копия " + res.conflicts.map(function(c) { return "«" + c.name + "»"; }).join(", ");
+      var copies = res.conflicts.filter(function(c) { return !c.winner; });
+      _syncStatus = res.conflicts.filter(function(c) { return c.winner; }).map(function(c) {
+        return "«" + c.name + "»: оставлена более новая версия (" + (c.winner === "local" ? "с этого устройства" : "с " + c.device) + "), прежняя — в резервной копии";
+      }).concat(copies.length ? ["Конфликт: создана копия " + copies.map(function(c) { return "«" + c.name + "»"; }).join(", ")] : []).join(". ");
       showToast(_syncStatus, "warn");
     } else if (manual) {
       showToast("Синхронизировано", "success");
@@ -661,7 +671,7 @@ function _syncMergeList(L, R, base, prefix, onBoth, isGone, isRemoteGone, rawSam
     if (hL === hR || (rSame && hL === b)) { out.push(l); newBase[key] = hL; same[l.id] = true; return; }
     if (hL === b) { out.push(r); newBase[key] = hR; same[l.id] = true; flags.local = true; return; }
     if (rSame) { out.push(l); newBase[key] = hL; flags.remote = true; return; }
-    onBoth(l, r, out, newBase, flags);
+    onBoth(l, r, out, newBase, flags, same);
   });
   R.forEach(function(r) {
     if (!r || r.id == null || lIds[r.id]) return;
@@ -677,6 +687,8 @@ function _syncMergeList(L, R, base, prefix, onBoth, isGone, isRemoteGone, rawSam
 // remote = содержимое файла на Диске { device, chars (упакованы), spells, tombstones } или null;
 // base   = { "<id>": hash, "spell:<id>": hash } — хеши на момент прошлой синхронизации;
 // tombstones = { id: at } — удалённые на этом устройстве персонажи.
+// Персонаж изменён с обеих сторон — остаётся версия с более поздним updatedAt, вторая уходит в conflicts[].lost;
+// даты равны или их нет, либо opts.keepBoth — остаются обе.
 // opts = { now, device, newId } — для детерминизма в тестах; opts.raw — хеши записей файла прошлой синхронизации.
 function syncMerge(local, remote, base, tombstones, opts) {
   opts = opts || {};
@@ -710,11 +722,19 @@ function syncMerge(local, remote, base, tombstones, opts) {
   L.concat(R).forEach(function(c) { if (c && c.id != null) takenIds[c.id] = true; });
 
   var chars = _syncMergeList(L, R, base, "",
-    function(l, r, out, newBase, flags) {
-      var copy = _syncClone(r);
+    function(l, r, out, newBase, flags, same) {
+      var copy = _syncClone(r), lAt = Number(l.updatedAt) || 0, rAt = Number(r.updatedAt) || 0;
       do { copy.id = newId(); } while (takenIds[copy.id]);
       takenIds[copy.id] = true;
       copy.name = (r.name || "Без\u00a0имени") + " (с " + rDevice + ")";
+      if (!opts.keepBoth && lAt && rAt && lAt !== rAt) {
+        var mine = lAt > rAt, win = mine ? l : r;
+        out.push(win);
+        newBase[String(l.id)] = syncHashChar(win);
+        if (mine) flags.remote = true; else { flags.local = true; same[l.id] = true; }
+        conflicts.push({ id: l.id, name: win.name || "Без имени", winner: mine ? "local" : "remote", device: rDevice, lost: mine ? copy : null });
+        return;
+      }
       out.push(l, copy);
       newBase[String(l.id)] = syncHashChar(l);
       newBase[String(copy.id)] = syncHashChar(copy);
