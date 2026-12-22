@@ -94,7 +94,7 @@ var HELP_FLAG_JOURNAL_SEEN   = 'dnd_help_journal_seen';
 // LVL-6: «Развитие» стало вкладкой и вошло в TOUR_TABS. Имя флага прежнее —
 // у прошедших тур до переезда он уже проставлен, второй раз тур не пойдёт.
 var HELP_FLAG_PROGRESS_SEEN  = 'dnd_help_progress_seen';
-// РД-Ф: «Характ.» — вторая половина #tab-sheet на телефоне, свой тур
+// РД-Ф: «Характ.» — вторая половина листа (#sheet2) на телефоне, свой тур
 var HELP_FLAG_STATS_SEEN     = 'dnd_help_stats_seen';
 // МАСТ-7: тур по мастеру создания персонажа
 var HELP_FLAG_CREATOR_SEEN   = 'dnd_help_creator_seen';

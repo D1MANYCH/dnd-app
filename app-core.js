@@ -863,7 +863,7 @@ function switchTab(tabName, btnEl) {
   if (window.AppLog) AppLog.action('nav', 'вкладка → ' + tabName);
   // UI-6: тактильная отдача при переключении вкладок
   try { if (navigator.vibrate) navigator.vibrate(10); } catch(e) { window.__catchLog && window.__catchLog('core:switchTab-vibrate', e); }
-  // РД-3: «Главная» и «Характ.» — две половины #tab-sheet, кнопки панели — .rd-tab
+  // РД-3: «Главная» и «Характ.» — две половины листа (#sheet2), кнопки панели — .rd-tab
   var _btnTab = tabName;
   if (tabName === "stats") tabName = "sheet";
   if (tabName === "sheet") _rdSheetView(_btnTab === "stats" ? "stats" : "main");
