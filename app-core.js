@@ -1512,7 +1512,7 @@ btn.innerHTML = gotClassArtHtml(char, "got-card-art") +
     escapeHtml((char.classes && char.classes.length > 1 ? getClassLabel(char) : char.class) || "класс не\u00a0указан") +
     " · " + (char.level || 1) + " ур." +
     (edSplit ? " · " + charEd : "") +
-    (char._wizStep ? " · не закончен" : "") +
+    (char._wizStep ? (char._wizEdit ? " · правка не закончена" : " · не закончен") : "") +
   "</span>";
 li.appendChild(btn);
 list.appendChild(li);

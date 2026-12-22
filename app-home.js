@@ -95,7 +95,7 @@ function _homeHeroSubtitle(char) {
   if (cls) parts.push(cls);
   if (char.race) parts.push(char.race);
   if (!(char.classes && char.classes.length > 1)) parts.push((char.level || 1) + " ур.");
-  if (char._wizStep) parts.push("создание не закончено");
+  if (char._wizStep) parts.push(char._wizEdit ? "правка не закончена" : "создание не закончено");
   return parts.join(" · ");
 }
 

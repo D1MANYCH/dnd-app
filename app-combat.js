@@ -592,7 +592,7 @@ function onClassPick(v) {
 }
 function onSubclassPick(v) {
   setCharField("char-subclass", v);
-  updateChar(); syncSpellSlotsFromClass(); updateClassFeatures();  
+  updateChar(); syncSpellSlotsFromClass(); recalculateHP(); updateClassFeatures();  
   ["renderLanguages", "renderTools", "renderArmorProf", "renderWeaponProf"].forEach(function(f) { if (typeof window[f] === "function") window[f](); });
   calculateAC();
 }
