@@ -528,8 +528,6 @@ if (wear && (wasArmor || changed)) {
   c.armorItem = item.name;
 }
 if (hold && (wasShield || changed)) { c.hasShield = true; c.shieldItem = item.name; }
-safeSetChecked("char-shield", !!c.hasShield);
-if (typeof renderArmorSelect === "function") renderArmorSelect(char);
 if (typeof calculateAC === "function") calculateAC();
 if (typeof updateStatusBar === "function") updateStatusBar();
 }

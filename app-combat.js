@@ -275,54 +275,18 @@ const char = getCurrentChar();
 if (!char) return;
 const acRes = rulesAC(char);
 const ac = acRes.ac;
-const formulaParts = acRes.formula;
-const modifiers = acRes.modifiers;
-
-// ── Если выбрана конкретная броня из пресетов ─────────────────────────────
+// Выбрана конкретная броня из пресетов
 if (acRes.mode === "preset") {
-    const acTotalEl = $("ac-total");
-    const acFormulaEl = $("ac-formula");
-    const combatAcEl = $("combat-ac");
-    const acModsEl = $("ac-modifiers");
-    if (acTotalEl) acTotalEl.textContent = ac;
-    if (acFormulaEl) acFormulaEl.textContent = formulaParts.join(" ");
-    if (combatAcEl) combatAcEl.value = ac;
-    if (acModsEl) {
-      acModsEl.innerHTML = modifiers.map(function(mod) {
-        if (mod.type === "note") {
-          return "<div class=\"ac-modifier-item note\"><span>" + escapeHtml(mod.name) + "</span><span class=\"ac-modifier-value\">" + dndIcoHtml("alert", 12) + "</span></div>";
-        }
-        return "<div class=\"ac-modifier-item" + (mod.type === "negative" ? " negative" : "") + "\"><span>" + escapeHtml(mod.name) + "</span><span class=\"ac-modifier-value\">" + (mod.value >= 0 ? "+" : "") + mod.value + "</span></div>";
-      }).join("");
-    }
     $("status-ac").textContent = ac;
     char.combat.ac = ac;
     return;
 }
-
-// ── Режим "вручную" — пользователь ввёл КД сам, не пересчитываем ──────────
+// Режим "вручную" — пользователь ввёл КД сам, не пересчитываем
 if (acRes.mode === "manual") {
-  var _ct = $("ac-total"); if (_ct) _ct.textContent = ac;
-  var _cf = $("ac-formula"); if (_cf) _cf.textContent = formulaParts.join(" ");
-  var _ci = $("combat-ac"); if (_ci) _ci.value = ac;
   var _cs = $("status-ac"); if (_cs) _cs.textContent = ac;
   return;
 }
-// Update concentration display
 updateConcentrationDisplay();
-var _acTotalEl = $("ac-total"); if (_acTotalEl) _acTotalEl.textContent = ac;
-var _acFormulaEl = $("ac-formula"); if (_acFormulaEl) _acFormulaEl.textContent = formulaParts.join(" ");
-var _combatAcEl = $("combat-ac"); if (_combatAcEl) _combatAcEl.value = ac;
-const modifiersContainer = $("ac-modifiers");
-if (modifiersContainer) {
-modifiersContainer.innerHTML = "";
-modifiers.forEach(function(mod) {
-const modDiv = document.createElement("div");
-modDiv.className = "ac-modifier-item" + (mod.type === "negative" ? " negative" : "");
-modDiv.innerHTML = "<span>" + escapeHtml(mod.name) + "</span><span class=\"ac-modifier-value\">" + (mod.value >= 0 ? "+" : "") + mod.value + "</span>";
-modifiersContainer.appendChild(modDiv);
-});
-}
 var _statusAcEl = $("status-ac"); if (_statusAcEl) _statusAcEl.textContent = ac;
 char.combat.ac = ac;
 }
@@ -734,36 +698,16 @@ if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
 const level = parseInt(char.level, 10) || 1;
-const proficiencyBonus = getProficiencyBonus(level);
-const profBonusEl = $("proficiency-bonus");
-if (profBonusEl) profBonusEl.innerText = "+" + proficiencyBonus;
-// UI6-4: зеркало бонуса мастерства — мини-карточка в листе 2024
-const profBonusEl2024 = $("proficiency-bonus-2024");
-if (profBonusEl2024) profBonusEl2024.innerText = "+" + proficiencyBonus;
 const stats = ["str", "dex", "con", "int", "wis", "cha"];
 if (!char.stats) char.stats = {};
 stats.forEach(function(s) {
-const val = parseInt(char.stats[s], 10) || 10;
-char.stats[s] = val;
-const effVal = rulesStat(char, s, val);
-const mod = getMod(effVal);
-const modEl = $("mod-" + s);
-if (modEl) { modEl.innerText = formatMod(mod); modEl.title = effVal !== val ? "С предметами: " + effVal : ""; }
+char.stats[s] = parseInt(char.stats[s], 10) || 10;
 });
-var initBonus = getInitiativeMod(char, level);
-const initEl = $("combat-init");
-if (initEl) initEl.value = formatMod(initBonus);
 if (!char.saves) char.saves = {};
 SAVES_DATA.forEach(function(save) {
 // PLAY5-1б: владение от умения класса (Алмазная душа, Скользкий ум) — отмечено, в char.saves не пишется
 const prof = _saveProf(char, save.key);
 if (!rulesClassSaveProf(char, save.key)) char.saves[save.key] = prof;
-const checkbox = $("save-prof-" + save.key);
-if (checkbox) checkbox.checked = prof;
-const bonusEl = $("save-bonus-" + save.key);
-if (bonusEl) bonusEl.innerText = formatMod(rulesSaveBonus(char, save.key, level, prof));
-const item = $("save-item-" + save.key);
-if (item) item.classList.toggle("proficient", prof);
 });
 if (!char.expertiseSkills) char.expertiseSkills = [];
 if (!char.skills) char.skills = {};
@@ -775,20 +719,8 @@ if (!prof && hasExpertise) {
   hasExpertise = false;
 }
 char.skills[index] = prof;
-const checkbox = $("skill-prof-" + index);
-if (checkbox) checkbox.checked = prof;
-const bonusEl = $("skill-bonus-" + index);
-if (bonusEl) bonusEl.innerText = formatMod(rulesSkillBonus(char, index, level, prof));
-const expBtn = $("skill-exp-" + index);
-if (expBtn) expBtn.classList.toggle("active", hasExpertise);
 });
 renderCustomSkills(char, level);
-let passivePerception = rulesPassivePerception(char, level, !!char.skills[3]);
-const passiveEl = $("passive-perception");
-if (passiveEl) passiveEl.innerText = passivePerception;
-// UI6-4: зеркало пассивной внимательности — футер карточки МУД в листе 2024
-const passiveEl2024 = $("passive-perception-2024");
-if (passiveEl2024) passiveEl2024.innerText = passivePerception;
 calcSpellStats();
 // АУД6-1 (D12): updatedAt ставит saveToLocal и только при изменении данных — calcStats идёт и при открытии листа
 saveToLocal();
@@ -879,9 +811,8 @@ calcSpellStats();
 // РАСА: отображение бонусов
 // ============================================
 function onRaceChange() {
-  var displayEl = $("race-bonus-display");
   var _rch = currentId ? getCurrentChar() : null;
-  if (!_rch) { if (displayEl) displayEl.style.display = "none"; return; }
+  if (!_rch) return;
   var race = _rch.race || "";
   var _rtbl = (typeof edData === "function") ? edData(_rch).RACE_DATA : ((typeof RACE_DATA !== "undefined") ? RACE_DATA : {});
   var data = _rtbl[race];
@@ -932,10 +863,6 @@ function onRaceChange() {
         }
         charApply.appliedRaceBonus = applied;
         charApply.appliedRace = race;
-        // 4) Синхронизируем поля ввода и дисплеи модификаторов
-        ["str","dex","con","int","wis","cha"].forEach(function(k) {
-          safeSet("val-" + k, charApply.stats[k]);
-        });
         if (typeof calcStats === "function") calcStats();
         if (typeof recalculateHP === "function") recalculateHP();
         if (typeof calculateAC === "function") calculateAC();
@@ -944,34 +871,13 @@ function onRaceChange() {
   }
   // === /применение расовых бонусов ===
 
-  if (!data) { if (displayEl) displayEl.style.display = "none"; return; }
+  if (!data) return;
   var eff = is24 ? _speciesEffective(_rch, data) : data;
-  if (!displayEl) { /* сводки расы на экране нет */ }
-  else if (is24) {
-    displayEl.innerHTML = _renderSpeciesBar(race, data, eff);
-  } else {
-  var statNames = {str:"СИЛ",dex:"ЛОВ",con:"ТЕЛ",int:"ИНТ",wis:"МУД",cha:"ХАР"};
-  var bonuses = Object.keys(data.stats || {}).map(function(k) {
-    var v = data.stats[k];
-    return '<span class="race-bonus-badge">' + (v > 0 ? "+" : "") + v + " " + statNames[k] + '</span>';
-  }).join("");
-  var speedBadge = data.speed !== 30
-    ? '<span class="race-bonus-badge race-speed">' + data.speed + ' фт</span>'
-    : '<span class="race-bonus-badge race-speed">30\u00a0фт</span>';
-  displayEl.innerHTML =
-    '<span class="race-bonus-label">' + dndIcoHtml("zap", 12) + ' ' + escapeHtml(race) + ':</span>' + bonuses + speedBadge +
-    '<span class="race-bonus-traits">' + escapeHtml(data.traits) + '</span>';
-  }
-  if (displayEl) displayEl.style.display = "flex";
 
   // Обновляем ОБА поля скорости — только когда скорость расы сменилась: своё число переживает загрузку
   var speedChar = currentId ? getCurrentChar() : null;
   var speedKeep = !!(speedChar && !raceChanged && speedChar.appliedSpeed === eff.speed && speedChar.combat.speed);
   var speedVal = speedKeep ? speedChar.combat.speed : eff.speed + " фт";
-  var charSpeedEl  = $("char-speed");
-  var combatSpeedEl = $("combat-speed");
-  if (charSpeedEl)   charSpeedEl.value  = speedVal;
-  if (combatSpeedEl) combatSpeedEl.value = speedVal;
 
   if (currentId) {
     var char = getCurrentChar();
@@ -983,7 +889,6 @@ function onRaceChange() {
       if (is24 && typeof data.size === "string" && (raceChanged || char.appliedSize !== data.size)) {
         char.appliedSize = data.size; // как appliedSpeed: свой размер переживает загрузку
         char.size = data.size;
-        safeSet("char-size", data.size);
       }
       if (raceChanged) {
         if (is24) char.speciesChoices = {};
@@ -1013,7 +918,6 @@ function onRaceChange() {
 // ============================================
 // E24-4: ВИДЫ 2024 — селект, панель, выборы, заклинания вида
 // ============================================
-var _raceSelect2014Html = null;
 
 // MOB-2: общая шторка коротких меню листа (#mob-sheet; на ≤767 .modal выезжает снизу).
 function openMobSheet(title, html) {
@@ -1031,52 +935,6 @@ function mobSheetActs(items) {
   }).join("");
 }
 
-// Селект расы: для 2024-персонажа — 10 видов из edData(char).RACE_DATA, для 2014 —
-// исходная разметка index.html (кэшируется при первом вызове).
-function populateRaceSelect(char) {
-  var sel = $("char-race");
-  if (!sel) return;
-  if (_raceSelect2014Html === null) _raceSelect2014Html = sel.innerHTML;
-  var is24 = !!(char && char.edition === "2024" && typeof edData === "function");
-  if (!is24) {
-    if (sel.dataset.edition === "2024" || sel.dataset.books) { sel.innerHTML = _raceSelect2014Html; delete sel.dataset.edition; delete sel.dataset.books; }
-    // ED-4: раса вне книг персонажа скрыта, уже выбранная остаётся с пометкой.
-    Array.prototype.slice.call(sel.options || []).forEach(function(o) {
-      var d = o.value && RACE_DATA[o.value];
-      if (!d || charHasBook(char, d.source)) return;
-      sel.dataset.books = "1";
-      if (char && char.race === o.value) o.textContent += " · вне выбранных книг";
-      else o.remove();
-    });
-    Array.prototype.slice.call(sel.querySelectorAll("optgroup")).forEach(function(g) { if (!g.children.length) g.remove(); });
-    var po = _packRaceOptions(char, edData(char).RACE_DATA || {});
-    if (po.length) {
-      var grp = document.createElement("optgroup");
-      grp.label = "📦 Хоумбрю";
-      po.forEach(function(x) { grp.appendChild(new Option(x.name + x.mark, x.name)); });
-      sel.appendChild(grp);
-      sel.dataset.books = "1";
-    }
-    return;
-  }
-  var tbl = edData(char).RACE_DATA || {};
-  var html = '<option value="">Выберите вид</option>';
-  var marks = {};
-  _packRaceOptions(char, tbl).forEach(function(x) { marks[x.name] = x.mark; });
-  Object.keys(tbl).concat(char.race && !(char.race in tbl) ? [char.race] : []).forEach(function(name) {
-    var src = tbl[name] && tbl[name].source;
-    if (typeof src === "string" && src.indexOf("HB:") === 0 && !(name in marks)) return;
-    if (!tbl[name]) { html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name + (marks[name] || "")) + '</option>'; return; }
-    var d = tbl[name];
-    var hint = [];
-    if (Array.isArray(d.size)) hint.push(d.size.join("/"));
-    else if (d.size && d.size !== "Средний") hint.push(d.size);
-    if (d.speed && d.speed !== 30) hint.push(d.speed + " фт");
-    html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name + (marks[name] || "")) + (hint.length ? " (" + escapeHtml(hint.join(", ")) + ")" : "") + '</option>';
-  });
-  sel.innerHTML = html;
-  sel.dataset.edition = "2024";
-}
 // ХБП-13б: расы пакетов из таблиц редакции. Выключенный пакет прячет расу, уже выбранная остаётся
 // с пометкой; выбранная раса, которой нет в таблицах (пакет удалён), — «(пакета нет)».
 function _packRaceOptions(char, tbl) {
@@ -1441,7 +1299,6 @@ function toggleHalfElfStat(key) {
     char.raceStatChoice.push(key);
     char.stats[key] = Math.min(20, (char.stats[key] || 10) + 1);
   }
-  safeSet("val-" + key, char.stats[key]);
   saveToLocal();
   calcStats();
   recalculateHP();
@@ -1469,7 +1326,6 @@ function toggleRaceFlexStat(key, val) {
   }
   _raceFlexApply(char, next);
   ["str","dex","con","int","wis","cha"].forEach(function(k) {
-    safeSet("val-" + k, char.stats[k]);
   });
   saveToLocal();
   calcStats();
@@ -1504,7 +1360,6 @@ function _raceSkillSet(char, name, on) {
   if (!char) return;
   if (!char.skills) char.skills = {};
   char.skills[si] = !!on;
-  safeSetChecked("skill-prof-" + si, !!on);
 }
 
 // СОЗД-2: набранный выбор навыков сворачивается до выбранных; «Изменить» раскрывает список.
@@ -2069,7 +1924,7 @@ function onBackgroundChange(prevBg) {
   }
   var bgData = (typeof getBackgroundDef === "function") ? getBackgroundDef(char, bg)
     : ((typeof BACKGROUND_SKILLS !== "undefined") && BACKGROUND_SKILLS[bg]);
-  if (!bgData) { if (typeof renderLanguages === "function") renderLanguages(); renderBackgroundFeature(); renderBackgroundExtras(); return; }
+  if (!bgData) { if (typeof renderLanguages === "function") renderLanguages();  renderBackgroundExtras(); return; }
   // Support both old format (array) and new format (object)
   var skillList = Array.isArray(bgData) ? bgData : (bgData.skills || []);
   _bgCheckSkills(skillList);
@@ -2085,7 +1940,6 @@ function onBackgroundChange(prevBg) {
   if (typeof renderTools === "function") renderTools();
   if (typeof renderArmorProf === "function") renderArmorProf();
   if (typeof renderWeaponProf === "function") renderWeaponProf();
-  renderBackgroundFeature();
   renderBackgroundExtras();
   renderClassSkills();
 }
@@ -2141,51 +1995,13 @@ function backgroundFeatureHtml(char) {
   return '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' ' + escapeHtml(feat.name) + '</span>' +
     '<span class="bg-feature-text">' + escapeHtml(feat.desc || "") + '</span>';
 }
-function renderBackgroundFeature() {
-  var el = $("background-feature-display");
-  if (!el) return;
-  el.innerHTML = backgroundFeatureHtml(currentId ? getCurrentChar() : null);
-  el.style.display = el.innerHTML ? "flex" : "none";
-}
 
 // ============================================
 // E24-5: ПРЕДЫСТОРИИ 2024 — селект, характеристики, черта происхождения,
 // стартовое снаряжение, «своя» предыстория
 // ============================================
-var _bgSelect2014Html = null;
 var _BG_STAT_SHORT = { str:"СИЛ", dex:"ЛОВ", con:"ТЕЛ", int:"ИНТ", wis:"МУД", cha:"ХАР" };
 function _bgStatShort(k) { return _BG_STAT_SHORT[k] || k; }
-
-// Селект предыстории: 2024 — 16 предысторий edData + «Своя»; 2014 — исходная разметка.
-function populateBackgroundSelect(char) {
-  var sel = $("char-background");
-  if (!sel) return;
-  if (_bgSelect2014Html === null) _bgSelect2014Html = sel.innerHTML;
-  var is24 = !!(char && char.edition === "2024" && typeof edData === "function");
-  if (!is24) {
-    if (sel.dataset.edition === "2024" || sel.dataset.books) { sel.innerHTML = _bgSelect2014Html; delete sel.dataset.edition; delete sel.dataset.books; }
-    // Предыстория вне книг персонажа скрыта, уже выбранная остаётся с пометкой (как расы).
-    Array.prototype.slice.call(sel.options || []).forEach(function(o) {
-      var d = o.value && typeof BACKGROUND_SKILLS !== "undefined" && BACKGROUND_SKILLS[o.value];
-      if (!d || charHasBook(char, d.source)) return;
-      sel.dataset.books = "1";
-      if (char && char.background === o.value) o.textContent += " · вне выбранных книг";
-      else o.remove();
-    });
-    Array.prototype.slice.call(sel.querySelectorAll("optgroup")).forEach(function(g) { if (!g.children.length) g.remove(); });
-    return;
-  }
-  var tbl = edData(char).BACKGROUND_SKILLS || {};
-  var html = '<option value="">Выберите предысторию</option>';
-  Object.keys(tbl).forEach(function(name) {
-    var d = tbl[name];
-    var hint = (d.abilities || []).map(_bgStatShort).join("/");
-    html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + (hint ? " (" + hint + ")" : "") + '</option>';
-  });
-  html += '<option value="' + CUSTOM_BACKGROUND_KEY + '">Своя предыстория</option>';
-  sel.innerHTML = html;
-  sel.dataset.edition = "2024";
-}
 
 // Откат бонусов от предыстории из char.stats (смена предыстории, смена режима, снятие выбора).
 function _bgRevertStatChoice(char) {
@@ -2193,7 +2009,6 @@ function _bgRevertStatChoice(char) {
   var alloc = char.bgStatChoice.alloc || {};
   Object.keys(alloc).forEach(function(k) {
     char.stats[k] = Math.max(1, (char.stats[k] || 10) - _bgAppliedStat(char, k));
-    safeSet("val-" + k, char.stats[k]);
   });
   char.bgStatChoice.alloc = {};
   char.bgStatChoice.applied = {};
@@ -2211,7 +2026,6 @@ function _bgApplyStat(char, k, v) {
   char.stats[k] = Math.min(20, before + v);
   if (!char.bgStatChoice.applied) char.bgStatChoice.applied = {};
   char.bgStatChoice.applied[k] = Math.max(0, char.stats[k] - before);
-  safeSet("val-" + k, char.stats[k]);
 }
 
 // Переключение режима +2/+1 ↔ +1+1+1. В режиме 1+1+1 все три характеристики
@@ -2238,7 +2052,6 @@ function toggleBgStat(k) {
   var alloc = char.bgStatChoice.alloc;
   if (alloc[k]) {
     char.stats[k] = Math.max(1, (char.stats[k] || 10) - _bgAppliedStat(char, k));
-    safeSet("val-" + k, char.stats[k]);
     delete alloc[k];
     if (char.bgStatChoice.applied) delete char.bgStatChoice.applied[k];
   } else {
@@ -2395,7 +2208,6 @@ function _toggleBgCustom14(char, field, value) {
   calcStats();
   if (typeof renderTools === "function") renderTools();
   if (typeof renderLanguages === "function") renderLanguages();
-  renderBackgroundFeature();
   renderBackgroundExtras();
   renderClassSkills();
 }
@@ -2643,31 +2455,6 @@ function _armorInvOptions(char) {
     return { name: it.name, ac: p.baseAC + a.bonus };
   }).filter(Boolean);
 }
-// Селект брони на листе: пресеты + группа «Из инвентаря» (доспехи с известной основой).
-function renderArmorSelect(char) {
-  var c = char.combat || {};
-  var shItem = c.hasShield ? rulesArmorItem(char, c.shieldItem, "shield") : null;
-  var lbl = $("char-shield-lbl");
-  if (lbl) lbl.textContent = shItem ? shItem.name + " (+" + (2 + rulesItemArmor(shItem).bonus) + ")" : "Щит (+2)";
-  var sel = $("char-armor");
-  if (!sel || !sel.querySelector || typeof ARMOR_PRESETS === "undefined") { safeSet("char-armor", c.armorId || "none"); return; }
-  var old = sel.querySelector("optgroup[data-inv]");
-  if (old) old.remove();
-  var opts = _armorInvOptions(char);
-  if (opts.length) {
-    var og = document.createElement("optgroup");
-    og.label = "Из\u00a0инвентаря";
-    og.setAttribute("data-inv", "1");
-    opts.forEach(function(o) {
-      var op = document.createElement("option");
-      op.value = "inv:" + o.name;
-      op.textContent = "🎒 " + o.name + " (КД " + o.ac + ")";
-      og.appendChild(op);
-    });
-    sel.insertBefore(og, sel.querySelector('option[value="custom"]'));
-  }
-  sel.value = _armorValue(char);
-}
 
 // Выбор брони на листе надевает предмет из инвентаря; прежний надетый доспех — в рюкзак.
 function onArmorPick(v) {
@@ -2676,7 +2463,6 @@ function onArmorPick(v) {
   if (!char) return;
   var prev = rulesArmorItem(char, char.combat.armorItem, char.combat.armorId);
   _armorSet(char, v);
-  safeSet("char-armor", _armorValue(char));
   var cur = rulesArmorItem(char, char.combat.armorItem, char.combat.armorId);
   if (prev === cur) return;
   if (prev && prev.location === "worn") prev.location = "backpack";
@@ -2700,8 +2486,6 @@ function onShieldPick(on) {
     if (cur) { cur.location = "wielded"; char.combat.shieldItem = cur.name; }
   }
   char.combat.hasShield = on;
-  safeSetChecked("char-shield", on);
-  renderArmorSelect(char);
   if (typeof renderInventory === "function") renderInventory();
 }
 
@@ -2738,7 +2522,6 @@ function onManualAC(v) {
   if (!char) return;
   char.combat.ac = parseInt(v, 10) || 10;
   _armorSet(char, "custom");
-  safeSet("char-armor", "custom");
   updateChar();
 }
 
@@ -2746,7 +2529,6 @@ function onManualAC(v) {
 function setManualAC(v) {
   var n = parseInt(v, 10);
   if (!currentId || !(n >= 1)) return;
-  safeSet("combat-ac", n);
   onManualAC(n);
   calculateAC(); // шапка
   updateStatusBar();
@@ -2766,7 +2548,6 @@ function _armorAutoValue(char) {
 function restoreAutoAC() {
   var char = currentId ? getCurrentChar() : null;
   if (!char || char.combat.armorId !== "custom") return;
-  renderArmorSelect(char);
   onArmorPick(_armorAutoValue(char));
   updateChar();
   calculateAC();
@@ -2787,10 +2568,8 @@ function onManualMaxHP(v) {
   char.combat.hpMaxManual = Math.max(1, val - castB - featHpPerLevel(char) * (char.level || 1) - featHpFlat(char));
   char.combat.hpMax = val;
   // also sync hidden field
-  safeSet("hp-max", val);
   if (char.combat.hpCurrent > val) {
     char.combat.hpCurrent = val;
-    safeSet("hp-current", val);
   }
   saveToLocal();
   updateHPDisplay();

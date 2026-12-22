@@ -1745,60 +1745,6 @@ if (char.battle) {
 }
 // Миграция к мультиклассу
 migrateToMulticlass(char);
-const savedSubclass = char.subclass || "";
-safeSet("char-name", char.name);
-safeSet("char-level", char.level);
-safeSet("char-exp", char.exp || 0);
-if ($("char-class")) $("char-class").value = "";
-safeSet("char-class", char.class);
-safeSet("char-subclass", savedSubclass);
-safeSet("char-race", char.race);
-safeSet("char-gender", char.gender || "");
-safeSet("char-background", char.background || "");
-safeSet("char-alignment", char.alignment || "");
-safeSet("char-deity", char.deity || "");
-safeSet("char-size", char.size || "Средний");
-safeSet("char-speed", char.speed || "30 фт");
-safeSet("val-str", char.stats.str);
-safeSet("val-dex", char.stats.dex);
-safeSet("val-con", char.stats.con);
-safeSet("val-int", char.stats.int);
-safeSet("val-wis", char.stats.wis);
-safeSet("val-cha", char.stats.cha);
-safeSet("combat-ac", char.combat.ac);
-safeSet("hp-max", char.combat.hpMax);
-safeSet("hp-current", char.combat.hpCurrent);
-safeSet("hp-temp", char.combat.hpTemp);
-safeSet("hp-dice", char.combat.hpDice);
-safeSet("hp-dice-spent", char.combat.hpDiceSpent || 0);
-safeSet("combat-speed", char.combat.speed || "30 фт");
-// Языки и инструменты рендерятся через renderLanguages()/renderTools() ниже
-safeSet("coin-cp", char.coins.cp);
-safeSet("coin-sp", char.coins.sp);
-safeSet("coin-ep", char.coins.ep);
-safeSet("coin-gp", char.coins.gp);
-safeSet("coin-pp", char.coins.pp);
-safeSet("spell-stat", char.spells.stat || "");
-// Sync spell stat button highlight
-const _statVal = char.spells.stat || (typeof rulesSpellStats === "function" ? rulesSpellStats(char, char.level || 1).stat : "") || "";
-["int","wis","cha"].forEach(function(s){ var b=$("sc-btn-"+s); if(b) b.classList.remove("active"); });
-if(_statVal==="ИНТ" && $("sc-btn-int")) $("sc-btn-int").classList.add("active");
-if(_statVal==="МУД" && $("sc-btn-wis")) $("sc-btn-wis").classList.add("active");
-if(_statVal==="ХАР" && $("sc-btn-cha")) $("sc-btn-cha").classList.add("active");
-// Доспехи и оружие рендерятся через renderArmorProf()/renderWeaponProf() ниже
-// СОЗД-5: отметки прошлого персонажа не переходят в следующего
-document.querySelectorAll('input[id^="save-prof-"], input[id^="skill-prof-"]').forEach(function(cb) { cb.checked = false; });
-if(char.saves) {
-Object.keys(char.saves).forEach(function(key) {
-safeSetChecked("save-prof-" + key, char.saves[key]);
-});
-}
-["str", "dex", "con", "int", "wis", "cha"].forEach(function(key) { if (rulesClassSaveProf(char, key)) safeSetChecked("save-prof-" + key, true); });
-if(char.skills) {
-Object.keys(char.skills).forEach(function(key) {
-safeSetChecked("skill-prof-" + key, char.skills[key]);
-});
-}
 calcStats();
 // Рендер языков и инструментов (категории + источники)
 if (typeof renderLanguages === "function") renderLanguages();
@@ -1812,20 +1758,13 @@ loadConditions();
 loadEffects();
 updateClassFeatures();
 renderClassResources();
-// Restore armor select
 var armorId = char.combat.armorId || "none";
-safeSetChecked("char-shield", char.combat.hasShield || false);
-if (typeof renderArmorSelect === "function") renderArmorSelect(char); else safeSet("char-armor", armorId);
 if (armorId !== "custom") { setTimeout(onArmorChange, 0); }
 calculateAC();
-// Restore HP max manual field
-var hpMaxEl = $("hp-max-manual");
-if (hpMaxEl) hpMaxEl.value = char.combat.hpMax || "";
 // Show race bonuses + расовые доп. выборы
 setTimeout(function() {
   onRaceChange();
   if (typeof renderRaceExtras === "function") renderRaceExtras();
-  if (typeof renderBackgroundFeature === "function") renderBackgroundFeature(); // FIN-4: умение предыстории
   if (typeof renderBackgroundExtras === "function") renderBackgroundExtras(); // E24-5: панель предыстории 2024
   if (typeof renderClassSkills === "function") renderClassSkills();
 }, 0);

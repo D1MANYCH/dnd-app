@@ -260,40 +260,6 @@
     }
   });
 
-  t("[stats] calcStats: STR 16 на уровне 5 → mod +3, prof +3", function(){
-    if (!_hasAppCombat) return true; // app-combat не загружен
-    var savedChars = window.characters, savedId = window.currentId;
-    try {
-      window.characters = [{
-        id: "test-stats-1",
-        stats: { str:16, dex:10, con:10, int:10, wis:10, cha:10 },
-        saves: { str:false, dex:false, con:false, int:false, wis:false, cha:false },
-        skills: [], expertiseSkills: [], combat: {},
-        spells: { stat:"", slots:{}, slotsUsed:{}, prepared:[] },
-        class: "", level: 5
-      }];
-      window.currentId = "test-stats-1";
-      _ensureInput("char-level", "5");
-      _ensureInput("val-str", "16");
-      _ensureInput("val-dex", "10");
-      _ensureInput("val-con", "10");
-      _ensureInput("val-int", "10");
-      _ensureInput("val-wis", "10");
-      _ensureInput("val-cha", "10");
-      // output-элементы, в которые calcStats пишет результаты
-      _ensureEl("proficiency-bonus", "span");
-      _ensureEl("mod-str", "span");
-      calcStats();
-      var prof = document.getElementById("proficiency-bonus").innerText;
-      var mod = document.getElementById("mod-str").innerText;
-      if (prof !== "+3") return "ожидал proficiency-bonus='+3', получено '" + prof + "'";
-      if (mod !== "+3") return "ожидал mod-str='+3', получено '" + mod + "'";
-      return true;
-    } finally {
-      window.characters = savedChars;
-      window.currentId = savedId;
-    }
-  });
 
   // ────────── БЛОК 8 (BUILD-LVL-7): валидность данных автолевелинга билдов ──────────
   // Требует загруженных character-builds.js + spells.js (Node-runner и обновлённый runner.html).
@@ -2837,17 +2803,9 @@
           class: "Бард", level: 5
         }];
         window.currentId = "test-init-1";
-        _ensureInput("char-level", "5");
-        _ensureInput("val-str", "10");
-        _ensureInput("val-dex", "14");
-        _ensureInput("val-con", "10");
-        _ensureInput("val-int", "10");
-        _ensureInput("val-wis", "10");
-        _ensureInput("val-cha", "10");
-        _ensureEl("combat-init", "input");
         calcStats();
-        var sheet = document.getElementById("combat-init").value;
-        if (sheet !== "+8") return "лист: combat-init '" + sheet + "' (ожидал '+8' = +2 ЛОВ +1 пол-БМ +5 черта)";
+        var sheet = formatMod(getInitiativeMod(window.characters[0], 5));
+        if (sheet !== "+8") return "лист: инициатива '" + sheet + "' (ожидал '+8' = +2 ЛОВ +1 пол-БМ +5 черта)";
         var m = _participantCombatMeta({ type: "self", id: "self_test-init-1" });
         if (m.dexMod + m.initBonus !== 8) return "трекер: " + m.dexMod + " + " + m.initBonus + " (ожидал в сумме 8)";
         return true;
@@ -9814,22 +9772,6 @@
       return miss.length ? "нет пула: " + miss.join(", ") : true;
     });
 
-    t("[e24-4] populateRaceSelect: 2024 → 10 опций видов без «+2 ЛОВ», 2014 → исходная разметка", function(){
-      if (typeof populateRaceSelect !== "function") return "нет populateRaceSelect";
-      var sel = document.getElementById("char-race");
-      var orig = '<option value="">Выберите расу</option><option value="Эльф">Эльф (+2 ЛОВ)</option>';
-      sel.innerHTML = orig;
-      populateRaceSelect(mk24({}));
-      var h24 = sel.innerHTML;
-      if ((h24.match(/<option /g) || []).length !== 11) return "опций 2024: " + (h24.match(/<option /g) || []).length;
-      if (h24.indexOf("+2") !== -1) return "бонусы в опциях 2024";
-      if (h24.indexOf('value="Орк"') === -1 || h24.indexOf("Голиаф (35 фт)") === -1) return "нет Орка/подсказки голиафа";
-      populateRaceSelect({ edition:"2014" });
-      // кэш 2014-разметки снят при первом вызове в ранних блоках (стаб — пусто), поэтому
-      // проверяем факт возврата: опции видов сняты, маркер редакции убран
-      if (sel.innerHTML === h24 || sel.dataset.edition === "2024") return "2014 не восстановлен";
-      return true;
-    });
   })();
 
   // ────────── БЛОК 56 (E24-5): предыстории 2024 — BACKGROUNDS_2024, характеристики от предыстории, черта происхождения ──────────
@@ -9958,23 +9900,6 @@
       return true;
     });
 
-    t("[e24-5] populateBackgroundSelect: 2024 — 16 + «Своя», 2014 — исходная разметка восстанавливается", function(){
-      if (typeof populateBackgroundSelect !== "function") return "нет populateBackgroundSelect";
-      var sel = document.getElementById("char-background");
-      if (!sel) return "нет #char-background";
-      var orig = '<option value="">Выберите предысторию</option><option value="Солдат">Солдат</option>';
-      sel.innerHTML = orig;
-      populateBackgroundSelect({ edition:"2024" });
-      var h24 = sel.innerHTML;
-      var n = (h24.match(/<option /g) || []).length;
-      if (n !== 18 || h24.indexOf('value="' + CUSTOM_BACKGROUND_KEY + '"') === -1) return "2024 опций: " + n;
-      if (h24.indexOf("Странник (ЛОВ/МУД/ХАР)") === -1) return "нет подсказки характеристик";
-      if (sel.dataset.edition !== "2024") return "нет data-edition";
-      populateBackgroundSelect({ edition:"2014" });
-      // кэш 2014-разметки снят при первом вызове в ранних блоках — проверяем факт возврата
-      if (sel.innerHTML === h24 || sel.dataset.edition === "2024") return "2014 не восстановлен";
-      return true;
-    });
   })();
 
   // ────────── БЛОК 57 (E24-6): мастерство оружия 2024 — mastery24/w24, MASTERY_PROPS_2024, каталог 2024, char.weaponMastery ──────────

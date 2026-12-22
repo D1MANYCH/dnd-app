@@ -276,7 +276,6 @@ function _startAfterGive(char, label, list) {
   if (typeof updateInventoryWeight === "function") updateInventoryWeight();
   if (typeof renderWeapons === "function") renderWeapons();
   if ($("char-shield")) $("char-shield").checked = !!char.combat.hasShield;
-  if (typeof renderArmorSelect === "function") renderArmorSelect(char);
   if (typeof calculateAC === "function") calculateAC();
   safeSet("coin-gp", (char.coins && char.coins.gp) || 0);
   safeSet("coin-sp", (char.coins && char.coins.sp) || 0);

@@ -1063,7 +1063,6 @@ function mlApply() {
   recalculateHP(!keepHp);
   char = getCurrentChar();
   if (!edit) char.combat.hpCurrent = char.combat.hpMax;
-  safeSet("hp-current", char.combat.hpCurrent);
   if (typeof updateHPDisplay === "function") updateHPDisplay();
   if (typeof renderSpellSlots === "function") renderSpellSlots();
   if (typeof updateClassFeatures === "function") updateClassFeatures();
