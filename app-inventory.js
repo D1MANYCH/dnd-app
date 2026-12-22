@@ -2574,7 +2574,7 @@ function rdExchPreview() {
   if (!get || !note || typeof coinExchangeCalc !== "function") return;
   var from = $("rd-exch-from").value, to = $("rd-exch-to").value;
   var amt = parseInt($("rd-exch-amt").value, 10) || 0;
-  var avail = parseInt(($("coin-" + from) || {}).value, 10) || 0;
+  var avail = _coinOf(from);
   var ex = (from !== to && amt > 0) ? coinExchangeCalc(from, to, amt) : { result: 0, leftover: 0 };
   get.textContent = ex.result;
   var msg = "";

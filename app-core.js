@@ -930,9 +930,8 @@ function openDrawer() {
   var overlay = $("drawer-overlay");
   if (drawer) drawer.classList.remove("hidden");
   if (overlay) overlay.classList.remove("hidden");
-  // Sync char name (поле листа могли править прямо сейчас — оно свежее модели)
-  var nameEl = $("char-name");
-  syncDrawerHeader((nameEl && nameEl.value) || "Персонаж", getCurrentChar());
+  var _dch = getCurrentChar();
+  syncDrawerHeader((_dch && _dch.name) || "Персонаж", _dch);
   setTimeout(function() {
     if (drawer) drawer.classList.add("open");
     if (overlay) overlay.classList.add("open");

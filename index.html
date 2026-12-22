@@ -740,12 +740,12 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
     <span class="sheet-avatar-hint">Сменить</span>
   </div>
   <div class="sheet-top-fields">
-    <div class="col"><label>Имя</label><div class="name-input-row"><input type="text" id="char-name" class="field" oninput="updateChar(); updateLockButtonState()"><button type="button" class="icon-btn name-roll-btn" onclick="rollRandomName()" title="Случайное имя по&nbsp;расе" aria-label="Сгенерировать случайное имя по&nbsp;расе"><span data-ico="dice">🎲</span></button></div></div>
+    <div class="col"><label>Имя</label><div class="name-input-row"><input type="text" id="char-name" class="field" oninput="setCharField(this.id, this.value); updateChar(); updateLockButtonState()"><button type="button" class="icon-btn name-roll-btn" onclick="rollRandomName()" title="Случайное имя по&nbsp;расе" aria-label="Сгенерировать случайное имя по&nbsp;расе"><span data-ico="dice">🎲</span></button></div></div>
     <div class="sheet-top-small-row">
       <!-- LVL-5: у мультикласса поле прячется — уровень персонажа там не своё
            значение, а сумма уровней классов, и правится только повышением. -->
-      <div class="sheet-small-field"><label>Уровень</label><input type="number" id="char-level" class="field" min="1" max="20" oninput="updateChar(); calcStats(); syncSpellSlotsFromClass(); recalculateHP(); updateSubclassOptions(); updateClassFeatures(); updateLockButtonState()" onchange="asiPruneToLevel()"><div class="cd-level-mc" id="char-level-mc" style="display:none" onclick="openProgress()"></div></div>
-      <div class="sheet-small-field xp-field"><label>Опыт</label><input type="number" id="char-exp" class="field" value="0" oninput="updateChar()"></div>
+      <div class="sheet-small-field"><label>Уровень</label><input type="number" id="char-level" class="field" min="1" max="20" oninput="onLevelInput(this.value)" onchange="asiPruneToLevel()"><div class="cd-level-mc" id="char-level-mc" style="display:none" onclick="openProgress()"></div></div>
+      <div class="sheet-small-field xp-field"><label>Опыт</label><input type="number" id="char-exp" class="field" value="0" oninput="setCharField(this.id, this.value); updateChar()"></div>
       <!-- E24-0: бейдж редакции; renderEditionBadge() показывает только для 2024 -->
       <span id="char-edition-badge" class="char-edition-badge" title="Редакция правил 2024" style="display:none">2024</span>
     </div>
@@ -765,7 +765,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
      на его месте встаёт строка со всеми классами и входом в «Развитие».
      Сам select остаётся в DOM — его читают updateChar/recalculateHP/владения. -->
 <div class="cd-class-mc" id="char-class-mc" style="display:none" onclick="openProgress()"><span id="char-class-mc-label"></span><span class="cd-class-mc-act">Развитие →</span></div>
-<select id="char-class" class="field" onchange="updateChar(); updateSubclassOptions(); syncSpellSlotsFromClass(); recalculateHP(); autoSelectProficiencies(); updateClassFeatures(); calculateAC(); updateLockButtonState(); if (typeof renderClassSkills==='function') renderClassSkills(); if (typeof _refreshAccent==='function') _refreshAccent()">
+<select id="char-class" class="field" onchange="onClassPick(this.value)">
 <option value="">Выберите класс</option>
 <option value="Волшебник">Волшебник</option>
 <option value="Чародей">Чародей</option>
@@ -786,7 +786,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <label>Подкласс</label>
 <!-- LVL-5: <select> знает подкласс только первого класса, поэтому у мультикласса
      он прячется, а вместо него встают строки по каждому классу. -->
-<select id="char-subclass" class="field" onchange="updateChar(); syncSpellSlotsFromClass(); updateClassFeatures(); updateLockButtonState(); if(typeof updateSubclassRecHint==='function') updateSubclassRecHint(); if(typeof renderLanguages==='function') renderLanguages(); if(typeof renderTools==='function') renderTools(); if(typeof renderArmorProf==='function') renderArmorProf(); if(typeof renderWeaponProf==='function') renderWeaponProf(); if(typeof calculateAC==='function') calculateAC()">
+<select id="char-subclass" class="field" onchange="onSubclassPick(this.value)">
 <option value="">Сначала выберите класс</option>
 </select>
 <div id="char-subclass-rec" class="subclass-rec-hint" style="display:none"></div>
@@ -798,7 +798,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="row basics-row">
 <div class="col">
 <label>Раса/Вид</label>
-<select id="char-race" class="field" onchange="updateChar(); onRaceChange(); updateLockButtonState()">
+<select id="char-race" class="field" onchange="onRacePick(this.value)">
 <option value="">Выберите расу</option>
 <optgroup label="👤 Человек">
 <option value="Человек">Человек (+1 ко&nbsp;всем)</option>
@@ -943,7 +943,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 </div>
 <div class="col">
 <label>Пол</label>
-<select id="char-gender" class="field" onchange="onGenderChange()">
+<select id="char-gender" class="field" onchange="onGenderChange(this.value)">
 <option value="">Не&nbsp;указан</option>
 <option value="м">Мужской</option>
 <option value="ж">Женский</option>
@@ -951,7 +951,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 </div>
 <div class="col">
 <label>Предыстория</label>
-<select id="char-background" class="field" onchange="var pb = currentId &amp;&amp; getCurrentChar() ? getCurrentChar().background || '' : null; updateChar(); onBackgroundChange(pb); updateLockButtonState()">
+<select id="char-background" class="field" onchange="onBackgroundPick(this.value)">
 <option value="">Выберите предысторию</option>
 <option value="Прислужник">Прислужник</option>
 <option value="Солдат">Солдат</option>
@@ -1015,7 +1015,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="row">
 <div class="col">
 <label>Мировоззрение</label>
-<select id="char-alignment" class="field" onchange="updateChar()">
+<select id="char-alignment" class="field" onchange="setCharField(this.id, this.value); updateChar()">
 <option value="">Выберите</option>
 <option value="Законно-доброе">Законно-доброе</option>
 <option value="Нейтрально-доброе">Нейтрально-доброе</option>
@@ -1033,20 +1033,20 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="row">
 <div class="col">
 <label>Божество</label>
-<input type="text" id="char-deity" class="field" list="deity-datalist" placeholder="Необязательно — например, Мистра" autocomplete="off" oninput="updateChar()">
+<input type="text" id="char-deity" class="field" list="deity-datalist" placeholder="Необязательно — например, Мистра" autocomplete="off" oninput="setCharField(this.id, this.value); updateChar()">
 <datalist id="deity-datalist"></datalist>
 </div>
 </div>
 <div class="row">
 <div class="col">
 <label>Размер</label>
-<select id="char-size" class="field" onchange="updateChar()">
+<select id="char-size" class="field" onchange="setCharField(this.id, this.value); updateChar()">
 <option value="Маленький">Маленький</option>
 <option value="Средний" selected>Средний</option>
 <option value="Большой">Большой</option>
 </select>
 </div>
-<div class="col"><label>Скорость</label><input type="text" id="char-speed" class="field" value="30 фт" oninput="updateChar()"></div>
+<div class="col"><label>Скорость</label><input type="text" id="char-speed" class="field" value="30 фт" oninput="setCharField(this.id, this.value); updateChar()"></div>
 </div>
 <!-- FIN-9: случайная безделушка из таблицы PHB (к100) → в инвентарь.
      Дымка v5: в правой ячейке рядом с «Размер/Скорость» — без пустой строки -->
@@ -1311,7 +1311,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <input type="text" id="combat-init" class="hp-inp" readonly>
 <button type="button" class="icon-btn name-roll-btn" onclick="rollInitiative()" title="Бросить инициативу (к20 + модификатор)" aria-label="Бросить инициативу"><span data-ico="dice">🎲</span></button></span>
 <label class="hp-sub-lbl" for="combat-speed">Скорость</label>
-<input type="text" id="combat-speed" class="hp-inp hp-inp--wide" value="30 фт" oninput="updateChar()">
+<input type="text" id="combat-speed" class="hp-inp hp-inp--wide" value="30 фт" oninput="setCharField(this.id, this.value); updateChar()">
 </div>
 </div>
 
@@ -1516,7 +1516,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <input type="hidden" id="spell-dc">
 <input type="hidden" id="spell-attack">
 <input type="hidden" id="spell-mod">
-<select id="spell-stat" onchange="updateChar(); calcSpellStats()" style="display:none">
+<select id="spell-stat" onchange="setCharField(this.id, this.value); updateChar(); calcSpellStats()" style="display:none">
 <option value=""></option>
 <option value="ИНТ">ИНТ</option>
 <option value="МУД">МУД</option>
@@ -1642,7 +1642,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
     <div class="inv-coins-row inv-coins-row-3">
       <div class="inv-coin-card">
         <div class="inv-coin-card-top"><span class="inv-coin-dot" style="background:#9b59b6"></span><span class="inv-coin-lbl">Платина</span></div>
-        <input type="number" id="coin-pp" value="0" class="inv-coin-big-inp" oninput="updateChar(); updateCoinTotal()">
+        <input type="number" id="coin-pp" value="0" class="inv-coin-big-inp" oninput="setCharField(this.id, this.value); updateChar(); updateCoinTotal()">
         <div class="inv-coin-card-btns">
           <button class="inv-coin-btn" onclick="adjustCoin('pp',-1)">−</button>
           <button class="inv-coin-btn inv-coin-btn-plus" onclick="adjustCoin('pp',1)">+</button>
@@ -1650,7 +1650,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       </div>
       <div class="inv-coin-card inv-coin-card-gold">
         <div class="inv-coin-card-top"><span class="inv-coin-dot" style="background:#c9a040"></span><span class="inv-coin-lbl">Золото</span></div>
-        <input type="number" id="coin-gp" value="0" class="inv-coin-big-inp" oninput="updateChar(); updateCoinTotal()">
+        <input type="number" id="coin-gp" value="0" class="inv-coin-big-inp" oninput="setCharField(this.id, this.value); updateChar(); updateCoinTotal()">
         <div class="inv-coin-card-btns">
           <button class="inv-coin-btn" onclick="adjustCoin('gp',-1)">−</button>
           <button class="inv-coin-btn inv-coin-btn-plus" onclick="adjustCoin('gp',1)">+</button>
@@ -1658,7 +1658,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       </div>
       <div class="inv-coin-card">
         <div class="inv-coin-card-top"><span class="inv-coin-dot" style="background:#4a8bc9"></span><span class="inv-coin-lbl">Электрум</span></div>
-        <input type="number" id="coin-ep" value="0" class="inv-coin-big-inp" oninput="updateChar(); updateCoinTotal()">
+        <input type="number" id="coin-ep" value="0" class="inv-coin-big-inp" oninput="setCharField(this.id, this.value); updateChar(); updateCoinTotal()">
         <div class="inv-coin-card-btns">
           <button class="inv-coin-btn" onclick="adjustCoin('ep',-1)">−</button>
           <button class="inv-coin-btn inv-coin-btn-plus" onclick="adjustCoin('ep',1)">+</button>
@@ -1668,7 +1668,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
     <div class="inv-coins-row inv-coins-row-2">
       <div class="inv-coin-card">
         <div class="inv-coin-card-top"><span class="inv-coin-dot" style="background:#aaa"></span><span class="inv-coin-lbl">Серебро</span></div>
-        <input type="number" id="coin-sp" value="0" class="inv-coin-big-inp" oninput="updateChar(); updateCoinTotal()">
+        <input type="number" id="coin-sp" value="0" class="inv-coin-big-inp" oninput="setCharField(this.id, this.value); updateChar(); updateCoinTotal()">
         <div class="inv-coin-card-btns">
           <button class="inv-coin-btn" onclick="adjustCoin('sp',-1)">−</button>
           <button class="inv-coin-btn inv-coin-btn-plus" onclick="adjustCoin('sp',1)">+</button>
@@ -1676,7 +1676,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       </div>
       <div class="inv-coin-card">
         <div class="inv-coin-card-top"><span class="inv-coin-dot" style="background:#a0522d"></span><span class="inv-coin-lbl">Медь</span></div>
-        <input type="number" id="coin-cp" value="0" class="inv-coin-big-inp" oninput="updateChar(); updateCoinTotal()">
+        <input type="number" id="coin-cp" value="0" class="inv-coin-big-inp" oninput="setCharField(this.id, this.value); updateChar(); updateCoinTotal()">
         <div class="inv-coin-card-btns">
           <button class="inv-coin-btn" onclick="adjustCoin('cp',-1)">−</button>
           <button class="inv-coin-btn inv-coin-btn-plus" onclick="adjustCoin('cp',1)">+</button>

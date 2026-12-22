@@ -1,7 +1,7 @@
 // РОСТ-8 (демо): лист персонажа по макету дизайнера (Figma «Заполненный лист»).
 // Показывается только
-// у зафиксированного листа; старый лист остаётся в DOM скрытым и считает всё как раньше (РД-5: так и оставлен
-// — его поля читают calcStats/updateChar, опыт пишется через sheet2Set).
+// у зафиксированного листа; старый лист остаётся в DOM скрытым (ЛИСТ-4: модель берёт данные из персонажа,
+// опыт пишется через sheet2Set).
 (function () {
   var pool = {}; // кубы, набранные нажатиями: { грани: количество }
   var AB = [
@@ -589,14 +589,10 @@
     }
   });
 
-  // правка поля старого листа: его oninput пересчитывает и сохраняет
+  // правка числа с нового листа (опыт): пишет в персонажа, пересчитывает и сохраняет
   window.sheet2Set = function (id, v) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    var n = parseInt(v, 10) || 0;
-    if (id === "char-level") n = Math.max(1, Math.min(20, n || 1));
-    el.value = Math.max(0, n);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!setCharField(id, Math.max(0, parseInt(v, 10) || 0))) return;
+    updateChar();
     schedule();
   };
   function poolFormula() {

@@ -141,11 +141,10 @@ function _getSectionVariants(char, secKey) {
 }
 
 /** NGEN-1: смена пола — секции, где стоит вариант билда без правок, переписываются в новых формах. */
-function onGenderChange() {
+function onGenderChange(v) {
   var char = (typeof getCurrentChar === 'function') ? getCurrentChar() : null;
-  var sel = document.getElementById('char-gender');
-  if (!char || !sel) return;
-  var oldG = char.gender || '', newG = sel.value || '';
+  if (!char) return;
+  var oldG = char.gender || '', newG = v || '';
   var v = char.notesV2 && char.notesV2.variants;
   var secs = char.notesV2 && char.notesV2.sections;
   var changed = false;
@@ -162,7 +161,8 @@ function onGenderChange() {
       }
     });
   }
-  if (typeof updateChar === 'function') updateChar();
+  setCharField('char-gender', newG);
+  updateChar();
   if (changed && _notesState.currentTab === 'backstory') _renderNotesMain();
 }
 

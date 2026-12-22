@@ -13717,7 +13717,10 @@
     var FOUR = [["2014", false], ["2014", true], ["2024", false], ["2024", true]];
     // чужие значения в полях старого листа: пересчёт их не должен забрать
     var DIRTY = { "val-str": "3", "val-dex": "3", "val-con": "3", "val-int": "3", "val-wis": "3", "val-cha": "3", "char-level": "19",
-      "hp-current": "1", "hp-temp": "99", "hp-max": "7", "hp-max-manual": "7", "combat-ac": "5", "char-armor": "plate" };
+      "hp-current": "1", "hp-temp": "99", "hp-max": "7", "hp-max-manual": "7", "combat-ac": "5", "char-armor": "plate",
+      "char-name": "Чужое имя", "char-exp": "777", "char-class": "Варвар", "char-subclass": "Чужой подкласс", "char-race": "Тифлинг", "char-gender": "Чужой",
+      "char-background": "Моряк", "char-alignment": "Чужое", "char-deity": "Чужое", "char-size": "Огромный", "char-speed": "99", "combat-speed": "99",
+      "spell-stat": "ИНТ", "coin-cp": "91", "coin-sp": "92", "coin-ep": "93", "coin-gp": "94", "coin-pp": "95" };
     function dirty() {
       Object.keys(DIRTY).forEach(function(id) { safeSet(id, DIRTY[id]); });
       safeSetChecked("char-shield", true);
@@ -13751,6 +13754,45 @@
             return diff(a, dump(c)) || true;
           });
         });
+      });
+    });
+    FOUR.forEach(function(v) {
+      t("[лист4] основа и монеты: чужие значения в полях листа не попадают в персонажа (" + v[0] + (v[1] ? ", мультикласс" : "") + ")", function(){
+        return edit(v[0], v[1], function(c) {
+          c.coins = { cp: 1, sp: 2, ep: 3, gp: 4, pp: 5 }; c.gender = "Женский"; c.deity = "Тор";
+          updateChar(); onRaceChange();
+          var a = dump(c);
+          dirty();
+          updateChar(); onRaceChange(); updateSubclassOptions(); calcCoinWeight(); updateLockButtonState();
+          return diff(a, dump(c)) || true;
+        });
+      });
+    });
+    t("[лист4] смена класса снимает подкласс прежнего; подкласс удалённого пакета остаётся до смены класса", function(){
+      return edit("2014", false, function(c) {
+        c.level = 5; c.classes = [{ class: "Воин", level: 5, subclass: "Чемпион", hitDie: 10 }]; c.class = "Воин"; c.subclass = "Чемпион";
+        onClassPick("Плут");
+        if (c.subclass || c.classes[0].subclass) return "остался чужой: " + c.subclass + "/" + c.classes[0].subclass;
+        c.subclass = "Из удалённого пакета"; updateChar(); updateSubclassOptions(); updateChar();
+        if (c.subclass !== "Из удалённого пакета") return "пересчёт стёр подкласс";
+        onClassPick("Воин");
+        return c.subclass === "" && c.classes[0].subclass === "" ? true : "после смены класса остался " + c.subclass;
+      });
+    });
+    t("[лист4] смена персонажа и обратно не переносит значения", function(){
+      var loadCharacter = window.loadCharacter, o = edit("2024", true, function(c) { return c; });
+      return edit("2014", false, function(c) {
+        o.id = 990002; o.name = "Второй"; o.coins = { cp: 9, sp: 9, ep: 9, gp: 9, pp: 9 }; o.stats.str = 20; o.combat.hpMaxManual = 88; o.combat.hpTemp = 7;
+        c.name = "Первый"; c.combat.armorId = "custom"; c.combat.ac = 19; c.combat.speed = "45 фт";
+        characters.push(o);
+        [c.id, o.id].forEach(function(id) { loadCharacter(id); onArmorChange(); recalculateHP(); calculateAC(); });
+        loadCharacter(c.id); var a = dump(c);
+        loadCharacter(o.id); var b = dump(o);
+        if (o.combat.hpMaxManual !== 88 || o.coins.gp !== 9 || o.stats.str !== 20) return "загрузка изменила второго";
+        loadCharacter(c.id); updateChar(); calcStats(); recalculateHP(); calculateAC();
+        var d1 = diff(a, dump(c));
+        loadCharacter(o.id); updateChar(); calcStats(); recalculateHP(); calculateAC();
+        return d1 || diff(b, dump(o)) || true;
       });
     });
     t("[лист4] выбор доспеха и щита пишет в персонажа, свой КД помнит прежний доспех", function(){

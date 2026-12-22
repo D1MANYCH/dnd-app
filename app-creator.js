@@ -230,7 +230,7 @@ function _crLeaveToSheet() {
   delete char._wizLevel;
   saveToLocal();
   // Ушли на лист до шага «Уровни» — стартовый уровень ставится полем листа, как при ручном создании
-  if (lvl > (char.level || 1)) _crSetField("char-level", String(lvl), true);
+  if (lvl > (char.level || 1)) { onLevelInput(lvl); asiPruneToLevel(); }
   showScreen("character");
   if (edit && typeof applySheetLockUI === "function") applySheetLockUI();
   // PLAY7-1 (PT-798): панели рисовались в мастере без снаряжения — на листе перерисовать
@@ -242,13 +242,10 @@ function _crRenderHosted() {
   _CR_HOSTED.forEach(function(h) { if (typeof window[h[2]] === "function") window[h[2]](); });
 }
 
-/** Записать значение в поле листа и вызвать его обработчики. */
-function _crSetField(id, value, withChange) {
-  var el = $(id);
-  if (!el) return;
-  el.value = value;
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  if (withChange) el.dispatchEvent(new Event("change", { bubbles: true }));
+/** Записать значение в персонажа и пересчитать. */
+function _crSetField(id, value) {
+  setCharField(id, value);
+  updateChar();
 }
 
 // ── Шаг 1: основа ───────────────────────────────
@@ -304,19 +301,20 @@ function creatorSetName(v) {
   var char = _crChar();
   if (char && char._wizEdit && !v.trim()) return; // пока поле пустое, у готового героя остаётся прежнее имя
   _crSetField("char-name", v);
+  updateLockButtonState();
   _crSyncNext();
 }
 
 function creatorRollName() {
   if (typeof rollRandomName !== "function") return;
   rollRandomName();
-  var inp = $("cr-name"), src = $("char-name");
-  if (inp && src) inp.value = src.value;
+  var inp = $("cr-name"), char = getCurrentChar();
+  if (inp && char) inp.value = char.name;
   _crSyncNext();
 }
 
 function creatorSetGender(g) {
-  _crSetField("char-gender", g, true);
+  onGenderChange(g);
   creatorRender();
 }
 
@@ -460,7 +458,7 @@ function creatorRaceSearch(v) {
 function creatorPickRace(v) {
   var char = _crChar();
   if (!char || char.race === v) return;
-  _crSetField("char-race", v, true);
+  onRacePick(v);
   creatorRender();
 }
 
@@ -500,8 +498,7 @@ function _crClassMeta(char, cls) {
 
 /** Подкласс выбирается здесь, только если лист открыл его на 1 уровне. */
 function _crSubclassOpen() {
-  var sel = $("char-subclass");
-  return !!(sel && !sel.disabled);
+  return subclassOpen(getCurrentChar());
 }
 
 function _crValidClass(char) {
@@ -582,7 +579,7 @@ function _crRenderClass(char) {
 function creatorPickClass(v) {
   var char = _crChar();
   if (!char || char.class === v) return;
-  _crSetField("char-class", v, true);
+  onClassPick(v);
   // билд другого класса больше не подсказывает
   var b = char.buildId && window.getBuildById && window.getBuildById(char.buildId);
   if (b && b.className !== v && typeof _setCharBuildId === "function") _setCharBuildId(char, null);
@@ -592,7 +589,7 @@ function creatorPickClass(v) {
 function creatorPickSubclass(v) {
   var char = _crChar();
   if (!char) return;
-  _crSetField("char-subclass", char.subclass === v ? "" : v, true);
+  onSubclassPick(char.subclass === v ? "" : v);
   creatorRender();
 }
 
@@ -702,7 +699,7 @@ function _crChip(value, label, on, onclick, fixed) {
 function creatorPickBg(v) {
   var char = _crChar();
   if (!char || char.background === v) return;
-  _crSetField("char-background", v, true);
+  onBackgroundPick(v);
   creatorRender();
 }
 
@@ -737,8 +734,8 @@ function _crLeaveAbil(char) {
   _crAgFor = null;
   lockBasicInfo();
   if (!char.basicLocked) {
-    var msg = $("cw-validation");
-    showToast(msg && msg.textContent ? msg.textContent : "Основа не\u00a0заполнена", "warn");
+    var miss = basicMissing(char);
+    showToast(miss.length ? "⚠ Не\u00a0заполнено: " + miss.join(", ") : "Основа не\u00a0заполнена", "warn");
     return false;
   }
   return true;
@@ -1256,10 +1253,10 @@ function creatorResetHpMax() { recalculateHP(true); creatorRender(); }
 
 function creatorSetSpeed(v) {
   var n = parseInt(v, 10);
-  if (n >= 0) { safeSet("char-speed", n + " фт"); safeSet("combat-speed", n + " фт"); updateChar(); }
+  if (n >= 0) { setCharField("char-speed", n + " фт"); setCharField("combat-speed", n + " фт"); updateChar(); }
   _crTuneSync();
 }
-function creatorSetSize(v) { safeSet("char-size", v); updateChar(); creatorRender(); }
+function creatorSetSize(v) { _crSetField("char-size", v); creatorRender(); }
 
 function creatorSetArmor(v) { onArmorPick(v); updateChar(); onArmorChange(); creatorRender(); }
 function creatorSetShield(v) { onShieldPick(!!v); updateChar(); onArmorChange(); creatorRender(); }
@@ -1313,7 +1310,7 @@ function _crRenderPersona(char) {
 function creatorSetAlign(v) {
   var char = _crChar();
   if (!char) return;
-  _crSetField("char-alignment", char.alignment === v ? "" : v, true);
+  _crSetField("char-alignment", char.alignment === v ? "" : v);
   creatorRender();
 }
 

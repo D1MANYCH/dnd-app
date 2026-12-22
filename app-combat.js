@@ -682,12 +682,10 @@ if (stat === "str") {
 }
 }
 function adjustCoin(coinType, delta) {
-const input = $("coin-" + coinType);
-if (!input) return;
-let value = parseInt(input.value, 10) || 0;
-value += delta;
+if (!currentId) return;
+let value = _coinOf(coinType) + delta;
 if (value < 0) value = 0;
-input.value = value;
+setCharField("coin-" + coinType, value);
 updateChar();
 updateCoinTotal();
 var mob = $("coin-mob-" + coinType);
@@ -695,19 +693,24 @@ if (mob) mob.value = value;
 }
 // MOB-4 С1: кошель на телефоне — строка-сводка и шторка с ± и разменом
 var COIN_ORDER = [["gp", "Золото", "#c9a040"], ["pp", "Платина", "#9b59b6"], ["sp", "Серебро", "#aaa"], ["ep", "Электрум", "#4a8bc9"], ["cp", "Медь", "#a0522d"]];
+/** Сколько у персонажа монет этого вида. */
+function _coinOf(k) {
+  var char = currentId ? getCurrentChar() : null;
+  return parseInt(char && char.coins && char.coins[k], 10) || 0;
+}
 function renderCoinMob() {
   var row = $("coin-mob");
   if (!row) return;
   var parts = [];
   COIN_ORDER.forEach(function(c) {
-    var v = parseInt(($("coin-" + c[0]) || {}).value, 10) || 0;
+    var v = _coinOf(c[0]);
     if (v) parts.push(v + " " + COIN_NAMES[c[0]]);
   });
   row.textContent = (parts.length ? parts.join(" · ") : "Пусто") + " →";
 }
 function openCoinSheet() {
   openMobSheet("Кошель", COIN_ORDER.map(function(c) {
-    var v = parseInt(($("coin-" + c[0]) || {}).value, 10) || 0;
+    var v = _coinOf(c[0]);
     return '<div class="mob-sheet-row list-row mob-coin-row"><span class="inv-coin-dot" style="background:' + c[2] + '"></span>' +
       '<span class="mob-coin-lbl">' + c[1] + '</span>' +
       '<button type="button" class="mob-coin-btn" onclick="adjustCoin(\'' + c[0] + '\',-1)" aria-label="Минус">−</button>' +
@@ -716,9 +719,7 @@ function openCoinSheet() {
   }).join("") + mobSheetActs([["⇄ Разменять", "openCoinExchange()"]]));
 }
 function setCoinFromSheet(coinType, val) {
-  var input = $("coin-" + coinType);
-  if (!input) return;
-  input.value = Math.max(0, parseInt(val, 10) || 0);
+  if (!setCharField("coin-" + coinType, Math.max(0, parseInt(val, 10) || 0))) return;
   updateChar();
   updateCoinTotal();
 }
@@ -751,7 +752,7 @@ function previewExchange() {
   var availEl = $("exch-from-avail");
   if (!from || !to || !preview) return;
   // Show available
-  var avail = parseInt($("coin-" + from)?.value, 10) || 0;
+  var avail = _coinOf(from);
   if (availEl) availEl.textContent = avail;
   if (from === to) { preview.textContent = "Выберите разные монеты"; preview.className = "coin-exch-preview coin-exch-preview-warn"; return; }
   if (amt <= 0) { preview.textContent = "Введите количество"; preview.className = "coin-exch-preview"; return; }
@@ -781,16 +782,14 @@ function confirmExchange() {
   var to = $("exch-to")?.value;
   var amt = parseInt($("exch-amount")?.value, 10) || 0;
   if (!from || !to || from === to || amt <= 0) { showToast("Проверьте параметры обмена", "warn"); return; }
-  var avail = parseInt($("coin-" + from)?.value, 10) || 0;
+  var avail = _coinOf(from);
   if (avail < amt) { showToast("Недостаточно " + COIN_NAMES[from], "error"); return; }
   var ex = coinExchangeCalc(from, to, amt);
   var result = ex.result;
   if (result <= 0) { showToast("Нельзя обменять — результат 0", "warn"); return; }
   var leftoverAmt = ex.leftover;
-  var fromEl = $("coin-" + from);
-  var toEl = $("coin-" + to);
-  fromEl.value = avail - amt + leftoverAmt;
-  toEl.value = (parseInt(toEl.value, 10) || 0) + result;
+  setCharField("coin-" + from, avail - amt + leftoverAmt);
+  setCharField("coin-" + to, _coinOf(to) + result);
   updateChar();
   updateCoinTotal();
   var msg = amt + " " + COIN_NAMES[from] + " → " + result + " " + COIN_NAMES[to];
@@ -804,7 +803,7 @@ function confirmExchange() {
 function syncClassSelectOptions(char) {
   var sel = $("char-class");
   if (!sel || !sel.options) return;
-  var names = rulesClassNames(char), cur = sel.value || (char && char.class) || "";
+  var names = rulesClassNames(char), cur = (char ? char.class : sel.value) || "";
   Array.prototype.slice.call(sel.options).forEach(function(o) {
     if (o.dataset.pack && o.value !== cur && names.indexOf(o.value) < 0) sel.removeChild(o);
   });
@@ -826,10 +825,9 @@ function updateSubclassOptions() {
   const subclassSelect = $("char-subclass");
   if (!classSelect || !subclassSelect) return;
   syncClassSelectOptions(currentId ? getCurrentChar() : null);
-  const selectedClass = classSelect.value;
-  const levelEl = $("char-level");
-  const level = Math.max(1, parseInt(levelEl && levelEl.value, 10) || 1);
   var _uch = currentId ? getCurrentChar() : null;
+  const selectedClass = (_uch && _uch.class) || "";
+  const level = Math.max(1, parseInt(_uch && _uch.level, 10) || 1);
   var _ed = edData(_uch);  // E24-7: классовые таблицы по редакции персонажа
   // Классы дополнений: в списке только доступные редакции и книгам персонажа
   Array.prototype.forEach.call(classSelect.options || [], function(o) {
@@ -894,8 +892,7 @@ function updateSubclassRecHint() {
   var char = currentId ? getCurrentChar() : null;
   var rec = (char && typeof getBuildRecSubclass === "function") ? getBuildRecSubclass(char) : null;
   if (!rec) { el.style.display = "none"; el.innerHTML = ""; return; }
-  var sel = $("char-subclass");
-  var cur = (sel && !sel.disabled && sel.value || "").trim();
+  var cur = (subclassOpen(char) && char.subclass || "").trim();
   var matched = cur && cur === rec;
   var safe = (typeof escapeHtml === "function") ? escapeHtml(rec) : rec;
   el.innerHTML = '<span class="rec-badge">' + dndIcoHtml("bulb", 12) + ' совет билда</span> <span class="rec-text">' + safe + '</span>' +
@@ -979,19 +976,78 @@ var CHAR_FIELD_GROUPS = {
     // PLAY5-1б: владение от умения класса (Алмазная душа, Скользкий ум) в char.saves не пишется
     if (!rulesClassSaveProf(char, key)) { char.saves = char.saves || {}; char.saves[key] = !!v; }
   },
-  "skill-prof": function(char, key, v) { char.skills = char.skills || {}; char.skills[key] = !!v; }
+  "skill-prof": function(char, key, v) { char.skills = char.skills || {}; char.skills[key] = !!v; },
+  "coin": function(char, key, v) { char.coins = char.coins || {}; char.coins[key] = parseInt(v, 10) || 0; }
+};
+var CHAR_FIELDS = {
+  "char-name": function(char, v) { char.name = v; },
+  "char-level": function(char, v) { char.level = parseInt(v, 10) || 1; },
+  "char-exp": function(char, v) { char.exp = parseInt(v, 10) || 0; },
+  "char-class": function(char, v) { char.class = v; },
+  "char-subclass": function(char, v) { char.subclass = v; },
+  "char-race": function(char, v) { char.race = v; },
+  "char-gender": function(char, v) { char.gender = v; },
+  "char-background": function(char, v) { char.background = v; },
+  "char-alignment": function(char, v) { char.alignment = v; },
+  "char-deity": function(char, v) { char.deity = v; },
+  "char-size": function(char, v) { char.size = v || "Средний"; },
+  "char-speed": function(char, v) { char.speed = v || "30 фт"; },
+  "combat-speed": function(char, v) { char.combat.speed = v || "30 фт"; },
+  "spell-stat": function(char, v) { if (v) char.spells.stat = v; }
 };
 /** Записать значение в текущего персонажа по id поля листа; само поле, если оно есть, показывает записанное. */
 function setCharField(id, v) {
   var char = currentId ? getCurrentChar() : null;
   if (!char) return false;
-  var m = /^(val|save-prof|skill-prof)-(.+)$/.exec(id);
-  if (!m) return false;
-  CHAR_FIELD_GROUPS[m[1]](char, m[2], v);
+  var m = /^(val|save-prof|skill-prof|coin)-(.+)$/.exec(id);
+  if (CHAR_FIELDS[id]) CHAR_FIELDS[id](char, v == null ? "" : String(v));
+  else if (m) CHAR_FIELD_GROUPS[m[1]](char, m[2], v);
+  else return false;
   var el = $(id);
   // поле, в котором печатают, не трогаем: иначе прыгает курсор и пропадает пустое значение
   if (el && el !== document.activeElement) { if (typeof v === "boolean") el.checked = v; else el.value = v; }
   return true;
+}
+// Цепочки пересчёта после выбора основы — общие для полей листа и мастера.
+function onLevelInput(v) {
+  setCharField("char-level", v);
+  updateChar(); calcStats(); syncSpellSlotsFromClass(); recalculateHP(); updateSubclassOptions(); updateClassFeatures(); updateLockButtonState();
+}
+function onClassPick(v) {
+  var char = currentId ? getCurrentChar() : null, changed = !!char && (char.class || "") !== (v || "");
+  setCharField("char-class", v);
+  if (changed) _dropForeignSubclass(char, true);
+  updateChar(); updateSubclassOptions(); syncSpellSlotsFromClass(); recalculateHP(); autoSelectProficiencies(); updateClassFeatures(); calculateAC(); updateLockButtonState();
+  renderClassSkills();
+  if (typeof _refreshAccent === "function") _refreshAccent();
+}
+function onSubclassPick(v) {
+  setCharField("char-subclass", v);
+  updateChar(); syncSpellSlotsFromClass(); updateClassFeatures(); updateLockButtonState(); updateSubclassRecHint();
+  ["renderLanguages", "renderTools", "renderArmorProf", "renderWeaponProf"].forEach(function(f) { if (typeof window[f] === "function") window[f](); });
+  calculateAC();
+}
+function onRacePick(v) {
+  setCharField("char-race", v);
+  updateChar(); onRaceChange(); updateLockButtonState();
+}
+function onBackgroundPick(v) {
+  var char = currentId ? getCurrentChar() : null, prev = char ? char.background || "" : null;
+  setCharField("char-background", v);
+  updateChar(); onBackgroundChange(prev); updateLockButtonState();
+}
+/** Подкласс уже выбирают: у класса есть подклассы и уровень дорос. */
+function subclassOpen(char) {
+  var ed = edData(char);
+  return !!(char && char.class && ed.SUBCLASSES[char.class] && (char.level || 1) >= (ed.SUBCLASS_LEVEL[char.class] || 3));
+}
+// Подкласс прежнего класса снимается; подкласс, которого нет ни в одной таблице (пакет удалён),
+// остаётся у персонажа, пока ему не сменят класс (picked).
+function _dropForeignSubclass(char, picked) {
+  if (!char.subclass || !subclassOpen(char)) return;
+  var all = edData(char).SUBCLASSES;
+  if (all[char.class].indexOf(char.subclass) !== -1) return;
+  if (picked || Object.keys(all).some(function(cls) { return all[cls].indexOf(char.subclass) !== -1; })) char.subclass = "";
 }
 /** Владение спасброском: отмеченное или от умения класса. */
 function _saveProf(char, key) { return !!(char.saves && char.saves[key]) || !!rulesClassSaveProf(char, key); }
@@ -1000,19 +1056,17 @@ function updateChar() {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-char.name = $("char-name")?.value || "";
-char.level = parseInt($("char-level")?.value, 10) || 1;
-char.exp = parseInt($("char-exp")?.value, 10) || 0;
-char.class = $("char-class")?.value || "";
-// BUILD-FIX-8: при locked-дропдауне (level<unlockLevel) value="" — НЕ затираем сохранённый подкласс.
-var _scEl = $("char-subclass");
-if (_scEl && !_scEl.disabled) char.subclass = _scEl.value || "";
-// Синхронизируем char.classes[0] с UI (только если не мультикласс)
+char.name = char.name || "";
+char.level = parseInt(char.level, 10) || 1;
+char.exp = parseInt(char.exp, 10) || 0;
+char.class = char.class || "";
+_dropForeignSubclass(char);
+// Синхронизируем char.classes[0] с основой (только если не мультикласс)
 if (typeof migrateToMulticlass === "function") migrateToMulticlass(char);
 if (!char.classes || char.classes.length === 0) {
   char.classes = [{class: char.class, level: char.level, subclass: char.subclass, hitDie: edData(char).CLASS_HIT_DICE[char.class] || 8}];
 } else if (char.classes.length === 1) {
-  // Одноклассовый — обновляем primary class из UI
+  // Одноклассовый — первый класс повторяет основу
   char.classes[0].class = char.class;
   char.classes[0].subclass = char.subclass;
   char.classes[0].level = char.level;
@@ -1024,37 +1078,22 @@ if (!char.classes || char.classes.length === 0) {
   // Принудительная синхронизация level из суммы
   if (typeof syncClassFields === "function") syncClassFields(char);
 }
-char.race = $("char-race")?.value || "";
-char.gender = $("char-gender")?.value || "";
-char.background = $("char-background")?.value || "";
-char.alignment = $("char-alignment")?.value || "";
-char.deity = $("char-deity")?.value || "";
-char.size = $("char-size")?.value || "Средний";
-char.speed = $("char-speed")?.value || "30 фт";
+["race", "gender", "background", "alignment", "deity"].forEach(function(k) { char[k] = char[k] || ""; });
+char.size = char.size || "Средний";
+char.speed = char.speed || "30 фт";
 renderIdentitySummary();
 char.combat.ac = parseInt(char.combat.ac, 10) || 10;
 _armorSet(char, _armorValue(char));
 char.combat.hasShield = !!char.combat.hasShield;
 char.combat.hpCurrent = parseInt(char.combat.hpCurrent, 10) || 0;
 char.combat.hpTemp = Math.max(0, parseInt(char.combat.hpTemp, 10) || 0);
-char.combat.speed = $("combat-speed")?.value || "30 фт";
+char.combat.speed = char.combat.speed || "30 фт";
 // Языки и инструменты управляются через renderLanguages/renderTools — не переопределяем
-char.coins.cp = parseInt($("coin-cp")?.value, 10) || 0;
-char.coins.sp = parseInt($("coin-sp")?.value, 10) || 0;
-char.coins.ep = parseInt($("coin-ep")?.value, 10) || 0;
-char.coins.gp = parseInt($("coin-gp")?.value, 10) || 0;
-char.coins.pp = parseInt($("coin-pp")?.value, 10) || 0;
+if (!char.coins) char.coins = {};
+["cp", "sp", "ep", "gp", "pp"].forEach(function(k) { char.coins[k] = parseInt(char.coins[k], 10) || 0; });
 calcCoinWeight();
 // Заметки/особенности/внешность/магпредметы живут в notesV2.sections
 // (управляются notesUpdateSection в app-notes.js) — здесь не дублируются.
-const spellStatVal = $("spell-stat")?.value || "";
-if (spellStatVal) char.spells.stat = spellStatVal;
-for(let i=1; i<=9; i++) {
-if(char.spells.slots[i] !== undefined) {
-const slotInput = $("slots-" + i + "-total");
-if(slotInput) char.spells.slots[i] = parseInt(slotInput.value, 10) || 0;
-}
-}
 calcSpellStats();
 const char2 = getCurrentChar();
 if (char2) char2.updatedAt = Date.now();
@@ -1236,11 +1275,10 @@ calcSpellStats();
 // РАСА: отображение бонусов
 // ============================================
 function onRaceChange() {
-  var raceEl = $("char-race");
   var displayEl = $("race-bonus-display");
-  if (!raceEl || !displayEl) return;
-  var race = raceEl.value;
-  var _rch = (typeof getCurrentChar === "function") ? getCurrentChar() : null;
+  var _rch = currentId ? getCurrentChar() : null;
+  if (!_rch) { if (displayEl) displayEl.style.display = "none"; return; }
+  var race = _rch.race || "";
   var _rtbl = (typeof edData === "function") ? edData(_rch).RACE_DATA : ((typeof RACE_DATA !== "undefined") ? RACE_DATA : {});
   var data = _rtbl[race];
   var is24 = !!(_rch && _rch.edition === "2024");
@@ -1303,9 +1341,10 @@ function onRaceChange() {
   }
   // === /применение расовых бонусов ===
 
-  if (!data) { displayEl.style.display = "none"; return; }
+  if (!data) { if (displayEl) displayEl.style.display = "none"; return; }
   var eff = is24 ? _speciesEffective(_rch, data) : data;
-  if (is24) {
+  if (!displayEl) { /* сводки расы на экране нет */ }
+  else if (is24) {
     displayEl.innerHTML = _renderSpeciesBar(race, data, eff);
   } else {
   var statNames = {str:"СИЛ",dex:"ЛОВ",con:"ТЕЛ",int:"ИНТ",wis:"МУД",cha:"ХАР"};
@@ -1320,7 +1359,7 @@ function onRaceChange() {
     '<span class="race-bonus-label">' + dndIcoHtml("zap", 12) + ' ' + escapeHtml(race) + ':</span>' + bonuses + speedBadge +
     '<span class="race-bonus-traits">' + escapeHtml(data.traits) + '</span>';
   }
-  displayEl.style.display = "flex";
+  if (displayEl) displayEl.style.display = "flex";
 
   // Обновляем ОБА поля скорости — только когда скорость расы сменилась: своё число переживает загрузку
   var speedChar = currentId ? getCurrentChar() : null;
@@ -1601,10 +1640,9 @@ function syncSpeciesSpells(char) {
 // FEAT-2: генератор случайных имён по расе
 // ============================================
 function rollRandomName() {
-  var nameEl = $("char-name");
-  if (!nameEl) return;
-  var raceEl = $("char-race");
-  var race = (raceEl && raceEl.value) || "";
+  var char = currentId ? getCurrentChar() : null;
+  if (!char) return;
+  var race = char.race || "";
   var group = (typeof RACE_NAME_GROUP !== "undefined" && RACE_NAME_GROUP[race]) || "human";
   var pools = (typeof RACE_NAME_POOLS !== "undefined") && RACE_NAME_POOLS[group];
   if (!pools || !pools.first || !pools.first.length) return;
@@ -1614,12 +1652,12 @@ function rollRandomName() {
     if (pools.last && pools.last.length) n += " " + pick(pools.last);
     return n;
   }
-  var prev = nameEl.value.trim();
+  var prev = (char.name || "").trim();
   var name = build();
   // Не повторять предыдущее имя при повторном клике (если пул позволяет)
   var guard = 0;
   while (name === prev && guard < 12) { name = build(); guard++; }
-  nameEl.value = name;
+  setCharField("char-name", name);
   if (typeof updateChar === "function") updateChar();
   if (typeof updateLockButtonState === "function") updateLockButtonState();
   if (typeof showToast === "function") showToast("🎲 " + name, "success");
@@ -1674,7 +1712,7 @@ function renderRaceExtras() {
   if (!currentId) { panel.style.display = "none"; return; }
   var char = getCurrentChar();
   if (!char) { panel.style.display = "none"; return; }
-  var race = char.race || ($("char-race") && $("char-race").value) || "";
+  var race = char.race || "";
   // Расовые выборы открываются только после фиксации основы — до неё только подсказка, что они будут
   if (!char.basicLocked) {
     var pending = [];
@@ -2274,38 +2312,30 @@ function updateLockButtonState() {
   syncCwEdition(getCurrentChar());
   var btn = $("cw-lock-btn");
   var msg = $("cw-validation");
-  if (!btn) return;
-  var name  = ($("char-name") && $("char-name").value || "").trim();
-  var cls   = ($("char-class") && $("char-class").value || "").trim();
-  var race  = ($("char-race") && $("char-race").value || "").trim();
-  var bg    = ($("char-background") && $("char-background").value || "").trim();
-  var levelVal = parseInt(($("char-level") && $("char-level").value), 10);
+  var missing = basicMissing(getCurrentChar());
+  if (btn) btn.disabled = missing.length > 0;
+  if (msg) msg.textContent = missing.length > 0 ? "⚠ Не\u00a0заполнено: " + missing.join(", ") : "";
+}
 
-  var missing = [];
-  if (!name) missing.push("имя");
-  if (!cls)  missing.push("класс");
-  if (!race) missing.push("раса");
-  if (!bg)   missing.push("предыстория");
-  if (!(levelVal >= 1 && levelVal <= 20)) missing.push("уровень");
+/** Чего не хватает, чтобы зафиксировать основу: имя, класс, раса, предыстория, уровень, открытый подкласс. */
+function basicMissing(char) {
+  if (!char) return ["персонаж"];
+  var missing = [], lvl = char.level;
+  if (!String(char.name || "").trim()) missing.push("имя");
+  if (!char.class)  missing.push("класс");
+  if (!char.race) missing.push("раса");
+  if (!char.background)   missing.push("предыстория");
+  if (!(lvl >= 1 && lvl <= 20)) missing.push("уровень");
 
   // Подкласс обязателен только если уже открыт по уровню
-  var _lbChar = currentId ? getCurrentChar() : null;
-  var _ed = edData(_lbChar);  // E24-7: классовые таблицы по редакции персонажа
-  if (_lbChar && _lbChar.classes && _lbChar.classes.length > 1) {
+  var _ed = edData(char);  // E24-7: классовые таблицы по редакции персонажа
+  if (char.classes && char.classes.length > 1) {
     // FB-1: у мультикласса подкласс открывается по уровню КЛАССА, а не по сумме
-    _lbChar.classes.forEach(function(c) {
+    char.classes.forEach(function(c) {
       if (c.level >= (_ed.SUBCLASS_LEVEL[c.class] || 3) && !c.subclass) missing.push("подкласс (" + c.class + ")");
     });
-  } else if (cls) {
-    var unlock = _ed.SUBCLASS_LEVEL[cls] || 3;
-    if (levelVal >= unlock) {
-      var sub = ($("char-subclass") && $("char-subclass").value || "").trim();
-      if (!sub) missing.push("подкласс");
-    }
-  }
-
-  btn.disabled = missing.length > 0;
-  if (msg) msg.textContent = missing.length > 0 ? "⚠ Не\u00a0заполнено: " + missing.join(", ") : "";
+  } else if (char.class && lvl >= (_ed.SUBCLASS_LEVEL[char.class] || 3) && !char.subclass) missing.push("подкласс");
+  return missing;
 }
 
 function lockBasicInfo() {
@@ -2313,8 +2343,7 @@ function lockBasicInfo() {
   var char = getCurrentChar();
   if (!char) return;
   updateLockButtonState();
-  var btn = $("cw-lock-btn");
-  if (btn && btn.disabled) return;
+  if (basicMissing(char).length) return;
   char.basicLocked = true;
   char.basicLockedOnce = true;
   // PLAY-1 (PT-001): герой ещё не был в игре (нет записей ХП) — стартует с полными хитами
@@ -2670,9 +2699,8 @@ function lockSheet() {
 function onBackgroundChange(prevBg) {
   if (!currentId) return;
   var char = getCurrentChar();
-  var bgEl = $("char-background");
-  if (!bgEl || !char) return;
-  var bg = bgEl.value;
+  if (!char) return;
+  var bg = char.background || "";
   if (prevBg != null && prevBg !== bg) _bgUncheckOld(char, prevBg, bg);
   // Сброс выбора языков от предыстории при смене
   if (char.proficiencies && char.proficiencies.languageChoices) {
@@ -2737,9 +2765,8 @@ function _bgCheckSkills(skillList) {
 function renderBackgroundFeature() {
   var el = $("background-feature-display");
   if (!el) return;
-  var bgEl = $("char-background");
-  var bg = bgEl ? bgEl.value : "";
-  var char = (typeof getCurrentChar === "function") ? getCurrentChar() : null;
+  var char = currentId ? getCurrentChar() : null;
+  var bg = (char && char.background) || "";
   var data = (typeof getBackgroundDef === "function") ? getBackgroundDef(char, bg)
     : ((typeof BACKGROUND_SKILLS !== "undefined") && BACKGROUND_SKILLS[bg]);
   // E24-5: у предыстории 2024 нет умения — строка показывает характеристики, черту и снаряжение
@@ -3426,12 +3453,7 @@ function onManualMaxHP(v) {
 
 
 function calcCoinWeight() {
-const cp = parseInt($("coin-cp")?.value, 10) || 0;
-const sp = parseInt($("coin-sp")?.value, 10) || 0;
-const ep = parseInt($("coin-ep")?.value, 10) || 0;
-const gp = parseInt($("coin-gp")?.value, 10) || 0;
-const pp = parseInt($("coin-pp")?.value, 10) || 0;
-const totalCoins = cp + sp + ep + gp + pp;
+const totalCoins = COIN_ORDER.reduce(function(sum, o) { return sum + _coinOf(o[0]); }, 0);
 const weight = (totalCoins / 50).toFixed(2);
 const coinWeightEl = $("coin-weight");
 if (coinWeightEl) coinWeightEl.innerText = "Вес монет: " + weight + " фнт";
