@@ -15377,7 +15377,7 @@ button.modal-close-bottom,
   }
   /* Мелкие метки — 11 */
   body:not(#_):not(#_) :is(.prof-chip-src, .rec-badge, .prof-cat-hint, .tab-help-q, .race-bonus-traits,
-    .sheet-avatar-hint, #sheet-unlock-btn, .ritual-badge-text, .race-bonus-badge, .bg-feature-text,
+    .sheet-avatar-hint, .ritual-badge-text, .race-bonus-badge, .bg-feature-text,
     .source-badge, .ssl-sep) { font-size: var(--fs-12); }
   /* Вторичный текст — 12 */
   body:not(#_):not(#_) :is(.pcard-sub, .pcard-desc, .prep-hint, .party-section-hint, .abil-mini-label, .prof-empty, .race-bonus-label, .bg-feature-label, .version-ok, .abil-passive, #passive-perception-2024, .sc-stat-label, .inv-coin-rate-ref, .pcard-tactics, .bd-sub) { font-size: var(--fs-12); }
@@ -16522,6 +16522,23 @@ html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)
 .cr-dot.done { background: var(--accent); border-color: var(--accent); }
 .cr-dot.current { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .cr-step-label { color: var(--text-dim); font-size: var(--fs-sm); }
+/* ЛИСТ-2: правка персонажа — «Все шаги» справа от точек, шаг «Числа и владения» с разделами */
+.cr-progress:has(> .cr-steps) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); }
+.cr-progress > .cr-steps { grid-area: 1 / 2 / 3 / 3; }
+.mob-sheet-row[aria-current] { color: var(--accent); }
+[data-step="tune"] .cr-group-title { margin-top: var(--sp-5); font-family: var(--font-display); font-size: var(--fs-lg); color: var(--text); }
+[data-step="tune"] > .cr-group-title:first-child { margin-top: 0; }
+.cr-note { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+[data-step="tune"] .race-extras-stat-pick.selected::after { line-height: 1; }
+.cr-host[data-cr-host$="-prof-container"] { display: flex; flex-direction: column; gap: var(--sp-3); }
+.cr-host > .prof-categorized-body { padding: 0 var(--sp-3); }
+#screen-creator .cr-host .prof-cat-title { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); }
+#screen-creator .prof-add-row button { min-height: 44px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.cr-mc-row { padding: 0 var(--sp-3); }
+.cr-mc-row .cr-sum-k { width: auto; min-width: 9em; color: var(--text); font-size: inherit; }
+.cr-mc-row .cr-sum-v { color: var(--text-dim); }
+.cr-mc-row .cr-sum-v.is-miss { color: var(--warn); }
+[data-step="class"] > .cr-row { padding: 0 var(--sp-3); }
 .cr-step-label b { color: var(--accent-ink); font-weight: 600; }
 .cr-body { display: flex; flex-direction: column; gap: var(--sp-3); }
 .cr-field { display: flex; flex-direction: column; gap: var(--sp-1); padding: 0 var(--sp-3); }
@@ -16540,6 +16557,10 @@ html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)
   .cr-nav { flex-wrap: wrap; }
   .cr-why { flex-basis: 100%; order: -1; text-align: left; }
   .cr-why:empty { display: none; }
+  .ag-modes.seg-group:has(> .seg:nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; border-radius: var(--r-4); }
+  .ag-modes:has(> .seg:nth-child(4)) > .seg { border-radius: var(--r-4); }
+  #screen-creator [data-step="tune"] .race-extras-stat-pick { min-height: 44px; }
+  #screen-creator .prof-add-row button { flex: 0 0 auto; }
   .seg-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   /* ВИЗ-1: три варианта и «Лист характеристик» встают под подпись во всю ширину, а не как придётся */
   .theme-picker-row > .seg-group:is(:has(> .seg:nth-child(3)), .stats-layout-picker-btns) { flex: 1 0 100%; margin-top: var(--sp-2); }

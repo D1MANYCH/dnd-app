@@ -713,7 +713,7 @@ var AG_NAMES = { str: "Сила", dex: "Ловкость", con: "Телосло�
 var AG_PB_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 var AG_PB_POOL = 27;
 var AG_STD = [15, 14, 13, 12, 10, 8];
-var _ag = null; // { mode: "pb"|"std"|"roll", pb: {}, std: {}, rolls: [{ total, dice }], pick: {} }
+var _ag = null; // { mode: "pb"|"std"|"roll"|"own", pb: {}, std: {}, own: {}, rolls: [{ total, dice }], pick: {} }
 var _agHost = "ag-body"; // МАСТ-3: мастер рисует генератор в свой контейнер, без кнопки «Применить»
 
 function _agBonus(char, k) {
@@ -735,6 +735,7 @@ function _agPbSpent() {
 
 function _agBase(k) {
   if (_ag.mode === "pb") return _ag.pb[k];
+  if (_ag.mode === "own") return _ag.own[k];
   if (_ag.mode === "std") return (_ag.std[k] != null) ? _ag.std[k] : null;
   var i = _ag.pick[k];
   return (i != null && _ag.rolls[i]) ? _ag.rolls[i].total : null;
@@ -757,9 +758,13 @@ function openAbilGen() {
 
 function _agInit(char) {
   var saved = char.abilGen || {};
-  _ag = { mode: saved.mode || "pb", pb: {}, std: {}, rolls: (saved.rolls || []).slice(), pick: {} };
+  _ag = { mode: saved.mode || "pb", pb: {}, std: {}, own: {}, rolls: (saved.rolls || []).slice(), pick: {} };
   var fresh = !saved.mode && AG_KEYS.every(function(k) { return (char.stats[k] || 10) - _agBonus(char, k) === 10; });
+  // Правка готового персонажа: сгенерированное разошлось с листом (ручные прибавки, старый персонаж) —
+  // открываем текущие значения как есть, иначе «Далее» их сотрёт
+  if (char._wizEdit && !(saved.mode && saved.base && AG_KEYS.every(function(k) { return saved.base[k] + _agBonus(char, k) === char.stats[k]; }))) _ag.mode = "own";
   AG_KEYS.forEach(function(k) {
+    _ag.own[k] = (char.stats[k] || 10) - _agBonus(char, k);
     // СОЗД-6: первая генерация — покупка очков с 8 (PHB 2014, стр. 13), а не с 10 из пустого листа
     _ag.pb[k] = fresh ? 8 : Math.max(8, Math.min(15, (char.stats[k] || 10) - _agBonus(char, k)));
     if (saved.mode === "std" && saved.base) _ag.std[k] = saved.base[k];
@@ -772,6 +777,18 @@ function agSetMode(m) {
   if (!_ag) return;
   _ag.mode = m;
   _agRender();
+}
+
+function agOwn(k, v) {
+  if (!_ag) return;
+  var n = parseInt(v, 10);
+  if (n >= 1 && n <= 30) _ag.own[k] = n;
+  // без полной перерисовки: она съела бы переход к следующему полю
+  var inp = document.querySelector("#" + _agHost + ' [data-ag="' + k + '"]');
+  if (!inp) return;
+  var total = _ag.own[k] + _agBonus(getCurrentChar(), k);
+  inp.value = _ag.own[k];
+  inp.closest(".ag-row").querySelector(".ag-total").textContent = total + " (" + formatMod(getMod(total)).replace("-", "−") + ")";
 }
 
 function agPb(k, d) {
@@ -825,6 +842,9 @@ function _agCtl(k) {
       '<button type="button" class="stat-btn-sm" data-ag="' + k + '+" onclick="agPb(\'' + k + '\',1)"' + (canUp ? "" : " disabled") + ' aria-label="Увеличить">+</button>' +
       '<span class="ag-cost">' + AG_PB_COST[v] + " оч.</span>";
   }
+  if (_ag.mode === "own") {
+    return '<input type="number" class="field ag-sel" min="1" max="30" inputmode="numeric" data-ag="' + k + '" value="' + _ag.own[k] + '" aria-label="' + AG_NAMES[k] + ', основа" onchange="agOwn(\'' + k + '\',this.value)">';
+  }
   var opts = '<option value="">—</option>', cur, fn;
   // занятое другой характеристикой подписано её именем: выбор поменяет их местами
   function owner(map, v) {
@@ -848,6 +868,7 @@ function _agRender() {
   if (!char || !_ag || !body) return;
   var inWizard = _agHost !== "ag-body";
   var modes = [["pb", "Покупка очков"], ["std", "Стандартный набор"], ["roll", "Бросок 4к6"]];
+  if (char._wizEdit || _ag.mode === "own") modes.unshift(["own", "Свои значения"]);
   var html = '<div class="ag-modes seg-group">' + modes.map(function(m) {
     return '<button type="button" class="edition-btn seg' + (_ag.mode === m[0] ? " active" : "") + '" onclick="agSetMode(\'' + m[0] + '\')">' + m[1] + "</button>";
   }).join("") + "</div>";
@@ -855,6 +876,8 @@ function _agRender() {
   if (_ag.mode === "pb") {
     html += '<p class="ag-lead">27 очков на\u00a0шесть характеристик, каждая от\u00a08 до\u00a015. 8 — бесплатно, до\u00a013 — по\u00a0очку за\u00a0единицу, 14 стоит 7 очков, 15 — 9.</p>' +
       '<p class="ag-left">Осталось очков: ' + (AG_PB_POOL - _agPbSpent()) + " из " + AG_PB_POOL + "</p>";
+  } else if (_ag.mode === "own") {
+    html += '<p class="ag-lead">Основа без\u00a0бонусов, любое число от\u00a01 до\u00a030.</p>';
   } else if (_ag.mode === "std") {
     html += '<p class="ag-lead">Числа 15, 14, 13, 12, 10 и\u00a08 — каждое ровно одной характеристике. Выбор занятого числа меняет характеристики местами.</p>';
   } else {
@@ -883,8 +906,8 @@ function _agRender() {
   });
   html += "</div>";
 
-  html += '<p class="ag-note">Бонусы расы' + (char.edition === "2024" ? " и\u00a0предыстории" : "") + " прибавляются сверху, выбираются " + (inWizard ? "на\u00a0прошлых шагах" : "на\u00a0«Главной»") + ".</p>";
-  if ((char.level || 1) > 1) html += '<p class="ag-note">Увеличения характеристик и\u00a0черты, применённые в\u00a0приложении, входят в\u00a0«Бонус»; прибавки, поставленные вручную кнопками ±, — нет.</p>';
+  if (_ag.mode !== "own") html += '<p class="ag-note">Бонусы расы' + (char.edition === "2024" ? " и\u00a0предыстории" : "") + " прибавляются сверху, выбираются " + (inWizard ? "на\u00a0прошлых шагах" : "на\u00a0«Главной»") + ".</p>";
+  if (_ag.mode !== "own" && (char.level || 1) > 1) html += '<p class="ag-note">Увеличения характеристик и\u00a0черты, применённые в\u00a0приложении, входят в\u00a0«Бонус»; прибавки, поставленные вручную кнопками ±, — нет.</p>';
 
   var why = "";
   if (!_agReady()) why = _ag.mode === "roll" && !_ag.rolls.length ? "Сначала бросьте кубики" : _ag.mode === "pb" ? "Потратьте все очки — осталось " + (AG_PB_POOL - _agPbSpent()) : "Распределите все шесть значений";

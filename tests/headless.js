@@ -13367,6 +13367,195 @@
   // ────────── БЛОК ПРОП-1: property-тесты (tests/property-cases.js) ──────────
   if (window.PROP_CASES) window.PROP_CASES.forEach(function(pc) { t("[prop] " + pc.desc, pc.fn); });
 
+  // ────────── БЛОК ЛИСТ-2: правка готового персонажа в мастере ничего не сбрасывает ──────────
+  (function(){
+    // Готовый раненый персонаж с ручным максимумом, выборами, вещами и повышениями характеристик
+    function heroEnv(ed, mc) {
+      var saved = { chars: characters, id: currentId, save: saveToLocal, scr: window.showScreen, load: window.loadCharacter, toast: window.showToast, back: window.screenBack };
+      var c = migrateCharacter(JSON.parse(JSON.stringify(DEFAULT_CHARACTER)));
+      c.id = 990201; c.name = "Тест"; c.edition = ed; c.level = 5;
+      c.race = ed === "2024" ? "Дварф" : "Дварф (горный)";
+      if (!edData(c).RACE_DATA[c.race]) c.race = Object.keys(edData(c).RACE_DATA)[0];
+      c.appliedRace = c.race; c.appliedRaceBonus = ed === "2024" ? {} : { str: 2, con: 2 };
+      c.background = ed === "2024" ? Object.keys(edData(c).BACKGROUND_SKILLS || {})[0] || "Солдат" : "Солдат";
+      c.class = "Волшебник"; c.subclass = edData(c).SUBCLASSES["Волшебник"][0];
+      c.classes = [{ class: "Волшебник", level: mc ? 3 : 5, subclass: c.subclass, hitDie: 6 }];
+      if (mc) c.classes.push({ class: "Воин", level: 2, subclass: "", hitDie: 10 });
+      c.basicLocked = true; c.basicLockedOnce = true; c.sheetLocked = true;
+      c.stats = { str: 11, dex: 15, con: 17, int: 20, wis: 9, cha: 13 };
+      c.asiStats = { int: 2 }; c.featStats = { con: 1 }; c.asiUsed = { "Волшебник": [4] };
+      c.feats = [{ id: "alert", name: "Бдительный" }];
+      c.saves = { str: false, dex: false, con: false, int: true, wis: true, cha: false };
+      c.skills = {}; skills.forEach(function(s, i) { c.skills[i] = false; });
+      var own = _classSkillList(c)[0].from, si = own.slice(0, 2).map(function(n) { return skills.findIndex(function(s) { return s.name === n; }); });
+      si.forEach(function(i) { c.skills[i] = true; });
+      c.expertiseSkills = [si[1]];
+      c.classChoices = { "Волшебник": { test: "a" } }; c.classSkillChoice = { "Волшебник": own.slice(0, 2) }; if (mc) c.classSkillChoice["Воин"] = [];
+      c.combat.hpMaxManual = 41; c.combat.hpMax = 41; c.combat.hpCurrent = 12; c.combat.hpTemp = 4;
+      c.combat.hpDiceSpent = 2; c.combat.speed = c.speed = "45 фт"; c.size = "Большой"; c.appliedSpeed = _speciesEffective(c, edData(c).RACE_DATA[c.race]).speed;
+      c.spells.stat = "ИНТ"; c.spells.mySpells = [{ id: "s1", name: "Щит", level: 1 }]; c.spells.prepared = ["s1"];
+      rulesApplySpellSlots(c); c.spells.slotsUsed[1] = 2;
+      c.inventory.other = [{ name: "Верёвка", qty: 1 }];
+      c.notesV2 = { sections: { backstory: "Своя история" }, entries: [] };
+      characters = window.characters = [c]; currentId = window.currentId = c.id;
+      window.saveToLocal = saveToLocal = function(){}; window.showScreen = function(){}; window.showToast = function(){}; window.screenBack = function(){};
+      window.loadCharacter = function(){};
+      saved.load(c.id); // поля листа — из персонажа
+      _crRenderHosted();
+      ["char-size", "char-armor"].forEach(function(id) { if (!$(id).options) $(id).options = []; });
+      return { char: c, restore: function() {
+        characters = window.characters = saved.chars; currentId = window.currentId = saved.id;
+        window.saveToLocal = saveToLocal = saved.save; window.showScreen = saved.scr; window.loadCharacter = saved.load;
+        window.showToast = saved.toast; window.screenBack = saved.back; _crId = null; _ag = null; _crAgFor = null;
+      } };
+    }
+    function dump(c) { var o = JSON.parse(JSON.stringify(c)); ["updatedAt", "abilGen", "_wizStep", "_wizEdit"].forEach(function(k) { delete o[k]; }); return o; }
+    function diff(a, b) {
+      return Object.keys(Object.assign({}, a, b)).filter(function(k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]); })
+        .map(function(k) { return k + ": " + JSON.stringify(a[k]) + " → " + JSON.stringify(b[k]); }).join("; ");
+    }
+    function edit(ed, mc, fn) {
+      var env = heroEnv(ed, mc);
+      try { return fn(env.char); } finally { env.restore(); }
+    }
+    [["2014", false], ["2014", true], ["2024", false], ["2024", true]].forEach(function(v) {
+      var tag = v[0] + (v[1] ? ", мультикласс" : "");
+      t("[лист2] правка без изменений ничего не сбрасывает (" + tag + ")", function(){
+        return edit(v[0], v[1], function(c) {
+          var a = dump(c);
+          editInCreator();
+          if (!c._wizEdit || c.sheetLocked) return "мастер правки не открылся";
+          creatorExit();
+          if (c._wizEdit || c._wizStep) return "следы мастера остались";
+          return diff(a, dump(c)) || true;
+        });
+      });
+      t("[лист2] открытая основа, проход «Характеристик» и фиксация сохраняют данные (" + tag + ")", function(){
+        return edit(v[0], v[1], function(c) {
+          var a = dump(c);
+          editInCreator();
+          c.basicLocked = false;
+          _crGoStep("abilities");
+          if (_ag.mode !== "own") return "ожидал «Свои значения», режим " + _ag.mode;
+          if (_crLeaveAbil(c) !== true || c.basicLocked !== true) return "основа не зафиксирована";
+          _crGoStep("summary");
+          creatorExit();
+          return diff(a, dump(c)) || true;
+        });
+      });
+      t("[лист2] системная «Назад» с открытой основой запирает лист и сохраняет данные (" + tag + ")", function(){
+        return edit(v[0], v[1], function(c) {
+          var a = dump(c);
+          editInCreator();
+          c.basicLocked = false;
+          _crGoStep("abilities");
+          creatorEditLeave("character");
+          return diff(a, dump(c)) || true;
+        });
+      });
+    });
+    t("[лист2] новая основа характеристики пишется поверх бонусов, остальные не меняются", function(){
+      return edit("2014", false, function(c) {
+        editInCreator();
+        c.basicLocked = false;
+        _crGoStep("abilities");
+        agOwn("str", "12");
+        _crGoStep("tune");
+        return c.stats.str === 14 && c.stats.int === 20 && c.stats.con === 17 && c.basicLocked === true ? true : JSON.stringify(c.stats) + c.basicLocked;
+      });
+    });
+    t("[лист2] сохранённая генерация без ручных прибавок открывается своим способом", function(){
+      return edit("2014", false, function(c) {
+        var base = {};
+        AG_KEYS.forEach(function(k) { base[k] = c.stats[k] - _agBonus(c, k); });
+        c.abilGen = { mode: "roll", base: base, rolls: [], pick: {} };
+        c._wizEdit = true;
+        _agInit(c);
+        if (_ag.mode !== "roll") return "режим " + _ag.mode;
+        c.stats.str++;
+        _agInit(c);
+        return _ag.mode === "own" && _ag.own.str === base.str + 1 ? true : "после ручной прибавки " + _ag.mode;
+      });
+    });
+    t("[лист2] «Числа и владения»: максимум хитов, скорость, размер, спасбросок, навык, компетентность, КД", function(){
+      return edit("2014", false, function(c) {
+        editInCreator();
+        _crGoStep("tune");
+        var sk = Object.assign({}, c.skills), exp = c.expertiseSkills.concat(0).join();
+        if (sk[0]) return "навык 0 уже отмечен — тест не о том";
+        sk[0] = true;
+        creatorSetHpMax("50"); creatorSetSpeed("35"); creatorSetSize("Маленький");
+        creatorToggleSave("cha"); creatorToggleSkill("0"); creatorToggleExpert("0"); creatorSetAc("18");
+        var bad = [];
+        if (c.combat.hpMax !== 50 || c.combat.hpCurrent !== 12) bad.push("хиты " + c.combat.hpCurrent + "/" + c.combat.hpMax);
+        if (c.combat.speed !== "35 фт" || c.speed !== "35 фт") bad.push("скорость " + c.combat.speed);
+        if (c.size !== "Маленький") bad.push("размер " + c.size);
+        if (c.saves.cha !== true || c.saves.int !== true) bad.push("спасброски");
+        if (JSON.stringify(c.skills) !== JSON.stringify(sk)) bad.push("навыки");
+        if (c.expertiseSkills.join() !== exp) bad.push("компетентность " + c.expertiseSkills);
+        if (c.combat.ac !== 18 || c.combat.armorId !== "custom") bad.push("КД " + c.combat.ac);
+        return bad.join("; ") || true;
+      });
+    });
+    t("[лист2] своя скорость и размер переживают загрузку, смена расы ставит скорость новой", function(){
+      return edit("2024", false, function(c) {
+        safeSet("char-race", c.race);
+        var fixed = edData(c).RACE_DATA[c.race].size;
+        if (typeof fixed !== "string") return "нужен вид с одним размером";
+        onRaceChange();
+        if (c.size !== fixed) return "без метки ожидал размер вида, " + c.size;
+        c.size = "Большой";
+        onRaceChange();
+        if (c.combat.speed !== "45 фт" || c.size !== "Большой") return "после загрузки " + c.combat.speed + " " + c.size;
+        delete c.appliedSpeed;
+        onRaceChange();
+        if (c.combat.speed === "45 фт") return "без метки ожидал скорость расы";
+        c.combat.speed = "45 фт";
+        var other = Object.keys(edData(c).RACE_DATA).find(function(n) { return n !== c.race; });
+        c.race = other; safeSet("char-race", other);
+        onRaceChange();
+        return c.combat.speed === _speciesEffective(c, edData(c).RACE_DATA[other]).speed + " фт" ? true : "после смены расы " + c.combat.speed;
+      });
+    });
+    t("[лист2] раскладка классов: без изменений хиты целы, новый уровень не лечит", function(){
+      return edit("2014", true, function(c) {
+        c._wizEdit = true; c.basicLocked = false;
+        openMcLayout(); mlApply();
+        if (c.combat.hpMax !== 41 || c.combat.hpCurrent !== 12 || c.combat.hpDiceSpent !== 2) return "те же классы: " + c.combat.hpCurrent + "/" + c.combat.hpMax + " костей " + c.combat.hpDiceSpent;
+        openMcLayout(); mlLevel(1, -1); mlApply();
+        return c.level === 4 && c.combat.hpCurrent < c.combat.hpMax && c.combat.hpDiceSpent === 2 ? true : "уровень " + c.level + ", " + c.combat.hpCurrent + "/" + c.combat.hpMax;
+      });
+    });
+    t("[лист2] шаг «Числа и владения» и список шагов — только в правке, имя не стирается", function(){
+      return edit("2014", false, function(c) {
+        var ids = function() { return _crVisible(c).map(function(i) { return CREATOR_STEPS[i].id; }); };
+        if (ids().indexOf("tune") !== -1) return "шаг виден при создании";
+        if (_crRenderBase(c).indexOf("cr-level") === -1) return "при создании нет поля уровня";
+        editInCreator();
+        if (ids().indexOf("tune") === -1) return "шага нет в правке";
+        if (_crRenderBase(c).indexOf("cr-level") !== -1) return "в правке осталось поле стартового уровня";
+        creatorSetName("  ");
+        return c.name === "Тест" ? true : "имя стёрто";
+      });
+    });
+    t("[лист2] ручной максимум с «Даром стойкости» не растёт при пересчёте", function(){
+      return edit("2024", false, function(c) {
+        var f = (edData(c).FEATS_DATA || []).find(function(x) { return (x.effects || []).some(function(e) { return e.type === "hp_flat"; }); });
+        if (!f) return "нет черты с hp_flat";
+        c.feats.push({ id: f.id, name: f.name });
+        c.sheetLocked = false;
+        safeSet("hp-max-manual", 90);
+        onManualMaxHP();
+        recalculateHP();
+        return c.combat.hpMax === 90 ? true : "стало " + c.combat.hpMax;
+      });
+    });
+    t("[лист2] старого пути разблокировки листа нет", function(){
+      if (typeof unlockSheet !== "undefined") return "unlockSheet жив";
+      return typeof __indexHtmlSource === "string" && __indexHtmlSource.indexOf("sheet-unlock-btn") !== -1 ? "кнопка осталась" : true;
+    });
+  })();
+
   // ────────── РЕЗУЛЬТАТЫ ──────────
   window.__testResults = {pass, fail, total: pass+fail, results};
 

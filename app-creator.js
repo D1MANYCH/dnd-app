@@ -9,7 +9,9 @@
 var CREATOR_STEPS = [
   { id: "base",       title: "Основа",          render: _crRenderBase, valid: _crValidBase, why: function() { return "впишите имя персонажа"; } },
   { id: "race",       title: "Раса",            render: _crRenderRace, valid: _crValidRace, why: function(c) { return c.race ? "выберите вариант расы" : "выберите расу"; } },
-  { id: "class",      title: "Класс",           render: _crRenderClass, valid: _crValidClass, why: function(c) { return c.class ? "выберите подкласс" : "выберите класс"; } },
+  { id: "class",      title: "Класс",           render: _crRenderClass, valid: _crValidClass, why: function(c) {
+    var mc = isMulticlass(c) && c.classes.filter(function(x) { return !x.subclass && x.level >= (edData(c).SUBCLASS_LEVEL[x.class] || 3); })[0];
+    return mc ? "выберите подкласс — " + mc.class : c.class ? "выберите подкласс" : "выберите класс"; } },
   { id: "background", title: "Предыстория",     render: _crRenderBg, valid: _crValidBg, why: function(c) { return c.background ? "распределите бонусы предыстории" : "выберите предысторию"; } },
   { id: "abilities",  title: "Характеристики",  render: _crRenderAbil, after: _crAfterAbil, valid: _crValidAbil, leave: _crLeaveAbil, why: function() { return "задайте значение каждой из шести характеристик"; } },
   { id: "choices",    title: "Выборы",          render: _crRenderChoices, after: _crAfterChoices, valid: _crValidChoices, why: function(c) { return "осталось пунктов: " + _crTodo(c).length + " — список выше"; } },
@@ -18,6 +20,7 @@ var CREATOR_STEPS = [
   { id: "spells",     title: "Заклинания",      render: _crRenderSpells, valid: _crValidSpells, skip: function(c) { return !_crSpellRows(c).length && !_charMaxCastableLevel(c); },
     why: function(c) { return _crSpellRows(c).filter(function(r) { return r.have !== r.need; }).map(function(r) { return r.label.toLowerCase() + " " + r.have + " из " + r.need; }).join("; "); } },
   { id: "gear",       title: "Снаряжение",      render: _crRenderGear, after: creatorGearSync, valid: _crValidGear, why: function(c) { return "выдайте: " + _crGearTodo(c).map(function(r) { return r[0].replace(/<[^>]+>/g, "").toLowerCase(); }).join(", "); } },
+  { id: "tune",       title: "Числа и\u00a0владения", render: _crRenderTune, after: _crAfterTune, skip: function(c) { return !c._wizEdit; } },
   { id: "persona",    title: "Личность",        render: _crRenderPersona },
   { id: "summary",    title: "Итог",            render: _crRenderSummary }
 ];
@@ -58,6 +61,7 @@ function editInCreator() {
     if (CREATOR_STEPS[i].valid && !CREATOR_STEPS[i].valid(char)) { at = i; break; }
   }
   char._wizStep = CREATOR_STEPS[at < 0 ? 0 : at].id;
+  _crAgFor = null; // значения генератора — от свежих характеристик, а не от прошлой правки
   char._wizEdit = true;
   char.sheetLocked = false;
   saveToLocal();
@@ -68,12 +72,32 @@ function editInCreator() {
 function creatorEditLeave(screenName) {
   var char = _crChar();
   if (!char || !char._wizEdit || ["character", "home", "characters"].indexOf(screenName) === -1) return;
+  _crEditSettle(char);
   delete char._wizStep;
   delete char._wizEdit;
-  char.basicLocked = true;
   char.sheetLocked = true;
   saveToLocal();
-  if (typeof applySheetLockUI === "function") setTimeout(applySheetLockUI, 0);
+  setTimeout(function() {
+    if (currentId !== char.id) return;
+    applySheetLockUI();
+    _crRenderHosted();
+  }, 0);
+}
+
+/** Правка уходит с шагов основы: дописать характеристики и снова зафиксировать основу, ничего не сбрасывая. */
+function _crEditSettle(char) {
+  if (char.basicLocked) return;
+  if (char._wizStep === "abilities" && _ag && _crAgFor === char.id && !_agCommit(char)) {
+    showToast("Характеристики не\u00a0изменены: распределены не\u00a0все значения", "warn");
+  }
+  _crAgFor = null;
+  char.basicLocked = true;
+  if (currentId !== char.id) return;
+  applyBasicLockUI();
+  // как lockBasicInfo: черта происхождения, навыки и заклинания новой основы выдаются здесь
+  renderRaceExtras();
+  renderBackgroundExtras();
+  renderClassSkills();
 }
 
 function openCreator(id) {
@@ -93,16 +117,18 @@ function creatorRender() {
   var idx = _crStepIndex(char);
   var step = CREATOR_STEPS[idx];
   var dots = "";
-  for (var i = 0; i < CREATOR_STEPS.length; i++) {
+  _crVisible(char).forEach(function(i) {
     dots += '<span class="cr-dot' + (i < idx ? " done" : i === idx ? " current" : "") + '" title="' + escapeHtml(CREATOR_STEPS[i].title) + '"></span>';
-  }
+  });
   $("cr-progress").innerHTML = '<div class="cr-dots" aria-hidden="true">' + dots + '</div>' +
-    '<div class="cr-step-label">Шаг ' + (_crVisible(char).indexOf(idx) + 1) + ' · <b>' + escapeHtml(step.title) + '</b></div>';
+    '<div class="cr-step-label">Шаг ' + (_crVisible(char).indexOf(idx) + 1) + ' · <b>' + escapeHtml(step.title) + '</b></div>' +
+    (char._wizEdit ? '<button type="button" class="hp-act cr-steps" onclick="creatorSteps()">Все шаги ▾</button>' : "");
   var frozen = char.basicLocked && idx <= _crLockIndex();
   var title = $("cr-title"), manual = document.querySelector(".cr-manual");
   if (title) title.textContent = char._wizEdit ? "Изменить персонажа" : "Новый персонаж";
   if (manual) manual.style.display = char._wizEdit ? "none" : "";
   _crUnmountPanels();
+  body.setAttribute("data-step", step.id);
   body.innerHTML = frozen ? _crRenderFrozen() : step.render ? step.render(char) :
     '<p class="cr-hint">Этот шаг ещё в&nbsp;работе. Пока его можно заполнить на&nbsp;листе — ссылка внизу.</p>';
   _agHost = "ag-body";
@@ -110,6 +136,16 @@ function creatorRender() {
   $("cr-prev").style.visibility = idx > 0 ? "" : "hidden";
   $("cr-next").textContent = idx === CREATOR_STEPS.length - 1 ? "Персонаж готов" : "Далее";
   _crSyncNext();
+}
+
+/** Правка: список шагов, чтобы не идти к нужному через «Далее». */
+function creatorSteps() {
+  var char = _crChar();
+  if (!char) return;
+  var vis = _crVisible(char), cur = vis.indexOf(_crStepIndex(char));
+  openMobSheet("Все шаги", mobSheetActs(vis.map(function(i) { return [CREATOR_STEPS[i].title, "_crGoStep('" + CREATOR_STEPS[i].id + "')"]; })));
+  var row = document.querySelectorAll("#mob-sheet-list .mob-sheet-row")[cur];
+  if (row) row.setAttribute("aria-current", "step");
 }
 
 /** Перерисовка снаружи (аватар, смена редакции) — только если мастер на экране. */
@@ -123,7 +159,9 @@ function _crSyncNext() {
   if (!char || !btn) return;
   var step = CREATOR_STEPS[_crStepIndex(char)];
   var frozen = char.basicLocked && _crStepIndex(char) <= _crLockIndex();
-  btn.disabled = !frozen && !!(step.valid && !step.valid(char));
+  // в правке незаполненные выборы не держат: они видны в «Осталось», а основа проверяется
+  var gate = !frozen && !(char._wizEdit && _crStepIndex(char) > _crLockIndex());
+  btn.disabled = gate && !!(step.valid && !step.valid(char));
   var why = $("cr-why"), text = btn.disabled && step.why ? step.why(char) : "";
   if (why) why.textContent = text ? "Чтобы продолжить: " + text : "";
 }
@@ -185,19 +223,22 @@ function creatorManual() { _crLeaveToSheet(); }
 function _crLeaveToSheet() {
   var char = _crChar();
   if (!char) return;
-  var lvl = char._wizLevel;
+  var lvl = char._wizLevel, edit = char._wizEdit;
+  if (edit) { _crEditSettle(char); delete char._wizEdit; char.sheetLocked = true; }
   delete char._wizStep;
   delete char._wizLevel;
-  var edit = char._wizEdit;
-  if (edit) { delete char._wizEdit; char.basicLocked = true; char.sheetLocked = true; }
   saveToLocal();
   // Ушли на лист до шага «Уровни» — стартовый уровень ставится полем листа, как при ручном создании
   if (lvl > (char.level || 1)) _crSetField("char-level", String(lvl), true);
   showScreen("character");
   if (edit && typeof applySheetLockUI === "function") applySheetLockUI();
   // PLAY7-1 (PT-798): панели рисовались в мастере без снаряжения — на листе перерисовать
-  _CR_HOSTED.forEach(function(h) { if (typeof window[h[2]] === "function") window[h[2]](); });
+  _crRenderHosted();
   if (typeof maybeStartSheetTour === "function") maybeStartSheetTour();
+}
+
+function _crRenderHosted() {
+  _CR_HOSTED.forEach(function(h) { if (typeof window[h[2]] === "function") window[h[2]](); });
 }
 
 /** Записать значение в поле листа и вызвать его обработчики. */
@@ -245,9 +286,10 @@ function _crRenderBase(char) {
     _crSeg("Пол", [["", "Не&nbsp;указан"], ["м", "Мужской"], ["ж", "Женский"]], char.gender || "", "creatorSetGender") +
     '<div class="list-row cr-row cr-avatar-row"><span class="cr-avatar">' + avHtml + '</span>' +
       '<button type="button" class="hp-act" onclick="openAvatarModal(event)">' + (av ? "Сменить портрет" : "Выбрать портрет") + ' →</button></div>' +
+    (char._wizEdit ? '<p class="cr-hint">Уровень — ' + (char.level || 1) + '-й. Он растёт кнопкой «Повысить» на&nbsp;листе, исправить его можно на&nbsp;шаге «Класс».</p>' :
     '<div class="cr-field"><label for="cr-level">Стартовый уровень</label>' +
       '<input type="number" id="cr-level" class="field cr-level" min="1" max="20" inputmode="numeric" value="' + (char._wizLevel == null ? 1 : char._wizLevel) + '" oninput="creatorSetLevel(this.value)">' +
-      '<div class="cr-hint">Герой создаётся на&nbsp;1-м уровне, затем мастер проведёт повышения до&nbsp;выбранного.</div></div>';
+      '<div class="cr-hint">Герой создаётся на&nbsp;1-м уровне, затем мастер проведёт повышения до&nbsp;выбранного.</div></div>');
 }
 
 function creatorSetEdition(ed) {
@@ -258,6 +300,8 @@ function creatorSetEdition(ed) {
 }
 
 function creatorSetName(v) {
+  var char = _crChar();
+  if (char && char._wizEdit && !v.trim()) return; // пока поле пустое, у готового героя остаётся прежнее имя
   _crSetField("char-name", v);
   _crSyncNext();
 }
@@ -461,6 +505,7 @@ function _crSubclassOpen() {
 
 function _crValidClass(char) {
   if (!char.class) return false;
+  if (isMulticlass(char)) return char.classes.every(function(c) { return c.subclass || c.level < (edData(char).SUBCLASS_LEVEL[c.class] || 3); });
   return !_crSubclassOpen() || !!char.subclass;
 }
 
@@ -471,7 +516,20 @@ function _crBuildsFor(char) {
   });
 }
 
+/** Правка: состав классов, уровни и подклассы каждого — экран раскладки (openMcLayout). */
+function _crMcRow(char) {
+  return '<div class="list-row cr-row"><button type="button" class="hp-act" onclick="openMcLayout()">Классы, уровни и&nbsp;подклассы →</button></div>';
+}
+
 function _crRenderClass(char) {
+  if (char._wizEdit && isMulticlass(char)) {
+    return '<p class="cr-hint">Первый класс — начальный: он даёт спасброски и&nbsp;полные владения.</p><div class="hp-rows">' +
+      char.classes.map(function(c) {
+        var at = edData(char).SUBCLASS_LEVEL[c.class] || 3;
+        return '<div class="hp-row list-row hp-row--static cr-sum-row cr-mc-row"><span class="cr-sum-k">' + escapeHtml(c.class) + ' ' + c.level + '</span><span class="cr-sum-v' + (!c.subclass && c.level >= at ? " is-miss" : "") + '">' +
+          escapeHtml(c.subclass || (c.level >= at ? "подкласс не\u00a0выбран" : "подкласс с\u00a0" + at + "\u00a0уровня класса")) + '</span></div>';
+      }).join("") + '</div>' + _crMcRow(char);
+  }
   var html = '<p class="cr-hint">Класс задаёт хиты, владения, спасброски и&nbsp;то, чем герой занят в&nbsp;бою.</p><div class="cr-cards">';
   var opts = _crSelectOptions("char-class"), seen = {};
   opts.forEach(function(o) { seen[o.value] = true; });
@@ -484,6 +542,7 @@ function _crRenderClass(char) {
   });
   html += '</div>';
   if (!char.class) return html;
+  if (char._wizEdit) html += _crMcRow(char);
 
   html += '<div class="list-row cr-row"><button type="button" class="hp-act" onclick="openClassPlan()">План класса 1–20 →</button></div>';
 
@@ -635,8 +694,8 @@ function _crRenderBgStats(char, def) {
   return html;
 }
 
-function _crChip(value, label, on, onclick) {
-  return '<button type="button" class="race-extras-stat-pick' + (on ? " selected" : "") + '" data-v="' + escapeHtml(value) + '" onclick="' + onclick + '(this.dataset.v)">' + label + '</button>';
+function _crChip(value, label, on, onclick, fixed) {
+  return '<button type="button" class="race-extras-stat-pick' + (on ? " selected" : "") + '" data-v="' + escapeHtml(value) + '"' + (fixed ? ' disabled title="' + fixed + '"' : "") + ' onclick="' + onclick + '(this.dataset.v)">' + label + '</button>';
 }
 
 function creatorPickBg(v) {
@@ -657,7 +716,8 @@ function creatorBgCustomFeat(id) { if (typeof toggleBgCustom === "function") tog
 
 var _crAgFor = null;
 
-function _crRenderAbil() {
+function _crRenderAbil(char) {
+  if (char._wizEdit) return '<p class="cr-hint">Прибавки от&nbsp;расы, предыстории, черт и&nbsp;повышений уже в&nbsp;столбце «Бонус» и&nbsp;не&nbsp;теряются. Меняется только основа.</p><div id="cr-ag"></div>';
   return '<p class="cr-hint">После этого шага основа персонажа фиксируется: раса, класс, предыстория и&nbsp;характеристики больше не&nbsp;меняются.</p><div id="cr-ag"></div>';
 }
 
@@ -694,8 +754,12 @@ var _CR_HOSTED = [
   ["bg-extras-panel", "Предыстория", "renderBackgroundExtras"],
   ["tools-container", "Инструменты", "renderTools"],
   ["languages-container", "Языки", "renderLanguages"],
-  ["taken-feats-section", "Черты", "renderTakenFeats"]
+  ["taken-feats-section", "Черты", "renderTakenFeats"],
+  ["armor-prof-container", "Владение доспехами", "renderArmorProf", "tune"],
+  ["weapon-prof-container", "Владение оружием", "renderWeaponProf", "tune"]
 ];
+/** Панели листа для шага: четвёртое поле — id шага, без него «Выборы». */
+function _crHostedOn(step) { return _CR_HOSTED.filter(function(h) { return (h[3] || "choices") === step; }); }
 var _CR_LATER = /^(Стартовое снаряжение|Снаряжение предыстории)/;
 
 function _crTodo(char) {
@@ -706,20 +770,27 @@ function _crValidChoices(char) { return !_crTodo(char).length; }
 
 function _crRenderChoices() {
   var html = '<p class="cr-hint">Выборы расы, класса и&nbsp;предыстории. «Далее» откроется, когда список «Осталось выбрать» опустеет.</p><div id="cr-todo"></div>';
-  _CR_HOSTED.forEach(function(h) {
-    html += '<div class="cr-host" data-cr-host="' + h[0] + '"><div class="cr-group-title">' + h[1] + '</div></div>';
-  });
-  return html + '<div id="cr-wm"></div><div id="cr-cc"></div>';
+  return html + _crHostSlots("choices") + '<div id="cr-wm"></div><div id="cr-cc"></div>';
+}
+
+function _crHostSlots(step) {
+  return _crHostedOn(step).map(function(h) {
+    return '<div class="cr-host" data-cr-host="' + h[0] + '"><div class="cr-group-title">' + h[1] + '</div></div>';
+  }).join("");
 }
 
 function _crAfterChoices() {
-  _CR_HOSTED.forEach(function(h) {
+  _crMountStep("choices");
+  creatorChoicesSync();
+}
+
+function _crMountStep(step) {
+  _crHostedOn(step).forEach(function(h) {
     var el = $(h[0]), host = document.querySelector('[data-cr-host="' + h[0] + '"]');
     if (!el || !host) return;
     _crMount(el, host);
     if (typeof window[h[2]] === "function") window[h[2]]();
   });
-  creatorChoicesSync();
 }
 
 /** Перенести узел листа в мастер; его место на листе держит скрытый маркер. */
@@ -1092,6 +1163,125 @@ function _crBgEquip24(char) {
     '<button class="btn btn-text btn-sm race-extras-btn" onclick="giveBackgroundEquipment(\'b\')">Вариант Б: ' + (eq.bGold || 50) + ' зм</button></div>';
 }
 
+// ── Шаг «Числа и владения» (только правка) ──────
+// Что раньше правилось лишь на незапертом листе. Значения уходят в поля листа и их обработчики.
+
+function _crNumField(id, label, value, onchange, note) {
+  return '<div class="cr-field"><label for="' + id + '">' + label + '</label>' +
+    '<input type="number" id="' + id + '" class="field cr-level" min="0" inputmode="numeric" value="' + value + '" onchange="' + onchange + '(this.value)">' +
+    '<div class="cr-note">' + (note || "") + '</div></div>';
+}
+
+// Подписи одной высоты в любом состоянии: сдвиг вёрстки по уходу из поля уводит кнопку из-под пальца.
+function _crHpNote(char) {
+  return '<div class="cr-hint">Впишите своё число, если кости бросали сами: бонусы черт прибавятся.</div>' +
+    '<button type="button" class="hp-act" id="cr-hpmax-reset" onclick="creatorResetHpMax()"' + (parseInt(char.combat.hpMaxManual, 10) > 0 ? "" : " disabled") + '>Пересчитать по&nbsp;классу</button>';
+}
+
+/** После числового поля — без перерисовки шага: иначе она съедает нажатие и фокус, которые это поле и закончили. */
+function _crTuneSync() {
+  var char = _crChar(), src = $("char-armor");
+  if (!char || !$("cr-hpmax")) return;
+  $("cr-hpmax").value = char.combat.hpMax;
+  $("cr-speed").value = parseInt(char.combat.speed, 10) || 30;
+  $("cr-ac").value = char.combat.ac;
+  if (src) $("cr-armor").value = src.value;
+  $("cr-hpmax-reset").disabled = !(parseInt(char.combat.hpMaxManual, 10) > 0);
+}
+
+function _crRenderTune(char) {
+  var cm = char.combat || {};
+  var race = _crRaceData(char, char.race);
+  var raceSpeed = race ? _speciesEffective(char, race).speed : 0;
+  var sizes = _crSelectOptions("char-size").map(function(o) { return [o.value, o.text]; });
+  var fixedSize = char.edition === "2024" && race && typeof race.size === "string" ? race.size : "";
+  var html = '<div class="cr-group-title">Хиты и&nbsp;движение</div>' +
+    _crNumField("cr-hpmax", "Максимум хитов", cm.hpMax || 1, "creatorSetHpMax", _crHpNote(char)) +
+    _crNumField("cr-speed", "Скорость, футы", parseInt(cm.speed, 10) || 30, "creatorSetSpeed", raceSpeed ? '<div class="cr-hint">' + (char.edition === "2024" ? "У&nbsp;вида" : "У&nbsp;расы") + " — " + raceSpeed + '&nbsp;фт.</div>' : "") +
+    _crSeg("Размер", sizes, char.size || "Средний", "creatorSetSize") +
+    (fixedSize && fixedSize !== char.size ? '<p class="cr-hint">У&nbsp;вида — ' + escapeHtml(fixedSize.toLowerCase()) + '.</p>' : "") +
+    '<div class="cr-group-title">Доспех</div><div class="cr-field"><select id="cr-armor" class="field" aria-label="Надетый доспех" onchange="creatorSetArmor(this.value)">' +
+      _crArmorOptions() + '</select></div>' +
+    _crSeg("Щит", [["", "Нет"], ["1", "Есть"]], cm.hasShield ? "1" : "", "creatorSetShield") +
+    _crNumField("cr-ac", "Класс доспеха", cm.ac || 10, "creatorSetAc", '<div class="cr-hint">Своё число отключит расчёт по&nbsp;доспеху. Чтобы вернуть его, выберите доспех или&nbsp;«Без&nbsp;доспехов».</div>');
+
+  html += '<div class="cr-group-title">Владение спасбросками</div><div class="race-extras-row cr-chips">';
+  AG_KEYS.forEach(function(k) {
+    var cls = rulesClassSaveProf(char, k);
+    html += _crChip(k, AG_NAMES[k], cls || !!(char.saves && char.saves[k]), "creatorToggleSave", cls ? "Даёт умение класса" : "");
+  });
+  html += '</div><div class="cr-group-title">Владение навыками</div><div class="race-extras-row cr-chips">';
+  var expert = "";
+  _crSkillRows(char).forEach(function(s) {
+    html += _crChip(s.id, escapeHtml(s.name), s.prof, "creatorToggleSkill");
+    if (s.prof) expert += _crChip(s.id, escapeHtml(s.name), s.expert, "creatorToggleExpert");
+  });
+  html += '</div><div class="cr-group-title">Компетентность — двойной бонус мастерства</div>' +
+    (expert ? '<div class="race-extras-row cr-chips">' + expert + '</div>' : '<p class="cr-hint">Сначала отметьте владение навыком.</p>');
+  return html + _crHostSlots("tune") + '<p class="cr-hint">Инструменты и&nbsp;языки — на&nbsp;шаге «Выборы».</p>';
+}
+
+function _crAfterTune() {
+  _crMountStep("tune");
+  var src = $("char-armor"), sel = $("cr-armor");
+  if (src && sel) sel.value = src.value;
+}
+
+function _crArmorOptions() {
+  var html = "", group = "";
+  _crSelectOptions("char-armor").forEach(function(o) {
+    if (o.group !== group) { html += (group ? "</optgroup>" : "") + (o.group ? '<optgroup label="' + escapeHtml(o.group) + '">' : ""); group = o.group; }
+    html += '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.text.replace(/^[^A-Za-zА-Яа-яЁё]+/, "")) + '</option>';
+  });
+  return html + (group ? "</optgroup>" : "");
+}
+
+/** Навыки по алфавиту: стандартные (id — номер) и свои из пакетов (id — «c» + номер строки). */
+function _crSkillRows(char) {
+  return skills.map(function(s, i) {
+    return { id: String(i), name: s.name, prof: !!(char.skills && char.skills[i]), expert: rulesHasExpertise(char, i) };
+  }).concat(_customSkillRows.map(function(r, i) {
+    var e = rulesCustomSkill(char, r.key);
+    return { id: "c" + i, name: r.title, prof: !!(e && e.prof), expert: !!(e && e.expert) };
+  })).sort(function(a, b) { return a.name.localeCompare(b.name, "ru"); });
+}
+
+function creatorSetHpMax(v) {
+  if (parseInt(v, 10) >= 1) { safeSet("hp-max-manual", parseInt(v, 10)); onManualMaxHP(); }
+  _crTuneSync();
+}
+function creatorResetHpMax() { recalculateHP(true); creatorRender(); }
+
+function creatorSetSpeed(v) {
+  var n = parseInt(v, 10);
+  if (n >= 0) { safeSet("char-speed", n + " фт"); safeSet("combat-speed", n + " фт"); updateChar(); }
+  _crTuneSync();
+}
+function creatorSetSize(v) { safeSet("char-size", v); updateChar(); creatorRender(); }
+
+function creatorSetArmor(v) { safeSet("char-armor", v); onArmorPick(); updateChar(); onArmorChange(); creatorRender(); }
+function creatorSetShield(v) { safeSetChecked("char-shield", !!v); onShieldPick(); updateChar(); onArmorChange(); creatorRender(); }
+function creatorSetAc(v) {
+  if (parseInt(v, 10) >= 1) { safeSet("combat-ac", parseInt(v, 10)); onManualAC(); }
+  _crTuneSync();
+}
+
+function creatorToggleSave(k) {
+  var cb = $("save-prof-" + k);
+  if (cb) { cb.checked = !cb.checked; calcStats(); }
+  creatorRender();
+}
+function creatorToggleSkill(id) {
+  var cb = $("skill-prof-" + id);
+  if (id.charAt(0) === "c") toggleCustomSkill(+id.slice(1), "prof");
+  else if (cb) { cb.checked = !cb.checked; calcStats(); updateSkillProfCount(); }
+  creatorRender();
+}
+function creatorToggleExpert(id) {
+  if (id.charAt(0) === "c") toggleCustomSkill(+id.slice(1), "expert"); else toggleExpertise(+id);
+  creatorRender();
+}
+
 // ── Шаг 10: личность ────────────────────────────
 // Мировоззрение и божество — поля листа; тексты — notesV2.sections, как во вкладке «Предыстория».
 // Генератор — notesGenerate (без билда) или варианты билда (notesRegenerateAll).
@@ -1196,6 +1386,11 @@ function _crSummaryTodo(char) {
 function _crGoStep(id) {
   var char = _crChar();
   if (!char) return;
+  if (char._wizEdit) {
+    // правка: значения шага «Характеристики» пишутся при уходе, а за основой она снова фиксируется
+    if (!char.basicLocked && CREATOR_STEPS.map(function(s) { return s.id; }).indexOf(id) > _crLockIndex()) _crEditSettle(char);
+    else if (!char.basicLocked && char._wizStep === "abilities" && id !== "abilities" && _agReady()) _agCommit(char);
+  }
   char._wizStep = id;
   saveToLocal();
   creatorRender();

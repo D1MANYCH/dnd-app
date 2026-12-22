@@ -1043,6 +1043,10 @@ function mlApply() {
   var rows = _ml.filter(function(r) { return r.cls; });
   if (!rows.length || _mlTotal(rows) > 20) return;
   var firstChanged = char.class !== rows[0].cls;
+  // Правка готового персонажа: раны, потраченные кости и ручной максимум не сбрасываются, пока классы и уровни те же
+  var edit = !!char._wizEdit;
+  var sig = function(list) { return list.map(function(e) { return (e.cls || e.class) + " " + e.level; }).join("|"); };
+  var keepHp = edit && sig(char.classes || []) === sig(rows);
   char.classes = rows.map(function(r) {
     var at = ed.SUBCLASS_LEVEL[r.cls] || 0;
     return { class: r.cls, level: r.level, subclass: (at && r.level >= at) ? (r.sub || "") : "", hitDie: ed.CLASS_HIT_DICE[r.cls] || 8 };
@@ -1050,20 +1054,19 @@ function mlApply() {
   syncClassFields(char);
   _mlPruneAsi(char, rows);
   // Раскладка задаётся целиком — снимок пошагового отката к ней не относится
-  delete char._prevLevelSnapshot;
+  if (!keepHp) delete char._prevLevelSnapshot;
   if (typeof recalcArmorWeaponFromSources === "function") recalcArmorWeaponFromSources(char);
   if (typeof recalcToolsFromSources === "function") recalcToolsFromSources(char);
-  char.combat.hpDiceSpent = 0;
-  delete char.combat.hpDiceSpentBy;
+  if (!edit) { char.combat.hpDiceSpent = 0; delete char.combat.hpDiceSpentBy; }
   rulesApplySpellSlots(char);
   saveToLocal();
   screenBack();
   loadCharacter(currentId);
   if (firstChanged && typeof autoSelectProficiencies === "function") autoSelectProficiencies();
-  recalculateHP(true);
+  recalculateHP(!keepHp);
   char = getCurrentChar();
-  char.combat.hpCurrent = char.combat.hpMax;
-  safeSet("hp-current", char.combat.hpMax);
+  if (!edit) char.combat.hpCurrent = char.combat.hpMax;
+  safeSet("hp-current", char.combat.hpCurrent);
   if (typeof updateHPDisplay === "function") updateHPDisplay();
   if (typeof renderSpellSlots === "function") renderSpellSlots();
   if (typeof updateClassFeatures === "function") updateClassFeatures();

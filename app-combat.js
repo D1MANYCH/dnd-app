@@ -1323,8 +1323,10 @@ function onRaceChange() {
   }
   displayEl.style.display = "flex";
 
-  // Обновляем ОБА поля скорости
-  var speedVal = eff.speed + " фт";
+  // Обновляем ОБА поля скорости — только когда скорость расы сменилась: своё число переживает загрузку
+  var speedChar = currentId ? getCurrentChar() : null;
+  var speedKeep = !!(speedChar && !raceChanged && speedChar.appliedSpeed === eff.speed && speedChar.combat.speed);
+  var speedVal = speedKeep ? speedChar.combat.speed : eff.speed + " фт";
   var charSpeedEl  = $("char-speed");
   var combatSpeedEl = $("combat-speed");
   if (charSpeedEl)   charSpeedEl.value  = speedVal;
@@ -1335,8 +1337,10 @@ function onRaceChange() {
     if (char) {
       char.speed        = speedVal;
       char.combat.speed = speedVal;
+      char.appliedSpeed = eff.speed;
       // E24-4: фиксированный размер вида (у аасимара/человека/тифлинга выбор — не трогаем)
-      if (is24 && typeof data.size === "string") {
+      if (is24 && typeof data.size === "string" && (raceChanged || char.appliedSize !== data.size)) {
+        char.appliedSize = data.size; // как appliedSpeed: свой размер переживает загрузку
         char.size = data.size;
         safeSet("char-size", data.size);
       }
@@ -2315,7 +2319,7 @@ function lockBasicInfo() {
   char.basicLockedOnce = true;
   // PLAY-1 (PT-001): герой ещё не был в игре (нет записей ХП) — стартует с полными хитами
   var inPlay = typeof hpHistory !== "undefined" && hpHistory.some(function(e) { return e.charId === currentId; });
-  if (!inPlay && char.combat && char.combat.hpMax > 0) char.combat.hpCurrent = char.combat.hpMax;
+  if (!inPlay && !char._wizEdit && char.combat && char.combat.hpMax > 0) char.combat.hpCurrent = char.combat.hpMax;
   saveToLocal();
   applyBasicLockUI();
   if (typeof updateHPDisplay === "function") updateHPDisplay();
@@ -2387,10 +2391,8 @@ function applySheetLockUI() {
   var text = $("basic-locked-text");
   if (text) text.textContent = locked ? "Лист зафиксирован" : "Основа персонажа зафиксирована";
   var readyBtn = $("sheet-lock-btn");
-  var editBtn = $("sheet-unlock-btn");
   var basicBtn = $("basic-unlock-btn");
   if (readyBtn) readyBtn.style.display = (enabled && char.basicLocked && !locked) ? "" : "none";
-  if (editBtn) editBtn.style.display = locked ? "" : "none";
   if (basicBtn) basicBtn.style.display = locked ? "none" : "";
   // PLAY2-5: кнопки мастерства у оружия зависят от замка
   if (typeof renderWeapons === "function") renderWeapons();
@@ -2544,7 +2546,7 @@ function creationTodoGo(id) {
 
 // MOB-2: на мобиле действия плашки замка — в шторке; набор тот же, что видимые кнопки.
 function openLockSheet() {
-  var acts = [["sheet-lock-btn", "Персонаж готов", "lockSheet()"], ["sheet-unlock-btn", "Изменить лист", "unlockSheet()"], ["basic-unlock-btn", "Изменить основу", "unlockBasicInfo()"]];
+  var acts = [["sheet-lock-btn", "Персонаж готов", "lockSheet()"], ["basic-unlock-btn", "Изменить основу", "unlockBasicInfo()"]];
   var items = acts.filter(function(a) { var b = $(a[0]); return b && b.style.display !== "none"; })
     .map(function(a) { return [a[1], a[2]]; });
   var t = $("basic-locked-text");
@@ -2655,24 +2657,6 @@ function lockSheet() {
   if (!todo.length) { doLock(); return; }
   showConfirmModal("Не\u00a0всё выбрано", "Осталось выбрать: " + todo.join("; ") + ". Выбор можно сделать и\u00a0позже — по\u00a0кнопке «Изменить».",
     doLock, "Всё равно зафиксировать", { danger: false, icon: "lock" });
-}
-
-function unlockSheet() {
-  if (!currentId) return;
-  var char = getCurrentChar();
-  if (!char) return;
-  showConfirmModal(
-    "Открыть лист для\u00a0правок?",
-    "Характеристики, спасброски, навыки, владения, максимум хитов, скорость и\u00a0размер, заклинательная характеристика, удаление заклинаний и\u00a0черт, правка предметов снова станут доступны. Когда закончите — нажмите «Персонаж готов».",
-    function() {
-      char.sheetLocked = false;
-      saveToLocal();
-      applySheetLockUI();
-      showToast("🔓 Лист открыт для\u00a0правок", "info");
-    },
-    "Открыть",
-    { danger: false, icon: "lock" }
-  );
 }
 
 // ============================================
@@ -3389,7 +3373,7 @@ function onManualMaxHP() {
   // AUD-4 (R3): ручная база переживает загрузку; бонусы черт и кастов остаются поверх
   var castB = 0;
   (char.activeSpellEffects || []).forEach(function(i) { if (i.hpMaxBonus) castB += i.hpMaxBonus; });
-  char.combat.hpMaxManual = Math.max(1, val - castB - featHpPerLevel(char) * (char.level || 1));
+  char.combat.hpMaxManual = Math.max(1, val - castB - featHpPerLevel(char) * (char.level || 1) - featHpFlat(char));
   char.combat.hpMax = val;
   // also sync hidden field
   safeSet("hp-max", val);

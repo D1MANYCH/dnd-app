@@ -972,7 +972,7 @@ function _buildSheetSteps() {
     {
       requireTarget: true,
       target: function () {
-        return _tourFirstVisible(['#sheet-lock-btn', '#sheet-unlock-btn', '#basic-locked-bar']);
+        return _tourFirstVisible(['#sheet-lock-btn', '#basic-locked-bar']);
       },
       title: 'Персонаж готов',
       text: 'Когда лист собран, нажмите «Персонаж готов» — характеристики, владения, заклинания, черты и\u00a0параметры предметов закроются от\u00a0случайных правок. При\u00a0повышении уровня замок снимется сам; открыть вручную — «Изменить».',
