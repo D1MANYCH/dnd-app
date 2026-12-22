@@ -923,7 +923,8 @@
       if (typeof _isValidImportedChar !== "function") return "нет _isValidImportedChar";
       if (!_isValidImportedChar({ class: "Плут", level: 5 })) return "минимальный должен проходить";
       if (_isValidImportedChar({})) return "{} не должен проходить";
-      if (_isValidImportedChar({ class: "", level: 5 })) return "пустой class не должен проходить";
+      if (!_isValidImportedChar({ class: "", level: 5 })) return "персонаж без класса должен проходить (АУД6-2)";
+      if (_isValidImportedChar({ level: 5 })) return "без поля class не должен проходить";
       if (_isValidImportedChar({ class: "Плут", level: 25 })) return "level 25 не должен проходить";
       return true;
     });
@@ -1223,6 +1224,56 @@
         _saveBlocked = null; window.characters = savedChars; localStorage.removeItem("dnd_chars_corrupt");
         if (savedLs === null) localStorage.removeItem("dnd_chars"); else localStorage.setItem("dnd_chars", savedLs);
       }
+    });
+
+    t("[АУД6-2] восстановление: без класса (D4), снятие блока после сбоя (D3), честный отказ записи (D8)", function(){
+      var keys = ["dnd_chars", "dnd_spells", "dnd_hp_history", "dnd_spells_corrupt"], ls = {};
+      keys.forEach(function(k){ ls[k] = localStorage.getItem(k); });
+      var sc = window.characters, sh = window.hpHistory, sdb = window.SPELL_DATABASE;
+      try {
+        var p = { characters: [{ id: 5, name: "Без класса", class: "", classes: [], level: 1 }] };
+        var v = p.characters.filter(_isValidImportedChar);
+        if (v.length !== 1) return "персонаж без класса отброшен";
+        _saveBlocked = "load";
+        if (saveToLocal() !== false) return "заблокированная запись не вернула false";
+        if (_applyFullRestore(p, v) !== 0 || !_restoreSaved || _saveBlocked) return "блок load не снят: " + _saveBlocked;
+        if ((localStorage.getItem("dnd_chars") || "").indexOf("Без класса") < 0) return "на диск не попало";
+        _saveBlocked = "tab";
+        _applyFullRestore(p, v);
+        if (_saveBlocked !== "tab" || _restoreSaved) return "блок tab снят или отказ не замечен";
+        return true;
+      } finally {
+        _saveBlocked = null; _restoreSaved = true; window.characters = sc; window.hpHistory = sh; window.SPELL_DATABASE = sdb;
+        keys.forEach(function(k){ if (ls[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, ls[k]); });
+      }
+    });
+
+    t("[АУД6-2] ремесло из файла: разметка вырезана, числа приведены, свои данные не меняются (D5)", function(){
+      var evil = "<img src=x onerror=alert(1)>";
+      var c = _sanitizeImportedChar(migrateCharacter({ class: "Воин", level: 1, craft: { day: evil, inv: [{ u: "a'b", nm: "Полынь", n: evil }, null, { n: 3 }],
+        env: { log: [evil] }, book: { "14": { x: { note: "5 < 6 & \"да\"", best: { steps: [evil] } } } } } }));
+      if (c.craft.day !== 0 || c.craft.inv.length !== 1 || c.craft.inv[0].n !== 0) return "числа: " + JSON.stringify(c.craft);
+      if (c.craft.book["14"].x.note !== "5 < 6 & \"да\"") return "заметка изменена";
+      c.craft.book["14"].x.note = "";
+      if (/[<>'&]/.test(JSON.stringify(c.craft))) return "разметка осталась";
+      var ok = { ed: "14", day: 3, inv: [{ u: "g1", nm: "Полынь", n: 2, age: 1, sel: false, src: "сбор: поляна, лес" }], thin: {}, env: { log: ["День 1 · поляна (лес): путь 2 ч — Полынь ×2"], run: null }, ig: null };
+      if (JSON.stringify(craftClean(ok)) !== JSON.stringify(ok)) return "свои данные изменились";
+      return craftClean([]) === null && craftClean("x") === null ? true : "не объект";
+    });
+
+    t("[АУД6-2] копия без персонажей распознаётся (D9); «Воскрешение» по ссылке не переименуется дважды (D10)", function(){
+      if (!_isLibsOnlyBackup({ characters: [], packs: [{}] }, [])) return "только пакеты";
+      if (!_isLibsOnlyBackup({ characters: [], userSpells: [{}] }, [])) return "только заклинания";
+      if (_isLibsOnlyBackup({ characters: [], packs: [], userSpells: [] }, []) || _isLibsOnlyBackup({ packs: [{}] }, [{}])) return "лишнее срабатывание";
+      var hi = SPELLS_BASE.filter(function(s){ return s.source === "PH24" && s.name === "Высшее воскрешение"; })[0];
+      var mk = function(list, prep) { return migrateCharacter({ class: "Жрец", level: 13, edition: "2024", schemaVersion: 53, spells: { mySpells: list, prepared: prep } }); };
+      var a = mk([_unpackSpell({ _ref: 524 }), _unpackSpell({ _ref: hi.id })], ["Оживление", "Воскрешение"]);
+      var names = a.spells.mySpells.map(function(s){ return s.name; }).join("|");
+      if (names !== "Воскрешение|Высшее воскрешение") return "по ссылке: " + names;
+      if (a.spells.prepared.join("|") !== "Воскрешение|Высшее воскрешение") return "подготовленные: " + a.spells.prepared.join("|");
+      var b = mk([{ id: 524, name: "Оживление", source: "PH24", level: 5 }, { id: hi.id, name: "Воскрешение", source: "PH24", level: 7 }], []);
+      names = b.spells.mySpells.map(function(s){ return s.name; }).join("|");
+      return names === "Воскрешение|Высшее воскрешение" ? true : "полная запись: " + names;
     });
 
     t("[AUD-2] вкладки: запись dnd_chars из другой вкладки блокирует сохранение, своя — нет", function(){
@@ -8691,6 +8742,18 @@
       return (got && got.name === "Свежий") || ("получен " + (got && got.name));
     });
 
+    t("[АУД6-1 D12] открытие героя: он «последний», а updatedAt и хеш синхронизации не меняются", function(){
+      var a = mkChar({id:1, name:"Старый", updatedAt: 1000}), keep = localStorage.getItem(CHAR_OPENED_KEY), h = syncHashChar(a);
+      setChars([a, mkChar({id:2, name:"Свежий", updatedAt: 3000})]);
+      try {
+        localStorage.setItem(CHAR_OPENED_KEY, '{"77":5}');
+        _markCharOpened(1);
+        if (_charOpenedMap()["77"]) return "удалённый остался в списке";
+        if (getLastCharacter().id !== 1) return "последний не тот";
+        return a.updatedAt === 1000 && syncHashChar(a) === h;
+      } finally { if (keep == null) localStorage.removeItem(CHAR_OPENED_KEY); else localStorage.setItem(CHAR_OPENED_KEY, keep); }
+    });
+
     t("[menu] getLastCharacter: без updatedAt падает на id", function(){
       setChars([ mkChar({id: 10, name:"Меньший"}), mkChar({id: 99, name:"Больший"}) ]);
       var got = getLastCharacter();
@@ -12228,6 +12291,103 @@
       return true;
     });
 
+    // ── АУД6-1: миграция — не правка, новая схема, пакеты хоумбрю ──
+    function up(c) { c = _syncClone(c); c.schemaVersion = 2; c.added = []; return c; }  // «миграция» в новой версии
+    function M6(L, R, base, tombs, rTombs, raw) {
+      return syncMerge({ chars: L, spells: [] }, { device: "Android", chars: R, spells: [], tombstones: rTombs || {} }, base, tombs || {},
+        { now: NOW, device: "ПК", fixChar: up, raw: raw });
+    }
+    t("[АУД6-1 D1] правка после обновления схемы — не конфликт: с базой старой версии и с хешем файла", function(){
+      var a = C(1,"А"), z = C(2,"Я"), edited = Object.assign(up(a), { level: 3 });
+      var r = M6([edited, up(z)], [a, z], baseOf([a, up(z)]));
+      if (r.conflicts.length || names(r) !== "А:3,Я:1" || !r.toUpload || r.changed) return "база старой версии: " + names(r);
+      if (r.toUpload.chars[1] !== z && r.toUpload.chars[1].schemaVersion) return "нетронутый персонаж переписан в файле";
+      var raw = { 1: syncHashChar(a) };
+      r = M6([edited], [a], { 1: "другой текст заклинаний" }, {}, {}, raw);
+      if (r.conflicts.length || names(r) !== "А:3") return "хеш файла: " + names(r);
+      r = M6([edited], [C(1,"А",{level:7})], baseOf([a]), {}, {}, raw);
+      if (r.conflicts.length !== 1) return "настоящий конфликт пропущен";
+      return true;
+    });
+    t("[АУД6-1 D2] удаление на другом устройстве после миграции здесь остаётся удалением; удаление здесь — тоже", function(){
+      var a = C(1,"А"), keep = [characters, localStorage.getItem(SYNC_DATA_KEY)];
+      try {
+        characters = [up(a), up(C(2,"Б",{level:4}))];
+        localStorage.setItem(SYNC_DATA_KEY, JSON.stringify({ base: baseOf([a, C(2,"Б")]), tombstones: {}, lastAt: 1, app: "0.0.1" }));
+        _syncRebase(JSON.stringify([a, C(2,"Б",{level:4})]), null);
+        var st = _syncLoadState();
+        if (st.app !== APP_VERSION || st.base["1"] !== syncHashChar(up(a))) return "база не пересчитана";
+        if (st.base["2"] !== syncHashChar(C(2,"Б"))) return "база правленного персонажа тронута";
+        var r = M6([up(a)], [], st.base, {}, { 1: NOW - 1000 });
+        if (r.chars.length || r.deleted[0] !== 1) return "воскрес: " + names(r);
+      } finally { characters = keep[0]; if (keep[1] == null) localStorage.removeItem(SYNC_DATA_KEY); else localStorage.setItem(SYNC_DATA_KEY, keep[1]); }
+      r = M6([], [a], { 1: "x" }, { 1: NOW - 1000 }, {}, { 1: syncHashChar(a) });
+      return r.chars.length ? "удалённый здесь вернулся" : true;
+    });
+    t("[АУД6-1 D11] персонаж из новой схемы в файле — «newer», и во втором файле тоже", function(){
+      var d = { app: "dnd-sheet", format: 1, chars: [C(1,"А",{schemaVersion: SCHEMA_VERSION + 1})] };
+      try { _syncCheckDoc(d); return "принят"; } catch (e) { if (!e.newer) return "не newer"; }
+      try { _syncMergeExtra(null, d); return "второй файл проглочен"; } catch (e) { return !!e.newer; }
+    });
+    t("[АУД6-1 D6] применение без изменений оставляет тот же объект персонажа", function(){
+      var a = C(1,"А"), b = C(2,"Б"), out = _syncKeepLive([C(1,"А"), C(2,"Б",{level:2})], [a, b], _syncHashes([a, b]), function(x){ return x; });
+      return out[0] === a && out[1] !== b && out[1].level === 2;
+    });
+    t("[АУД6-1 D1] своё заклинание, изменённое только миграцией, не откатывается к виду с Диска", function(){
+      var old = { id: 900001, name: "Искра", level: 1 }, now = Object.assign({}, old, { homebrew: true });
+      var file = { app: "dnd-sheet", format: 1, chars: [], spells: [old], tombstones: {} };
+      var st = { base: { "spell:900001": syncHashChar(now) }, raw: { "spell:900001": syncHashChar(old) } };
+      for (var i = 0; i < 2; i++) {
+        var r = syncMerge({ chars: [], spells: [now] }, file, st.base, {}, { now: 1, device: "x", raw: st.raw });
+        if (r.changed || r.toUpload || !r.spells[0].homebrew) return "проход " + (i + 1) + ": " + JSON.stringify(r.spells);
+        st = { base: r.base, raw: r.raw };
+      }
+      return true;
+    });
+    if (typeof _syncPacks === "function") t("[АУД6-1 D7] пакет персонажа едет в файле: установка, правка, удаление, без переписки по кругу", function(){
+      var keep = PACKS;
+      function pack(ver, dmg) { return _normalizePack({ format: PACK_FORMAT, version: 1, id: "p6", name: "Пакет", packVersion: ver, edition: "2014",
+        weapons: [{ name: "Клык", damage: dmg, type: "колющий", stat: "str" }, { name: "Коготь", damage: "1к4", type: "рубящий", stat: "str" }, { name: "Лишнее", damage: "1к4", type: "рубящий", stat: "str" }] }).pack; }
+      function W(id, n) { return C(id, "Г" + id, { edition: "2014", weapons: [{ name: n, pack: "p6" }] }); }
+      var x = W(1, "Клык"), y = W(2, "Коготь");
+      function dmg(list) { return list[0].weapons.filter(function(w){ return w.name === "Клык"; })[0].damage; }
+      try {
+        PACKS = [pack("1", "1к6")];
+        var snap = JSON.stringify(x), pc = _syncPacks([x, y], null, undefined);
+        if (JSON.stringify(x) !== snap) return "персонаж изменён";
+        if (!pc.upload || pc.packs || pc.parts.length !== 1 || pc.parts[0].weapons.length !== 2) return "часть: " + JSON.stringify(pc.parts);
+        var file = JSON.parse(JSON.stringify({ packParts: pc.parts })), pcPacks = PACKS;
+        PACKS = [];
+        var ph = _syncPacks([y, x], file, undefined);
+        if (!ph.packs || ph.added.join() !== "Пакет" || ph.upload) return "телефон: up=" + ph.upload + " " + JSON.stringify(ph.added);
+        var phPacks = ph.packs;
+        // правка пакета на ПК без смены версии доезжает
+        PACKS = pcPacks = [pack("1", "1к10")];
+        pc = _syncPacks([x, y], file, pc.base);
+        if (!pc.upload || pc.packs) return "правка не ушла";
+        file = JSON.parse(JSON.stringify({ packParts: pc.parts }));
+        PACKS = phPacks;
+        var ph2 = _syncPacks([y, x], file, ph.base);
+        if (!ph2.packs || !ph2.replaced || ph2.upload || dmg(ph2.packs) !== "1к10") return "правка не пришла";
+        PACKS = pcPacks;
+        pc = _syncPacks([x, y], file, pc.base);
+        if (pc.upload || pc.packs) return "запись по кругу";
+        // запись удалили из пакета — следующая синхронизация её не возвращает
+        var cut = pack("1", "1к10");
+        cut.weapons = cut.weapons.filter(function(w){ return w.name !== "Коготь"; });
+        PACKS = [cut];
+        var pcd = _syncPacks([x, y], file, pc.base);
+        if (pcd.packs || pcd.upload) return "удалённая запись вернулась";
+        pcd = _syncPacks([x, y], file, pcd.base);
+        if (pcd.packs || pcd.upload) return "удалённая запись вернулась со второго раза";
+        // удалён на телефоне — не возвращается, на Диске остаётся
+        PACKS = [];
+        var ph3 = _syncPacks([y, x], file, ph2.base);
+        if (ph3.packs || ph3.upload || ph3.parts.length !== 1) return "удалённый пакет вернулся";
+        return PACKS.length === 0;
+      } finally { PACKS = keep; _packsSync(); }
+    });
+
     // ── АУД4-2: _syncRun с заглушкой Диска (асинхронно, только headless-node) ──
     if (window.__asyncTests && typeof _syncRun === "function") (function(){
       function ta(desc, fn) { window.__asyncTests.push({ desc: desc, fn: fn }); }
@@ -12319,6 +12479,22 @@
           localStorage.setItem(SYNC_DATA_KEY, JSON.stringify({ base: { "1": syncHashChar(a) }, tombstones: {}, lastAt: 1 }));
           return _syncRun(0).then(function(){ return characters.length === 2 ? true : "персонажей " + characters.length; });
         });
+      });
+
+      ta("[АУД6-1 D7] _syncRun ставит пакет из файла и пишет состояние", function(){
+        var keep = PACKS, kp = localStorage.getItem(PACKS_KEY);
+        var part = { id: "p7", name: "Семь", packVersion: "1", edition: "2014", weapons: [{ name: "Клык", damage: "1к6", type: "колющий", stat: "str" }] };
+        function back() { PACKS = keep; if (kp == null) localStorage.removeItem(PACKS_KEY); else localStorage.setItem(PACKS_KEY, kp); _packsSync(); }
+        PACKS = [];
+        return withDrive([{ id: "f1", version: "1", doc: doc([C(1,"А",{ weapons: [{ name: "Клык", pack: "p7" }] })], { packParts: [part] }) }], false, function(){
+          characters = [];
+          localStorage.removeItem(SYNC_DATA_KEY);
+          return _syncRun(0).then(function(){
+            var st = _syncLoadState();
+            if (characters.length !== 1 || PACKS.length !== 1 || PACKS[0].id !== "p7") return "пакетов " + PACKS.length;
+            return !!(st.packs && st.packs.p7 && st.raw && st.raw["1"]) || "состояние: " + Object.keys(st);
+          });
+        }).then(function(v){ back(); return v; }, function(e){ back(); throw e; });
       });
 
       ta("[АУД4-2 S9] одноимённые персонажи — _syncRun завершается с вопросом, а не висит", function(){

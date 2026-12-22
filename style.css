@@ -963,14 +963,13 @@ html.glass-adjusting *::after {
    действия строки на вкладках («Записи», «Журнал»). */
 .fs-scale-reset {
   flex: 0 0 auto;
-  width: 24px; height: 24px;
+  width: 32px; height: 32px;
   padding: 0;
   background: none;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  color: var(--text-dim);
-  opacity: 0.4;
+  color: var(--home-sub);
   font-size: var(--fs-14);
   line-height: 1;
   cursor: pointer;
@@ -1003,6 +1002,7 @@ html.glass-adjusting *::after {
   transition: transform var(--t1) ease, box-shadow var(--t1) ease, border-color var(--t1) ease;
 }
 @media (hover: hover) { .accent-chip:hover { transform: scale(1.08); border-color: var(--text-dim); } }
+:root:not([data-got]) .accent-chip--got { display: none; }
 .accent-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .accent-chip.is-active {
   border-color: var(--text);
@@ -1747,7 +1747,7 @@ animation: hpCriticalPulse 1.5s ease-in-out infinite;
 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 0%, transparent); }
 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 35%, transparent); }
 }
-.status-hp .hp-max { opacity: 0.7; font-weight: var(--fw-medium); }
+.status-hp .hp-max { font-weight: var(--fw-medium); }
 .status-ac {
 background: color-mix(in srgb, var(--info) 14%, transparent);
 border-color: color-mix(in srgb, var(--info) 35%, transparent);
@@ -8262,6 +8262,11 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   max-width: 460px;
   width: 100%;
   padding: var(--sp-5, var(--sp-5)) var(--sp-5, var(--sp-5)) var(--sp-4, var(--sp-4));
+  /* длинный журнал: прокручивается середина, заголовок и кнопки всегда на экране */
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  box-sizing: border-box;
   overflow: hidden;
   box-shadow: var(--sh-2);
   transform: translateY(12px);
@@ -8300,11 +8305,11 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   font-size: var(--fs-sm);
   color: var(--home-sub);
 }
+.sw-update-header, .sw-update-btns { flex-shrink: 0; }
+.sw-update-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-right: calc(-1 * var(--sp-3)); padding-right: var(--sp-3); }
 .sw-update-changes {
   padding: var(--sp-3, var(--sp-3)) 0;
   border-top: 1px solid var(--home-rule);
-  max-height: 46vh;
-  overflow-y: auto;
 }
 .sw-changes-title {
   display: flex;
@@ -13980,6 +13985,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 }
 @media (hover: hover) { .hp-act:hover { text-decoration: underline; } }
 .hp-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:is(.hp-act, .hp-step, .btn-text, .accordion-toggle, .mob-row, .tab-help-btn--text, .theme-picker-btn, .avatar-icon-btn):active:not(:disabled) { opacity: 0.65; }
 .hp-act--dmg { color: var(--danger); }
 .hp-act--heal { color: var(--success); }
 .hp-act[disabled] { color: var(--home-sub); opacity: var(--dis-op); cursor: not-allowed; text-decoration: none; }
@@ -16722,6 +16728,8 @@ html[style*="--fs-zoom"] :is(#bgGlass, .home-art, .drawer-overlay, .confirm-moda
   width: calc(100vw / var(--fs-zoom));
   height: calc(100vh / var(--fs-zoom));
 }
+/* с адресной строкой браузера 100vh выше окна — кнопки уходили бы под край */
+html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)); }
 /* ── МАСТ-1: мастер создания персонажа ─────────────────────────── */
 .cr-progress { padding-left: var(--sp-3); margin-bottom: var(--sp-4); }
 .cr-dots { display: flex; gap: 6px; margin-bottom: var(--sp-2); }
@@ -16832,6 +16840,8 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
   :root :is(#sheet2, .s2-box) .s2-atk .s2-atk-d { min-height: 44px; }
   :root :is(#sheet2, .s2-box) .s2-die { min-width: 44px; min-height: 44px; }
   .accordion-toggle { min-height: 44px; }
+  :root :is(#sheet2, .s2-box) .s2-pip { min-width: 30px; min-height: 44px; }
+  .tab-help-row .tab-help-btn--text { display: inline-flex; align-items: center; min-height: 44px; }
   #tab-notes .notes-menu-btn { min-width: 44px; min-height: 44px; }
   .section-header-row.stats-collapse-header,
   .abil-mini-insp,
@@ -16867,7 +16877,7 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
 .rest-gain .rest-gain-mute { color: var(--home-sub); }
 .rest-gain .rest-gain-warn { color: var(--danger); font-weight: var(--fw-semibold); }
 .rest-card:not(.is-on) .rest-gain,
-.rest-card:not(.is-on) .hit-dice-section { opacity: .6; }
+.rest-card:not(.is-on) .hit-dice-section { opacity: .9; }
 .rest-card .hit-dice-section,
 .rest-card .rest-info { margin-left: calc(var(--sp-2) + var(--home-bullet) + var(--sp-3)); padding-bottom: 0; border-top: 0; }
 .rest-card .hit-dice-section h4 { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--home-sub); }
@@ -16966,6 +16976,7 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
 .page-head > .page-back { order: -1; }
 @media (max-width: 640px) {
   .settings-modal-body .accent-picker-chips { display: grid; grid-template-columns: repeat(3, 44px); gap: var(--sp-3) var(--sp-4); }
+  :root[data-got] .settings-modal-body .accent-picker-chips { grid-template-columns: repeat(5, 44px); gap: var(--sp-3) var(--sp-2); }
 }
 
 /* PLAY3-9б: телефон в ландшафте — низкая высота, панель и док не съедают экран */
@@ -17205,7 +17216,7 @@ body:not(.screen-home) #gotBg { opacity: 0.16; }
 
 :root[data-got] .home-menu { max-width: none; padding-right: 0; }
 :root[data-got] .home-menu-list { display: flex; flex-wrap: wrap; }
-:root[data-got] .home-menu-row { flex: 0 0 calc(100% - 48px); margin: 0 24px; }
+:root[data-got] .home-menu-row { flex: 0 0 calc(100% - 48px); min-width: 0; margin: 0 24px; }
 :root[data-got] .home-menu-row + .home-menu-row { border-top: 0; }
 :root[data-got] .home-menu-row--primary + .home-menu-row { border-top: 1px solid var(--got-line); }
 :root[data-got] .home-menu-item {
@@ -17619,6 +17630,11 @@ body:not(.screen-home) #gotBg { opacity: 0.16; }
     mask-image: linear-gradient(180deg, var(--got-mask) 14%, transparent 30%);
   }
 }
+/* Телефон: «Главная» и «Характеристики» — половины одной вкладки, у второй своя комната */
+@media (max-width: 899px) {
+  :root[data-got]:not([data-theme="light"]):has(#screen-character:not(.hidden) #tab-sheet.active[data-rd-view="stats"]) { --got-art: url('assets/got/room-stats-d.webp'); }
+  :root[data-got][data-theme="light"]:has(#screen-character:not(.hidden) #tab-sheet.active[data-rd-view="stats"]) { --got-art: url('assets/got/room-stats-l.webp'); }
+}
 /* ГОТ-4, круг 2 арт-критика */
 /* Справочные экраны: свой сплошной фон закрывал библиотеку */
 :root[data-got] :is(#screen-wiki, #screen-wikiclass, #screen-wikilore, #screen-dmref, #screen-itemref, #screen-spellsearch, #screen-magiccatalog, #screen-gearcatalog, #screen-books, #screen-help, #screen-monsters, #screen-builds, #screen-buildguide) { background: transparent; }
@@ -17635,13 +17651,18 @@ body:not(.screen-home) #gotBg { opacity: 0.16; }
 :root[data-got][data-theme="light"] .status-hp .hp-max,
 :root[data-got][data-theme="light"] .status-inspiration:not(.active),
 :root[data-got][data-theme="light"] :is(.class-filter-btn, .class-filter-all):not(.active) { opacity: 1; }
+/* АУД6-4 (G6): цветные подписи ближе к цвету текста — фон гравюры съедает контраст */
+:root[data-got][data-theme="light"] { --locked-bar-fg: color-mix(in srgb, var(--success) 78%, var(--got-text)); }
+:root[data-got][data-theme="light"] #tab-spells .spell-card-meta .spell-meta-school { color: color-mix(in srgb, var(--dz-c, var(--accent)) 65%, var(--got-text)); }
+:root[data-got] #tab-sheet .prof-chip-src { opacity: 1; color: color-mix(in srgb, currentColor 70%, var(--got-text)); }
+:root[data-got][data-theme="dark"] :is(.jfilter-btn.active, .tab-help-btn--text) { color: var(--accent-hi); }
 /* ГОТ-5: карточка Алхимии в хабе Ремесла — пергамент вместо тёмной вклейки */
 :root[data-got][data-theme="light"] { --craft-bg: var(--got-base); --craft-ink: var(--got-text); --craft-mute: var(--got-mute); --craft-sub: var(--got-dim); --craft-title: var(--got-text); --craft-fire: var(--accent); }
 :root[data-got][data-theme="light"] .craft-hub-card::before { background-image: url(assets/craft/fon-pk-l.webp); opacity: .5; }
 :root[data-got][data-theme="light"] .craft-hub-h { text-shadow: none; }
 /* ГОТ-5: шапка «← Назад» — без прямоугольной плашки с жёсткими краями; пергамент растушёван во все стороны */
 :root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head { background: none; isolation: isolate; }
-:root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head::before {
+:root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head:not(.party-page-head)::before {
   content: ""; position: absolute; inset: -36px -48px -32px; z-index: -1; pointer-events: none; background: var(--bg-0);
   -webkit-mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 40px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
   -webkit-mask-composite: source-in;

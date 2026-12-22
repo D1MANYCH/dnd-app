@@ -77,8 +77,9 @@
     return { ed: "14", day: 0, diff: "n", rc: "", hseed: 0, hz: true, rot: true, all: false, set: { book: false, gm: false, herb: false }, enc: "app", thin: {}, learned: {}, book: {}, bag: [], lastSet: {}, ig: null, inv: null, useq: 0, broken: false,
       eq: { sieve: false, heat: false, still: false, settle: false, mask: false, pot: "s", n: 1 }, sb: { l: 2, t: 2 }, pc: { pb: 2, mod: 2, exp: false } };
   }
-  function loadSV(o) {
+  function loadSV(o, keep) {
     var d = defaults(), k;
+    if (o && typeof craftClean === "function") o = craftClean(o);  // АУД6-2 (D5)
     if (o && typeof o === "object") {
       for (k in o) if (k !== "eq" && k !== "sb" && k !== "pc") d[k] = o[k];
       ["eq", "sb", "pc"].forEach(function (n) { var s = o[n] || {}; for (var j in s) d[n][j] = s[j]; });
@@ -94,22 +95,25 @@
     if (!d.lastSet || typeof d.lastSet !== "object") d.lastSet = {};
     d.set = { book: !!(d.set && d.set.book), gm: !!(d.set && d.set.gm), herb: !!(d.set && d.set.herb) };
     if (["app", "gm", "off"].indexOf(d.enc) < 0) d.enc = "app";
-    // отложенное «со следующей варки»: прошлая варка при перезагрузке не сохраняется — применяем сразу
-    if (["e", "n", "h"].indexOf(d.diffN) >= 0) d.diff = d.diffN;
-    if (typeof d.hzN === "boolean") d.hz = d.hzN;
-    delete d.diffN; delete d.hzN;
+    // отложенное «со следующей варки»: прошлая варка при перезагрузке не сохраняется — применяем сразу;
+    // keep — котёл с той же варкой жив, отложенное ждёт её конца (АУД6-3, K6)
+    if (!keep) {
+      if (["e", "n", "h"].indexOf(d.diffN) >= 0) d.diff = d.diffN;
+      if (typeof d.hzN === "boolean") d.hz = d.hzN;
+      delete d.diffN; delete d.hzN;
+    }
     d.day = Math.max(0, d.day | 0);
     return d;
   }
   // персонаж → SV: первый вход забирает временную Сумку прототипа (localStorage до АЛХ-9) и удаляет её
   var CHID = null;
-  function svFor(ch) {
+  function svFor(ch, keep) {
     var o = ch.craft, old = null;
     if (!o) {
       try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) { old = null; }
       if (old && typeof old === "object") { o = old; try { localStorage.removeItem(KEY); } catch (e) { /* не страшно */ } }
     }
-    var d = loadSV(o), lv = parseInt(ch.level, 10) || 1;
+    var d = loadSV(o, keep), lv = parseInt(ch.level, 10) || 1;
     d.ed = ch.edition === "2024" ? "24" : "14";
     d.pc.pb = getProficiencyBonus(lv);
     d.pc.mod = rulesStatMod(ch, "int");
@@ -121,6 +125,7 @@
   function saveSV() {
     var ch = typeof getCurrentChar === "function" ? getCurrentChar() : null;
     if (!ch || ch.id !== CHID) return;
+    if (ch.craft !== SV) { window.craftAfterSync(true); return; }  // АУД6-1 (D6): данные персонажа заменены — старое не пишем
     ch.craft = SV;
     if (typeof saveToLocal === "function") saveToLocal();
     if (typeof renderCraftHub === "function") renderCraftHub();
@@ -164,8 +169,8 @@
   function curCh() { var ch = typeof getCurrentChar === "function" ? getCurrentChar() : null; return ch && ch.id === CHID ? ch : null; }
   function condsOf(p) { var ch = curCh(); return ch ? craftConds(p, ED, craftPcOf(ch)) : []; }
   // причина серого рецепта ("" — можно): условия своей редакции (снимает «разрешено мастером»), потом золото на партию
-  function lockWhy(p) {
-    var c = condsOf(p), ch = curCh(), t = bookPlan(p, batchN());
+  function lockWhy(p, n) {
+    var c = condsOf(p), ch = curCh(), t = bookPlan(p, n || batchN());
     if (c.length && !SV.set.gm) return c.join("; ");
     if (t && ch && craftCoinsGp(ch.coins) < t.gp) return "не хватает золота: нужно " + gp(t.gp) + ", есть " + gp(craftCoinsGp(ch.coins));
     return "";
@@ -176,16 +181,19 @@
     var t = bookPlan(p, batchN());
     return !t ? "" : t.herb ? "травы вместо золота: " + daysTxt(t.days) + (batchN() > 1 ? " за ×" + batchN() : "") + " (хоумбрю)" : "по книге " + daysTxt(t.days) + " и " + gp(t.gp) + (batchN() > 1 ? " за ×" + batchN() : "") + " (" + t.src + ")";
   }
+  function setCoins(ch, nc) {
+    ch.coins = ch.coins || {};
+    for (var k in nc) { ch.coins[k] = nc[k]; var el = document.getElementById("coin-" + k); if (el) el.value = nc[k]; }
+    if (typeof updateCoinTotal === "function") try { updateCoinTotal(); } catch (e) { /* вкладка не открыта */ }
+  }
   // вышло зелье по рецепту: золото — с монет листа, дни работы двигают день Сумки (травы стареют)
   function payBook(p, n) {
-    var ch = curCh(), t = bookPlan(p, n), c = condsOf(p), nc, k;
+    var ch = curCh(), t = bookPlan(p, n), c = condsOf(p), nc;
     if (!ch || !t) return { ok: true, html: "" };
     if (c.length && !SV.set.gm) return { ok: false, html: '<p class="note">Не выполнено условие книги: ' + c.join("; ") + " — зелье не доведено.</p>" };
     nc = craftPayCoins(ch.coins, t.gp);
     if (!nc) return { ok: false, html: '<p class="note">Не хватает золота на работу по книге (' + gp(t.gp) + ") — зелье не доведено.</p>" };
-    ch.coins = ch.coins || {};
-    for (k in nc) { ch.coins[k] = nc[k]; var el = document.getElementById("coin-" + k); if (el) el.value = nc[k]; }
-    if (typeof updateCoinTotal === "function") try { updateCoinTotal(); } catch (e) { /* вкладка не открыта */ }
+    setCoins(ch, nc);
     var r = craftAdvance(SV, t.days), x = [];
     if (r.wilted.length) x.push("завяло: " + r.wilted.join(", "));
     if (r.spoiled.length) x.push("испортилось: " + r.spoiled.join(", "));
@@ -747,6 +755,7 @@
     }
     if (ev.broken) { SV.broken = true; saveSV(); s += "; провал на 5+ — <b>набор повреждён</b>"; }
     hzLog(s + ".");
+    hzToSheet(ev);
     FX.txt.push({ u: u, s: fx, col: col, t0: now() }); ripple(u, col, 2.4, 0.8); burst(u, col, 16, 3.4);
     wait(650, function (ok) {
       if (!ok) { done(true); return; }
@@ -754,12 +763,34 @@
       done(false);
     });
   }
+  // АУД6-3 (K2): урон — в хиты листа (сопротивления, временные хиты, отмена — quickHP), «Отравлен» — в состояния
+  function hzToSheet(ev) {
+    var ch = curCh();
+    if (!ch) return;
+    if (ev.dmg > 0 && typeof quickHP === "function") quickHP(-ev.dmg, "Котёл алхимика: " + ev.name, { type: ev.dmgType });
+    if (ev.poisoned && (ch.conditions || []).indexOf("poisoned") < 0 && typeof toggleCondition === "function") toggleCondition("poisoned");
+  }
+  // починка: ½ цены набора алхимика (50 зм) и день работы
+  var FIXGP = 25;
+  function repairKit() {
+    var ch = curCh(), nc = ch && craftPayCoins(ch.coins, FIXGP);
+    if (!nc) return;
+    setCoins(ch, nc); SV.broken = false;
+    var r = craftAdvance(SV, 1), x = [];
+    if (r.wilted.length) x.push("завяло: " + r.wilted.join(", "));
+    if (r.spoiled.length) x.push("испортилось: " + r.spoiled.join(", "));
+    if (PU && !stOf(PU)) { PU = ""; pick = -1; }
+    saveSV(); fillRc(); renderShelf(); update();
+    if (window.AppLog) AppLog.action("craft", "починка набора: " + gp(FIXGP) + ", день " + r.day);
+    if (typeof showToast === "function") showToast("Набор починен: " + gp(FIXGP) + " и\u00a01\u00a0день" + (x.length ? "; " + x.join("; ") : ""), "success");
+  }
   function renderHz() {
     var el = K("hzlog");
     if (!el) return;
     if (SV.broken) {
-      el.innerHTML = '<p><b>Набор повреждён</b> — варить нельзя. Починка — ½ цены набора и 1 день.</p><button type="button" class="act" id="kt-repair">Починить набор</button>';
-      K("repair").onclick = function () { SV.broken = false; saveSV(); renderHz(); update(); };
+      var ch = curCh(), poor = !ch || !craftPayCoins(ch.coins, FIXGP);
+      el.innerHTML = '<p><b>Набор повреждён</b> — варить нельзя. Починка — ½ цены набора (' + gp(FIXGP) + ") и 1 день." + (poor ? " Не хватает золота: есть " + gp(craftCoinsGp(ch && ch.coins)) + "." : "") + '</p><button type="button" class="act" id="kt-repair"' + (poor ? " disabled" : "") + ">Починить набор</button>";
+      K("repair").onclick = repairKit;
       return;
     }
     el.innerHTML = HLOG.length && !B.done ? "<p>" + HLOG[HLOG.length - 1] + '</p><p class="note">За варку: урон ' + B.dmg + (B.poisoned ? " · «Отравлен»" : "") + " · провалов " + B.hf + "</p>" : "";
@@ -792,7 +823,7 @@
   function doPour() {
     if (SV.set.book) { bookPour(); return; }
     if (B.done || BUSY || SV.broken) return;
-    SV.lastSet[ED] = B.steps.slice(); saveSV(); NBRUN = 0; nbBtn();
+    if (!isH()) SV.lastSet[ED] = B.steps.slice(); saveSV(); NBRUN = 0; nbBtn();
     var gen = GEN, o = pourCalc();
     BUSY = true; update();
     flask = { q: o.q, t0: now(), col: o.col, unk: o.unk }; swirl(TU(P));
@@ -806,7 +837,7 @@
   }
   function hzSum(o) {
     var h = "", n = batchN();
-    if (HLOG.length) h += '<div class="hzsum"><p class="lbl">Опасные зоны за варку</p><ul>' + HLOG.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ul><p class="note">Итого: урон <b>' + B.dmg + "</b> — в хиты листа" + (B.poisoned ? " · «Отравлен» — в трекер состояний" : "") + " · провалов " + B.hf + (B.broken ? " · набор повреждён: починка ½ цены набора, 1 день" : "") + ".</p></div>";
+    if (HLOG.length) h += '<div class="hzsum"><p class="lbl">Опасные зоны за варку</p><ul>' + HLOG.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ul><p class="note">Итого: урон <b>' + B.dmg + "</b>" + (B.dmg ? " — учтён в хитах листа" : "") + (B.poisoned ? " · «Отравлен» отмечен в состояниях, после короткого отдыха снимите" : "") + " · провалов " + B.hf + (B.broken ? " · набор повреждён: починка ½ цены набора, 1 день" : "") + ".</p></div>";
     if (o.q && SV.rc && n > 1) h += '<p class="note">Партия ×' + n + " (котёл " + CRAFT_POTS[SV.eq.pot].n + "): " + n + " " + plural(n, "доза", "дозы", "доз") + "; дни и золото по книге × " + n + ", ингредиенты × " + n + " — " + gp(ST.cost * n) + ".</p>";
     return h;
   }
@@ -817,12 +848,19 @@
     if (!ch || ch.id !== CHID || !p || n < 1) return "";
     var inv = ch.inventory || (ch.inventory = {}), L = inv.potion || (inv.potion = []);
     var name = p.n + (probe ? " (проба)" : ""), it = null, i;
-    for (i = 0; i < L.length; i++) if (L[i] && L[i].name === name) { it = L[i]; break; }
+    for (i = 0; i < L.length; i++) if (L[i] && L[i].name === name && (!/качество «/.test(L[i].desc || "") || L[i].desc.indexOf("качество «" + QN[q] + "»") >= 0)) { it = L[i]; break; }
     if (it) it.qty = (parseInt(it.qty, 10) || 0) + n;
     else L.push({ name: name, qty: n, weight: 0.5, desc: "Сварено в котле, качество «" + QN[q] + "»" + (q === 3 ? ", мастерская работа" : "") + ". Эффект: " + craftEffect(p, probe, ED) + "." });
     if (typeof saveToLocal === "function") saveToLocal();
     if (window.AppLog) AppLog.action("craft", "в инвентарь: " + name + " ×" + n);
     return '<p class="note">В инвентарь: «' + esc(name) + "» ×" + n + ".</p>";
+  }
+  // возврат сырья по качеству (Р-2): провал ½, 10 % или 25 % цены трав всей партии
+  function refund(q) {
+    var ch = curCh(), g = craftR2(ST.cost * batchN() * (q === 3 ? 0.25 : q === 2 ? 0.1 : 0.5));
+    if (!ch) return 0;
+    if (g > 0) { setCoins(ch, craftAddCoins(ch.coins, g)); saveSV(); }
+    return g;
   }
   function showResult(o) {
     B.done = true;
@@ -833,13 +871,16 @@
       if (LIST[o.j].c) { igMark("f", LIST[o.j].c); igZ(LIST[o.j].c, pid); }
       saveSV();
     }
-    var trial = !SV.rc, cons, ix = identAfterPour(o);
+    var trial = !SV.rc, cons, backG = 0, ix = identAfterPour(o);
     if (o.q && o.j >= 0 && !o.unk) {
       var pb = trial ? { ok: true, html: "" } : payBook(LIST[o.j], batchN());
-      ix.html = (ix.html || "") + pb.html + (pb.ok ? giveInv(LIST[o.j], trial ? 1 : batchN(), o.q, trial) : "");
+      ix.html = (ix.html || "") + pb.html + (pb.ok ? giveInv(LIST[o.j], batchN(), o.q, trial) : "");
+      // АУД6-3 (K4): работа не оплачена — зелье ждёт среди проб
+      if (!pb.ok) { var w = bagPut(LIST[o.j], o.q, false, true); ix.html += '<p class="note">Зелье ждёт среди проб: выполните условие и заберите.</p>'; ix.btn = '<button type="button" class="act" data-ident="' + w.u + '">Доплатить и забрать</button>'; }
+      if (!trial && o.q > 1) backG = refund(o.q);
     }
-    if (!o.q) cons = o.j >= 0 || SV.rc ? "Ингредиенты испорчены: теряется ½ их стоимости — " + gp(ST.cost / 2) + "." : "Пробная варка: только ингредиенты и 1 час (моё). Ингредиенты испорчены — теряется ½ их стоимости.";
-    else cons = ix.cons || ["", "Зелье по книге.", "Возврат 10 % сырья монетами.", "Возврат 25 % сырья и метка «мастерская работа»."][o.q];
+    if (!o.q) { backG = refund(0); cons = (o.j >= 0 || SV.rc ? "" : "Пробная варка: только ингредиенты и 1 час (моё). ") + "Ингредиенты испорчены." + (backG ? " Возвращена ½ их стоимости: " + gp(backG) + " — в монеты листа." : ""); }
+    else cons = ix.cons || ["", "Зелье по книге.", "Возврат 10 % сырья: " + gp(backG) + " — в монеты листа.", "Возврат 25 % сырья: " + gp(backG) + " — в монеты листа, и метка «мастерская работа»."][o.q];
     var r = K("result");
     r.setAttribute("data-q", String(o.q));
     r.innerHTML = '<p class="qword">' + QN[o.q] + '</p><p class="pname">' + o.name + "</p>" + o.why.map(function (w) { return "<p>" + w + "</p>"; }).join("") + (ix.html || "") + hzSum(o) +
@@ -876,11 +917,17 @@
   function nbPast() {
     if (isH()) return null;
     var rj = recJ(), e = rj >= 0 ? bookEd()[SV.rc] : null, l = SV.lastSet[ED];
-    if (e && e.best) return { st: e.best.steps, t: LIST[rj].n };
+    if (e && e.best && !e.best.h) return { st: e.best.steps, t: LIST[rj].n };
     return l && l.length ? { st: l, t: "прошлая варка" } : null;
   }
+  // горелки или сита нет — снять пометку с трав на нити, вернуть, чего не хватило
+  function nbStrip() {
+    var h = false, s = false;
+    NQ.forEach(function (x) { if (x.h && !SV.eq.heat) { x.h = false; h = true; } if (x.s && !SV.eq.sieve) { x.s = false; s = true; } });
+    return h || s ? "Нет " + [h ? "горелки" : "", s ? "сита" : ""].filter(Boolean).join(" и ") + " — метка пройдёт иначе." : "";
+  }
   function nbFill() {
-    var p = nbPast(), miss = {}, wilt = false, T = FT();
+    var p = nbPast(), miss = {}, wilt = false, noEq, T = FT();
     if (!p) return;
     NQ = []; NBS = -1;
     p.st.forEach(function (st) {
@@ -894,7 +941,8 @@
       NQ.push(x);
     });
     var m = Object.keys(miss);
-    NBNOTE = m.length ? "Не хватает: " + m.map(function (k) { return k + " ×" + miss[k]; }).join(", ") + "." : wilt ? "Есть вялые травы — метка пройдёт иначе." : "";
+    noEq = nbStrip();
+    NBNOTE = (m.length ? "Не хватает: " + m.map(function (k) { return k + " ×" + miss[k]; }).join(", ") + "." : wilt ? "Есть вялые травы — метка пройдёт иначе." : "") + (noEq ? " " + noEq : "");
     nbRender(); nbScroll();
   }
   function nbAdd(nm, u) { NQ.push({ nm: nm, u: u, m: false, h: false, s: false }); NBS = -1; NBNOTE = ""; nbRender(NQ.length - 1); nbScroll(); }
@@ -966,6 +1014,7 @@
     if (BUSY) return;
     NBOPEN = true; NBS = -1; NBNOTE = "";
     NQ = NQ.filter(function (x) { return !x.nm || !x.u || stOf(x.u); });
+    NBNOTE = nbStrip();
     K("nb").hidden = false; nbInert(true);
     nbRender(); K("nbback").focus();
   }
@@ -1065,11 +1114,12 @@
   function bagEd() { return SV.bag.filter(function (s) { return s.ed === ED && potById(s.id); }); }
   function guessText(p) { return "Тянет к «" + SECT[p.s] + "» (" + CRAFT_SDESC[p.s] + "), " + FARN[p.ring] + " — кольцо " + p.ring + ", " + RINGN[p.ring] + "."; }
   // запись в Книгу: лучший состав — выше качество, при равном — меньше действий
-  function bookNote(p, steps, q, acts) {
+  function bookNote(p, steps, q, acts, hard) {
     var b = bookEd(), e = b[p.id] || (b[p.id] = { brews: 0, best: null, note: "" });
     e.brews++;
-    var better = !e.best || q > e.best.q || (q === e.best.q && acts < e.best.acts);
-    if (better) e.best = { steps: steps.slice(), q: q, acts: acts };
+    // на трудном карта случайная: такой состав не вытесняет записанный на постоянной карте (АУД6-6, N2)
+    var was = !!(e.best && e.best.h), better = !e.best || (was !== !!hard ? was : q > e.best.q || (q === e.best.q && acts < e.best.acts));
+    if (better) { e.best = { steps: steps.slice(), q: q, acts: acts }; if (hard) e.best.h = true; }
     saveSV();
     return better;
   }
@@ -1079,21 +1129,28 @@
     s.name = true; s.how = how;
     if (learned().indexOf(p.id) < 0) learned().push(p.id);
     var b = bookEd();
-    if (!b[p.id] || !b[p.id].best) bookNote(p, s.steps, s.q, s.acts);
+    if (!b[p.id] || !b[p.id].best) bookNote(p, s.steps, s.q, s.acts, s.h);
     saveSV(); FOGK = ""; MAPK = ""; fillRc(); renderProbes(); update();
   }
+  // зелье в пробы: n — доз, pay — на сколько доз оплата работы (0 — проба, платить не за что)
+  function bagPut(p, q, trial, name) {
+    var n = batchN(), s = { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ed: ED, id: p.id, dose: trial ? "проба" : "доза", n: n, pay: trial ? 0 : n, steps: B.steps.slice(), q: q, acts: B.acts, h: isH(), guess: name || SV.diff === "e", gTry: false, kTry: false, name: name };
+    SV.bag.push(s); saveSV(); renderProbes();
+    return s;
+  }
+  function probesTxt(n) { return n > 1 ? "Вышло " + n + " " + plural(n, "проба", "пробы", "проб") + " — дозы вдвое слабее" : "Вышла проба — доза вдвое слабее"; }
+  function dosesOf(s) { return Math.max(1, s.n | 0); }
   // исход разлива → проба в Сумке или запись в Книге
   function identAfterPour(o) {
     if (o.j == null || o.j < 0 || !o.q) return {};
     var p = LIST[o.j], trial = !SV.rc;
     if (o.unk) {
-      var s = { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ed: ED, id: p.id, dose: trial ? "проба" : "доза", steps: B.steps.slice(), q: o.q, acts: B.acts, guess: SV.diff === "e", gTry: false, kTry: false, name: false };
-      SV.bag.push(s); saveSV(); renderProbes();
-      return { cons: trial ? "Пробная варка: только ингредиенты и 1 час (моё). Вышла проба — доза вдвое слабее; лежит среди проб, пока не опознаете." : "Выходит полная доза неизученного зелья; лежит среди проб, пока не опознаете.",
+      var s = bagPut(p, o.q, trial, false), n = dosesOf(s);
+      return { cons: trial ? "Пробная варка: только ингредиенты и 1 час (моё). " + probesTxt(n) + "; " + (n > 1 ? "лежат" : "лежит") + " среди проб, пока не опознаете." : (n > 1 ? "Вышло " + n + " " + plural(n, "полная доза", "полные дозы", "полных доз") : "Вышла полная доза") + " неизученного зелья; лежит среди проб, пока не опознаете. Дни и золото по книге спишутся, когда заберёте в инвентарь.",
         html: s.guess ? "<p>Догадка по составу: " + guessText(p) + "</p>" : "", btn: '<button type="button" class="act" data-ident="' + s.u + '">Опознать</button>' };
     }
-    var better = bookNote(p, B.steps, o.q, B.acts), e = bookEd()[p.id];
-    return { cons: trial ? "Пробная варка известного зелья: только ингредиенты и 1 час (моё); вышла проба — доза вдвое слабее." : "",
+    var better = bookNote(p, B.steps, o.q, B.acts, isH()), e = bookEd()[p.id];
+    return { cons: trial ? "Пробная варка известного зелья: только ингредиенты и 1 час (моё). " + probesTxt(batchN()) + "." : "",
       html: '<p class="note">Книга: «' + p.n + "» — варок " + e.brews + (better ? ", состав записан как лучший" : "") + '.</p><button type="button" class="act" data-bk="' + p.id + '">В Книге →</button>' };
   }
   function renderProbes() {
@@ -1114,28 +1171,37 @@
     if (sheetBack && sheetBack.isConnected) sheetBack.focus();
   }
   function say(h) { K("idlog").innerHTML = h; }
+  // опознанное зелье — в инвентарь; за полную дозу по книге платят здесь (АУД6-3, K3 и K4)
+  function takeRow(s) {
+    if (!s.name || s.gone) return "";
+    var p = potById(s.id), pn = s.dose === "проба" ? 0 : s.pay || dosesOf(s), t = pn ? bookPlan(p, pn) : null, w = pn ? lockWhy(p, pn) : "";
+    return '<p class="note">' + (t ? "Работа по книге: " + daysTxt(t.days) + (t.gp ? " и " + gp(t.gp) : "") + (pn > 1 ? " за ×" + pn : "") + "." : "") + (w ? ' <span class="off">Нельзя: ' + w + ".</span>" : "") +
+      '</p><p><button type="button" class="act" data-p="take"' + (w ? " disabled" : "") + ">" + (t && t.gp ? "Доплатить и забрать" : "В инвентарь") + "</button></p>";
+  }
   function renderSheet() {
     var s = SS, L, body = K("idbody");
     if (!s) {
       L = bagEd(); K("idh").textContent = "Пробы";
       body.innerHTML = L.length ? '<ul class="idps">' + L.map(function (x) {
         var p = potById(x.id);
-        return '<li class="idp"><span class="idn">' + (x.name ? p.n : "Непонятное зелье") + "</span><small>" + x.dose + " · " + QN[x.q].toLowerCase() + (!x.name && x.guess ? " · тянет к «" + SECT[p.s] + "», кольцо " + p.ring : "") + " · " + chips(x.steps) + "</small>" +
-          (x.name ? '<button type="button" class="act" data-drop="' + x.u + '">Выбросить</button>' : '<button type="button" class="act" data-ident="' + x.u + '">Опознать</button>') + "</li>";
+        return '<li class="idp"><span class="idn">' + (x.name ? p.n : "Непонятное зелье") + "</span><small>" + x.dose + (dosesOf(x) > 1 ? " ×" + dosesOf(x) : "") + " · " + QN[x.q].toLowerCase() + (!x.name && x.guess ? " · тянет к «" + SECT[p.s] + "», кольцо " + p.ring : "") + " · " + chips(x.steps) + "</small>" +
+          (x.name ? '<span class="idb"><button type="button" class="act" data-ident="' + x.u + '">Забрать</button><button type="button" class="act" data-drop="' + x.u + '">Выбросить</button></span>' : '<button type="button" class="act" data-ident="' + x.u + '">Опознать</button>') + "</li>";
       }).join("") + "</ul>" : '<p class="note">Пусто. Проба выходит, если варить без рецепта и разлить в тумане.</p>';
       return;
     }
-    var p = potById(s.id), dc = CRAFT_IDENT_DC[SV.diff], kb = kitBonus(), used = !!s.gone;
+    var p = potById(s.id), dc = CRAFT_IDENT_DC[SV.diff], kb = kitBonus(), used = !!s.gone, full = s.dose !== "проба", dn = dosesOf(s);
+    // опознанную полную дозу сначала забирают: иначе её выпили бы, не заплатив за работу
+    var hold = s.name && full && !used, hw = hold ? "сначала заберите в инвентарь" : "";
     K("idh").textContent = "Опознание";
     var guess = s.name || s.guess ? '<p class="idg">' + guessText(p) + "</p>" : dc.guess ? '<p class="idg">Догадка по составу: Инт с набором, Сл ' + dc.guess + "." + (s.gTry ? " Уже пробовали — состав больше ничего не подскажет." : "") + "</p>" : "";
     var row = function (id, name, cost, what, btn, dis, why) {
       return '<li class="idp"><span class="idn">' + name + "</span><small>" + cost + " · " + what + (why ? ' · <span class="off">' + why + "</span>" : "") + '</small><button type="button" class="act" data-p="' + id + '"' + (dis ? " disabled" : "") + ">" + btn + "</button></li>";
     };
-    body.innerHTML = '<p class="idt">' + (s.name ? p.n : "Непонятное зелье") + '</p><p class="note">' + (s.name ? SECT[p.s] + " · кольцо " + p.ring + " · " : "") + (s.dose === "проба" ? "проба (доза вдвое слабее)" : "полная доза") + " · " + QN[s.q].toLowerCase() + " · состав: " + chips(s.steps) + "</p>" + guess +
+    body.innerHTML = '<p class="idt">' + (s.name ? p.n : "Непонятное зелье") + '</p><p class="note">' + (s.name ? SECT[p.s] + " · кольцо " + p.ring + " · " : "") + (full ? "полная доза" : "проба (доза вдвое слабее)") + (dn > 1 ? " ×" + dn : "") + " · " + QN[s.q].toLowerCase() + " · состав: " + chips(s.steps) + "</p>" + takeRow(s) + guess +
       (!s.name && !s.guess && dc.guess && !s.gTry ? '<p><button type="button" class="act" data-p="guess">Догадка: к20 + ' + kb + "</button></p>" : "") +
       '<ul class="idps">' + row("kit", "Проверка набора", dc.name ? "Инт с набором, Сл " + dc.name : "на трудном — нельзя", "название, проба цела", "к20 + " + kb, s.name || !dc.name || s.kTry, s.kTry && !s.name ? "уже пробовали" : "") +
-      row("sip", "Глоток", "проба тратится", "название и эффект пробы на пьющем", "Глотнуть", used, "") +
-      row("throw", "Бросить, нанести, дать существу", "проба тратится", "видимый эффект — название; незаметный — «ничего видимого»", "Применить", used, "") +
+      row("sip", "Глоток", "проба тратится", "название и эффект пробы на пьющем", "Глотнуть", used || hold, hw) +
+      row("throw", "Бросить, нанести, дать существу", "проба тратится", "видимый эффект — название; незаметный — «ничего видимого»", "Применить", used || hold, hw) +
       row("spell", "«Опознание» или короткий отдых", "ячейка 1 круга или ритуал 10 минут; короткий отдых в контакте", "название, проба цела", "Опознать", s.name || used, "") + "</ul>" +
       (s.name ? '<p class="note">Место открыто на карте, зелье — в списке рецептов, состав записан в Книгу.</p><p><button type="button" class="act" data-bk="' + p.id + '">В Книге →</button></p>' : "") +
       (bagEd().length > 1 || used ? '<p><button type="button" class="act" data-list="1">← Все пробы</button></p>' : "");
@@ -1144,8 +1210,14 @@
     var s = SS;
     if (!s) return;
     var p = potById(s.id), dc = CRAFT_IDENT_DC[SV.diff], b = kitBonus(), pr = s.dose === "проба", r, t;
-    var consume = function () { s.gone = true; SV.bag = SV.bag.filter(function (x) { return x !== s; }); saveSV(); renderProbes(); };
-    if (a === "guess") {
+    var drop = function () { s.gone = true; SV.bag = SV.bag.filter(function (x) { return x !== s; }); saveSV(); renderProbes(); };
+    var consume = function () { if (dosesOf(s) > 1) { s.n = dosesOf(s) - 1; saveSV(); renderProbes(); } else drop(); };
+    if (a === "take") {
+      if (!s.name || s.gone || !curCh()) return;
+      var pb = pr ? { ok: true, html: "" } : payBook(p, s.pay || dosesOf(s));
+      if (pb.ok) { t = giveInv(p, dosesOf(s), s.q, pr); drop(); fillRc(); update(); }
+      renderSheet(); say(pb.html + (pb.ok ? t : ""));
+    } else if (a === "guess") {
       r = d20(); t = r + b; s.gTry = true; if (t >= dc.guess) s.guess = true; saveSV(); renderSheet(); renderProbes();
       say("Догадка: к20 " + r + " + " + b + " = <b>" + t + "</b> против Сл " + dc.guess + " — " + (s.guess ? "вышло. " + guessText(p) : "не вышло: состав ни о чём не говорит."));
     } else if (a === "kit") {
@@ -1251,6 +1323,7 @@
   // «По записи» (spec «Сложность»): лёгкий — качество записи, обычный — на ступень ниже лучшего, не ниже «Годного», трудный — нет
   function autoBtn(p, e) {
     if (!e || !e.best || isH()) return "";
+    if (e.best.h) return '<small class="off">состав с «Трудного»: там карта другая, повторить нельзя</small>';
     var lock = (p.c && !catHas(p)) || !!lockWhy(p);
     return '<button type="button" class="act" data-auto="' + p.id + '"' + (lock ? " disabled" : "") + ">По записи · " + QN[craftAutoQ(SV.diff, e.best.q)].toLowerCase() + "</button>" +
       (p.c && !catHas(p) ? '<small class="off">нужен катализатор: ' + p.c + "</small>" : "");
@@ -1258,7 +1331,7 @@
   function bkSay(id, h) { BKSAY = { id: id, h: h }; bkRender(); }
   function brewAuto(id, force) {
     var p = potById(id), e = bookEd()[id];
-    if (!p || !e || !e.best || isH() || (BUSY && !B.done)) return;
+    if (!p || !e || !e.best || e.best.h || isH() || (BUSY && !B.done)) return;
     if (SV.broken) { bkSay(id, '<p class="bk-say">Набор повреждён — сначала почините набор алхимика.</p>'); return; }
     if (B.steps.length && !B.done && !force) {
       bkSay(id, '<p class="bk-say">В котле уже варится. Если варить по записи, начатое варево пропадёт вместе с травами.</p><div class="row"><button type="button" class="act" data-say="1">Оставить</button><button type="button" class="act" data-auto="' + id + '" data-force="1">Вылить и варить по записи</button></div>');
@@ -1439,6 +1512,9 @@
     renderHz();
     var bs = SCR.querySelectorAll(".ctl button"), i;
     for (i = 0; i < bs.length; i++) { var id = bs[i].id.replace("kt-", ""); bs[i].disabled = B.done || (id === "drop" && (pick < 0 || !pickIng())) || !canUse(id); }
+    // партия и котёл не меняются посреди варки (АУД6-3, K5)
+    var lk = stBrew();
+    ["batch", "pot"].forEach(function (k) { var L = K(k).querySelectorAll("button"), j; for (j = 0; j < L.length; j++) { L[j].disabled = lk; L[j].title = lk ? "Меняется между варками" : ""; } });
     var fc = forecast(), fe = K("fc");
     fe.textContent = fc; fe.setAttribute("data-q", /провал|мутное/.test(fc) ? "0" : "1");
     var rj = recJ(), rl = K("rcline");
@@ -1528,7 +1604,12 @@
         else update();
       };
     });
-    K("starter").onclick = function () { SV.inv = craftStarter(); pick = -1; PU = ""; igScan(); renderShelf(); update(); };
+    K("starter").onclick = function () {
+      showConfirmModal("Добавить стартовую сумку?", "Травы стартового набора лягут к\u00a0тем, что уже есть в\u00a0Сумке.", function () {
+        craftAddStarter(SV); pick = -1; PU = ""; igScan(); saveSV(); renderShelf(); update();
+        showToast("Стартовый набор добавлен в\u00a0Сумку", "success");
+      }, "Добавить", { danger: false, icon: "plus" });
+    };
     K("restart").onclick = function () { resetAll(); };
     syncSettings();
   }
@@ -1633,6 +1714,12 @@
     if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
     return o;
   }
+  // потеря WebGL: пока контекста нет, рисует запасной слой; вернулся — собираем заново (АУД6-3, K9)
+  var GLLOST = [];
+  function glWatch(c, set) {
+    c.addEventListener("webglcontextlost", function (e) { e.preventDefault(); if (GLLOST.indexOf(c) < 0) GLLOST.push(c); set(false); });
+    c.addEventListener("webglcontextrestored", function () { GLLOST = GLLOST.filter(function (x) { return x !== c; }); set(null); });
+  }
   function glOk() {
     if (GL !== null) return !!GL;
     GL = false;
@@ -1653,6 +1740,7 @@
       var kn = [];
       for (var i = 0; i < 18; i++) kn.push([0.56, 0.65, 0.75][i % 3]);
       GL = { c: c, gl: gl, u: u, ks: new Float32Array(ks), kn: new Float32Array(kn), kh: null };
+      glWatch(c, function (v) { GL = v; MAPK = ""; STW = null; });
     } catch (e) { GLERR = String(e.message); if (window.console) console.warn("WebGL жидкость выключена:", e.message); GL = false; }
     return !!GL;
   }
@@ -1709,6 +1797,7 @@
       var u = {};
       ["uR", "uO", "uRc", "uH", "uT", "uF", "uL"].forEach(function (k) { u[k] = gl.getUniformLocation(pr, k); });
       GF = { c: c, gl: gl, u: u };
+      glWatch(c, function (v) { GF = v; });
     } catch (e) { if (window.console) console.warn("WebGL огонь выключен:", e.message); GF = false; }
     return !!GF;
   }
@@ -2184,7 +2273,8 @@
       if (k === p.c) { igMark("f", k); igZ(k, p.id); } else { igMark("f", k); igMark("u", k); igZ(k, p.id); }
     }
     resetAll(); B.done = true;
-    var e = bookEd()[p.id]; if (e) e.brews++;
+    var bk = bookEd(), e = bk[p.id] || (bk[p.id] = { brews: 0, best: null, note: "" });
+    e.brews++;
     saveSV(); renderShelf();
     var r = K("result");
     r.setAttribute("data-q", "1");
@@ -2320,8 +2410,9 @@
     var ch = typeof getCurrentChar === "function" ? getCurrentChar() : null;
     if (!ch) return false;
     var other = ch.id !== CHID, ed = SV.ed;
-    SV = svFor(ch); PC = SV.pc; CHID = ch.id;
+    SV = svFor(ch, built && !other); PC = SV.pc; CHID = ch.id;
     if (!built) return true;
+    if (SHOPEN) closeSheet();  // лист пробы держит запись прежней Сумки (АУД6-6, N3)
     if (other || ed !== SV.ed) {
       pick = -1; PU = ""; NQ = []; setEd(SV.ed); FOGK = ""; MAPK = "";
       fillRc(); bindSettings(); igScan(); renderShelf(); renderProbes(); resetAll();
@@ -2333,8 +2424,8 @@
   function warmPics() {
     if (warmed || !("serviceWorker" in navigator) || !navigator.serviceWorker.controller || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
     warmed = true;
-    var de = document.documentElement, fl = de.hasAttribute("data-got") && de.getAttribute("data-theme") === "light" ? "-l" : "";
-    var L = ["fon-les-pk", "fon-les", "fon-pk", "fon-sumka-pk", "fon-sumka", "fon-tel"].map(function (n) { return n + fl; }).concat(["kolba-bad", "kolba-ok", "mesta/gorod", "mesta/lavka"]), i, t;
+    var F = ["fon-kniga-pk", "fon-kniga", "fon-les-pk", "fon-les", "fon-pk", "fon-sumka-pk", "fon-sumka", "fon-tel"];
+    var L = F.concat(document.documentElement.hasAttribute("data-got") ? F.map(function (n) { return n + "-l"; }) : [], ["kolba-bad", "kolba-ok", "mesta/gorod", "mesta/lavka"]), i, t;
     for (i = 1; i <= 64; i++) L.push("ig/" + (i < 10 ? "0" : "") + i);
     CRAFT_TER.forEach(function (x) { for (t = 1; t <= 5; t++) L.push("mesta/" + x.id + "-" + t); });
     var go = function () { L.forEach(function (n) { fetch("assets/craft/" + n + ".webp").catch(function () {}); }); };
@@ -2349,6 +2440,19 @@
     requestAnimationFrame(fitRc);
     startLoop();
     if (typeof window.craftEnvResume === "function") window.craftEnvResume();
+  };
+  // АУД6-1 (D6): синхронизация заменила персонажа. Ремесло то же — варка идёт дальше; другое — котёл с нуля по новым данным
+  window.craftAfterSync = function (visible) {
+    if (!CHID) return;
+    var ch = typeof getCurrentChar === "function" ? getCurrentChar() : null;
+    if (!ch || ch.id !== CHID) { CHID = null; return; }
+    if (ch.craft === SV) return;
+    if (syncHashChar(ch.craft) === syncHashChar(SV)) { ch.craft = SV; return; }
+    CHID = null;
+    if (!visible || !built) return;
+    bindChar(); update();
+    if (typeof window.craftEnvRefresh === "function") window.craftEnvRefresh();
+    if (typeof showToast === "function") showToast("Сумка и\u00a0Книга обновлены с\u00a0другого устройства — варка начата заново", "info");
   };
   // после долгого отдыха (app-hp.js): Сумка того же персонажа уже изменена в char.craft
   window.craftUiRefresh = function () {

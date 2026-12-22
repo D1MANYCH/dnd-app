@@ -360,6 +360,25 @@ function craftCases(t, group) {
     return bad.length ? bad.slice(0, 8).join(', ') : true;
   });
 
+  t("АУД6-3 K7: дни работы старят травы, но в пути не собирают", function () {
+    var cs = { ed: '14', diff: 'n', day: 2, inv: [{ u: 'a', nm: 'Подорожник', n: 1, age: 0 }], env: { road: true, rt: 'les', pace: 's' } }, r = craftAdvance(cs, 30);
+    return r.day === 32 && cs.inv.length === 0 && !cs.env.rl && !cs.env.log ? true : JSON.stringify(cs);
+  });
+
+  t("АУД6-3 K1: стартовый набор добавляется к Сумке, метки стопок не повторяются", function () {
+    var cs = { diff: 'n', useq: 4, inv: craftStarter() }, sum = function (L) { return L.reduce(function (a, s) { return a + s.n; }, 0); }, n0 = sum(cs.inv);
+    cs.inv.push({ u: 'g4', nm: 'Подорожник', n: 7, age: 2 });
+    craftAddStarter(cs);
+    var u = cs.inv.map(function (s) { return s.u; });
+    if (sum(cs.inv) !== n0 * 2 + 7) return "трав " + sum(cs.inv);
+    return u.every(function (x, i) { return u.indexOf(x) === i; }) ? true : "повтор меток";
+  });
+
+  t("АУД6-3 K2: возврат сырья монетами", function () {
+    var c = craftAddCoins({ gp: 3, sp: 9, pp: 1 }, 2.57);
+    return c.gp === 5 && c.sp === 14 && c.cp === 7 && c.pp === 1 && c.ep === 0 ? true : JSON.stringify(c);
+  });
+
   group("Знания и опознание");
 
   t("Обычные известны сразу, редкие — после находки и броска; лёгкий — всё", function () {

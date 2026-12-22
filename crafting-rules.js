@@ -438,13 +438,18 @@ function craftRest(inv, T) {
   var keep = craftMerge(inv.filter(function (s) { return craftFresh(s, T) !== 2; }), T);
   return { inv: keep, wilted: wilted, spoiled: spoiled };
 }
+// день Сумки: травы стареют, календарь +1
+function craftDay(cs) {
+  var r = craftRest(cs.inv, craftFreshTable(cs.diff, cs.rot !== false));
+  cs.inv = r.inv;
+  cs.day = (cs.day | 0) + 1;
+  return r;
+}
 // АЛХ-9: долгий отдых персонажа (А-10: отдых = день) — травы стареют, испорченное пропадает; cs = char.craft
 // АЛХ-10б: ch — лист персонажа; в режиме «В пути» после старения — бросок сбора за день
 function craftLongRest(cs, ch, rnd) {
   if (!cs || typeof cs !== 'object' || !Array.isArray(cs.inv)) return { wilted: [], spoiled: [], day: 0, road: null };
-  var r = craftRest(cs.inv, craftFreshTable(cs.diff, cs.rot !== false)), ed = cs.ed === '24' ? '24' : '14';
-  cs.inv = r.inv;
-  cs.day = (cs.day | 0) + 1;
+  var r = craftDay(cs), ed = cs.ed === '24' ? '24' : '14';
   var road = craftRoadDay(cs, craftGatherCheck(craftGatherPc(ch), ed), ed, rnd);
   return { wilted: r.wilted, spoiled: r.spoiled, day: cs.day, road: road };
 }
@@ -453,6 +458,11 @@ function craftStarter() {
   var inv = [];
   CRAFT_START.forEach(function (a, i) { inv.push({ u: 's' + i, nm: a[0], n: a[1], age: a[2] || 0, sel: !!a[3], src: 'стартовый набор' }); });
   return inv;
+}
+// АУД6-3 (K1): стартовый набор добавляется к Сумке, своё не пропадает
+function craftAddStarter(cs) {
+  craftStarter().forEach(function (s) { cs.useq = (cs.useq | 0) + 1; s.u = 'g' + cs.useq; cs.inv.push(s); });
+  cs.inv = craftMerge(cs.inv, craftFreshTable(cs.diff, cs.rot !== false));
 }
 // имена ингредиентов из записи шагов («Полынь×», «Сера +жар +сито»)
 function craftStepNames(steps) {
@@ -791,11 +801,18 @@ function craftPayCoins(coins, gp) {
   return o;
 }
 function craftCoinsGp(coins) { var V = { pp: 10, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 }, s = 0, k; for (k in V) s += (parseInt(coins && coins[k], 10) || 0) * V[k]; return craftR2(s); }
-// дни работы двигают день Сумки: каждый день — как отдых (травы стареют)
+function craftAddCoins(coins, gp) {
+  var o = {}, c = Math.max(0, Math.round(gp * 100)), k;
+  for (k in { pp: 1, gp: 1, ep: 1, sp: 1, cp: 1 }) o[k] = Math.max(0, parseInt(coins && coins[k], 10) || 0);
+  o.gp += Math.floor(c / 100); o.sp += Math.floor(c % 100 / 10); o.cp += c % 10;
+  return o;
+}
+// дни работы двигают день Сумки: травы стареют; сбора «В пути» нет — персонаж занят варкой (АУД6-3, K7)
 function craftAdvance(cs, n) {
   var w = [], s = [], r = null, i;
+  if (!cs || !Array.isArray(cs.inv)) return { wilted: w, spoiled: s, day: cs ? cs.day | 0 : 0 };
   for (i = 0; i < Math.max(0, n | 0); i++) {
-    r = craftLongRest(cs);
+    r = craftDay(cs);
     r.wilted.forEach(function (x) { if (w.indexOf(x) < 0) w.push(x); });
     r.spoiled.forEach(function (x) { if (s.indexOf(x) < 0) s.push(x); });
   }

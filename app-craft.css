@@ -375,7 +375,8 @@
 #screen-craft .kt-sheet .idp .idn{font-weight:600;display:flex;align-items:flex-start;gap:8px}
 #screen-craft .kt-sheet .idp .idn::before{content:"";width:7px;height:7px;margin-top:.6em;background:var(--nav);transform:rotate(45deg);flex:none}
 #screen-craft .kt-sheet .idp small{grid-column:1;color:var(--mute);font-size:15px;line-height:1.25}
-#screen-craft .kt-sheet .idp button{grid-column:2;grid-row:1/3}
+#screen-craft .kt-sheet .idp>button,#screen-craft .kt-sheet .idp>.idb{grid-column:2;grid-row:1/3}
+#screen-craft .kt-sheet .idp>.idb{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px}
 #screen-craft .kt-sheet .off{color:var(--bad)}
 #screen-craft .kt-sheet .idlog{min-height:1.5em;margin:10px 0 0;padding-top:6px;border-top:1px solid var(--rule)}
 #screen-craft .kt-sheet .idlog:empty{border-top:0}
@@ -468,8 +469,10 @@
 #screen-craft .st-g{max-width:640px;margin:0 auto}
 #screen-craft .st-fig{margin:0}
 #screen-craft #kt-stcv{display:block;width:min(100%,340px);aspect-ratio:1;margin:-4px auto 0}
+/* На Android нет Georgia, запасной шрифт шире — размер подписей от ширины колонки */
+#screen-craft .st-l{container-type:inline-size;min-width:0}
 #screen-craft .st-d{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;margin:0 -6px}
-#screen-craft .kt .st-d button{position:relative;font:400 25px/1.1 var(--kt-hf);color:var(--mute);padding:8px 6px;min-height:52px;border-radius:0;transition:color .25s}
+#screen-craft .kt .st-d button{position:relative;font:400 min(25px,6.4cqi)/1.1 var(--kt-hf);color:var(--mute);padding:8px 6px;min-height:52px;border-radius:0;transition:color .25s}
 #screen-craft .kt .st-d button[aria-pressed=true]{color:var(--nav);box-shadow:inset 0 -2px 0 var(--nav)}
 #screen-craft .st-d button[aria-pressed=true]::after{content:"";position:absolute;left:50%;bottom:-4px;width:9px;height:9px;translate:-50% 0;rotate:45deg;background:var(--nav)}
 #screen-craft .kt .st-t{font-size:18px;line-height:1.35;margin:10px 0 8px;min-height:4.05em}
@@ -502,7 +505,7 @@
 #screen-craft #kt-stb .st-bn{font:400 27px/1.2 var(--kt-hf)}
 #screen-craft #kt-stb .no{color:var(--bad)}
 @media(max-width:879px){
-#screen-craft .st-fig{position:sticky;top:-232px;z-index:3;margin:0 -16px;background:linear-gradient(var(--bg) 85%,transparent)}
+#screen-craft .st-fig{margin:0 -16px}
 }
 @media(min-width:880px){
 #screen-craft .st-g{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:64px;align-items:start;padding-top:8px}
@@ -968,6 +971,7 @@
  --r0:#7a6c58;--r1:#1f7a5e;--r2:#2c5fa8;
  --bg-0:#ebdec3;--text:#2a1d12;--text-dim:#3d2c1c;--text-mute:#47351f;--home-sub:#47351f;
  background:transparent;color:#2a1d12}
+:root[data-got][data-theme="light"] #screen-craft :is(.bk-h,.nb-g h3,.kn-g h3){color:color-mix(in srgb,var(--c,var(--ink)) 78%,#000)}
 :root[data-got][data-theme="light"] #screen-craft{--lab-t:url(assets/craft/fon-tel-l.webp);--lab-p:url(assets/craft/fon-pk-l.webp)}
 :root[data-got][data-theme="light"] #screen-craft #kt-env::before{background-image:url(assets/craft/fon-les-l.webp)}
 :root[data-got][data-theme="light"] #screen-craft #kt-bgbody::before{background-image:url(assets/craft/fon-sumka-l.webp)}

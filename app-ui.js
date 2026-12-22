@@ -385,8 +385,10 @@ function showUpdateModal(worker) {
         '<div class="sw-update-title">Доступно обновление</div>' +
         '<div class="sw-update-version">Текущая версия · v' + escapeHtml(ver) + '</div>' +
       '</div>' +
+      '<div class="sw-update-body">' +
       '<div class="sw-update-safe">Персонажи и\u00a0данные сохранятся — обновление меняет только код приложения, данные хранятся отдельно в\u00a0браузере.</div>' +
       swTelegramBlock() +
+      '</div>' +
       '<div class="sw-update-btns"><button class="sw-act" id="sw-update-later">Позже</button><button class="sw-act sw-act--go" id="sw-update-now">Установить обновление</button></div>' +
     '</div>';
   document.body.appendChild(modal);
@@ -443,12 +445,14 @@ function showWhatsNewModal(prevVer, newVer) {
         '<div class="sw-update-title">Обновлено</div>' +
         '<div class="sw-update-version">v' + escapeHtml(prevVer) + ' → v' + escapeHtml(newVer) + (latest ? ' · ' + escapeHtml(latest.date) : '') + '</div>' +
       '</div>' +
+      '<div class="sw-update-body">' +
       '<div class="sw-update-changes"><div class="sw-changes-title">Что нового<span class="sw-changes-count">' + (latest ? latest.changes.length : 0) + '</span></div>' + changesList +
         (latest ? '<a class="sw-update-more" href="' + RELEASES_URL + '#v' + encodeURIComponent(latest.version) + '" target="_blank" rel="noopener">Что менялось в\u00a0коде →</a>' : '') +
       '</div>' +
       '<div class="sw-update-safe">Все данные сохранены — ваши персонажи и\u00a0заклинания на\u00a0месте.</div>' +
       swTelegramBlock() +
       swSupportBlock() +
+      '</div>' +
       '<div class="sw-update-btns"><button class="sw-act sw-act--go" id="sw-update-now">Понятно</button></div>' +
     '</div>';
   document.body.appendChild(modal);

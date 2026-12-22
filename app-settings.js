@@ -63,7 +63,13 @@ function _getAccent() {
   } catch (e) {}
   return 'ember';
 }
-function _applyAccent(name) {
+// Киноварь — цвет «Готики», пока акцент не выбран: ключа dnd_accent нет, на <html> стоит data-got-acc
+function _hasAccent() {
+  try { return ACCENTS.indexOf(localStorage.getItem('dnd_accent')) !== -1; } catch (e) { return false; }
+}
+function _applyAccent(name, own) {
+  if (own && !_hasAccent()) document.documentElement.setAttribute('data-got-acc', '');
+  else document.documentElement.removeAttribute('data-got-acc');
   if (name === 'gold') document.documentElement.removeAttribute('data-accent');
   else document.documentElement.setAttribute('data-accent', name);
   if (typeof _diceBoxInstance !== 'undefined' && _diceBoxInstance) {
@@ -71,20 +77,22 @@ function _applyAccent(name) {
   }
 }
 function setAccent(name) {
-  if (ACCENTS.indexOf(name) === -1) return;
-  try { localStorage.setItem('dnd_accent', name); } catch (e) {}
-  document.documentElement.removeAttribute('data-got-acc');
+  if (name !== 'cinnabar' && ACCENTS.indexOf(name) === -1) return;
+  try {
+    if (name === 'cinnabar') localStorage.removeItem('dnd_accent');
+    else localStorage.setItem('dnd_accent', name);
+  } catch (e) {}
   // UI-3: ручной выбор чипа выключает авто-режим
   if (_getAutoAccent()) {
     try { localStorage.setItem('dnd_auto_accent', '0'); } catch (e) {}
     _syncAutoAccentToggle();
   }
-  _applyAccent(name);
+  _applyAccent(_getAccent(), true);
   _syncAccentButtons();
 }
 function _syncAccentButtons() {
   var auto = _getAutoAccent();
-  var active = _getAccent();
+  var active = _isGot() && !_hasAccent() ? 'cinnabar' : _getAccent();
   if (auto) {
     var ch = (typeof getCurrentChar === 'function') ? getCurrentChar() : null;
     if (ch && ch.class) active = _accentForClass(ch.class);
@@ -136,7 +144,7 @@ function _refreshAccent() {
     var ch = (typeof getCurrentChar === 'function') ? getCurrentChar() : null;
     if (ch && ch.class) { _applyClassAccent(ch.class); _syncAccentButtons(); return; }
   }
-  _applyAccent(_getAccent());
+  _applyAccent(_getAccent(), true);
   _syncAccentButtons();
 }
 function setAutoAccent(on) {
@@ -1420,6 +1428,7 @@ function setGot(on) {
   _applyTheme(_getTheme());
   _applySpaceBg();
   _syncGotButtons();
+  _syncAccentButtons();
 }
 function _syncGotButtons() {
   var active = _isGot() ? '1' : '0';

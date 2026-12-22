@@ -1064,6 +1064,12 @@ function migrateCharacter(char) {
       var _ren54 = {}, _keep54 = {};
       char.spells.mySpells.forEach(function(sp){
         if (!sp || typeof sp.name !== "string") return;
+        // АУД6-2 (D10): запись развёрнута из _ref — имя уже новое, второй раз не переименовываем
+        var _b54 = sp.source === "PH24" && typeof _spellBaseById === "function" ? _spellBaseById(sp.id) : null;
+        if (_b54 && _b54.source === "PH24" && _b54.name === sp.name) {
+          Object.keys(_sp54).forEach(function(k){ if (_sp54[k] === sp.name) _ren54[k] = sp.name; });
+          return;
+        }
         if (sp.source === "PH24" && _sp54[sp.name]) { _ren54[sp.name] = _sp54[sp.name]; sp.name = _sp54[sp.name]; }
         else _keep54[sp.name] = true;
       });

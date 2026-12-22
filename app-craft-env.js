@@ -271,6 +271,11 @@
     if (!R.enc && R.t >= 8) finish(); else C.save();
     render();
   }
+  // АУД6-3 (K8): уход из начатого поиска — с вопросом, собранное ложится в Сумку
+  function leave(cb) {
+    if (!RUN || RUN.done) { cb(); return; }
+    showConfirmModal("Закончить поиск?", RUN.got.length ? "Собранное ляжет в\u00a0Сумку: " + gotTxt(RUN.got) + "." : "Пока ничего не\u00a0найдено, место опустеет на\u00a03\u00a0дня.", function () { if (RUN && !RUN.done) finish(); cb(); }, "Закончить", { danger: false, icon: "leaf" });
+  }
   function finish() {
     var R = RUN, e = E(), p = pt(R.i), T = craftTerBy(p.t), src = "сбор: " + p.n + ", " + T.n;
     if (R.done) return;
@@ -780,13 +785,13 @@
       if (set.open && !set.contains(ev.target)) set.open = false;
       if (!b) return;
       e = E();
-      if (b.parentNode === $("envt")) { e.town = false; e.t = b.getAttribute("data-v"); e.pts = null; e.sel = 0; e.run = null; RUN = null; VIEW = "trail"; C.save(); render(); return; }
+      if (b.parentNode === $("envt")) { var tv = b.getAttribute("data-v"); leave(function () { e = E(); e.town = false; e.t = tv; e.pts = null; e.sel = 0; e.run = null; RUN = null; VIEW = "trail"; C.save(); render(); }); return; }
       if (b.parentNode === $("envps")) { e.ps = +b.getAttribute("data-v"); C.save(); render(); return; }
       if (b.parentNode === $("rdt") || b.parentNode === $("rdp")) {
         var w = b.parentNode.id; e[w === "kt-rdt" ? "rt" : "pace"] = b.getAttribute("data-v"); C.save(); render();
         b = $(w.slice(3)).querySelector('[data-v="' + b.getAttribute("data-v") + '"]'); if (b) b.focus(); return;
       }
-      if (b.id === "kt-envnew") { e.town = false; e.seed = (e.seed || 1) + 1; e.pts = null; e.sel = 0; e.run = null; RUN = null; VIEW = "trail"; set.open = false; C.save(); render(); return; }
+      if (b.id === "kt-envnew") { leave(function () { e = E(); e.town = false; e.seed = (e.seed || 1) + 1; e.pts = null; e.sel = 0; e.run = null; RUN = null; VIEW = "trail"; set.open = false; C.save(); render(); }); return; }
       if (b.hasAttribute("data-i")) { e.sel = +b.getAttribute("data-i"); VIEW = "place"; C.save(); render(); return; }
       if (E().town && !RUN && mkClick(b)) return;
       if (b.hasAttribute("data-tr")) act(b.getAttribute("data-tr"));

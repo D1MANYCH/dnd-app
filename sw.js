@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v667';
+const CACHE_NAME = 'dnd-sheet-v668';
 
 const FILES_TO_CACHE = [
   './',
@@ -157,14 +157,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '1cb1696af90a61dab21e',
-  './index.html': '1cb1696af90a61dab21e',
-  './style.css': 'c6f2a86111b011134d2b',
+  './': '069d268427f8f9e00474',
+  './index.html': '069d268427f8f9e00474',
+  './style.css': 'd3cae58801b43cd9f2ec',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '444ec621ffcd45e67e20',
+  './version.js': '2fb5ba771ccf2b00f30a',
   './data.js': '326f2c8afc1aa56133bf',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -173,13 +173,13 @@ const FILE_HASHES = {
   './spells.js': '23cafb7ab6ce05a925bb',
   './spell-effects.js': '0edfb261b98ad2e0556d',
   './rules.js': '70ea5ce356a402fde3c6',
-  './app-migrate.js': '934158d5e63f4846ef3b',
+  './app-migrate.js': 'd22cafc6c7571b39c299',
   './app-builds.js': 'b1ab8ed3c530b8e408cc',
-  './app-core.js': '8b4aee2801980c11c5b0',
-  './app-io.js': '502984a869e5eb42c63d',
-  './app-backup.js': 'aa879349f61ea1bfba3d',
-  './app-sync.js': '5c8518768394eb3cd963',
-  './app-combat.js': '3d3c015895d213847460',
+  './app-core.js': 'a4e0bca9522a2f4af450',
+  './app-io.js': '23d66016e7e9748a568a',
+  './app-backup.js': 'c07e0ecec0279133e904',
+  './app-sync.js': '2e72a1c71696b77490ee',
+  './app-combat.js': 'ca5488113528f0516bcf',
   './app-conditions.js': 'a1b49255c06d47a30f98',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
@@ -246,18 +246,18 @@ const FILE_HASHES = {
   './magic-items.js': 'e300e84c82746e4356dd',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
-  './crafting-rules.js': '5516692dfe2c91788ac7',
-  './app-craft.js': '63b29fd55fb78f12a7c7',
-  './app-craft.css': 'ecfd142148e31eae7414',
-  './app-craft-env.js': '43574194538d9c4712f4',
+  './crafting-rules.js': '1a52da38ae46aba47a19',
+  './app-craft.js': '22d63f8a89ee93622cfb',
+  './app-craft.css': '821fb04fe799ab81e278',
+  './app-craft-env.js': 'bf0ec706cf8a9740d61b',
   './app-party.js': 'dee764650792728e4923',
   './monsters-srd.js': 'b8abf656f043b05c1413',
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': '9e46243d37fc5a87b4ca',
-  './app-settings.js': '1ad6ee40b63958b39ca7',
-  './app-ui.js': 'dfadfd1a583598ebb1fc',
-  './app-home.js': 'edf80a4a44691bf08825',
+  './app-settings.js': 'efd9d718ee321955104f',
+  './app-ui.js': '39862d0aa24cacc96b93',
+  './app-home.js': 'aae2413eea271a77b730',
   './app-asi.js': 'd9986a95026aa22d30a1',
   './app-creator.js': '451f0231dadf6007e8e3',
   './app-progress.js': '0e0317a676b681b25ca7',

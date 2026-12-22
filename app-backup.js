@@ -126,9 +126,12 @@ function restoreBackupSnapshot(id) {
     if (!row || !row.payload) { showToast("Копия не\u00a0найдена", "error"); return; }
     var chars = _extractCharsFromImport(row.payload);
     var valid = (chars || []).filter(_isValidImportedChar);
+    if (_isLibsOnlyBackup(row.payload, chars)) { _confirmLibsRestore(row.payload, "pre-restore"); return; }
     if (!valid.length) { showToast("В\u00a0копии нет валидных персонажей", "error"); return; }
+    if (_saveBlocked === "tab") { showToast("Данные изменены в\u00a0другой вкладке — перезагрузите страницу и\u00a0повторите", "error"); return; }
+    var skipped = chars.length - valid.length;
     showConfirmModal("Восстановление копии",
-      "Восстановить " + valid.length + " персонаж(а/ей) из\u00a0копии от " + _backupFmtDate(row.createdAt) + "? Все текущие данные будут заменены.",
+      "Восстановить " + valid.length + " персонаж(а/ей) из\u00a0копии от " + _backupFmtDate(row.createdAt) + "? Все текущие данные будут заменены." + (skipped ? " Пропущено повреждённых: " + skipped + "." : ""),
       function() {
         // Текущее состояние тоже страхуем — восстановление так же разрушительно, как импорт
         var pre;
@@ -136,7 +139,9 @@ function restoreBackupSnapshot(id) {
         var failed = _applyFullRestore(row.payload, valid);
         if (failed === valid.length) { showToast("Ни\u00a0один персонаж не\u00a0прочитан — текущие данные не\u00a0тронуты", "error"); return; }
         _backupLog("action", "восстановлен снапшот #" + id + " от " + _backupFmtDate(row.createdAt), { chars: valid.length });
-        showToast("Восстановлено: " + valid.length, "success");
+        skipped += failed;
+        if (!_restoreSaved) showToast(RESTORE_UNSAVED_MSG, "error");
+        else showToast("Восстановлено: " + characters.length + (skipped ? " (пропущено " + skipped + ")" : ""), "success");
         (pre || Promise.resolve()).then(renderBackupList);
       }, "Восстановить", { icon: "archive" });
   }).catch(function(e) {

@@ -229,6 +229,7 @@ if (savedSpells) {
 }
 if (savedHpHistory) hpHistory = JSON.parse(savedHpHistory);
 if (typeof loadPacks === "function") loadPacks();
+if (typeof _syncRebase === "function") _syncRebase(saved, savedSpells);
 } catch(e) { console.error("Ошибка загрузки:", e); _blockSaving("load", e); }
 initSaves();
 initSkills();
@@ -289,9 +290,9 @@ function renderCraftHub() {
   var c = ch && ch.craft, st;
   if (c && typeof c === "object") {
     var herbs = 0, rc = 0, k;
-    (c.inv || []).forEach(function (it) { herbs += it.n || 0; });
+    (Array.isArray(c.inv) ? c.inv : []).forEach(function (it) { herbs += Number(it && it.n) || 0; });
     k = (c.learned || {})[c.ed]; rc = Array.isArray(k) ? k.length : 0;
-    st = [_craftPlural(herbs, "трава", "травы", "трав") + " в Сумке", "день " + ((c.day || 0) + 1), _craftPlural(rc, "рецепт изучен", "рецепта изучено", "рецептов изучено")];
+    st = [_craftPlural(herbs, "трава", "травы", "трав") + " в Сумке", "день " + ((Number(c.day) || 0) + 1), _craftPlural(rc, "рецепт изучен", "рецепта изучено", "рецептов изучено")];
   } else st = ["Котёл ещё не разжигали", "стартовый набор трав ждёт в Сумке"];
   box.innerHTML = "<button type=\"button\" class=\"craft-hub-card\" onclick=\"openCraftScreen()\">" +
     "<span class=\"craft-hub-h\">Алхимия</span>" +
@@ -325,6 +326,17 @@ function _blockSaving(reason, err) {
     showToast("Ошибка загрузки данных! Сохранение отключено, копия данных — в\u00a0dnd_chars_corrupt. Сделайте экспорт.", "error");
   }
 }
+// АУД6-2 (D3): полное восстановление заменяет непрочитанные данные — блок после сбоя
+// загрузки больше не нужен. Блок «tab» остаётся: там данные на диске целы и новее.
+function _unblockAfterRestore() {
+  if (_saveBlocked !== "load") return;
+  try {
+    var rawSpells = localStorage.getItem("dnd_spells");
+    if (rawSpells) localStorage.setItem("dnd_spells_corrupt", rawSpells);
+  } catch (e) {}
+  _saveBlocked = null;
+  if (window.AppLog) AppLog.info("storage", "сохранение снова включено: данные восстановлены из\u00a0копии");
+}
 /** AUD-2 (S6): разбор dnd_chars по одному персонажу; сбой — сырая копия и блок сохранения */
 function _loadCharsSafe(raw) {
   var list = null, bad = 0, out = [];
@@ -357,6 +369,19 @@ if (typeof window !== "undefined" && window.addEventListener) {
   });
 }
 
+// АУД6-1 (D12): когда персонажа открывали на этом устройстве — отдельно от updatedAt, в синхронизацию не идёт.
+var CHAR_OPENED_KEY = "dnd_opened";
+function _charOpenedMap() {
+  try { var m = JSON.parse(localStorage.getItem(CHAR_OPENED_KEY) || "{}"); return m && typeof m === "object" ? m : {}; } catch (e) { return {}; }
+}
+function _markCharOpened(id) {
+  var m = _charOpenedMap(), out = {};
+  characters.forEach(function(c) { if (c && m[c.id]) out[c.id] = m[c.id]; });
+  out[id] = Date.now();
+  try { localStorage.setItem(CHAR_OPENED_KEY, JSON.stringify(out)); } catch (e) {}
+}
+function _charSeenAt(c, map) { return Math.max(c.updatedAt || c.id || 0, Number((map || _charOpenedMap())[c.id]) || 0); }
+
 // PLAY-3 (PT-035): updatedAt текущего героя — при любом изменении его данных,
 // а не только из updateChar/calcStats. Снимок для сравнения снимается в конце loadCharacter.
 var _curCharSnap = { id: null, json: "" };
@@ -374,8 +399,9 @@ _curCharSnap.id = c.id;
 _curCharSnap.json = json;
 }
 
+// АУД6-2 (D8): возвращает false, если на диск ничего не попало
 function saveToLocal() {
-if (_saveBlocked) return;
+if (_saveBlocked) return false;
 try {
 _stampCurrentCharUpdated();
 localStorage.setItem("dnd_chars", JSON.stringify(characters));
@@ -385,6 +411,7 @@ var userSpells = SPELL_DATABASE.filter(function(s){ return !baseIds.has(s.id); }
 localStorage.setItem("dnd_spells", JSON.stringify(userSpells));
 localStorage.setItem("dnd_hp_history", JSON.stringify(hpHistory));
 if (typeof syncSchedule === "function") syncSchedule();
+return true;
 } catch(e) {
 console.error("Ошибка сохранения:", e);
 // PERF-5: переполнение хранилища — отдельное сообщение с тем, что делать
@@ -392,6 +419,7 @@ var quota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QU
 showToast(quota
   ? "Хранилище браузера переполнено — изменения не\u00a0сохранены. Сделайте экспорт персонажей и\u00a0очистите историю хитов или\u00a0журнал."
   : "Ошибка сохранения данных!", "error");
+return false;
 }
 }
 
@@ -1453,11 +1481,12 @@ var filtered = characters.filter(function(c) {
          (c.class || "").toLowerCase().includes(charSearchQuery) ||
          (c.race || "").toLowerCase().includes(charSearchQuery);
 });
+var opened = _charOpenedMap();
 filtered = filtered.slice().sort(function(a, b) {
   if (charSortMode === "name") return (a.name || "").localeCompare(b.name || "", "ru");
   if (charSortMode === "level") return (b.level || 1) - (a.level || 1);
   if (charSortMode === "class") return (a.class || "").localeCompare(b.class || "", "ru");
-  return (b.updatedAt || b.id) - (a.updatedAt || a.id);
+  return _charSeenAt(b, opened) - _charSeenAt(a, opened);
 });
 if (filtered.length === 0) {
   list.innerHTML = characters.length === 0
@@ -1710,6 +1739,7 @@ if (id !== currentId && typeof _creationUiReset === 'function') _creationUiReset
 currentId = id;
 const char = characters.find(function(c) { return c.id === id; });
 if (!char) return;
+_markCharOpened(id);
 // UI6-1: акцент следует за классом загружаемого персонажа (авто-режим).
 // Раньше переключение персонажей оставляло акцент от предыдущего —
 // _refreshAccent звался только onchange класса и на DOMContentLoaded.
@@ -1855,7 +1885,7 @@ renderAllies();
 renderNPCs();
 renderMonsters();
 renderSheetAvatar();
-if (SHEET_FLOW_SCREENS.indexOf(currentScreenName()) < 0) showScreen("character");
+if (SHEET_FLOW_SCREENS.indexOf(currentScreenName()) < 0 && !(typeof _syncApplying !== "undefined" && _syncApplying)) showScreen("character");
 // Вход в персонажа всегда открывает «Лист персонажа». switchTab()
 // централизованно сбрасывает .active у tab-content, кнопок нижнего
 // таб-бара И пунктов сайдбара/drawer (.drawer-item-active), плюс

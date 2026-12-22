@@ -1149,9 +1149,7 @@ if (passiveEl) passiveEl.innerText = passivePerception;
 const passiveEl2024 = $("passive-perception-2024");
 if (passiveEl2024) passiveEl2024.innerText = passivePerception;
 calcSpellStats();
-// Обновляем updatedAt при любом изменении характеристик
-const charForUpdate = getCurrentChar();
-if (charForUpdate) { charForUpdate.updatedAt = Date.now(); }
+// АУД6-1 (D12): updatedAt ставит saveToLocal и только при изменении данных — calcStats идёт и при открытии листа
 saveToLocal();
 }
 function setSpellStat(stat) {

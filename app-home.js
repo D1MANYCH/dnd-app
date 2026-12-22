@@ -13,7 +13,7 @@
 // ─── Данные плашки (чистые хелперы, без DOM — покрыты тестами) ───
 
 /**
- * Последний персонаж — тот, которого правили свежее всех.
+ * Последний персонаж — тот, которого правили или открывали свежее всех.
  * Ключ тот же, что у сортировки списка "Изменён" (app-core.js:786),
  * поэтому плашка и первая карточка списка всегда согласованы.
  * НЕ зависит от charSortMode/charSearchQuery: поиск по списку не должен
@@ -21,11 +21,11 @@
  */
 function getLastCharacter() {
   if (typeof characters === "undefined" || !characters || !characters.length) return null;
-  var best = null;
+  var best = null, opened = _charOpenedMap();
   for (var i = 0; i < characters.length; i++) {
     var c = characters[i];
     if (!c) continue;
-    if (!best || ((c.updatedAt || c.id || 0) > (best.updatedAt || best.id || 0))) best = c;
+    if (!best || _charSeenAt(c, opened) > _charSeenAt(best, opened)) best = c;
   }
   return best;
 }
@@ -282,7 +282,7 @@ function _homeSyncContinue(char) {
   }
   btn.disabled = false;
   if (sub) {
-    var when = (char.updatedAt && typeof formatTimeAgo === "function") ? formatTimeAgo(char.updatedAt) : "";
+    var when = (char.updatedAt && typeof formatTimeAgo === "function") ? formatTimeAgo(_charSeenAt(char)) : "";
     sub.textContent = "«" + (char.name || "Без\u00a0имени") + "»" + (when ? " · " + when : "");
   }
 }

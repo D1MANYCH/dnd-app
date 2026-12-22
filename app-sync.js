@@ -184,6 +184,8 @@ function _syncCheckDoc(doc) {
   if (doc.format !== 1) throw { corrupt: true };
   if ((doc.chars != null && !Array.isArray(doc.chars)) || (doc.spells != null && !Array.isArray(doc.spells)) ||
       (doc.tombstones != null && (typeof doc.tombstones !== "object" || Array.isArray(doc.tombstones)))) throw { corrupt: true };
+  // АУД6-1 (D11): персонаж из более новой схемы — старая версия его не чистит и не перезаписывает
+  if (typeof SCHEMA_VERSION !== "undefined" && (doc.chars || []).some(function(c) { return c && Number(c.schemaVersion) > SCHEMA_VERSION; })) throw { newer: true };
   return doc;
 }
 
@@ -214,6 +216,26 @@ function _syncLoadState() {
 
 function _syncSaveState(s) {
   try { localStorage.setItem(SYNC_DATA_KEY, JSON.stringify(s)); } catch (e) {}
+}
+
+// АУД6-1 (D1, D2): миграция при загрузке — не правка. После обновления приложения база записей,
+// которые на диске совпадали с ней до миграции, пересчитывается по их новому виду.
+function _syncRebase(rawChars, rawSpells) {
+  var s = _syncLoadState(), ver = typeof APP_VERSION !== "undefined" ? APP_VERSION : "";
+  if (!s.base || s.app === ver || (typeof _saveBlocked !== "undefined" && _saveBlocked)) return;
+  function pass(raw, live, prefix) {
+    var list = null, byId = {};
+    try { list = JSON.parse(raw || "[]"); } catch (e) {}
+    if (!Array.isArray(list)) return;
+    live.forEach(function(x) { if (x && x.id != null) byId[x.id] = x; });
+    list.forEach(function(x) {
+      if (x && x.id != null && byId[x.id] && s.base[prefix + x.id] === syncHashChar(x)) s.base[prefix + x.id] = syncHashChar(byId[x.id]);
+    });
+  }
+  pass(rawChars, characters, "");
+  pass(rawSpells, _syncUserSpells(), "spell:");
+  s.app = ver;
+  _syncSaveState(s);
 }
 
 function syncTombstone(id) {
@@ -262,7 +284,7 @@ function _syncKeepLive(merged, live, before, fix, kept) {
     if (cur && before[m.id] !== undefined && syncHashChar(cur) !== before[m.id]) {
       if (kept && syncHashChar(m) !== before[m.id]) kept.push(m.id);
       out.push(cur);
-    } else if (cur) out.push(fix(m));
+    } else if (cur) out.push(syncHashChar(m) === before[m.id] ? cur : fix(m));  // АУД6-1 (D6): без изменений — тот же объект
     else if (!(m.id in before)) out.push(fix(m));
   });
   live.forEach(function(x) {
@@ -299,8 +321,8 @@ function _syncDestructive(res, before) {
   return lost(res.chars, before.chars) || lost(res.spells, before.spells);
 }
 
-function _syncApply(res, before) {
-  var kept = { chars: [], spells: [] };
+function _syncApply(res, before, pk) {
+  var kept = { chars: [], spells: [] }, packsNew = false;
   _syncApplying = true;
   try {
     if (typeof saveToLocalDebounced !== "undefined") saveToLocalDebounced.flush();
@@ -309,20 +331,30 @@ function _syncApply(res, before) {
     characters = _syncKeepLive(res.chars, characters, before.chars, function(c) { return c; }, kept.chars);
     var spells = _syncKeepLive(res.spells, _syncUserSpells(), before.spells, function(s) { s.homebrew = true; return s; }, kept.spells);
     SPELL_DATABASE = ((typeof SPELLS_BASE !== "undefined") ? SPELLS_BASE.slice() : []).concat(spells);
+    if (pk && pk.packs) {
+      // пакеты поменяли, пока шёл запрос, или не записались — повторит следующая синхронизация
+      var pr = PACKS === pk.from ? savePacks(pk.packs) : { ok: false };
+      if (pr.ok) packsNew = true;
+      else { pk.failed = true; if (pr.error) showToast(pr.error, "error"); }
+      if (packsNew && typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
+      if (packsNew && pk.added.length) showToast("Добавлено из\u00a0синхронизации: " + pk.added.map(function(n) { return "пакет «" + n + "»"; }).join(", "), "info");
+    }
     saveToLocal();
     renderCharacterList();
-    if (open && currentScreenName() === "character") {
+    var scr = currentScreenName();
+    if (open && (scr === "character" || scr === "craft")) {
       var now = characters.find(function(c) { return c.id === currentId; });
       if (!now) {
         showToast("«" + (open.name || "Персонаж") + "» удалён на\u00a0другом устройстве", "warn");
         showScreen("characters");
-      } else if (syncHashChar(now) !== openHash) {
+      } else if (packsNew || syncHashChar(now) !== openHash) {
         var tabEl = document.querySelector(".tab-content.active");
         var tab = tabEl ? tabEl.id.replace("tab-", "") : "";
         loadCharacter(currentId);
         if (tab && tab !== "sheet") switchTab(tab);
       }
     }
+    if (typeof window.craftAfterSync === "function") window.craftAfterSync(currentScreenName() === "craft");
   } finally {
     _syncApplying = false;
   }
@@ -336,12 +368,110 @@ function _syncFixChar(c) {
 // Дубли файла (два устройства создали его одновременно) вливаются в основной; основной — самый старый.
 function _syncMergeExtra(remote, doc) {
   var x;
-  try { x = _syncCheckDoc(doc); } catch (e) { return remote; }
+  try { x = _syncCheckDoc(doc); } catch (e) { if (e && e.newer) throw e; return remote; }
   if (!x) return remote;
   if (!remote) return x;
-  var m = syncMerge({ chars: (x.chars || []).map(_syncUnpackChar), spells: x.spells || [] }, remote, {}, x.tombstones || {},
+  var m = syncMerge({ chars: (x.chars || []).map(_syncUnpackChar).map(_syncFixChar), spells: x.spells || [] }, remote, {}, x.tombstones || {},
     { device: x.device || "", fixChar: _syncFixChar });
-  return m.toUpload || remote;
+  var out = m.toUpload || remote;
+  out.packParts = _mergePackParts(_syncClone([_syncParts(remote), _syncParts(x)]));
+  return out;
+}
+
+// АУД6-1 (D7): нужные персонажам части пакетов хоумбрю едут в файле синхронизации (packParts).
+var _SYNC_PACK_KINDS = ["spells", "weapons", "subclasses", "builds", "items", "skills", "classes", "races", "injuries"];
+function _syncParts(doc) {
+  return (doc && Array.isArray(doc.packParts) ? doc.packParts : []).filter(function(p) { return p && typeof p === "object" && !Array.isArray(p) && p.id; });
+}
+function _syncPackKey(kind, e, i) {
+  return kind + ":" + (kind === "spells" ? _packSpellSuffix(e, i) : kind === "builds" || kind === "skills" ? e.id : e.name);
+}
+function _syncPackMeta(p) { return { id: p.id, name: p.name, author: p.author, packVersion: p.packVersion, edition: p.edition, injuryDie: p.injuryDie }; }
+// Записи пакета: { ключ: { kind, i, e, h } }; id заклинания — как в части пакета.
+function _syncPackEntries(p) {
+  var out = {};
+  _SYNC_PACK_KINDS.forEach(function(kind) {
+    (Array.isArray(p[kind]) ? p[kind] : []).forEach(function(e, i) {
+      if (!e || typeof e !== "object") return;
+      var k = _syncPackKey(kind, e, i);
+      if (kind === "spells") e = Object.assign({}, e, { id: _packSpellSuffix(e, i) });
+      out[k] = { kind: kind, i: i, e: e, h: syncHashChar(e) };
+    });
+  });
+  return out;
+}
+// Часть с Диска поверх установленного пакета, по записям: чего нет — добавить; менялось только там — взять;
+// менялось с обеих сторон — у кого версия пакета новее, при равной остаётся местное. null — менять нечего.
+function _syncPackOverlay(have, part, base) {
+  if (have.edition !== part.edition) return null;
+  var out = _syncClone(have), mine = _syncPackEntries(have), theirs = _syncPackEntries(part), hit = false;
+  var cmp = _packVersionCmp(part.packVersion, have.packVersion);
+  Object.keys(theirs).forEach(function(k) {
+    var t = theirs[k], m = mine[k];
+    if (!m && base[k] !== undefined) return;  // запись удалили здесь — на Диске остаётся, обратно не ставим
+    if (!m) { out[t.kind] = (out[t.kind] || []).concat([_syncClone(t.e)]); hit = true; return; }
+    if (m.h === t.h || base[k] === t.h || (base[k] !== m.h && cmp <= 0)) return;
+    out[t.kind][m.i] = _syncClone(t.e);
+    hit = true;
+  });
+  var mh = syncHashChar(_syncPackMeta(have)), th = syncHashChar(_syncPackMeta(part));
+  if (mh !== th && (cmp > 0 || (cmp === 0 && base.meta === mh))) { Object.assign(out, _syncClone(_syncPackMeta(part))); hit = true; }
+  return hit ? _normalizePack(out).pack || null : null;
+}
+// Часть для файла: используемые записи плюс те, что уже есть на Диске. Порядок записей постоянный,
+// иначе устройства переписывали бы файл по очереди.
+function _syncPackPart(p, usedPart, remotePart) {
+  var all = _syncPackEntries(p), rem = remotePart ? _syncPackEntries(remotePart) : {}, keys = usedPart ? _syncPackEntries(usedPart) : {};
+  var out = _syncPackMeta(p);
+  _SYNC_PACK_KINDS.forEach(function(kind) { out[kind] = []; });
+  Object.keys(Object.assign({}, rem, keys)).sort().forEach(function(k) {
+    var x = all[k] || rem[k];
+    if (x) out[x.kind].push(_syncClone(x.e));
+  });
+  return out;
+}
+// chars — итог слияния; base — { id пакета: { ключ записи: хеш } } прошлой синхронизации.
+// Пакет есть в базе, но не установлен — его удалили здесь: не ставим, часть на Диске остаётся.
+function _syncPacks(chars, remote, base) {
+  var parts = _syncParts(remote), from = typeof PACKS !== "undefined" ? PACKS : null;
+  var res = { from: from, packs: null, added: [], replaced: false, parts: parts, base: base || {}, upload: false };
+  if (!from || (typeof _packsBroken !== "undefined" && _packsBroken)) return res;
+  base = base || {};
+  try {
+    var list = from.slice(), newBase = {}, byId = {}, added = [], replaced = false, out = [];
+    parts.forEach(function(raw) {
+      var p = _normalizePack(Object.assign({}, raw, { format: PACK_FORMAT, version: PACK_FORMAT_VERSION })).pack;
+      if (!p || _packChars(p) > PACK_LIMITS.packChars || byId[p.id]) { out.push(raw); return; }
+      var i = list.findIndex(function(x) { return x.id === p.id; });
+      if (i < 0 && base[p.id]) { newBase[p.id] = base[p.id]; out.push(raw); return; }
+      byId[p.id] = p;
+      if (i < 0) { list.push(p); added.push(p.name); return; }
+      if (list[i].edition !== p.edition) { delete byId[p.id]; out.push(raw); return; }
+      var o = _syncPackOverlay(list[i], p, base[p.id] || {});
+      if (o) { list[i] = o; replaced = true; }
+    });
+    var used = {};
+    PACKS = list;
+    try { _mergePackParts(chars.map(function(c) { return _charPackParts(_syncClone(c)); })).forEach(function(u) { used[u.id] = u; }); }
+    finally { PACKS = from; }
+    var foreign = {};
+    out.forEach(function(r) { foreign[r.id] = true; });
+    list.forEach(function(p) {
+      if ((!used[p.id] && !byId[p.id]) || foreign[p.id]) return;
+      var part = _syncPackPart(p, used[p.id], byId[p.id]), en = _syncPackEntries(part), h = { meta: syncHashChar(_syncPackMeta(part)) };
+      Object.keys(en).forEach(function(k) { h[k] = en[k].h; });
+      newBase[p.id] = h;
+      out.push(part);
+    });
+    out.sort(function(a, b) { return String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0; });
+    res.parts = out;
+    res.base = newBase;
+    res.added = added;
+    res.replaced = replaced;
+    res.packs = added.length || replaced ? list : null;
+    res.upload = syncHashChar(out) !== syncHashChar(parts);
+  } catch (e) { _syncLog("error", "пакеты хоумбрю: " + ((e && e.message) || e)); }
+  return res;
 }
 
 // overwrite — файл на Диске повреждён, пользователь согласился записать поверх него данные устройства.
@@ -376,11 +506,14 @@ function _syncRun(attempt, dropDupes, overwrite) {
     var res;
     try {
       res = syncMerge(local, remote, remote ? (state.base || {}) : {}, state.tombstones,
-        { device: _syncDevice(), fixChar: _syncFixChar, force: extras.length > 0 || overwrite });
+        { device: _syncDevice(), fixChar: _syncFixChar, raw: remote ? state.raw : null, force: extras.length > 0 || overwrite });
     } catch (e) { throw { corrupt: true }; }
-    var apply = res.changed || Object.keys(dropIds).length;
+    var pk = _syncPacks(res.chars, remote, state.packs);
+    res.doc.packParts = pk.parts;
+    if (pk.upload) res.toUpload = res.doc;
+    var apply = res.changed || Object.keys(dropIds).length || pk.packs;
     var snap = Promise.resolve();
-    if (apply && _syncDestructive(res, before) && typeof createBackupSnapshot === "function") {
+    if (apply && (pk.replaced || _syncDestructive(res, before)) && typeof createBackupSnapshot === "function") {
       snap = createBackupSnapshot("sync").catch(function() { throw { backup: true }; });
     }
     return snap.then(function() {
@@ -396,15 +529,15 @@ function _syncRun(attempt, dropDupes, overwrite) {
         });
       });
     }).then(function() {
-      var kept = apply ? _syncApply(res, before) : { chars: [], spells: [] };
-      var old = state.base || {};
-      kept.chars.forEach(function(id) { if (String(id) in old) res.base[String(id)] = old[String(id)]; else delete res.base[String(id)]; });
-      kept.spells.forEach(function(id) { var k = "spell:" + id; if (k in old) res.base[k] = old[k]; else delete res.base[k]; });
+      var kept = apply ? _syncApply(res, before, pk) : { chars: [], spells: [] };
+      kept.chars.map(String).concat(kept.spells.map(function(id) { return "spell:" + id; })).forEach(function(k) {
+        [[res.base, state.base || {}], [res.raw, state.raw || {}]].forEach(function(p) { if (k in p[1]) p[0][k] = p[1][k]; else delete p[0][k]; });
+      });
       var s = _syncLoadState();
       Object.keys(s.tombstones).forEach(function(id) {
         if (s.tombstones[id] >= startAt) res.tombstones[id] = s.tombstones[id];
       });
-      _syncSaveState({ base: res.base, tombstones: res.tombstones, lastAt: Date.now() });
+      _syncSaveState({ base: res.base, raw: res.raw, packs: pk.failed ? state.packs : pk.base, app: s.app, tombstones: res.tombstones, lastAt: Date.now() });
       return res;
     });
   }).catch(function(e) {
@@ -510,8 +643,10 @@ function _syncPackChar(c) {
 
 // Общий проход по id: решает судьбу каждой записи по хешам local / remote / base.
 // onBoth — обе стороны изменили запись; isGone(id, hR) — локально нет записи, удалена ли она здесь.
-function _syncMergeList(L, R, base, prefix, onBoth, isGone, isRemoteGone) {
-  var out = [], newBase = {}, flags = { local: false, remote: false }, deleted = [];
+// rawSame(id) — запись файла не менялась с прошлой синхронизации (АУД6-1, D1): сравнение до миграции,
+// поэтому новая схема или новый текст заклинаний правкой не считаются. same — id, где итог равен файлу.
+function _syncMergeList(L, R, base, prefix, onBoth, isGone, isRemoteGone, rawSame) {
+  var out = [], newBase = {}, flags = { local: false, remote: false }, deleted = [], same = {};
   var rById = {}, lIds = {};
   R.forEach(function(x) { if (x && x.id != null) rById[x.id] = x; });
   L.forEach(function(l) {
@@ -522,26 +657,27 @@ function _syncMergeList(L, R, base, prefix, onBoth, isGone, isRemoteGone) {
       if (isRemoteGone(l.id, hL, b)) { deleted.push(l.id); flags.local = true; return; }
       out.push(l); newBase[key] = hL; flags.remote = true; return;
     }
-    var hR = syncHashChar(r);
-    if (hL === hR) { out.push(l); newBase[key] = hL; return; }
-    if (hL === b) { out.push(r); newBase[key] = hR; flags.local = true; return; }
-    if (hR === b) { out.push(l); newBase[key] = hL; flags.remote = true; return; }
+    var hR = syncHashChar(r), rSame = b !== undefined && (hR === b || rawSame(l.id, b));
+    if (hL === hR || (rSame && hL === b)) { out.push(l); newBase[key] = hL; same[l.id] = true; return; }
+    if (hL === b) { out.push(r); newBase[key] = hR; same[l.id] = true; flags.local = true; return; }
+    if (rSame) { out.push(l); newBase[key] = hL; flags.remote = true; return; }
     onBoth(l, r, out, newBase, flags);
   });
   R.forEach(function(r) {
     if (!r || r.id == null || lIds[r.id]) return;
     var key = prefix + r.id, hR = syncHashChar(r);
-    if (isGone(r.id, hR, base[key], r)) { flags.remote = true; return; }
-    out.push(r); newBase[key] = hR; flags.local = true;
+    var b = base[key];
+    if (isGone(r.id, b !== undefined && rawSame(r.id, b) ? b : hR, b, r)) { flags.remote = true; return; }
+    out.push(r); newBase[key] = hR; same[r.id] = true; flags.local = true;
   });
-  return { list: out, base: newBase, flags: flags, deleted: deleted };
+  return { list: out, base: newBase, flags: flags, deleted: deleted, same: same };
 }
 
 // local  = { chars, spells } — живые данные этого устройства;
 // remote = содержимое файла на Диске { device, chars (упакованы), spells, tombstones } или null;
 // base   = { "<id>": hash, "spell:<id>": hash } — хеши на момент прошлой синхронизации;
 // tombstones = { id: at } — удалённые на этом устройстве персонажи.
-// opts = { now, device, newId } — для детерминизма в тестах.
+// opts = { now, device, newId } — для детерминизма в тестах; opts.raw — хеши записей файла прошлой синхронизации.
 function syncMerge(local, remote, base, tombstones, opts) {
   opts = opts || {};
   base = base || {};
@@ -558,6 +694,13 @@ function syncMerge(local, remote, base, tombstones, opts) {
       if (now - at < SYNC_TOMB_TTL && !(tombs[id] >= at)) tombs[id] = at;
     });
   });
+
+  var rawC = {}, rawS = {}, oldRaw = opts.raw || {};
+  (remote.chars || []).forEach(function(c) { if (c && c.id != null) rawC[c.id] = c; });
+  (remote.spells || []).forEach(function(s) { if (s && s.id != null) rawS[s.id] = s; });
+  // без сохранённого хеша файла (база старых версий) — запись файла до миграции против базы
+  function sameChar(id, b) { return String(id) in oldRaw ? syncHashChar(rawC[id]) === oldRaw[id] : syncHashChar(_syncUnpackChar(rawC[id])) === b; }
+  function sameSpell(id, b) { return String("spell:" + id) in oldRaw ? syncHashChar(rawS[id]) === oldRaw["spell:" + id] : false; }
 
   var L = _syncClone((local && local.chars) || []);
   var R = ((remote && remote.chars) || []).map(_syncUnpackChar);
@@ -592,7 +735,7 @@ function syncMerge(local, remote, base, tombstones, opts) {
       if (!(id in tombs)) return false;
       delete tombs[id];
       return false;
-    });
+    }, sameChar);
 
   var spellIds = {};
   ((local && local.spells) || []).concat(remote.spells || []).forEach(function(s) { if (s && s.id != null) spellIds[s.id] = true; });
@@ -609,7 +752,7 @@ function syncMerge(local, remote, base, tombstones, opts) {
       flags.local = true; flags.remote = true;
     },
     function(id, hR, b) { return b !== undefined && hR === b; },
-    function(id, hL, b) { return b !== undefined && hL === b; });
+    function(id, hL, b) { return b !== undefined && hL === b; }, sameSpell);
 
   chars.list.forEach(function(c) { if (c && c.id != null) delete tombs[c.id]; });
   var newBase = Object.assign({}, chars.base, spells.base);
@@ -618,10 +761,14 @@ function syncMerge(local, remote, base, tombstones, opts) {
     format: 1,
     device: device,
     updatedAt: now,
-    chars: chars.list.map(_syncPackChar),
-    spells: spells.list,
+    // нетронутый персонаж остаётся в файле как был: иначе обновлённое устройство выдало бы миграцию за правку
+    chars: chars.list.map(function(c) { return c && c.id != null && chars.same[c.id] && rawC[c.id] ? rawC[c.id] : _syncPackChar(c); }),
+    spells: spells.list.map(function(s) { return s && s.id != null && spells.same[s.id] && rawS[s.id] ? rawS[s.id] : s; }),
     tombstones: tombs
   };
+  var newRaw = {};
+  doc.chars.forEach(function(c) { if (c && c.id != null) newRaw[c.id] = syncHashChar(c); });
+  doc.spells.forEach(function(s) { if (s && s.id != null) newRaw["spell:" + s.id] = syncHashChar(s); });
   var remoteTombs = _syncStable(remote.tombstones || {});
   var needUpload = chars.flags.remote || spells.flags.remote || remoteTombs !== _syncStable(tombs) || !remote.chars || !!opts.force;
   return {
@@ -629,6 +776,8 @@ function syncMerge(local, remote, base, tombstones, opts) {
     spells: spells.list,
     tombstones: tombs,
     base: newBase,
+    raw: newRaw,
+    doc: doc,
     changed: chars.flags.local || spells.flags.local,
     toUpload: needUpload ? doc : null,
     conflicts: conflicts,

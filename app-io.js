@@ -39,7 +39,8 @@ var IMPORT_MAX_BYTES = 10 * 1024 * 1024; // 10 МБ — защита от слу
 function _isValidImportedChar(c) {
   if (!c || typeof c !== 'object') return false;
   // Допускаем как одноклассовых (class:string), так и мультикласс (classes:array)
-  var hasClass = (typeof c.class === 'string' && c.class) ||
+  // АУД6-2 (D4): класс ещё не выбран (пустая строка) — тоже персонаж
+  var hasClass = typeof c.class === 'string' ||
                  (Array.isArray(c.classes) && c.classes.length > 0 &&
                   c.classes.every(function(e){ return e && typeof e.class === 'string' && typeof e.level === 'number'; }));
   var lvl = (typeof c.level === 'number' && c.level >= 1 && c.level <= 20);
@@ -47,6 +48,33 @@ function _isValidImportedChar(c) {
 }
 // AUD-1 (S1, S3, S10): приведение типов импортированного персонажа (после migrateCharacter).
 function _importNum(v, def) { v = Number(v); return isFinite(v) ? v : def; }
+// АУД6-2 (D5): данные ремесла идут в разметку — из строк и ключей убираем знаки HTML,
+// числа Сумки и день приводим. Заметка Книги — свободный текст, её экранирует экран.
+function craftClean(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  var str = function(s) { return s.replace(/[<>&"'`\\]/g, "").slice(0, 300); };
+  var walk = function(v, key, depth) {
+    if (typeof v === "string") return key === "note" ? v.slice(0, 5000) : str(v);
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    if (!v || typeof v !== "object") return v;
+    if (depth > 8) return null;
+    if (Array.isArray(v)) return v.slice(0, 2000).map(function(x) { return walk(x, "", depth + 1); });
+    var out = {};
+    Object.keys(v).slice(0, 2000).forEach(function(k) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+      out[str(k)] = walk(v[k], k, depth + 1);
+    });
+    return out;
+  };
+  var r = walk(o, "", 0), num = function(v, hi) { return Math.max(0, Math.min(hi, Math.round(_importNum(v, 0)))); };
+  if (r.day != null) r.day = num(r.day, 1e6);
+  if (Array.isArray(r.inv)) r.inv = r.inv.filter(function(it) { return it && typeof it === "object" && typeof it.nm === "string"; }).map(function(it) {
+    it.n = num(it.n, 9999);
+    if (it.age != null) it.age = num(it.age, 1e6);
+    return it;
+  });
+  return r;
+}
 function _sanitizeImportedChar(c) {
   ["name", "class", "race", "subclass", "background", "alignment"].forEach(function(k) {
     if (c[k] != null && typeof c[k] !== "string") c[k] = String(c[k]);
@@ -97,6 +125,7 @@ function _sanitizeImportedChar(c) {
     if (s.source != null && typeof s.source !== "string") s.source = "PH14";
     return s;
   });
+  if (c.craft != null) c.craft = craftClean(c.craft);  // АУД6-2 (D5)
   // РОСТ-3: «Мои броски» — строки, длины, валидная формула
   if (c.savedRolls != null && typeof _savedRollsClean === "function") c.savedRolls = _savedRollsClean(c.savedRolls);
   // РД-8: быстрый доступ — только ссылки {kind, ref}, без дублей
@@ -398,6 +427,42 @@ function _extractCharsFromImport(parsed) {
 // userSpells (бэкапы до v3.25) текущие заклинания не трогают.
 // АУД4-1 (I2): возвращает число персонажей, на которых миграция упала (они пропущены);
 // если не прошёл ни один — текущие данные не трогаются.
+var _restoreSaved = true; // АУД6-2 (D3, D8): попало ли последнее восстановление на диск
+var RESTORE_UNSAVED_MSG = "Данные показаны, но\u00a0не\u00a0сохранены — после перезагрузки пропадут. Освободите место и\u00a0повторите";
+// Книги, свои заклинания и пакеты из копии
+function _applyRestoreLibs(imported) {
+  if (imported && Array.isArray(imported.booksOff) && typeof setBooksOff === "function") {
+    setBooksOff(imported.booksOff.filter(function(b) { return typeof b === "string"; }));
+  }
+  if (imported && Array.isArray(imported.userSpells)) {
+    // HB-7: через нормализатор — кламп level и фикс source прямо при загрузке.
+    var validSpells = imported.userSpells.map(_normalizeImportedSpell).filter(Boolean);
+    validSpells.forEach(function(s) { s.homebrew = true; }); // HB-1: тот же бэкфилл, что и в onload
+    SPELL_DATABASE = ((typeof SPELLS_BASE !== 'undefined') ? SPELLS_BASE.slice() : []).concat(validSpells);
+    _backfillHomebrewFlag(characters, new Set(validSpells.map(function(s) { return s && s.id; })));
+  }
+  if (imported && Array.isArray(imported.packs) && typeof savePacks === "function") {
+    _packsBroken = false;
+    var packRes = savePacks(_packsClean(imported.packs));
+    if (!packRes.ok) showToast(packRes.error, "warn");
+  }
+}
+// АУД6-2 (D9): копия без персонажей, но со своими заклинаниями или пакетами
+function _isLibsOnlyBackup(p, chars) {
+  return !!p && !Array.isArray(p) && Array.isArray(chars) && !chars.length &&
+    ((Array.isArray(p.userSpells) && p.userSpells.length > 0) || (Array.isArray(p.packs) && p.packs.length > 0));
+}
+function _confirmLibsRestore(p, reason) {
+  if (_saveBlocked) { showToast("Сохранение отключено — перезагрузите страницу и\u00a0повторите", "error"); return; }
+  showConfirmModal("Восстановление копии",
+    "В\u00a0копии нет персонажей — только свои заклинания и\u00a0пакеты. Заменить ими текущие? Персонажи не\u00a0изменятся.",
+    function() {
+      try { createBackupSnapshot(reason).catch(function() {}); } catch (e) { window.__catchLog && window.__catchLog("import:libs-backup", e); }
+      _applyRestoreLibs(p);
+      if (saveToLocal() === false) { showToast(RESTORE_UNSAVED_MSG, "error"); return; }
+      showToast("Восстановлены заклинания и\u00a0пакеты", "success");
+    }, "Заменить", { icon: "archive" });
+}
 function _applyFullRestore(imported, validChars) {
   var failed = 0, migrated = [];
   validChars.forEach(function(c) {
@@ -405,6 +470,7 @@ function _applyFullRestore(imported, validChars) {
     catch (e) { failed++; window.__catchLog && window.__catchLog("import:char " + (c && c.id), e); }
   });
   if (!migrated.length) return failed;
+  _unblockAfterRestore();
   // AUD-1 (S4): id — положительное уникальное число, иначе новый; история идёт за ним.
   var _ids = {}, _nextId = Date.now();
   characters = migrated.map(function(c) {
@@ -426,22 +492,8 @@ function _applyFullRestore(imported, validChars) {
   } else {
     hpHistory = []; // АУД4-1 (I5): старая история не должна висеть на новых персонажах
   }
-  if (imported && Array.isArray(imported.booksOff) && typeof setBooksOff === "function") {
-    setBooksOff(imported.booksOff.filter(function(b) { return typeof b === "string"; }));
-  }
-  if (imported && Array.isArray(imported.userSpells)) {
-    // HB-7: через нормализатор — кламп level и фикс source прямо при загрузке.
-    var validSpells = imported.userSpells.map(_normalizeImportedSpell).filter(Boolean);
-    validSpells.forEach(function(s) { s.homebrew = true; }); // HB-1: тот же бэкфилл, что и в onload
-    SPELL_DATABASE = ((typeof SPELLS_BASE !== 'undefined') ? SPELLS_BASE.slice() : []).concat(validSpells);
-    _backfillHomebrewFlag(characters, new Set(validSpells.map(function(s) { return s && s.id; })));
-  }
-  if (imported && Array.isArray(imported.packs) && typeof savePacks === "function") {
-    _packsBroken = false;
-    var packRes = savePacks(_packsClean(imported.packs));
-    if (!packRes.ok) showToast(packRes.error, "warn");
-  }
-  saveToLocal();
+  _applyRestoreLibs(imported);
+  _restoreSaved = saveToLocal() !== false;
   renderCharacterList();
   return failed;
 }
@@ -495,8 +547,14 @@ if (_importTooNew(imported, importedChars)) {
 }
 var valid = importedChars.filter(_isValidImportedChar);
 var skipped = importedChars.length - valid.length;
+if (_isLibsOnlyBackup(imported, importedChars)) { input.value = ""; _confirmLibsRestore(imported, "pre-import"); return; }
 if (valid.length === 0) {
   showToast("В\u00a0файле нет валидных персонажей", "error");
+  input.value = "";
+  return;
+}
+if (_saveBlocked === "tab") {
+  showToast("Данные изменены в\u00a0другой вкладке — перезагрузите страницу и\u00a0повторите", "error");
   input.value = "";
   return;
 }
@@ -512,6 +570,7 @@ showConfirmModal("Импорт персонажей", msg, function() {
   var failed = _applyFullRestore(imported, valid);
   if (failed === valid.length) { showToast("Ни\u00a0один персонаж не\u00a0прочитан — текущие данные не\u00a0тронуты", "error"); return; }
   skipped += failed;
+  if (!_restoreSaved) { showToast(RESTORE_UNSAVED_MSG, "error"); return; }
   showToast("Загружено: " + characters.length + (skipped > 0 ? " (пропущено " + skipped + ")" : "") +
             _unresolvedNote(characters), "success");
   _warnEditionMix(characters);
@@ -559,6 +618,12 @@ var valid = importedChars.filter(_isValidImportedChar);
 var skipped = importedChars.length - valid.length;
 if (valid.length === 0) {
   showToast("В\u00a0файле нет валидных персонажей", "error");
+  return;
+}
+if (_saveBlocked) {
+  showToast(_saveBlocked === "load"
+    ? "Сохранение отключено после сбоя загрузки — сначала восстановите полную копию"
+    : "Данные изменены в\u00a0другой вкладке — перезагрузите страницу и\u00a0повторите", "error");
   return;
 }
 var msg = valid.length === 1
@@ -613,8 +678,9 @@ showConfirmModal("Импорт персонажа", msg, function() {
   }
   var addedSpells = _ingestImportedUserSpells(rawUserSpells, addedChars).added;
   var packNote = _importCharPackParts(parsed, addedChars);  // ХБП-4: может открыть «Добавить пакет?»
-  saveToLocal();
+  var savedOk = saveToLocal() !== false;
   renderCharacterList();
+  if (!savedOk) { showToast(RESTORE_UNSAVED_MSG, "error"); return; }
   showToast("Добавлено: " + addedChars.length + (skipped > 0 ? " (пропущено " + skipped + ")" : "") +
             (addedHp ? " · HP-история: " + addedHp : "") +
             (addedSpells ? " · свои заклинания: " + addedSpells : "") + _unresolvedNote(addedChars) + packNote, "success");
@@ -1215,6 +1281,7 @@ function savePacks(list) {
     return { ok: false, error: quota ? "Хранилище браузера переполнено — пакет не сохранён" : "Пакет не сохранён" };
   }
   PACKS = list;
+  if (typeof syncSchedule === "function") syncSchedule();
   return { ok: true };
 }
 function importPackText(text) {
