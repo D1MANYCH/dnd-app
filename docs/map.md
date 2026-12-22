@@ -77,108 +77,108 @@
 | 301–426 | UI-1. Светлая тема v3 — адаптив + атмосферный фон |
 | 427–523 | UI-2. Пресеты акцента (8 цветов) |
 | 524–675 | Override'ы для блоков с захардкоженным rgba(255,255,255,*) |
-| 676–1051 | STYLE-8M-2: СТРАНИЦА-ЭКРАН. |
-| 1052–1057 | R2. Базовые компоненты |
-| 1058–1185 | UI-2. Кнопки v3 + анимации (общая секция, обе темы) |
-| 1186–1331 | UI-3. Desktop/tablet layout (≥1024px) |
-| 1332–1520 | UI5-4: ПК — многоколоночная раскладка листа |
-| 1521–1603 | /R2 |
-| 1604–1771 | ЗАКРЕПЛЁННАЯ ПАНЕЛЬ СТАТУСА (R5: компактная одна строка) |
-| 1772–1994 | HEADER (R5: back + name + hamburger) |
-| 1995–2057 | КД АВТО-РАСЧЁТ |
-| 2058–2121 | ФИЛЬТР-БАР (состояния и эффекты) |
-| 2122–2184 | ВРЕМЕННЫЕ ЭФФЕКТЫ |
-| 2185–2339 | УСЛОВИЯ |
-| 2340–2481 | СПАСБРОСКИ |
-| 2482–2609 | CLASS FEATURES |
-| 2610–2649 | УБИРАЕМ СТРЕЛКИ |
-| 2650–2756 | TAB NAV — 5 tabs + centered FAB dice |
-| 2757–2865 | UX-5: лента последних бросков вне модалки |
-| 2866–3001 | Плавающий чип активных эффектов заклинаний (char.activeSpellEffects). |
-| 3002–3021 | HAMBURGER BUTTON |
-| 3022–3064 | SIDE DRAWER |
-| 3065–3444 | STYLE-8L: сайдбар в языке встречающего экрана |
-| 3445–3492 | MENU-8/9: встречающий экран во всё окно. |
-| 3493–3585 | MENU-2: плашка последнего героя. |
-| 3586–3762 | MENU-3: меню приключения. |
-| 3763–3832 | MENU-11: адаптив встречающего экрана, доступность, спокойное движение. |
-| 3833–3833 | INVENTORY |
-| 3834–3864 | INVENTORY — WEIGHT BAR |
-| 3865–3887 | INVENTORY — BACKPACK HEADER |
-| 3888–3928 | INVENTORY — FILTERS |
-| 3929–4087 | INVENTORY — ITEM CARDS |
-| 4088–4407 | COINS — BIG NUMBER CARD GRID |
-| 4408–4706 | MODALS |
-| 4707–4715 | DICE |
-| 4716–5214 | v3.18: DICE MODAL — новый UX (header tools + 2-col body + popovers) |
-| 5215–5945 | OTHER STYLES |
-| 5946–6016 | HP DISPLAY BLOCK |
-| 6017–6040 | MOBILE OPTIMIZATION |
-| 6041–6175 | LEVEL UP (STYLE-8M-3: экран, а не модалка) |
-| 6176–6206 | HP TOAST (snackbar) |
-| 6207–6240 | HP HISTORY (STYLE-8M-4: экран, а не модалка) |
-| 6241–6297 | Confirm Modal |
-| 6298–6675 | ⚔️ ОТРЯД & БОЙ |
-| 6676–6907 | RACIAL BONUS BAR |
-| 6908–7016 | COMPACT STATS GRID |
-| 7017–7260 | UI6-4: ЛИСТ ХАРАКТЕРИСТИК — режимы «2024» / «Классический». |
-| 7261–7312 | Режим «Классический»: регион эмулирует сетку 6/3, карточки — |
-| 7313–7360 | UI-fix: телефон (≤767px) + вид 2024 — компактные карточки в 2 колонки. |
-| 7361–7465 | COMPACT SKILLS |
-| 7466–7507 | UI5-5: МОБИЛЬНЫЕ ТАЧ-ТАРГЕТЫ (≥44px) |
-| 7508–7579 | ACCORDION |
-| 7580–7586 | CLASS RESOURCES |
-| 7587–7683 | ASI MODAL |
-| 7684–7851 | APP VERSION |
-| 7852–7861 | COMPANIONS |
-| 7862–7911 | FEATS LIST IN ASI |
-| 7912–8157 | PROFILES TABS (Чейнджлог) |
-| 8158–8233 | TAKEN FEATS |
-| 8234–8431 | SW UPDATE MODAL |
-| 8432–8477 | УНИВЕРСАЛЬНЫЕ TOAST-УВЕДОМЛЕНИЯ |
-| 8478–8626 | INVENTORY SLOTS SYSTEM |
-| 8627–8831 | HELP / ONBOARDING (HELP-1) — табовый help-центр. |
-| 8832–9014 | HELP-3 — Приветствие первого запуска (#welcome-modal) |
-| 9015–9164 | HELP-4 — Движок интерактивного тура (подсветка). |
-| 9165–9234 | 3D DICE CUBE |
-| 9235–9577 | FEAT-LOG: панель журнала сессии (выезжает справа) |
-| 9578–9651 | DESKTOP LAYOUT — centered max-width |
-| 9652–9676 | INSPIRATION |
-| 9677–9716 | CONCENTRATION |
-| 9717–10237 | WEAPON CARDS WITH ROLL BUTTONS |
-| 10238–10332 | ПОПАП РЕЖИМА БРОСКА (Преимущество / Помеха) |
-| 10333–10393 | СОПРОТИВЛЕНИЯ / ИММУНИТЕТЫ / УЯЗВИМОСТИ |
-| 10394–10415 | БОЙ ДВУМЯ ОРУЖИЯМИ (Two-Weapon Fighting) |
-| 10416–10528 | КЛАССОВЫЕ ВЫБОРЫ — карточки в asi-container |
-| 10529–10556 | R6: Ассеты (декор) |
-| 10557–11424 | 📝 Вкладка «Записи по персонажу» — фаза N2 |
-| 11425–11508 | STYLE-4b: кнопки, которым ширину давал элементный button{width:100%}. |
-| 11509–11517 | BUGFIX-6: мобильная вёрстка (≤540px) |
-| 11518–11575 | UI-13: доступ к настройкам и усиление back-кнопки |
-| 11576–11894 | UI-10. Skeleton-лоадеры + подсветка совпадений поиска |
-| 11895–11921 | UI5-6: ПОЛИРОВКА — единый фокус клавиатуры + шевроны аккордеонов |
-| 11922–11947 | Светлая тема: цветные акценты, подобранные под тёмный фон и |
-| 11948–12030 | Дымка v5: чипы состояний, мини-индикаторы, SVG-иконки |
-| 12031–13033 | STYLE-5: одна поверхность для всех карточек-контейнеров. |
-| 13034–13089 | MOTION: переходы между экранами и под-меню встречающего экрана. |
-| 13090–13185 | STYLE-8a2 · «Лист»: блок характеристик — реестр |
-| 13186–13517 | DISC-1 · Ромб раскрытия |
-| 13518–14053 | STYLE-8a2 · остальной «Лист» в языке встречающего экрана |
-| 14054–14165 | LVL-2 · Экран «Развитие» (#screen-progress) |
-| 14166–14310 | LVL-3 · Раздел «Класс и развитие» на листе и дубль ресурсов в «Бою» |
-| 14311–14511 | STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия |
-| 14512–14520 | STYLE-8b3-fix: срезанный ромб |
-| 14521–14787 | STYLE-8b3b: два оставшихся блока «Магии» |
-| 14788–15248 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
-| 15249–15283 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
-| 15284–17054 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
-| 17055–17300 | ГОТ-1: оформление «Готика» (проба) — всё под :root[data-got] (ключ dnd_got, атрибут data-got на <html>). |
-| 17301–17503 | ГОТ-2: выбор персонажа — колода карт. Гравюры классов (assets/got/cls) |
-| 17504–17579 | ГОТ-3: значки — гравюры (assets/got/ico, маски белого штриха). |
-| 17580–17673 | ГОТ-4: комнаты разделов |
-| 17674–17795 | ГОТ-6: хром и окна |
-| 17796–17862 | ГОТ-8: правки хрома по арт-критику ГОТ-7 |
-| 17863–17937 | ГОТ-9: свои картинки 16:9 для ПК (главная и комнаты, обе темы) |
+| 676–1033 | STYLE-8M-2: СТРАНИЦА-ЭКРАН. |
+| 1034–1039 | R2. Базовые компоненты |
+| 1040–1167 | UI-2. Кнопки v3 + анимации (общая секция, обе темы) |
+| 1168–1313 | UI-3. Desktop/tablet layout (≥1024px) |
+| 1314–1502 | UI5-4: ПК — многоколоночная раскладка листа |
+| 1503–1585 | /R2 |
+| 1586–1753 | ЗАКРЕПЛЁННАЯ ПАНЕЛЬ СТАТУСА (R5: компактная одна строка) |
+| 1754–1976 | HEADER (R5: back + name + hamburger) |
+| 1977–2039 | КД АВТО-РАСЧЁТ |
+| 2040–2103 | ФИЛЬТР-БАР (состояния и эффекты) |
+| 2104–2166 | ВРЕМЕННЫЕ ЭФФЕКТЫ |
+| 2167–2321 | УСЛОВИЯ |
+| 2322–2463 | СПАСБРОСКИ |
+| 2464–2591 | CLASS FEATURES |
+| 2592–2631 | УБИРАЕМ СТРЕЛКИ |
+| 2632–2738 | TAB NAV — 5 tabs + centered FAB dice |
+| 2739–2847 | UX-5: лента последних бросков вне модалки |
+| 2848–2983 | Плавающий чип активных эффектов заклинаний (char.activeSpellEffects). |
+| 2984–3003 | HAMBURGER BUTTON |
+| 3004–3046 | SIDE DRAWER |
+| 3047–3426 | STYLE-8L: сайдбар в языке встречающего экрана |
+| 3427–3474 | MENU-8/9: встречающий экран во всё окно. |
+| 3475–3567 | MENU-2: плашка последнего героя. |
+| 3568–3744 | MENU-3: меню приключения. |
+| 3745–3814 | MENU-11: адаптив встречающего экрана, доступность, спокойное движение. |
+| 3815–3815 | INVENTORY |
+| 3816–3846 | INVENTORY — WEIGHT BAR |
+| 3847–3869 | INVENTORY — BACKPACK HEADER |
+| 3870–3910 | INVENTORY — FILTERS |
+| 3911–4069 | INVENTORY — ITEM CARDS |
+| 4070–4389 | COINS — BIG NUMBER CARD GRID |
+| 4390–4688 | MODALS |
+| 4689–4697 | DICE |
+| 4698–5196 | v3.18: DICE MODAL — новый UX (header tools + 2-col body + popovers) |
+| 5197–5927 | OTHER STYLES |
+| 5928–5998 | HP DISPLAY BLOCK |
+| 5999–6022 | MOBILE OPTIMIZATION |
+| 6023–6157 | LEVEL UP (STYLE-8M-3: экран, а не модалка) |
+| 6158–6188 | HP TOAST (snackbar) |
+| 6189–6222 | HP HISTORY (STYLE-8M-4: экран, а не модалка) |
+| 6223–6279 | Confirm Modal |
+| 6280–6657 | ⚔️ ОТРЯД & БОЙ |
+| 6658–6889 | RACIAL BONUS BAR |
+| 6890–6998 | COMPACT STATS GRID |
+| 6999–7242 | UI6-4: ЛИСТ ХАРАКТЕРИСТИК — режимы «2024» / «Классический». |
+| 7243–7294 | Режим «Классический»: регион эмулирует сетку 6/3, карточки — |
+| 7295–7342 | UI-fix: телефон (≤767px) + вид 2024 — компактные карточки в 2 колонки. |
+| 7343–7447 | COMPACT SKILLS |
+| 7448–7489 | UI5-5: МОБИЛЬНЫЕ ТАЧ-ТАРГЕТЫ (≥44px) |
+| 7490–7561 | ACCORDION |
+| 7562–7568 | CLASS RESOURCES |
+| 7569–7665 | ASI MODAL |
+| 7666–7825 | APP VERSION |
+| 7826–7835 | COMPANIONS |
+| 7836–7885 | FEATS LIST IN ASI |
+| 7886–8131 | PROFILES TABS (Чейнджлог) |
+| 8132–8207 | TAKEN FEATS |
+| 8208–8405 | SW UPDATE MODAL |
+| 8406–8451 | УНИВЕРСАЛЬНЫЕ TOAST-УВЕДОМЛЕНИЯ |
+| 8452–8600 | INVENTORY SLOTS SYSTEM |
+| 8601–8796 | HELP / ONBOARDING (HELP-1) — табовый help-центр. |
+| 8797–8979 | HELP-3 — Приветствие первого запуска (#welcome-modal) |
+| 8980–9129 | HELP-4 — Движок интерактивного тура (подсветка). |
+| 9130–9199 | 3D DICE CUBE |
+| 9200–9542 | FEAT-LOG: панель журнала сессии (выезжает справа) |
+| 9543–9616 | DESKTOP LAYOUT — centered max-width |
+| 9617–9641 | INSPIRATION |
+| 9642–9681 | CONCENTRATION |
+| 9682–10202 | WEAPON CARDS WITH ROLL BUTTONS |
+| 10203–10297 | ПОПАП РЕЖИМА БРОСКА (Преимущество / Помеха) |
+| 10298–10358 | СОПРОТИВЛЕНИЯ / ИММУНИТЕТЫ / УЯЗВИМОСТИ |
+| 10359–10380 | БОЙ ДВУМЯ ОРУЖИЯМИ (Two-Weapon Fighting) |
+| 10381–10493 | КЛАССОВЫЕ ВЫБОРЫ — карточки в asi-container |
+| 10494–10521 | R6: Ассеты (декор) |
+| 10522–11389 | 📝 Вкладка «Записи по персонажу» — фаза N2 |
+| 11390–11473 | STYLE-4b: кнопки, которым ширину давал элементный button{width:100%}. |
+| 11474–11482 | BUGFIX-6: мобильная вёрстка (≤540px) |
+| 11483–11540 | UI-13: доступ к настройкам и усиление back-кнопки |
+| 11541–11859 | UI-10. Skeleton-лоадеры + подсветка совпадений поиска |
+| 11860–11886 | UI5-6: ПОЛИРОВКА — единый фокус клавиатуры + шевроны аккордеонов |
+| 11887–11912 | Светлая тема: цветные акценты, подобранные под тёмный фон и |
+| 11913–11995 | Дымка v5: чипы состояний, мини-индикаторы, SVG-иконки |
+| 11996–12919 | STYLE-5: одна поверхность для всех карточек-контейнеров. |
+| 12920–12966 | MOTION: переходы между экранами и под-меню встречающего экрана. |
+| 12967–13062 | STYLE-8a2 · «Лист»: блок характеристик — реестр |
+| 13063–13394 | DISC-1 · Ромб раскрытия |
+| 13395–13930 | STYLE-8a2 · остальной «Лист» в языке встречающего экрана |
+| 13931–14042 | LVL-2 · Экран «Развитие» (#screen-progress) |
+| 14043–14187 | LVL-3 · Раздел «Класс и развитие» на листе и дубль ресурсов в «Бою» |
+| 14188–14388 | STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия |
+| 14389–14397 | STYLE-8b3-fix: срезанный ромб |
+| 14398–14664 | STYLE-8b3b: два оставшихся блока «Магии» |
+| 14665–15125 | STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана |
+| 15126–15136 | STYLE-8M-3: ОКНА-ЭКРАНЫ, ДОЗАХОД — «Повышение уровня», «Отдых», |
+| 15137–16895 | STYLE-8M-4: ОКНА-ЭКРАНЫ, ДОЗАХОД II — «История здоровья», |
+| 16896–17141 | ГОТ-1: оформление «Готика» (проба) — всё под :root[data-got] (ключ dnd_got, атрибут data-got на <html>). |
+| 17142–17344 | ГОТ-2: выбор персонажа — колода карт. Гравюры классов (assets/got/cls) |
+| 17345–17420 | ГОТ-3: значки — гравюры (assets/got/ico, маски белого штриха). |
+| 17421–17514 | ГОТ-4: комнаты разделов |
+| 17515–17636 | ГОТ-6: хром и окна |
+| 17637–17703 | ГОТ-8: правки хрома по арт-критику ГОТ-7 |
+| 17704–17778 | ГОТ-9: свои картинки 16:9 для ПК (главная и комнаты, обе темы) |
 
 ## index.html — блоки верхнего уровня (`#id:строки`)
 
@@ -197,36 +197,36 @@
 #saves-grid:1175-1184 #skills-container:1185-1187 #passive-perception:1188-1207 #ws-hp-banner:1208-1213 #hp-dmg-row:1214-1223 #hp-dmg-body:1224-1244 #death-saves-section:1245-1276 #hp-armor-body:1277-1319  
 #hp-hd-body:1320-1333 #hp-rest-body:1334-1361 #class-dev-section:1362-1364 #cd-head:1365-1365 #cd-res:1366-1366 #cd-attn:1367-1368 #cd-about:1369-1377 #ac-formula:1378-1379  
 #ac-modifiers:1380-1387 #conditions-grid:1388-1395 #injuries-body:1396-1403 #effects-grid:1404-1411 #resistances-container:1412-1420 #prof-card:1421-1424 #armor-prof-container:1425-1428 #weapon-prof-container:1429-1432  
-#tools-container:1433-1436 #languages-container:1437-1444 #companions-list-sheet:1445-1457 #tab-progress:1458-1459 #pg-body:1460-1461 #tab-spells:1462-1464 #spell-stat-card:1465-1486 #spell-mod-display:1487-1492  
-#spell-dc-display:1493-1498 #spell-attack-display:1499-1504 #spell-stats-by-class:1505-1516 #spell-slots-card:1517-1521 #spell-slots-visual:1522-1528 #concentration-block:1529-1546 #rd-find-spl-wrap:1547-1547 #prep-counter:1548-1548  
-#my-spells-list:1549-1550 #rd-slot-strip:1551-1552 #tab-inventory:1553-1556 #rd-find-inv-wrap:1557-1573 #weight-fill:1574-1608 #inventory-list:1609-1613 #inv-coins-card:1614-1618 #rd-exch:1619-1629  
-#inv-pouches:1630-1686 #tab-craft:1687-1688 #tab-notes:1689-1715 #notes-subtabs:1716-1717 #notes-main:1718-1719 #taken-feats-section:1720-1724 #taken-feats-list:1725-1728 #tab-party:1729-1738  
-#my-char-card:1739-1752 #allies-list:1753-1767 #npcs-list:1768-1783 #monsters-list:1784-1795 #companions-list-world:1796-1806 #tab-battle:1807-1812 #weapons-list:1813-1815 #ws-card:1816-1818  
-#saved-roll-form:1819-1825 #saved-roll-err:1826-1827 #saved-rolls-list:1828-1831 #battle-res-card:1832-1833 #battle-res-rows:1834-1835 #battle-setup-screen:1836-1846 #battle-setup-list:1847-1847 #battle-difficulty:1848-1851  
-#battle-tracker-screen:1852-1856 #battle-turn-info:1857-1862 #battle-repeat-strip:1863-1863 #battle-tracker-list:1864-1873 #tab-rest:1874-1876 #rest-main-screen:1877-1878 #rest-card-short:1879-1881 #hit-dice-section:1882-1883  
-#hit-dice-controls-total:1884-1888 #hit-dice-by-size:1889-1894 #rest-card-long:1895-1897 #rest-food-section:1898-1908 #rest-result-screen:1909-1911 #rest-result-details:1912-1921 #tab-journal:1922-1936 #journal-list:1937-1943  
-#screen-itemref:1944-1946 #item-ref-tabs:1947-1952 #item-ref-weight:1953-1991 #item-ref-slots:1992-2023 #screen-dmref:2024-2026 #dm-ref-tabs:2027-2031 #dm-ref-ed:2032-2032 #dm-ref-cond:2033-2033  
-#dm-ref-combat:2034-2034 #dm-ref-world:2035-2039 #screen-wiki:2040-2050 #wiki-jumps:2051-2052 #wiki-body:2053-2058 #screen-craft:2059-2061 #craft-root:2062-2066 #screen-wikiclass:2067-2071  
-#wikiclass-edition-row:2072-2076 #wikiclass-body:2077-2082 #screen-wikilore:2083-2087 #wikilore-edition-row:2088-2092 #wikilore-body:2093-2098 #screen-help:2099-2120 #help-wiki-row:2121-2122 #help-about:2123-2146  
-#help-start:2147-2171 #help-sheet:2172-2195 #help-progress:2196-2241 #help-spells:2242-2258 #help-inventory:2259-2271 #help-battle:2272-2296 #help-party:2297-2313 #help-notes:2314-2322  
-#help-journal:2323-2331 #help-planes:2332-2359 #help-dice:2360-2371 #help-edition2024:2372-2411 #help-data:2412-2428 #help-marks:2429-2451 #conc-details-modal:2452-2462 #conc-detail-duration-row:2463-2470  
-#conc-detail-desc-row:2471-2480 #add-journal-modal:2481-2504 #add-npc-modal:2505-2534 #add-ally-modal:2535-2572 #screen-monsters:2573-2585 #srd-monster-count:2586-2586 #srd-monster-results:2587-2591 #srd-npc-modal:2592-2601  
-#srd-npc-count:2602-2602 #srd-npc-results:2603-2610 #screen-monsterform:2611-2648 #monster-cr-note:2649-2651 #monster-stats:2652-2653 #monster-saves:2654-2655 #monster-attacks:2656-2679 #screen-levelup:2680-2684  
-#lu-screen-multiclass:2685-2686 #lu-mc-current-classes:2687-2689 #lu-mc-new-class:2690-2694 #lu-mc-prereq-warn:2695-2695 #lu-mc-subclass-row:2696-2704 #lu-screen-preview:2705-2737 #lu-slots-card:2738-2739 #lu-slots-info:2740-2743  
-#lu-build-hint:2744-2744 #lu-features-container:2745-2753 #lu-screen-choices:2754-2755 #lu-choices-body:2756-2762 #lu-screen-result:2763-2764 #lu-result-title:2765-2765 #lu-result-body:2766-2772 #screen-wildshape:2773-2778  
-#ws-limits:2779-2779 #ws-results:2780-2783 #screen-hphistory:2784-2786 #hp-history-list:2787-2792 #asi-modal:2793-2797 #asi-build-hint:2798-2812 #asi-feat-list:2813-2813 #asi-stat-grid:2814-2814  
-#asi-preview:2815-2823 #class-choice-modal:2824-2839 #dice-modal:2840-2872 #dice-file-hint:2873-2873 #dice3d-result:2874-2885 #dice-result-display:2886-2899 #dice-pick-hint:2900-2900 #dice-mode-segment:2901-2905  
-#dice-formula-panel:2906-2923 #dice-fan:2924-2932 #dice-popover-settings:2933-2980 #dice-popover-history:2981-2992 #dice-history:2993-3001 #screen-spellsearch:3002-3004 #spell-feat-bar:3005-3020 #spell-ver-filter:3021-3027  
-#spell-class-filter:3028-3060 #class-filter-legend:3061-3062 #spell-search-count:3063-3065 #spell-search-results:3066-3069 #cast-spell-modal:3070-3074 #cast-spell-options:3075-3077 #add-spell-modal:3078-3117 #new-spell-target-row:3118-3122  
-#new-spell-class-chips:3123-3169 #new-spell-mech-fields:3170-3174 #new-spell-mech-dmg-row:3175-3194 #new-spell-mech-half-row:3195-3197 #new-spell-mech-mod-row:3198-3208 #subclass-modal:3209-3219 #subclass-target-row:3220-3221 #subclass-features:3222-3230  
-#item-modal:3231-3275 #item-armor-fields:3276-3294 #item-effects-rows:3295-3298 #new-item-target-row:3299-3305 #coin-exchange-modal:3306-3344 #exch-preview:3345-3351 #screen-magiccatalog:3352-3379 #magic-catalog-count:3380-3380  
-#magic-catalog-list:3381-3384 #screen-gearcatalog:3385-3389 #gear-packs-list:3390-3403 #gear-catalog-count:3404-3404 #gear-catalog-list:3405-3409 #weapon-modal:3410-3413 #weapon-picker-section:3414-3416 #weapon-filter-chips:3417-3426  
-#weapon-presets-list:3427-3427 #weapon-pick-bar:3428-3485 #new-weapon-target-row:3486-3492 #rd-quick-dock:3493-3493 #character-tabs:3494-3512 #quick-roll-strip:3513-3518 #qrs-list:3519-3529 #active-effects-panel:3530-3534  
-#aef-list:3535-3541 #hp-toast-container:3542-3544 #add-companion-modal:3545-3561 #companion-familiar-row:3562-3582 #mob-sheet:3583-3586 #mob-sheet-list:3587-3590 #confirm-modal:3591-3604 #avatar-modal:3605-3608  
-#avatar-modal-preview:3609-3636 #screen-builds:3637-3664 #bp-list:3665-3669 #screen-buildguide:3670-3672 #bg-body:3673-3677 #screen-buildplan:3678-3680 #bp-plan-body:3681-3685 #screen-abilityinfo:3686-3688  
-#ai-body:3689-3693 #screen-abilgen:3694-3696 #ag-body:3697-3701 #screen-books:3702-3704 #books-body:3705-3709 #screen-homebrew:3710-3712 #homebrew-body:3713-3717 #screen-mclayout:3718-3720  
-#ml-body:3721-3725 #screen-featureinfo:3726-3728 #fi-body:3729-3733 #screen-creator:3734-3736 #cr-progress:3737-3737 #cr-body:3738-3748 #app-log-panel:3749-3768 #app-log-list:3769-3976  
-#notes-entry-modal:3977-4025  
+#tools-container:1433-1436 #languages-container:1437-1444 #companions-list-sheet:1445-1456 #tab-progress:1457-1458 #pg-body:1459-1460 #tab-spells:1461-1463 #spell-stat-card:1464-1485 #spell-mod-display:1486-1491  
+#spell-dc-display:1492-1497 #spell-attack-display:1498-1503 #spell-stats-by-class:1504-1515 #spell-slots-card:1516-1520 #spell-slots-visual:1521-1527 #concentration-block:1528-1545 #rd-find-spl-wrap:1546-1546 #prep-counter:1547-1547  
+#my-spells-list:1548-1549 #rd-slot-strip:1550-1551 #tab-inventory:1552-1555 #rd-find-inv-wrap:1556-1572 #weight-fill:1573-1607 #inventory-list:1608-1612 #inv-coins-card:1613-1617 #rd-exch:1618-1628  
+#inv-pouches:1629-1685 #tab-craft:1686-1687 #tab-notes:1688-1714 #notes-subtabs:1715-1716 #notes-main:1717-1718 #taken-feats-section:1719-1723 #taken-feats-list:1724-1727 #tab-party:1728-1737  
+#my-char-card:1738-1751 #allies-list:1752-1766 #npcs-list:1767-1782 #monsters-list:1783-1794 #companions-list-world:1795-1805 #tab-battle:1806-1811 #weapons-list:1812-1814 #ws-card:1815-1817  
+#saved-roll-form:1818-1824 #saved-roll-err:1825-1826 #saved-rolls-list:1827-1830 #battle-res-card:1831-1832 #battle-res-rows:1833-1834 #battle-setup-screen:1835-1845 #battle-setup-list:1846-1846 #battle-difficulty:1847-1850  
+#battle-tracker-screen:1851-1855 #battle-turn-info:1856-1861 #battle-repeat-strip:1862-1862 #battle-tracker-list:1863-1872 #tab-rest:1873-1875 #rest-main-screen:1876-1877 #rest-card-short:1878-1880 #hit-dice-section:1881-1882  
+#hit-dice-controls-total:1883-1887 #hit-dice-by-size:1888-1893 #rest-card-long:1894-1896 #rest-food-section:1897-1907 #rest-result-screen:1908-1910 #rest-result-details:1911-1920 #tab-journal:1921-1935 #journal-list:1936-1942  
+#screen-itemref:1943-1945 #item-ref-tabs:1946-1951 #item-ref-weight:1952-1990 #item-ref-slots:1991-2022 #screen-dmref:2023-2025 #dm-ref-tabs:2026-2030 #dm-ref-ed:2031-2031 #dm-ref-cond:2032-2032  
+#dm-ref-combat:2033-2033 #dm-ref-world:2034-2038 #screen-wiki:2039-2049 #wiki-jumps:2050-2051 #wiki-body:2052-2057 #screen-craft:2058-2060 #craft-root:2061-2065 #screen-wikiclass:2066-2070  
+#wikiclass-edition-row:2071-2075 #wikiclass-body:2076-2081 #screen-wikilore:2082-2086 #wikilore-edition-row:2087-2091 #wikilore-body:2092-2097 #screen-help:2098-2119 #help-wiki-row:2120-2121 #help-about:2122-2145  
+#help-start:2146-2170 #help-sheet:2171-2194 #help-progress:2195-2240 #help-spells:2241-2257 #help-inventory:2258-2270 #help-battle:2271-2295 #help-party:2296-2312 #help-notes:2313-2321  
+#help-journal:2322-2330 #help-planes:2331-2358 #help-dice:2359-2370 #help-edition2024:2371-2410 #help-data:2411-2427 #help-marks:2428-2450 #conc-details-modal:2451-2461 #conc-detail-duration-row:2462-2469  
+#conc-detail-desc-row:2470-2479 #add-journal-modal:2480-2503 #add-npc-modal:2504-2533 #add-ally-modal:2534-2571 #screen-monsters:2572-2584 #srd-monster-count:2585-2585 #srd-monster-results:2586-2590 #srd-npc-modal:2591-2600  
+#srd-npc-count:2601-2601 #srd-npc-results:2602-2609 #screen-monsterform:2610-2647 #monster-cr-note:2648-2650 #monster-stats:2651-2652 #monster-saves:2653-2654 #monster-attacks:2655-2678 #screen-levelup:2679-2683  
+#lu-screen-multiclass:2684-2685 #lu-mc-current-classes:2686-2688 #lu-mc-new-class:2689-2693 #lu-mc-prereq-warn:2694-2694 #lu-mc-subclass-row:2695-2703 #lu-screen-preview:2704-2736 #lu-slots-card:2737-2738 #lu-slots-info:2739-2742  
+#lu-build-hint:2743-2743 #lu-features-container:2744-2752 #lu-screen-choices:2753-2754 #lu-choices-body:2755-2761 #lu-screen-result:2762-2763 #lu-result-title:2764-2764 #lu-result-body:2765-2771 #screen-wildshape:2772-2777  
+#ws-limits:2778-2778 #ws-results:2779-2782 #screen-hphistory:2783-2785 #hp-history-list:2786-2791 #asi-modal:2792-2796 #asi-build-hint:2797-2811 #asi-feat-list:2812-2812 #asi-stat-grid:2813-2813  
+#asi-preview:2814-2822 #class-choice-modal:2823-2838 #dice-modal:2839-2871 #dice-file-hint:2872-2872 #dice3d-result:2873-2884 #dice-result-display:2885-2898 #dice-pick-hint:2899-2899 #dice-mode-segment:2900-2904  
+#dice-formula-panel:2905-2922 #dice-fan:2923-2931 #dice-popover-settings:2932-2979 #dice-popover-history:2980-2991 #dice-history:2992-3000 #screen-spellsearch:3001-3003 #spell-feat-bar:3004-3019 #spell-ver-filter:3020-3026  
+#spell-class-filter:3027-3059 #class-filter-legend:3060-3061 #spell-search-count:3062-3064 #spell-search-results:3065-3068 #cast-spell-modal:3069-3073 #cast-spell-options:3074-3076 #add-spell-modal:3077-3116 #new-spell-target-row:3117-3121  
+#new-spell-class-chips:3122-3168 #new-spell-mech-fields:3169-3173 #new-spell-mech-dmg-row:3174-3193 #new-spell-mech-half-row:3194-3196 #new-spell-mech-mod-row:3197-3207 #subclass-modal:3208-3218 #subclass-target-row:3219-3220 #subclass-features:3221-3229  
+#item-modal:3230-3274 #item-armor-fields:3275-3293 #item-effects-rows:3294-3297 #new-item-target-row:3298-3304 #coin-exchange-modal:3305-3343 #exch-preview:3344-3350 #screen-magiccatalog:3351-3378 #magic-catalog-count:3379-3379  
+#magic-catalog-list:3380-3383 #screen-gearcatalog:3384-3388 #gear-packs-list:3389-3402 #gear-catalog-count:3403-3403 #gear-catalog-list:3404-3408 #weapon-modal:3409-3412 #weapon-picker-section:3413-3415 #weapon-filter-chips:3416-3425  
+#weapon-presets-list:3426-3426 #weapon-pick-bar:3427-3484 #new-weapon-target-row:3485-3491 #rd-quick-dock:3492-3492 #character-tabs:3493-3511 #quick-roll-strip:3512-3517 #qrs-list:3518-3528 #active-effects-panel:3529-3533  
+#aef-list:3534-3540 #hp-toast-container:3541-3543 #add-companion-modal:3544-3560 #companion-familiar-row:3561-3581 #mob-sheet:3582-3585 #mob-sheet-list:3586-3589 #confirm-modal:3590-3603 #avatar-modal:3604-3607  
+#avatar-modal-preview:3608-3635 #screen-builds:3636-3663 #bp-list:3664-3668 #screen-buildguide:3669-3671 #bg-body:3672-3676 #screen-buildplan:3677-3679 #bp-plan-body:3680-3684 #screen-abilityinfo:3685-3687  
+#ai-body:3688-3692 #screen-abilgen:3693-3695 #ag-body:3696-3700 #screen-books:3701-3703 #books-body:3704-3708 #screen-homebrew:3709-3711 #homebrew-body:3712-3716 #screen-mclayout:3717-3719  
+#ml-body:3720-3724 #screen-featureinfo:3725-3727 #fi-body:3728-3732 #screen-creator:3733-3735 #cr-progress:3736-3736 #cr-body:3737-3747 #app-log-panel:3748-3767 #app-log-list:3768-3975  
+#notes-entry-modal:3976-4024  
 
 ## Функции по файлам (`имя:строка`)
 
@@ -251,8 +251,8 @@ showRollModePopup:10 rollHintText:39 rollD20WithMode:52 formatRollMode:67 format
 **app-conditions.js** (732 строк, 46 функций)  
 renderResistances:9 addResistance:58 removeResistance:82 applyDamageResistance:91 conditionShortName:98 _condMatches:121 setConditionsSearch:126 toggleConditionsActiveOnly:127 renderConditionsGrid:133 toggleConditionDesc:186 toggleEffectDesc:194 initConditions:201 getExhaustionLevel:233 adjustExhaustion:240 updateExhaustionDisplay:266 toggleCondition:287 updateConditionsCount:315 loadConditions:324 refreshSaveBonuses:334 _fxMatches:351 setEffectsSearch:356 setEffectsType:357 toggleEffectsActiveOnly:365 renderEffectsGrid:371 initEffects:454 toggleEffect:474 updateEffectsCount:506 loadEffects:515 injuryEffectLabel:524 _injuryTable:532 _injuryTables:534 _injuryTableBy:542 _injuryRowFor:546 _injuryFormHtml:550 renderInjuries:572 _injuriesChanged:603 injuryAdd:612 injuryAddFromTable:622 injuryRollTable:630 injuryAddPick:640 injuryFormTarget:646 injuryFormToggle:650 _injuryFormEffect:657 injuryFormSave:667 injuryRemove:712 injuryDay:721
 
-**app-core.js** (2071 строк, 106 функций)  
-$:8 fmtNum:10 getCurrentChar:15 openModal:17 _syncModalOpenFlag:26 closeModal:35 debounce:46 localDateStamp:69 migrateToMulticlass:80 syncClassFields:94 isMulticlass:102 getClassLabel:107 getClassLine:116 checkMulticlassPrereqs:126 check:129 autoFillItemWeight:173 setItemQty:190 _openFromLaunchParams:274 _craftPlural:286 renderCraftHub:287 openCraftScreen:303 _blockSaving:316 _unblockAfterRestore:331 _loadCharsSafe:341 _onStorageChange:356 _charOpenedMap:374 _markCharOpened:377 _charSeenAt:383 _stampCurrentCharUpdated:388 saveToLocal:403 initPersistentStorage:429 _formatStorageBytes:450 updateStorageStatus:458 currentScreenName:520 screenBack:526 _modalVisible:545 _closeOpenModals:548 headerBack:558 _rdScreenOpen:586 initRdScreens:589 _screenMotionOk:644 _screenGhostDrop:650 _screenGhostStart:662 _screenEnter:680 _purgeDraftChars:691 showScreen:704 updateHeaderTitle:820 syncDrawerHeader:874 switchTab:886 _rdSheetView:926 openDrawer:945 closeDrawer:958 showCharacterNav:970 hideCharacterNav:978 isInteractive:998 currentActiveTab:1021 scrolledDown:1086 closeAction:1093 reset:1100 end:1133 createNewCharacter:1153 getClassColor:1176 getClassIcon:1192 gotArtStyle:1200 gotClassArtHtml:1203 getAbilityIcon:1210 getConditionIcon:1225 getConditionChipIcon:1249 getSpellClassIcon:1267 getSchoolSlug:1285 getSchoolIcon:1289 stripLeadingEmoji:1302 formatTimeAgo:1306 setCharSort:1320 setCharSearch:1327 duplicateCharacter:1331 exportOneCharacter:1343 toggleCharSelectMode:1355 _charSelectedList:1364 _updateCharSelectBar:1367 toggleCharSelected:1384 charSelectAll:1388 _charSelectEmptyToast:1393 exportSelectedCharacters:1396 duplicateSelectedCharacters:1403 deleteSelectedCharacters:1418 updateCharCounter:1436 onDragStart:1453 onDragOver:1454 onDrop:1455 renderCharacterList:1466 renderCharPlate:1565 deleteCharacter:1631 showConfirmModal:1645 safeSet:1699 safeSetChecked:1703 loadCharacter:1712 showToast:1908 showFieldError:1928 clearFieldError:1950 toastAddAction:1960 emptyStateHtml:1978 openHPHistory:1989 closeHPHistory:2017 updateVersionBlock:2022 forceAppUpdate:2053
+**app-core.js** (2054 строк, 105 функций)  
+$:8 fmtNum:10 getCurrentChar:15 openModal:17 _syncModalOpenFlag:26 closeModal:35 debounce:52 localDateStamp:75 migrateToMulticlass:86 syncClassFields:100 isMulticlass:108 getClassLabel:113 getClassLine:122 checkMulticlassPrereqs:132 check:135 autoFillItemWeight:179 setItemQty:196 _openFromLaunchParams:280 _craftPlural:292 renderCraftHub:293 openCraftScreen:309 _blockSaving:322 _unblockAfterRestore:337 _loadCharsSafe:347 _onStorageChange:362 _charOpenedMap:380 _markCharOpened:383 _charSeenAt:389 _stampCurrentCharUpdated:394 saveToLocal:409 initPersistentStorage:435 _formatStorageBytes:456 updateStorageStatus:464 currentScreenName:526 screenBack:532 _modalVisible:551 _closeOpenModals:554 headerBack:564 _rdScreenOpen:592 _rdWatchClose:597 initRdScreens:610 _screenMotionOk:658 _screenEnter:664 _purgeDraftChars:675 showScreen:688 updateHeaderTitle:799 syncDrawerHeader:853 switchTab:865 _rdSheetView:909 openDrawer:928 closeDrawer:941 showCharacterNav:953 hideCharacterNav:961 isInteractive:981 currentActiveTab:1004 scrolledDown:1069 closeAction:1076 reset:1083 end:1116 createNewCharacter:1136 getClassColor:1159 getClassIcon:1175 gotArtStyle:1183 gotClassArtHtml:1186 getAbilityIcon:1193 getConditionIcon:1208 getConditionChipIcon:1232 getSpellClassIcon:1250 getSchoolSlug:1268 getSchoolIcon:1272 stripLeadingEmoji:1285 formatTimeAgo:1289 setCharSort:1303 setCharSearch:1310 duplicateCharacter:1314 exportOneCharacter:1326 toggleCharSelectMode:1338 _charSelectedList:1347 _updateCharSelectBar:1350 toggleCharSelected:1367 charSelectAll:1371 _charSelectEmptyToast:1376 exportSelectedCharacters:1379 duplicateSelectedCharacters:1386 deleteSelectedCharacters:1401 updateCharCounter:1419 onDragStart:1436 onDragOver:1437 onDrop:1438 renderCharacterList:1449 renderCharPlate:1548 deleteCharacter:1614 showConfirmModal:1628 safeSet:1682 safeSetChecked:1686 loadCharacter:1695 showToast:1891 showFieldError:1911 clearFieldError:1933 toastAddAction:1943 emptyStateHtml:1961 openHPHistory:1972 closeHPHistory:2000 updateVersionBlock:2005 forceAppUpdate:2036
 
 **app-craft-env.js** (814 строк, 119 функций)  
 $:12 SV:13 ED:14 day:15 pl:16 trH:17 rests:18 sg:19 encOff:20 E:21 pt:35 empty:36 restLeft:37 pcOf:40 chk:45 dcOf:51 dcWhy:52 chance:53 risk:55 crn:61 img:64 herb:69 trail:74 head:100 grows:104 place:109 sum:123 gotHtml:128 gotTxt:131 cardTxt:132 pick:143 known:150 lootHint:151 lootCh:155 fightHtml:156 cutHtml:163 take:167 toBattle:177 toTracker:186 runHtml:191 road:216 roadSet:234 longRest:241 lineOf:248 start:256 go:263 leave:275 finish:279 M:292 money:298 igAll:299 rar:300 price:301 hd:302 buySum:303 stock:304 item:305 purse:306 setCoins:307 pay:313 gain:314 hagB:322 bagN:328 about:329 waitTxt:335 mkTile:336 tiles:341 seen:345 hagTxt:351 mkBar:352 mkRoll:360 mkTown:368 bar:380 mkBuyBar:385 focusQ:398 mkBuy:399 mkPick:411 sellSum:419 sells:420 mkSellTile:421 mkSell:426 mkSellBar:431 mkDoSell:439 knows:453 orderable:454 dep:455 mkOrd:456 mkOrdBar:468 mkOrdAct:473 mkClick:496 townSet:508 markup:516 seg:526 render:529 inert:562 home:566 open:567 close:579 act:585 FT:613 shown:614 fr:615 dn:616 frLim:617 stTxt:618 nextTxt:626 daysTxt:632 secOf:637 pass:638 tile:646 bagRender:653 sheetBody:665 sheetAct:686 openSheet:702 closeSheet:703 bagOpen:710 bagClose:720 bagMarkup:726 bagBind:737
@@ -340,7 +340,7 @@ dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji
 
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**version.js** (270 строк)  
+**version.js** (278 строк)  
 APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
 
 **data.js** (4008 строк)  

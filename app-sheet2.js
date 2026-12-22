@@ -91,7 +91,7 @@
     document.body.classList.toggle("sheet2-on", on);
     var tabEl = document.getElementById("tab-sheet");
     var scr = document.getElementById("screen-character");
-    var scrOn = !scr || (!scr.classList.contains("hidden") && !scr.classList.contains("screen-ghost"));
+    var scrOn = !scr || !scr.classList.contains("hidden");
     document.body.classList.toggle("sheet2-tab", on && scrOn && tabEl.classList.contains("active"));
     nodes.root.style.display = on ? "" : "none";
     [nodes.battle, nodes.rail].forEach(function (n) { if (n) { n.style.display = on ? "" : "none"; if (!on) n.innerHTML = ""; } });

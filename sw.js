@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v668';
+const CACHE_NAME = 'dnd-sheet-v669';
 
 const FILES_TO_CACHE = [
   './',
@@ -157,14 +157,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '069d268427f8f9e00474',
-  './index.html': '069d268427f8f9e00474',
-  './style.css': 'd3cae58801b43cd9f2ec',
+  './': '59c56660a15550e758ff',
+  './index.html': '59c56660a15550e758ff',
+  './style.css': '9a061eee78f943876779',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '2fb5ba771ccf2b00f30a',
+  './version.js': '439670b9fa1c4cd68fc6',
   './data.js': '326f2c8afc1aa56133bf',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -175,7 +175,7 @@ const FILE_HASHES = {
   './rules.js': '70ea5ce356a402fde3c6',
   './app-migrate.js': 'd22cafc6c7571b39c299',
   './app-builds.js': 'b1ab8ed3c530b8e408cc',
-  './app-core.js': 'a4e0bca9522a2f4af450',
+  './app-core.js': 'b1114f9f73265f7ed63c',
   './app-io.js': '23d66016e7e9748a568a',
   './app-backup.js': 'c07e0ecec0279133e904',
   './app-sync.js': '2e72a1c71696b77490ee',
@@ -262,10 +262,10 @@ const FILE_HASHES = {
   './app-creator.js': '451f0231dadf6007e8e3',
   './app-progress.js': '0e0317a676b681b25ca7',
   './app-desktop.js': '8412373044ee711d5fa8',
-  './history-stack.js': '8b4b8b208c65ccd9a571',
+  './history-stack.js': '24379834b21e076012f8',
   './app-help.js': 'fb63610a4894540e8a02',
   './app-wiki.js': '5a682d81e72ba002b596',
-  './app-sheet2.js': 'b6bfe00544124732eb26',
+  './app-sheet2.js': 'ba12f73f69c285821022',
   './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',

@@ -36,6 +36,12 @@ function closeModal(id) {
   var m = $(id);
   if (!m || !m.classList.contains("active")) return;
   if (m.classList.contains("closing")) return;
+  // Форма-страница уходит сразу; экран под ней проявляет _rdWatchClose
+  if (m.classList.contains("rd-screen")) {
+    m.classList.remove("active");
+    _syncModalOpenFlag();
+    return;
+  }
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced || !m.classList.contains("modal")) { m.classList.remove("active"); _syncModalOpenFlag(); return; }
   m.classList.add("closing");
@@ -516,9 +522,9 @@ var SHEET_FLOW_SCREENS = ["levelup", "rest", "creator"];
 // Стек экранов, из которых уходили вперёд. Не персистится — в рамках сессии.
 var _screenStack = [];
 
-/** Имя видимого экрана (без призрака перехода). */
+/** Имя видимого экрана. */
 function currentScreenName() {
-  var el = document.querySelector('div[id^="screen-"]:not(.hidden):not(.screen-ghost)');
+  var el = document.querySelector('div[id^="screen-"]:not(.hidden)');
   return el ? el.id.replace("screen-", "") : null;
 }
 
@@ -526,7 +532,7 @@ function currentScreenName() {
 function screenBack() {
   // PT-285: в стеке мог остаться сам текущий экран или равный по глубине —
   // такой «возврат» никуда не вёл; срезаем их.
-  var _cur = document.querySelector('div[id^="screen-"]:not(.hidden):not(.screen-ghost)');
+  var _cur = document.querySelector('div[id^="screen-"]:not(.hidden)');
   var _cn = _cur ? _cur.id.replace("screen-", "") : null;
   while (_cn && _screenStack.length && (SCREEN_DEPTH[_screenStack[_screenStack.length - 1]] || 0) >= (SCREEN_DEPTH[_cn] || 0)) _screenStack.pop();
   showScreen(_screenStack.length ? _screenStack[_screenStack.length - 1] : "home");
@@ -586,6 +592,21 @@ var RD_SCREEN_MODALS = ["add-spell-modal", "item-modal", "weapon-modal", "add-np
 function _rdScreenOpen(m) {
   return m.classList.contains("active") || m.classList.contains("open");
 }
+// Формы закрываются из десятка своих функций мимо closeModal — ловим снятие класса.
+// Если за это время сменился экран или открыта другая форма, проявлять нечего.
+function _rdWatchClose(m) {
+  var was = _rdScreenOpen(m), from = null;
+  new MutationObserver(function () {
+    var now = _rdScreenOpen(m);
+    if (now === was) return;
+    was = now;
+    var scr = document.querySelector('div[id^="screen-"]:not(.hidden)');
+    if (now) { from = scr; return; }
+    if (!scr || scr !== from || !_screenMotionOk()) return;
+    if (RD_SCREEN_MODALS.some(function (id) { var o = $(id); return o && _rdScreenOpen(o); })) return;
+    _screenEnter(scr, true);
+  }).observe(m, { attributes: true, attributeFilter: ["class"] });
+}
 function initRdScreens() {
   RD_SCREEN_MODALS.forEach(function (id) {
     var m = $(id);
@@ -604,6 +625,7 @@ function initRdScreens() {
     head.appendChild(back);
     box.insertBefore(head, box.firstChild);
     m.classList.add("rd-screen");
+    _rdWatchClose(m);
   });
 }
 // Разметка форм стоит ниже скриптов (notes-entry-modal) — ждём весь DOM.
@@ -630,60 +652,22 @@ document.addEventListener("keydown", function (e) {
 });
 
 // ── MOTION: переход между экранами ──────────────────────────────
-// Уходящий экран улетает в сторону, входящий приезжает навстречу: вперёд
-// (меню → лист) — влево/справа, назад — зеркально.
-// Уходящий на время анимации становится fixed-«призраком» по СВОИМ же
-// координатам (getBoundingClientRect): два экрана в общем потоке толкали бы
-// друг друга и входящий рисовался бы под уходящим. Координаты снимаем до
-// смены классов body — они меняют поля (шапка/сайдбар) мгновенно.
-var _screenAnimMs = 300;
-var _screenGhost = null;
-var _screenGhostTimer = null;
-
+// Уходящий экран прячется сразу, входящий проявляется со сдвигом 16px: вперёд —
+// справа, назад — слева. Наложения двух экранов нет.
 /** Уважает системную настройку «меньше движения». */
 function _screenMotionOk() {
   try { return !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
   catch (e) { return false; }
 }
 
-/** Убрать призрака и вернуть элементу его обычное состояние. */
-function _screenGhostDrop() {
-  if (_screenGhostTimer) { clearTimeout(_screenGhostTimer); _screenGhostTimer = null; }
-  var g = _screenGhost;
-  _screenGhost = null;
-  if (!g) return;
-  g.classList.remove("screen-ghost", "screen-leave-fwd", "screen-leave-back");
-  if (g.__screenCss) { g.setAttribute("style", g.__screenCss); } else { g.removeAttribute("style"); }
-  g.__screenCss = null;
-  g.classList.add("hidden");
-}
-
-/** Заморозить уходящий экран на месте и отправить его за край. */
-function _screenGhostStart(el, back) {
-  _screenGhostDrop();                       // быстрый повторный переход — старого призрака долой
-  var r = el.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  el.__screenCss = el.getAttribute("style");
-  el.classList.remove("hidden");
-  el.style.position = "fixed";
-  el.style.top = r.top + "px";
-  el.style.left = r.left + "px";
-  el.style.width = r.width + "px";
-  el.style.height = r.height + "px";
-  el.style.margin = "0";
-  el.classList.add("screen-ghost", back ? "screen-leave-back" : "screen-leave-fwd");
-  _screenGhost = el;
-  _screenGhostTimer = setTimeout(_screenGhostDrop, _screenAnimMs);
-}
-
-/** Въезд входящего экрана. Класс снимается сам — иначе он не перезапустится. */
+/** Въезд входящего экрана. Класс остаётся до следующего входа: он же глушит каскады внутри. */
 function _screenEnter(el, back) {
   if (!el) return;
-  var cls = back ? "screen-enter-back" : "screen-enter-fwd";
-  el.classList.remove("screen-enter-fwd", "screen-enter-back");
+  el.classList.remove("screen-enter", "screen-enter-fwd", "screen-enter-back");
+  // Экран проявляется целиком — проявление вкладки внутри него не повторяем
+  el.querySelectorAll(".tab-enter").forEach(function(t) { t.classList.remove("tab-enter"); });
   void el.offsetWidth;                      // перезапуск анимации при повторном входе
-  el.classList.add(cls);
-  setTimeout(function () { el.classList.remove(cls); }, _screenAnimMs);
+  el.classList.add("screen-enter", back ? "screen-enter-back" : "screen-enter-fwd");
 }
 
 // PLAY-3 (PT-017): пустой «Новый Герой», которого ни разу не правили,
@@ -717,9 +701,9 @@ const headerBack = $("header-back");
 
 // Кто уходит и в какую сторону — считаем ДО того, как экраны спрятаны.
 if (typeof _screenScroll === "undefined") window._screenScroll = {};
-var _leavingEl = document.querySelector('div[id^="screen-"]:not(.hidden):not(.screen-ghost)');
+var _leavingEl = document.querySelector('div[id^="screen-"]:not(.hidden)');
 if (_leavingEl) _screenScroll[_leavingEl.id.replace("screen-", "")] = window.pageYOffset || document.documentElement.scrollTop || 0;
-var _leaving = document.querySelector('div[id^="screen-"]:not(.hidden):not(.screen-ghost)');
+var _leaving = document.querySelector('div[id^="screen-"]:not(.hidden)');
 var _fromName = _leaving ? _leaving.id.replace("screen-", "") : null;
 var _back = false;
 if (_leaving) {
@@ -740,13 +724,8 @@ if (_fromName && _fromName !== screenName) {
   }
 }
 
-// Замер только пока экран на виду: у display:none размеры нулевые.
-if (_leaving) _screenGhostStart(_leaving, _back);
-
 var _all = document.querySelectorAll('div[id^="screen-"]');
 for (var _i = 0; _i < _all.length; _i++) _all[_i].classList.add("hidden");
-// Три строки выше спрятали бы и призрака — возвращаем его на время полёта.
-if (_screenGhost) _screenGhost.classList.remove("hidden");
 if (characterTabs) characterTabs.classList.add("hidden");
 if (statusBar) statusBar.classList.remove("visible");
 if (hamburger) hamburger.classList.add("hidden");
@@ -891,10 +870,14 @@ function switchTab(tabName, btnEl) {
   var _btnTab = tabName;
   if (tabName === "stats") tabName = "sheet";
   if (tabName === "sheet") _rdSheetView(_btnTab === "stats" ? "stats" : "main");
-  document.querySelectorAll(".tab-content").forEach(function(tab) { tab.classList.remove("active"); });
+  document.querySelectorAll(".tab-content").forEach(function(tab) { tab.classList.remove("active", "tab-enter"); });
   document.querySelectorAll(".tab-btn").forEach(function(btn) { btn.classList.remove("active"); });
   var tabElement = $("tab-" + tabName);
-  if (tabElement) tabElement.classList.add("active");
+  if (tabElement) {
+    tabElement.classList.add("active");
+    void tabElement.offsetWidth;            // «Главная» ↔ «Характ.» — один блок, перезапускаем проявление
+    tabElement.classList.add("tab-enter");
+  }
   // Highlight tab btn
   var activeBtn = btnEl ? btnEl.closest(".tab-btn") : document.querySelector(".tab-btn.rd-tab[data-tab='" + _btnTab + "']");
   if (activeBtn) activeBtn.classList.add("active");

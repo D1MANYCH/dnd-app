@@ -98,7 +98,7 @@
     if (best) return best;
     var d = document.getElementById("side-drawer");
     if (d && d.classList.contains("open") && isShown(d)) return d;
-    var cur = document.querySelector('div[id^="screen-"]:not(.hidden):not(.screen-ghost)');
+    var cur = document.querySelector('div[id^="screen-"]:not(.hidden)');
     if (cur && window.PAGE_SCREENS && PAGE_SCREENS.indexOf(cur.id.replace("screen-", "")) >= 0 && isShown(cur)) return cur;
     return null;
   }
@@ -186,7 +186,7 @@
     if (typeof orig !== "function") return false;
     window.showScreen = function(name) {
       var prev = null;
-      var prevEl = document.querySelector('div[id^="screen-"]:not(.hidden):not(.screen-ghost)');
+      var prevEl = document.querySelector('div[id^="screen-"]:not(.hidden)');
       if (prevEl) prev = prevEl.id.replace("screen-", "");
       var depth = window.SCREEN_DEPTH || SCREEN_DEPTH;
       var from = depth[prev], to = depth[name];

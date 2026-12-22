@@ -874,24 +874,6 @@ html.glass-adjusting *::after {
 .hb-cat-desc { display: block; margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--text-dim); }
 .hb-new-row input[type="text"] { flex: 1 1 12em; min-width: 0; }
 
-/* STYLE-8M: каскад появления строк. Перезапускается сам — у закрытой модалки
-   .hidden даёт display:none, анимации на скрытом не крутятся. */
-.settings-modal-body > .theme-picker-row { animation: rise var(--t3) var(--ez-out) both; }
-.settings-modal-body > .theme-picker-row:nth-child(1) { animation-delay:   0ms; }
-.settings-modal-body > .theme-picker-row:nth-child(2) { animation-delay:  40ms; }
-.settings-modal-body > .theme-picker-row:nth-child(3) { animation-delay:  80ms; }
-.settings-modal-body > .theme-picker-row:nth-child(4) { animation-delay: 120ms; }
-.settings-modal-body > .theme-picker-row:nth-child(5) { animation-delay: 160ms; }
-.settings-modal-body > .theme-picker-row:nth-child(6) { animation-delay: 200ms; }
-.settings-modal-body > .theme-picker-row:nth-child(7) { animation-delay: 240ms; }
-.settings-modal-body > .theme-picker-row:nth-child(8) { animation-delay: 280ms; }
-.settings-modal-body > .theme-picker-row:nth-child(n+9) { animation-delay: 320ms; }
-/* В reduce глобальный блок обнуляет длительности, но не задержки: с fill-mode
-   both строка висела бы невидимой всю задержку — снимаем появление целиком. */
-@media (prefers-reduced-motion: reduce) {
-  .settings-modal-body > .theme-picker-row { animation: none; }
-}
-
 /* UI-5: слайдер размера шрифта */
 .fs-scale-head {
   display: flex;
@@ -3233,15 +3215,15 @@ font-size: var(--fs-14);
    сырые цвета сведены к --info / --success). */
 
 .tab-content { display: none; }
-/* Дымка v5: появление экрана — fade + translateY(7px), --t2 240ms */
-.tab-content.active { display: block; animation: tabFadeSlide var(--t2, 240ms) var(--ez-out, cubic-bezier(0.22,1,0.36,1)) both; }
-@keyframes tabFadeSlide {
-  from { opacity: 0; transform: translateY(7px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+/* Появление вкладки — одно проявление всего содержимого. Класс .tab-enter ставит
+   switchTab; каскадов внутри вкладок нет: вложенные анимации читались как рывок. */
+.tab-content.active { display: block; }
+.tab-content.tab-enter { animation: page-fade var(--t1) var(--ez-out) backwards; }
+@keyframes page-fade { from { opacity: 0; } }
 /* Дымка v5: stagger-появление элементов списка — style="--i: N" (N ≤ 10) */
 .rise { animation: rise var(--t3, 420ms) var(--ez-out, cubic-bezier(0.22,1,0.36,1)) both; animation-delay: calc(var(--i, 0) * 26ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(9px); } }
+.tab-content .rise, .screen-enter .rise { animation: none; }
 .hidden { display: none !important; }
 .empty-list { text-align: center; padding: var(--sp-6) var(--sp-5); color: var(--text-dim); font-style: italic; }
 
@@ -7841,14 +7823,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   .journal-meta { order: 2; flex-basis: 100%; margin-left: 0; }
 }
 
-/* MOTION: каскад входа — два прямых потомка (строка справки и карточка). */
-#tab-journal.active > * { animation: rise var(--t3) var(--ez-out) both; }
-#tab-journal.active > *:nth-child(1) { animation-delay:  0ms; }
-#tab-journal.active > *:nth-child(2) { animation-delay: 40ms; }
-@media (prefers-reduced-motion: reduce) {
-  #tab-journal.active > * { animation: none; }
-}
-
 /* ========== COMPANIONS ========== */
 /* STYLE-8e: цвет полосы прихвостня переехал в блок конца файла (см. .pcard-*),
    !important стал не нужен — порядок правил решает. */
@@ -8762,17 +8736,8 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 .help-link:focus-visible::after { width: 100%; }
 @media (hover: hover) { .help-link:hover::after { width: 100%; } }
 
-/* Каскад появления раздела: секции переключаются классом .hidden, display:none
-   не крутит анимаций — вход перезапускается сам, JS не нужен. */
-.help-section:not(.hidden) > * { animation: rise var(--t3) var(--ez-out) both; }
-.help-section:not(.hidden) > *:nth-child(1) { animation-delay: 0ms; }
-.help-section:not(.hidden) > *:nth-child(2) { animation-delay: 40ms; }
-.help-section:not(.hidden) > *:nth-child(3) { animation-delay: 80ms; }
-.help-section:not(.hidden) > *:nth-child(4) { animation-delay: 120ms; }
-.help-section:not(.hidden) > *:nth-child(n+5) { animation-delay: 160ms; }
-@media (prefers-reduced-motion: reduce) {
-  .help-section:not(.hidden) > * { animation: none; }
-}
+/* Раздел переключается классом .hidden — проявление перезапускается само. */
+.help-section:not(.hidden) { animation: page-fade var(--t1) var(--ez-out) backwards; }
 
 @media (max-width: 600px) {
   .help-tabs { gap: 0 var(--sp-3); }
@@ -12197,72 +12162,6 @@ button.tracker-cond-dots {
 .inv-backpack-header h4,
 .inv-coins-header h4 { color: var(--text); }
 
-/* Каскадное появление при входе на вкладку. Разметку не трогаем: скрытый через
-   display:none #tab-sheet анимаций не крутит, поэтому каскад перезапускается сам
-   при каждом возврате на лист. Шаг 40 мс — как на встречающем экране. */
-#tab-sheet.active > * {
-  animation: rise var(--t3) var(--ez-out) both;
-}
-#tab-sheet.active > *:nth-child(1) { animation-delay:   0ms; }
-#tab-sheet.active > *:nth-child(2) { animation-delay:  40ms; }
-#tab-sheet.active > *:nth-child(3) { animation-delay:  80ms; }
-#tab-sheet.active > *:nth-child(4) { animation-delay: 120ms; }
-#tab-sheet.active > *:nth-child(5) { animation-delay: 160ms; }
-#tab-sheet.active > *:nth-child(6) { animation-delay: 200ms; }
-#tab-sheet.active > *:nth-child(7) { animation-delay: 240ms; }
-#tab-sheet.active > *:nth-child(n+8) { animation-delay: 280ms; }
-/* STYLE-8b: тот же каскад на вкладке «Заклинания» — у неё четыре прямых
-   потомка (строка справки + три карточки), шаг тот же 40 мс. */
-#tab-spells.active > * {
-  animation: rise var(--t3) var(--ez-out) both;
-}
-#tab-spells.active > *:nth-child(1) { animation-delay:   0ms; }
-#tab-spells.active > *:nth-child(2) { animation-delay:  40ms; }
-#tab-spells.active > *:nth-child(3) { animation-delay:  80ms; }
-#tab-spells.active > *:nth-child(n+4) { animation-delay: 120ms; }
-/* STYLE-8c: тот же каскад на вкладке «Сумка», шаг тот же 40 мс. */
-#tab-inventory.active > * {
-  animation: rise var(--t3) var(--ez-out) both;
-}
-/* Позиции 3–5 занимают скрытые compat-span'ы веса (#carry-capacity и соседи):
-   они не видны, но номера тратят — иначе «Рюкзак» и «Кошель» выехали бы
-   одновременно. Поэтому шкала расписана до седьмого потомка. */
-#tab-inventory.active > *:nth-child(1) { animation-delay:   0ms; }
-#tab-inventory.active > *:nth-child(2) { animation-delay:  40ms; }
-#tab-inventory.active > *:nth-child(6) { animation-delay:  80ms; }
-#tab-inventory.active > *:nth-child(7) { animation-delay: 120ms; }
-#tab-inventory.active > *:nth-child(n+8) { animation-delay: 160ms; }
-/* STYLE-8d: тот же каскад на вкладке «Бой». Прямых потомка три (строка справки,
-   экран сбора, экран трекера), причём экраны переключаются классом .hidden —
-   виден всегда один, поэтому шкала короткая. */
-#tab-battle.active > * {
-  animation: rise var(--t3) var(--ez-out) both;
-}
-#tab-battle.active > *:nth-child(1) { animation-delay:   0ms; }
-#tab-battle.active > *:nth-child(2) { animation-delay:  40ms; }
-#tab-battle.active > *:nth-child(n+3) { animation-delay: 80ms; }
-/* STYLE-8e: тот же каскад на вкладке «Мир» — семь прямых потомков (строка
-   справки, пять секций и карточка с кнопкой перехода к бою). */
-#tab-party.active > * {
-  animation: rise var(--t3) var(--ez-out) both;
-}
-#tab-party.active > *:nth-child(1) { animation-delay:   0ms; }
-#tab-party.active > *:nth-child(2) { animation-delay:  40ms; }
-#tab-party.active > *:nth-child(3) { animation-delay:  80ms; }
-#tab-party.active > *:nth-child(4) { animation-delay: 120ms; }
-#tab-party.active > *:nth-child(5) { animation-delay: 160ms; }
-#tab-party.active > *:nth-child(6) { animation-delay: 200ms; }
-#tab-party.active > *:nth-child(n+7) { animation-delay: 240ms; }
-/* Глобальный reduce-блок обнуляет длительности, но НЕ задержки: при fill-mode
-   both элемент висел бы невидимым всю задержку. Поэтому снимаем появление целиком. */
-@media (prefers-reduced-motion: reduce) {
-  #tab-sheet.active > *,
-  #tab-spells.active > *,
-  #tab-battle.active > *,
-  #tab-party.active > *,
-  #tab-inventory.active > * { animation: none; }
-}
-
 /* ══ STYLE-8e: вкладка «Мир» в языке встречающего экрана ══════════════════
    Решение юзера 01.08.2026 после трёх забракованных раскладок: «оформить как
    начальный экран, с такой же лёгкостью». Лёгкость там даёт отсутствие коробок —
@@ -13018,41 +12917,20 @@ button.tracker-cond-dots {
 }
 #tab-notes .feat-taken-name { font-family: var(--font-display); }
 
-/* MOTION: каскад входа. Позиции 3 и 4 занимают скрытые input[type=file]
-   импорта — номера они тратят, поэтому шкала расписана по фактическим
-   позициям блоков (гоча STYLE-8c). */
-#tab-notes.active > * { animation: rise var(--t3) var(--ez-out) both; }
-#tab-notes.active > *:nth-child(1) { animation-delay:   0ms; }
-#tab-notes.active > *:nth-child(2) { animation-delay:  40ms; }
-#tab-notes.active > *:nth-child(5) { animation-delay:  80ms; }
-#tab-notes.active > *:nth-child(6) { animation-delay: 120ms; }
-#tab-notes.active > *:nth-child(n+7) { animation-delay: 160ms; }
-@media (prefers-reduced-motion: reduce) {
-  #tab-notes.active > * { animation: none; }
-}
-
 /* ============================================
    MOTION: переходы между экранами и под-меню встречающего экрана.
-   Смена экрана читается как движение вглубь: уходящий улетает влево,
-   входящий приезжает справа; кнопка «←» проигрывает то же зеркально.
-   Уходящий экран на время полёта — fixed-«призрак» по своим прежним
-   координатам (их ставит инлайном _screenGhostStart, app-core.js),
-   поэтому здесь только слой, отсечка и сама анимация.
+   Уходящий экран исчезает сразу, входящий проявляется с коротким сдвигом
+   (вперёд — справа, назад — слева). Два экрана одновременно не видны никогда.
+   Встречающий экран без сдвига: transform сорвал бы fixed у .home-art.
 ============================================ */
-.screen-ghost {
-  z-index: var(--z-rail);
-  pointer-events: none;
-  overflow: hidden;
-}
-@keyframes screen-out-left  { to { transform: translateX(-26%); opacity: 0; } }
+.screen-enter { animation: screen-enter var(--t2) var(--ez-out) backwards; }
+.screen-enter-fwd  { --screen-dx: 16px; }
+.screen-enter-back { --screen-dx: -16px; }
+@keyframes screen-enter { from { opacity: 0; transform: translateX(var(--screen-dx)); } }
+#screen-home.screen-enter { animation-name: page-fade; }
+.screen-enter :is(.home-brand, .home-hero, .home-menu-row) { animation: none; }
 @keyframes screen-out-right { to { transform: translateX(26%);  opacity: 0; } }
 @keyframes screen-in-right  { from { transform: translateX(22%);  opacity: 0; } }
-@keyframes screen-in-left   { from { transform: translateX(-22%); opacity: 0; } }
-
-.screen-leave-fwd  { animation: screen-out-left  var(--t2) var(--ez-out) forwards; }
-.screen-leave-back { animation: screen-out-right var(--t2) var(--ez-out) forwards; }
-.screen-enter-fwd  { animation: screen-in-right  var(--t3) var(--ez-out) both; }
-.screen-enter-back { animation: screen-in-left   var(--t3) var(--ez-out) both; }
 
 /* Модалки, открытые со встречающего экрана, — под-меню: панель приезжает
    справа, а само меню отъезжает влево и притухает, оставаясь фоном.
@@ -13077,10 +12955,9 @@ body.screen-home.modal-open .home-stage {
   opacity: 0.45;
 }
 
-/* «Меньше движения»: JS вообще не заводит призрака (см. _screenMotionOk),
-   гасим оставшееся — въезд экрана и отъезд меню под модалкой. */
+/* «Меньше движения»: гасим въезд экрана и отъезд меню под модалкой. */
 @media (prefers-reduced-motion: reduce) {
-  .screen-enter-fwd, .screen-enter-back { animation: none; }
+  .screen-enter, .tab-content.tab-enter { animation: none; }
   body.screen-home .home-stage { transition: none; }
   body.screen-home.modal-open .home-stage { transform: none; opacity: 1; }
   body.screen-home .modal.active .modal-content,
@@ -15255,30 +15132,6 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
    LEVEL UP, MODALS/rest, каталоги) — здесь только общий каскад въезда
    строк, как у «Настроек» 8M-1.
 ============================================================ */
-#screen-levelup .page-stage > *,
-#screen-rest .page-stage > *,
-#screen-magiccatalog .page-stage > *,
-#screen-gearcatalog .page-stage > * { animation: rise var(--t3) var(--ez-out) both; }
-#screen-levelup .page-stage > :nth-child(2),
-#screen-rest .page-stage > :nth-child(2),
-#screen-magiccatalog .page-stage > :nth-child(2),
-#screen-gearcatalog .page-stage > :nth-child(2) { animation-delay: 40ms; }
-#screen-levelup .page-stage > :nth-child(3),
-#screen-rest .page-stage > :nth-child(3),
-#screen-magiccatalog .page-stage > :nth-child(3),
-#screen-gearcatalog .page-stage > :nth-child(3) { animation-delay: 80ms; }
-#screen-levelup .page-stage > :nth-child(4),
-#screen-rest .page-stage > :nth-child(4),
-#screen-magiccatalog .page-stage > :nth-child(4),
-#screen-gearcatalog .page-stage > :nth-child(4) { animation-delay: 120ms; }
-#screen-magiccatalog .page-stage > :nth-child(5),
-#screen-gearcatalog .page-stage > :nth-child(5) { animation-delay: 160ms; }
-@media (prefers-reduced-motion: reduce) {
-  #screen-levelup .page-stage > *,
-  #screen-rest .page-stage > *,
-  #screen-magiccatalog .page-stage > *,
-  #screen-gearcatalog .page-stage > * { animation: none; }
-}
 
 
 /* ============================================================
@@ -15290,23 +15143,6 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
    въезда и то, что в поиске делят с вкладкой «Заклинания»: бейджи и кнопки
    там остаются чипами, на экране — текст.
 ============================================================ */
-#screen-hphistory .page-stage > *,
-#screen-spellsearch .page-stage > *,
-#screen-itemref .page-stage > * { animation: rise var(--t3) var(--ez-out) both; }
-#screen-hphistory .page-stage > :nth-child(2),
-#screen-spellsearch .page-stage > :nth-child(2),
-#screen-itemref .page-stage > :nth-child(2) { animation-delay: 40ms; }
-#screen-hphistory .page-stage > :nth-child(3),
-#screen-spellsearch .page-stage > :nth-child(3),
-#screen-itemref .page-stage > :nth-child(3) { animation-delay: 80ms; }
-#screen-spellsearch .page-stage > :nth-child(4),
-#screen-itemref .page-stage > :nth-child(4) { animation-delay: 120ms; }
-#screen-spellsearch .page-stage > :nth-child(5) { animation-delay: 160ms; }
-@media (prefers-reduced-motion: reduce) {
-  #screen-hphistory .page-stage > *,
-  #screen-spellsearch .page-stage > *,
-  #screen-itemref .page-stage > * { animation: none; }
-}
 /* Бейджи редакции/класса/«своё» в заголовке результата — текст капителью */
 #screen-spellsearch .source-badge,
 #screen-spellsearch .class-badge {
@@ -16032,7 +15868,12 @@ button.modal-close-bottom,
   border-radius: 0;
   box-shadow: none;
   cursor: auto;
-  animation: none;
+  animation: page-fade var(--t2) var(--ez-out) backwards;
+}
+/* Подложка формы непрозрачна с первого кадра — прошлый экран сквозь неё не виден */
+:root .rd-screen { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root .rd-screen > :is(.modal-content, .confirm-modal-box, .notes-modal) { animation: none; }
 }
 :root .rd-screen > :is(.modal-content, .confirm-modal-box, .notes-modal)::before { content: none; }
 :root .rd-screen :is(.modal-close, .notes-modal-close) { display: none; }
