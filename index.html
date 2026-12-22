@@ -1374,43 +1374,6 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="ac-modifiers" id="ac-modifiers"></div>
 </div>
 
-<!-- На запертом листе блок #cond-manage живёт на экране «Состояния и эффекты» (app-sheet2.js) -->
-<div id="cond-manage-home">
-<div id="cond-manage">
-<div class="accordion-card-inner">
-<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
-<span><span data-ico="alert" data-ico-size="16">⚠️</span> Условия и&nbsp;статусы<span class="conditions-active-count" id="conditions-count">0</span></span><span class="accordion-arrow">▸</span>
-</button>
-<div class="accordion-body" style="display:none">
-<div class="conditions-grid" id="conditions-grid"></div>
-</div>
-</div>
-<div class="accordion-card-inner">
-<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
-<span><span data-ico="alert" data-ico-size="16">⚠️</span> Травмы <span class="conditions-active-count" id="injuries-count">0</span></span><span class="accordion-arrow">▸</span>
-</button>
-<div class="accordion-body" style="display:none">
-<div class="injuries-body" id="injuries-body"></div>
-</div>
-</div>
-<div class="accordion-card-inner">
-<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
-<span><span data-ico="sparkle" data-ico-size="16">✨</span> Временные эффекты <span class="conditions-active-count" id="effects-count">0</span></span><span class="accordion-arrow">▸</span>
-</button>
-<div class="accordion-body" style="display:none">
-<div class="effects-grid" id="effects-grid"></div>
-</div>
-</div>
-<div class="accordion-card-inner">
-<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
-<span><span data-ico="shield" data-ico-size="16">🛡️</span> Сопротивления к&nbsp;урону</span><span class="accordion-arrow">▸</span>
-</button>
-<div class="accordion-body" style="display:none">
-<div id="resistances-container"></div>
-</div>
-</div>
-</div>
-</div>
 
 </div><!-- /sheet-col-1 -->
 
@@ -1434,15 +1397,6 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="proficiencies-section prof-categorized">
 <h4>Языки</h4>
 <div id="languages-container" class="prof-categorized-body"></div>
-</div>
-</div>
-<div class="card accordion-card">
-<button class="accordion-toggle" onclick="toggleAccordion(this)" aria-expanded="false">
-<span><span data-ico="wolf" data-ico-size="16">🐾</span> Прихвостни</span><span class="accordion-arrow">▸</span>
-</button>
-<div class="accordion-body" style="display:none">
-<div id="companions-list-sheet"></div>
-<button class="btn btn-success btn-block" style="margin-top:var(--sp-2)" onclick="openAddCompanionModal()">＋ Добавить прихвостня</button>
 </div>
 </div>
 
@@ -1804,6 +1758,15 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 
 <div id="tab-battle" class="tab-content">
 <div class="tab-help-row"><button type="button" class="tab-help-btn tab-help-btn--text" onclick="openWikiLore('cond')">Состояния в&nbsp;справочнике</button><button type="button" class="tab-help-btn" onclick="openHelp('battle')" title="Этот раздел в&nbsp;справочнике" aria-label="Справочник: раздел «Бой»"><span class="tab-help-q" aria-hidden="true">?</span>Справочник</button></div>
+<div class="card accordion-card">
+<button class="accordion-toggle" onclick="toggleAccordion(this)" aria-expanded="false">
+<span><span data-ico="wolf" data-ico-size="16">🐾</span> Прихвостни</span><span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-body" style="display:none">
+<div id="companions-list-sheet"></div>
+<button class="btn btn-success btn-block" style="margin-top:var(--sp-2)" onclick="openAddCompanionModal()">＋ Добавить прихвостня</button>
+</div>
+</div>
 <!-- STYLE-8a2: список атак переехал с «Листа» — им пользуются здесь, и он виден
      и до боя, и в трекере (лежит вне обоих экранов). -->
 <div class="card weapons-card">
@@ -2785,7 +2748,42 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div class="page-head"><h2 class="page-title">Состояния и&nbsp;эффекты</h2><button type="button" class="page-back" onclick="closeConditionsPopup()">← Назад</button></div>
 <div class="cond-screen">
 <div class="cond-active" id="cond-active"></div>
-<div id="cond-manage-screen"></div>
+<div id="cond-manage-screen">
+<div id="cond-manage">
+<div class="accordion-card-inner">
+<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
+<span><span data-ico="alert" data-ico-size="16">⚠️</span> Условия и&nbsp;статусы<span class="conditions-active-count" id="conditions-count">0</span></span><span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-body" style="display:none">
+<div class="conditions-grid" id="conditions-grid"></div>
+</div>
+</div>
+<div class="accordion-card-inner">
+<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
+<span><span data-ico="alert" data-ico-size="16">⚠️</span> Травмы <span class="conditions-active-count" id="injuries-count">0</span></span><span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-body" style="display:none">
+<div class="injuries-body" id="injuries-body"></div>
+</div>
+</div>
+<div class="accordion-card-inner">
+<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
+<span><span data-ico="sparkle" data-ico-size="16">✨</span> Временные эффекты <span class="conditions-active-count" id="effects-count">0</span></span><span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-body" style="display:none">
+<div class="effects-grid" id="effects-grid"></div>
+</div>
+</div>
+<div class="accordion-card-inner">
+<button class="accordion-toggle accordion-toggle-sm" onclick="toggleAccordion(this)" aria-expanded="false">
+<span><span data-ico="shield" data-ico-size="16">🛡️</span> Сопротивления к&nbsp;урону</span><span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-body" style="display:none">
+<div id="resistances-container"></div>
+</div>
+</div>
+</div>
+</div>
 </div>
 </div>
 </div>

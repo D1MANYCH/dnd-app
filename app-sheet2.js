@@ -64,9 +64,6 @@
       var nhelp = nt.querySelector(".tab-help-row");
       nt.insertBefore(persona, nhelp ? nhelp.nextSibling : nt.firstChild);
     }
-    var comp = document.getElementById("companions-list-sheet");
-    var compCard = comp && comp.closest(".card");
-    if (compCard && bt && compCard.parentNode !== bt) bt.insertBefore(compCard, battle ? battle.nextSibling : null);
     var st = document.getElementById("tab-spells");
     var spellHead = document.getElementById("rd-spell-head");
     if (!spellHead && st) {
@@ -87,9 +84,6 @@
     if (nodes.persona) nodes.persona.innerHTML = char ? buildPersona(char) : "";
     if (nodes.spellHead) nodes.spellHead.innerHTML = on ? buildSpellHead(char) : "";
     document.body.classList.toggle("sheet2-on", on);
-    var manage = document.getElementById("cond-manage");
-    var manageHost = document.getElementById(on ? "cond-manage-screen" : "cond-manage-home");
-    if (manage && manageHost && manage.parentNode !== manageHost) manageHost.appendChild(manage);
     var tabEl = document.getElementById("tab-sheet");
     var scr = document.getElementById("screen-character");
     var scrOn = !scr || !scr.classList.contains("hidden");
