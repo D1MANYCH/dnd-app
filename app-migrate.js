@@ -1104,6 +1104,11 @@ function migrateCharacter(char) {
     if (!char.craft || typeof char.craft !== "object" || Array.isArray(char.craft)) char.craft = null;
     char.schemaVersion = 58;
   }
+  if (v < 59) {
+    // ЛИСТ-5: готовый персонаж всегда заперт, правка — в мастере. Кто сейчас в мастере, там и остаётся.
+    if (!char._wizStep) { char.basicLocked = true; char.sheetLocked = true; }
+    char.schemaVersion = 59;
+  }
   // Импорт-устойчивость: _isValidImportedChar проверяет только class+level,
   // поэтому валидный для импорта JSON может не содержать обязательных объектов
   // (combat, stats, …) — рендер падал на char.combat.hpCurrent. Достраиваем

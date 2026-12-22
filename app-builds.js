@@ -1027,7 +1027,8 @@ function _applyBuildCore(buildId) {
 /** Персонаж из билда: всё выбрано — сразу запертый лист, иначе мастер на первом незаполненном шаге. */
 function _finishBuildSheet(id) {
   var char = getCurrentChar();
-  if (!char || char.id !== id || char.sheetLocked) return;
+  if (!char || char.id !== id) return;
+  char.sheetLocked = false; // недобор считается как в мастере: со снаряжением и подготовкой
   if (_creationTodo(char).length) { editInCreator(); return; }
   char.sheetLocked = true;
   saveToLocal();

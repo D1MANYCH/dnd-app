@@ -1067,7 +1067,7 @@ function getMulticlassSpellSlots(char) {
 // AUD-14 (L7): откат повышения — из снимка берутся только поля, которые меняет
 // повышение уровня; игровое состояние (ХП, инвентарь, заметки…) остаётся текущим.
 var RULES_LEVEL_FIELDS = ["level", "class", "subclass", "classes", "stats", "saves", "skills",
-  "feats", "raceFeats", "asiUsed", "classChoices", "bonuses", "proficiencies", "sheetLocked", "featureStats"];
+  "feats", "raceFeats", "asiUsed", "classChoices", "bonuses", "proficiencies", "featureStats"];
 
 // PLAY5-2б (PT-613, 729): прибавки характеристик от умений класса — поле stats у умения
 // уровня classLevel, потолок statMax. «Дикий чемпион» 2014 (PHB с.49, макс. 24),

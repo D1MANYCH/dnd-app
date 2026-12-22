@@ -1721,6 +1721,7 @@ if (id !== currentId && typeof _creationUiReset === 'function') _creationUiReset
 currentId = id;
 const char = characters.find(function(c) { return c.id === id; });
 if (!char) return;
+settleSheetLock(char);
 _markCharOpened(id);
 // UI6-1: акцент следует за классом загружаемого персонажа (авто-режим).
 // Раньше переключение персонажей оставляло акцент от предыдущего —

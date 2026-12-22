@@ -413,14 +413,6 @@ function asiPruneToLevel() {
   updateClassFeatures();
 }
 
-function _asiUnlockSheet(char) {
-  if (!char || !char.sheetLocked) return;
-  var wasLocked = typeof isSheetLocked === "function" && isSheetLocked(char);
-  char.sheetLocked = false;
-  if (typeof applySheetLockUI === "function") applySheetLockUI();
-  if (wasLocked) showToast("🔓 Лист открыт — выберите новые заклинания и\u00a0умения, затем нажмите «Персонаж готов»", "info");
-}
-
 // Режимы «+2 к одной» / «+1 к двум» окна УХ: скрыты для расовой черты.
 function _asiShowStatModes(modal, show) {
   ["plus2", "plus1each"].forEach(function(v) {
@@ -462,11 +454,11 @@ function applyASI() {
     asiCurrentLevel = null;
     asiCurrentClass = null;
     addJournalEntry("stat", msg);
-    _asiUnlockSheet(char);
     saveToLocal(); calcStats(); recalculateHP(); calculateAC();
     if (typeof renderWeapons === "function") renderWeapons();
     closeASIModal();
     updateClassFeatures();
+    if (typeof scheduleCreationTodo === "function") scheduleCreationTodo();
     showHPToast(0, msg);
     renderJournal();
     return;
@@ -573,7 +565,6 @@ function applyASI() {
     if (typeof renderMySpells === "function") renderMySpells();
   }
 
-  _asiUnlockSheet(char);
   saveToLocal();
   calcStats();
   recalculateHP();
@@ -700,10 +691,11 @@ function removeFeat(i) {
 }
 
 function featSkillPick(i, k, name) {
-  if (!currentId || sheetLockGuard()) { renderTakenFeats(); return; }
-  var char = getCurrentChar();
+  var char = currentId ? getCurrentChar() : null;
   var f = char && char.feats && char.feats[i];
   if (!f) return;
+  // под замком открыт только ещё не сделанный выбор
+  if (f.skillPicks && f.skillPicks[k] && sheetLockGuard()) { renderTakenFeats(); return; }
   if (!Array.isArray(f.skillPicks)) f.skillPicks = [];
   var prev = f.skillPicks[k] || "";
   if (name && name !== prev && name !== "@tool") {

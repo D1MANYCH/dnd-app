@@ -1,6 +1,5 @@
 // РОСТ-8 (демо): лист персонажа по макету дизайнера (Figma «Заполненный лист»).
-// Показывается только
-// у зафиксированного листа; старый лист остаётся в DOM скрытым (ЛИСТ-4: модель берёт данные из персонажа,
+// Старый лист остаётся в DOM скрытым (ЛИСТ-4: модель берёт данные из персонажа,
 // опыт пишется через sheet2Set).
 (function () {
   var pool = {}; // кубы, набранные нажатиями: { грани: количество }
@@ -84,8 +83,7 @@
     var nodes = ensureNodes();
     if (!nodes) return;
     var char = (typeof currentId !== "undefined" && currentId) ? getCurrentChar() : null;
-    var locked = !!(char && typeof isSheetLocked === "function" && isSheetLocked(char));
-    var on = locked;
+    var on = !!char;
     if (nodes.persona) nodes.persona.innerHTML = char ? buildPersona(char) : "";
     if (nodes.spellHead) nodes.spellHead.innerHTML = on ? buildSpellHead(char) : "";
     document.body.classList.toggle("sheet2-on", on);
@@ -140,8 +138,8 @@
     var bld = c.buildId && window.getBuildById ? window.getBuildById(c.buildId) : null;
     var hacts = [];
     if (c.class && lvl < 20) hacts.push("<button type='button' class='s2-link' onclick='pgAddClass()'>" + (multi ? "+ Ещё класс" : "+ Второй класс") + "</button>");
-    // РД-11: блок «Класс и развитие» ушёл с листа — невыбранное ведёт в «Развитие»
-    if (typeof _pgAttention === "function" && _pgAttention(c)) hacts.push("<button type='button' class='s2-link' onclick='openProgress()'>Осталось выбрать →</button>");
+    var left = sheetTodo(c);
+    if (left.length) hacts.push("<button type='button' class='s2-link' onclick='editInCreator()' title='" + esc(left.join("; ")) + "'>Осталось выбрать →</button>");
     if (bld) hacts.push("<button type='button' class='s2-link' onclick='openBuildBadgeMenu()' title='Гайд по билду'>Билд: " + esc(bld.title) + "</button>");
     hacts.push("<button type='button' class='s2-link' onclick='editInCreator()' title='Изменить персонажа в мастере'>Изменить</button>");
     if (hacts.length) h.push("<div class='s2-hacts'>" + hacts.join("") + "</div>");

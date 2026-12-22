@@ -335,7 +335,6 @@ showRestResult(resultTitle, resultDetails);
 // ── Мультикласс: переменная для выбранного класса при level-up ──
 var _luMulticlassChoice = null; // {class, subclass, hitDie, isNew}
 var _luChoicesCtx = null; // BUILD-LVL-4: контекст guided level-up (для экрана результата после выборов)
-var _luSheetUnlocked = false;
 
 function openLevelUpModal() {
 if (!currentId) { showToast("Сначала выберите персонажа!", "warn"); return; }
@@ -675,11 +674,6 @@ function _showLevelUpPreview(char, className, hitDie, isNewClass, classEntry) {
   }
 }
 function closeLevelUpModal() {
-if (_luSheetUnlocked) {
-  _luSheetUnlocked = false;
-  var luCh = getCurrentChar();
-  showToast("🔓 Уровень " + (luCh && luCh.level || "") + " — выберите новые заклинания и\u00a0умения, затем нажмите «Персонаж готов»", "info");
-}
 // STYLE-8M-3: «Повышение уровня» — экран; зовётся и после отката с листа,
 // поэтому уходим назад только когда экран действительно открыт.
 if (typeof currentScreenName === "function" && currentScreenName() === "levelup") screenBack();
@@ -770,9 +764,6 @@ char.deathSaves = { successes: [false, false, false], failures: [false, false, f
 // Ячейки заклинаний (AUD-5: потраченные не восстанавливаются повышением)
 rulesApplySpellSlots(char);
 
-var luWasLocked = !!char.sheetLocked && typeof isSheetLocked === "function" && isSheetLocked(char);
-char.sheetLocked = false;
-if (luWasLocked) _luSheetUnlocked = true;
 saveToLocal();
 loadCharacter(currentId);
 updateClassFeatures();
@@ -805,7 +796,7 @@ _luChoicesCtx = {
   newTotalLevel: newTotalLevel, className: className, classLevel: classLevel,
   subclassName: subclassName, isNewClass: isNewClass, resultLines: resultLines,
   hpFrom: oldMaxHP, hpGain: hpGain,
-  oldSlots: oldSlots, oldRes: oldRes, luWasLocked: luWasLocked,
+  oldSlots: oldSlots, oldRes: oldRes,
   resultTitle: classLabel + " · Уровень " + newTotalLevel + "!"
 };
 _luMulticlassChoice = null;
@@ -874,7 +865,8 @@ function _luShowResult() {
     var wmLeft = (typeof weaponMasteryPending === "function") ? weaponMasteryPending(char) : 0;
     if (wmLeft > 0) lines.push("" + dndIcoHtml("target", 13) + " Мастерство оружия: осталось выбрать " + wmLeft + " — вкладка «Бой»");
   }
-  if (ctx.luWasLocked) lines.push("" + dndIcoHtml("lock", 13) + " Лист открыт — выберите новые заклинания и умения, затем нажмите «Персонаж готов»");
+  var left = char && !char._wizStep ? sheetTodo(char) : [];
+  if (left.length) lines.push("" + dndIcoHtml("target", 13) + " Осталось выбрать: " + escapeHtml(left.join("; ")) + " — «Осталось выбрать →» на\u00a0листе");
   $("lu-screen-choices").style.display = "none";
   $("lu-screen-multiclass").style.display = "none";
   $("lu-screen-preview").style.display = "none";
@@ -1318,11 +1310,11 @@ function luBuildChoicesScreen() {
       spParts.push('<div class="lu-choice-sub">' + recBadge('Советуют') + ' ' + escapeHtml(recSpellObjs.map(function(s){ return s.name; }).join(", ")) + '</div>');
       spParts.push('<button class="lu-choice-launch"' + (allAdded ? ' disabled' : '') + ' onclick="luAddRecommendedSpells()">' +
         (allAdded ? '✓ Рекомендованные добавлены' : '✨ Добавить рекомендованные') + '</button>');
-      spParts.push('<button class="lu-choice-alt" onclick="luGoToSpellsTab()">Добавить самому — вкладка «Заклинания» →</button>');
+      spParts.push('<button class="lu-choice-alt" onclick="luPickSpells()">Добавить самому →</button>');
     } else if (gain.length) {
-      spParts.push('<button class="lu-choice-launch" onclick="luGoToSpellsTab()">Выбрать — вкладка «Заклинания» →</button>');
+      spParts.push('<button class="lu-choice-launch" onclick="luPickSpells()">Выбрать заклинания →</button>');
     }
-    if (!recSpellObjs.length && !gain.length) spParts.push('<button class="lu-choice-alt" onclick="luGoToSpellsTab()">Добавить самому — вкладка «Заклинания» →</button>');
+    if (!recSpellObjs.length && !gain.length) spParts.push('<button class="lu-choice-alt" onclick="luPickSpells()">Добавить самому →</button>');
     blocks.push('<div class="lu-choice-block lu-choice-spells">' + spParts.join("") + '</div>');
   }
 
@@ -1396,11 +1388,12 @@ function luAddRecommendedSpells() {
   luBuildChoicesScreen();
 }
 
-// BUILD-LVL: закрыть окно повышения и перейти на вкладку «Заклинания» с открытым поиском (отфильтрован по классу/уровню).
-function luGoToSpellsTab() {
-  if (typeof closeLevelUpModal === "function") closeLevelUpModal();
-  if (typeof switchTab === "function") switchTab("spells", null);
-  if (typeof openSpellSearch === "function") openSpellSearch();
+// Закрыть повышение и открыть шаг «Заклинания» мастера: лист заперт, известные заклинания меняются там.
+function luPickSpells() {
+  _pgFromProgress = false;
+  closeLevelUpModal();
+  editInCreator();
+  _crGoStep("spells");
 }
 
 // ============================================

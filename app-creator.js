@@ -52,6 +52,8 @@ function openCharOrCreator(id) {
 function editInCreator() {
   var char = getCurrentChar();
   if (!char) return;
+  if (char._wizStep && !char._wizEdit) { openCreator(char.id); return; } // создание не закончено
+  if (basicMissing(char).length) char.basicLocked = false; // в основе пропуск — начинаем с неё
   char._wizEdit = true;
   char._wizStep = "base"; // в мастере недобор заклинаний считает свой шаг, а не «Выборы»
   var from = char.basicLocked ? _crLockIndex() + 1 : 0, vis = _crVisible(char), at = -1;
@@ -124,9 +126,8 @@ function creatorRender() {
     '<div class="cr-step-label">Шаг ' + (_crVisible(char).indexOf(idx) + 1) + ' · <b>' + escapeHtml(step.title) + '</b></div>' +
     (char._wizEdit ? '<button type="button" class="hp-act cr-steps" onclick="creatorSteps()">Все шаги ▾</button>' : "");
   var frozen = char.basicLocked && idx <= _crLockIndex();
-  var title = $("cr-title"), manual = document.querySelector(".cr-manual");
+  var title = $("cr-title");
   if (title) title.textContent = char._wizEdit ? "Изменить персонажа" : "Новый персонаж";
-  if (manual) manual.style.display = char._wizEdit ? "none" : "";
   _crUnmountPanels();
   body.setAttribute("data-step", step.id);
   body.innerHTML = frozen ? _crRenderFrozen() : step.render ? step.render(char) :
@@ -199,7 +200,7 @@ function _crGo(delta) {
   // пустые шаги (уровни на 1-м, заклинания у незаклинателя) проходим насквозь
   while (idx > 0 && idx < CREATOR_STEPS.length && CREATOR_STEPS[idx].skip && CREATOR_STEPS[idx].skip(char)) idx += delta;
   if (idx < 0) return;
-  if (idx >= CREATOR_STEPS.length) { var ed = char._wizEdit; _crLeaveToSheet(); if (!ed) lockSheet(); return; }
+  if (idx >= CREATOR_STEPS.length) { _crLeaveToSheet(); return; }
   char._wizStep = CREATOR_STEPS[idx].id;
   saveToLocal();
   creatorRender();
@@ -218,21 +219,17 @@ function creatorPrev() { _crGo(-1); }
 /** «← Выйти»: шаг уже сохранён, черновик без имени вычистит _purgeDraftChars. */
 function creatorExit() { if (_crChar() && _crChar()._wizEdit) _crLeaveToSheet(); else screenBack(); }
 
-/** «Заполнить вручную» и конец мастера: дальше — обычный лист. */
-function creatorManual() { _crLeaveToSheet(); }
-
+/** Конец мастера: дальше — запертый лист. */
 function _crLeaveToSheet() {
   var char = _crChar();
   if (!char) return;
-  var lvl = char._wizLevel, edit = char._wizEdit;
-  if (edit) { _crEditSettle(char); delete char._wizEdit; char.sheetLocked = true; }
+  if (char._wizEdit) { _crEditSettle(char); delete char._wizEdit; }
+  char.sheetLocked = true;
   delete char._wizStep;
   delete char._wizLevel;
   saveToLocal();
-  // Ушли на лист до шага «Уровни» — стартовый уровень ставится полем листа, как при ручном создании
-  if (lvl > (char.level || 1)) { onLevelInput(lvl); asiPruneToLevel(); }
   showScreen("character");
-  if (edit && typeof applySheetLockUI === "function") applySheetLockUI();
+  applySheetLockUI();
   // PLAY7-1 (PT-798): панели рисовались в мастере без снаряжения — на листе перерисовать
   _crRenderHosted();
   if (typeof maybeStartSheetTour === "function") maybeStartSheetTour();
@@ -1385,7 +1382,7 @@ function creatorPersonaVariant(key) {
 }
 
 // ── Шаг 11: итог ────────────────────────────────
-// Сводка и что осталось; «Персонаж готов» — тот же lockSheet, что кнопка на листе.
+// Сводка и что осталось; «Персонаж готов» открывает запертый лист.
 
 function _crRenderSummary(char) {
   var row = function(k, v) { return '<div class="hp-row list-row hp-row--static cr-sum-row"><span class="cr-sum-k">' + k + '</span><span class="cr-sum-v">' + (v || "—") + '</span></div>'; };
@@ -1409,7 +1406,7 @@ function _crRenderSummary(char) {
   var left = _crSummaryTodo(char);
   html += '<div class="pg-grp">' + (left.length ? "Осталось" : "Всё заполнено") + '</div>';
   if (left.length) html += '<div class="hp-rows">' + left.map(function(r) { return _pgAttn(escapeHtml(r[0]), "К&nbsp;шагу →", "_crGoStep('" + r[1] + "')"); }).join("") + '</div>';
-  return html + '<p class="cr-hint">«Персонаж готов» зафиксирует лист, как одноимённая кнопка на&nbsp;листе: характеристики, владения, заклинания и&nbsp;черты откроются при&nbsp;повышении уровня или&nbsp;по&nbsp;кнопке «Изменить».</p>';
+  return html + '<p class="cr-hint">«Персонаж готов» откроет лист. Характеристики, владения, заклинания и&nbsp;черты на&nbsp;нём меняются при&nbsp;повышении уровня и&nbsp;кнопкой «Изменить».</p>';
 }
 
 /** Что не заполнено: [текст, id шага]. */

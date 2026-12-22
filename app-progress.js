@@ -238,7 +238,7 @@ function _pgAttention(char) {
   var pr = char.proficiencies;
   if (pr && pr.toolChoices && typeof getToolChoiceSlots === "function") getToolChoiceSlots(char).forEach(function(s) {
     rows.push(_pgAttn("Инструменты <u>·\u00a0" + escapeHtml(String(s.label || "").replace(/<[^>]*>/g, "").trim()) + "\u00a0·\u00a0осталось " + s.remaining + "</u>",
-      "Выбрать →", "switchTab('sheet'); creationTodoGo('tools-container')"));
+      "Выбрать →", "editInCreator()"));
   });
   var wmN = (typeof weaponMasteryPending === "function") ? weaponMasteryPending(char) : 0;
   if (wmN > 0) rows.push(_pgAttn("Мастерство оружия <u>·\u00a0осталось " + wmN + "</u>",
@@ -641,8 +641,7 @@ function syncClassFieldUI(char) {
 
 // ── HB-9: свой подкласс ───────────────────────
 // Форма-экран по образцу своего оружия. Запись живёт в char.customSubclasses, а в
-// выборы подкласса и списки умений попадает через edData (data.js). Замок проверяем
-// до открытия: обёртка history-stack кладёт слой истории на любой вызов open.
+// выборы подкласса и списки умений попадает через edData (data.js).
 function _pgOwnSubclasses(char, cls) {
   var html = "";
   customSubclassesClean(char.customSubclasses).forEach(function(s) {
@@ -654,7 +653,6 @@ function _pgOwnSubclasses(char, cls) {
 }
 
 function pgEditSubclass(cls, name) {
-  if (sheetLockGuard()) return;
   openSubclassForm(cls, name);
 }
 
@@ -760,7 +758,7 @@ function _subclassFormDone(char) {
 
 function submitSubclassForm() {
   var char = getCurrentChar();
-  if (!char || sheetLockGuard()) return;
+  if (!char) return;
   var oldName = $("subclass-edit-name").value;
   var name = $("subclass-name").value.trim();
   var cls = $("subclass-class").value;
@@ -802,7 +800,7 @@ function submitSubclassForm() {
 
 function deleteSubclassForm() {
   var char = getCurrentChar();
-  if (!char || sheetLockGuard()) return;
+  if (!char) return;
   var name = $("subclass-edit-name").value;
   var picked = _subclassPicked(char, name);
   showConfirmModal(

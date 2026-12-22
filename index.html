@@ -249,14 +249,6 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       </div>
     </div>
     <h3 class="books-group-title settings-group-title">Игра</h3>
-    <!-- ЗАМОК-1: замок листа после создания персонажа -->
-    <div class="theme-picker-row list-row">
-      <span class="theme-picker-label"><span data-ico="lock" data-ico-size="16">🔒</span> Замок листа</span>
-      <div class="theme-picker-btns seg-group" role="radiogroup" aria-label="Замок листа после создания персонажа">
-        <button type="button" class="theme-picker-btn seg" data-sheet-lock-btn="on"  onclick="setSheetLock(true)"  title="После «Персонаж готов» характеристики, владения, максимум хитов, заклинания, черты и&nbsp;параметры предметов закрыты до&nbsp;повышения уровня или&nbsp;кнопки «Изменить»">Вкл</button>
-        <button type="button" class="theme-picker-btn seg" data-sheet-lock-btn="off" onclick="setSheetLock(false)" title="Лист редактируется всегда, замок скрыт">Выкл</button>
-      </div>
-    </div>
     <!-- PLAY-1: экран не гаснет за столом; строку скрывает _syncWakeLockButtons, если нет Wake Lock API -->
     <div class="theme-picker-row list-row" id="wake-lock-row" hidden>
       <span class="theme-picker-label"><span data-ico="sun" data-ico-size="16">☀️</span> Не&nbsp;гасить экран</span>
@@ -717,14 +709,11 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
   <div id="cw-validation" class="cw-validation"></div>
 </div>
 
-<div id="basic-locked-bar" class="basic-locked-bar" style="display:none;" onclick="if(window.innerWidth<1024)openLockSheet()">
+<div id="basic-locked-bar" class="basic-locked-bar" style="display:none;">
   <span><span data-ico="lock" data-ico-size="16">🔒</span> <span id="basic-locked-text">Основа персонажа зафиксирована</span></span>
   <div class="basic-locked-actions">
     <button type="button" class="tab-help-btn" onclick="openHelp('sheet')" title="Этот раздел в&nbsp;справочнике" aria-label="Справочник: раздел «Лист»"><span class="tab-help-q" aria-hidden="true">?</span>Справочник</button>
-    <button id="sheet-lock-btn" class="btn btn-secondary btn-sm basic-unlock-btn sheet-lock-btn" onclick="lockSheet()" style="display:none;" title="Закрыть характеристики, владения, максимум хитов, заклинания, черты и&nbsp;параметры предметов до&nbsp;повышения уровня">Персонаж готов</button>
-    <button id="basic-unlock-btn" class="btn btn-secondary btn-sm basic-unlock-btn" onclick="unlockBasicInfo()">Изменить основу</button>
   </div>
-  <button type="button" class="basic-locked-more" aria-label="Действия с&nbsp;замком листа">▾</button>
 </div>
 <div id="creation-todo" class="creation-todo" style="display:none;"></div>
 
@@ -2189,7 +2178,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       </div>
       <div class="help-block">
         <div class="help-block-title">Замок листа</div>
-        <p>После кнопки «Персонаж готов» закрывается всё, что по&nbsp;правилам меняется только при&nbsp;создании или&nbsp;повышении уровня: характеристики, спасброски, навыки, владения, максимум хитов, скорость и&nbsp;размер, заклинательная характеристика и&nbsp;удаление заклинаний, черты, правка параметров предметов и&nbsp;личный каталог оружия. Добавлять заклинания и&nbsp;предметы, тратить ячейки и&nbsp;хиты можно как обычно. При&nbsp;повышении уровня замок снимается сам — выберите новые заклинания и&nbsp;умения и&nbsp;снова нажмите «Персонаж готов». Исправить готового героя — кнопка «Изменить» в&nbsp;шапке листа на&nbsp;«Главной»: откроется мастер, нужная страница — в&nbsp;«Все шаги». Механизм отключается в&nbsp;Настройках → «Замок листа».</p>
+        <p>На&nbsp;листе закрыто всё, что по&nbsp;правилам меняется только при&nbsp;создании или&nbsp;повышении уровня: характеристики, спасброски, навыки, владения, максимум хитов, скорость и&nbsp;размер, заговоры и&nbsp;известные заклинания, черты. Готовить заклинания, добавлять и&nbsp;править предметы, тратить ячейки и&nbsp;хиты можно как обычно. Исправить готового героя — кнопка «Изменить» в&nbsp;шапке листа на&nbsp;«Главной»: откроется мастер, нужная страница — в&nbsp;«Все шаги». Если что-то ещё не&nbsp;выбрано, рядом стоит «Осталось выбрать →»: она ведёт туда&nbsp;же.</p>
       </div>
       <div class="help-block">
         <div class="help-block-title">Расовые выборы: черта, характеристики и&nbsp;язык</div>
@@ -3761,7 +3750,6 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
       <span id="cr-why" class="cr-why" aria-live="polite"></span>
       <button type="button" id="cr-next" class="btn btn-primary cr-next" onclick="creatorNext()">Далее</button>
     </div>
-    <button type="button" class="hp-act cr-manual" onclick="creatorManual()">Заполнить вручную на&nbsp;листе →</button>
   </div>
 </div>
 

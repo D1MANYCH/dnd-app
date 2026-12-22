@@ -635,16 +635,13 @@
       return true;
     });
 
-    t("[замок] isSheetLocked: оба флага и настройка вкл → true; без основы или при выкл → false", function(){
-      if (typeof isSheetLocked !== "function") return "нет isSheetLocked";
+    t("[замок] isSheetLocked: оба флага → true, старая настройка dnd_sheet_lock не действует", function(){
       var saved = localStorage.getItem("dnd_sheet_lock");
       try {
-        localStorage.removeItem("dnd_sheet_lock");
-        if (isSheetLocked({ basicLocked: true, sheetLocked: true }) !== true) return "вкл + оба флага: ожидал true";
+        localStorage.setItem("dnd_sheet_lock", "0");
+        if (isSheetLocked({ basicLocked: true, sheetLocked: true }) !== true) return "оба флага: ожидал true";
         if (isSheetLocked({ basicLocked: false, sheetLocked: true }) !== false) return "без basicLocked: ожидал false";
         if (isSheetLocked({ basicLocked: true, sheetLocked: false }) !== false) return "без sheetLocked: ожидал false";
-        localStorage.setItem("dnd_sheet_lock", "0");
-        if (isSheetLocked({ basicLocked: true, sheetLocked: true }) !== false) return "настройка выкл: ожидал false";
       } finally {
         if (saved === null) localStorage.removeItem("dnd_sheet_lock"); else localStorage.setItem("dnd_sheet_lock", saved);
       }
@@ -652,19 +649,17 @@
     });
 
     // ЗАМОК-2: под замком заклинания (удаление, заклинательная характеристика) и черты.
-    // Свежий персонаж с зафиксированной основой; настройка dnd_sheet_lock — по умолчанию (вкл).
+    // Свежий персонаж с зафиксированной основой.
     function _lockEnv(locked) {
       var saved = { chars: window.characters, id: window.currentId, toast: window.showToast,
         save: window.saveToLocal, rs: window.renderSpellSearch, rm: window.renderMySpells,
-        calc: window.calcSpellStats, feats: window.renderTakenFeats, confirm: window.showConfirmModal,
-        setting: localStorage.getItem("dnd_sheet_lock") };
+        calc: window.calcSpellStats, feats: window.renderTakenFeats, confirm: window.showConfirmModal };
       var env = { toasts: [], confirms: 0 };
       env.char = { id: "tlock2", level: 3, basicLocked: true, sheetLocked: locked,
         stats: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 },
         spells: { stat: "ИНТ", mySpells: [{ id: "s1", name: "Огненный снаряд", level: 1 }] },
         feats: [{ id: "alert", name: "Бдительный" }] };
       window.characters = [env.char]; window.currentId = "tlock2";
-      localStorage.removeItem("dnd_sheet_lock");
       window.showToast = function(msg, kind){ env.toasts.push({ msg: msg, kind: kind }); };
       window.saveToLocal = function(){};
       window.renderSpellSearch = function(){}; window.renderMySpells = function(){};
@@ -674,7 +669,6 @@
         window.characters = saved.chars; window.currentId = saved.id; window.showToast = saved.toast;
         window.saveToLocal = saved.save; window.renderSpellSearch = saved.rs; window.renderMySpells = saved.rm;
         window.calcSpellStats = saved.calc; window.renderTakenFeats = saved.feats; window.showConfirmModal = saved.confirm;
-        if (saved.setting === null) localStorage.removeItem("dnd_sheet_lock"); else localStorage.setItem("dnd_sheet_lock", saved.setting);
       };
       return env;
     }
@@ -843,9 +837,8 @@
       return true;
     });
 
-    // ЗАМОК-3: снаряжение под замком; авто-снятие при повышении уровня и АСИ.
-    t("[замок] под замком editWeapon/editItemDirect/deleteCustomWeapon не открывают форму и дают тост", function(){
-      if (typeof editWeapon !== "function" || typeof editItemDirect !== "function" || typeof deleteCustomWeapon !== "function") return true;
+    // ЛИСТ-5: предметы — игровое, мастер их не правит; замок не снимается ни повышением, ни АСИ.
+    t("[замок] под замком предметы и оружие правятся", function(){
       var env = _lockEnv(true);
       var savedOW = window.openWeaponModal, savedOI = window.openItemModal, opened = 0;
       window.openWeaponModal = function(){ opened++; }; window.openItemModal = function(){ opened++; };
@@ -853,69 +846,40 @@
       env.char.inventory = { weapon: [{ name: "Кинжал", qty: 1 }] };
       try {
         editWeapon(0); editItemDirect("weapon", 0); deleteCustomWeapon("Своё копьё");
-        if (opened !== 0) return "форма открылась под замком: " + opened;
-        if (env.char.customWeapons.length !== 1 || env.confirms !== 0) return "каталог изменён под замком";
-        if (env.toasts.length !== 3 || env.toasts.some(function(x){ return x.msg.indexOf("Лист зафиксирован") === -1; }))
-          return "ожидал 3 тоста «Лист зафиксирован», получено " + env.toasts.length;
-        env.char.sheetLocked = false; env.toasts.length = 0;
-        editWeapon(0); editItemDirect("weapon", 0);
-        if (opened !== 2) return "без замка форма не открылась: " + opened;
-        if (env.toasts.length) return "без замка лишний тост";
-        return true;
+        if (opened !== 2) return "форма не открылась: " + opened;
+        if (env.char.customWeapons.length || env.confirms !== 1) return "своё оружие не удалено";
+        return env.toasts.some(function(x){ return x.msg.indexOf("Лист зафиксирован") !== -1; }) ? "лишний тост замка" : true;
       } finally { env.restore(); window.openWeaponModal = savedOW; window.openItemModal = savedOI; }
     });
-    t("[замок] _asiUnlockSheet: снимает замок и даёт тост; без замка или при выкл. настройке — без тоста", function(){
-      if (typeof _asiUnlockSheet !== "function") return true;
-      var env = _lockEnv(true);
-      var savedUI = window.applySheetLockUI; window.applySheetLockUI = function(){};
-      try {
-        _asiUnlockSheet(env.char);
-        if (env.char.sheetLocked !== false) return "замок не снят";
-        if (env.toasts.length !== 1 || env.toasts[0].msg.indexOf("Персонаж готов") === -1) return "ожидал тост про «Персонаж готов»";
-        _asiUnlockSheet(env.char);
-        if (env.toasts.length !== 1) return "повторный вызов без замка дал тост";
-        env.char.sheetLocked = true; localStorage.setItem("dnd_sheet_lock", "0");
-        _asiUnlockSheet(env.char);
-        if (env.char.sheetLocked !== false || env.toasts.length !== 1) return "при выкл. настройке: ожидал снятие флага без тоста";
-        return true;
-      } finally { env.restore(); window.applySheetLockUI = savedUI; }
-    });
-    t("[замок] сценарий: «Персонаж готов» → confirmLevelUp снимает замок и подсказывает → снова «Персонаж готов»", function(){
-      if (typeof confirmLevelUp !== "function" || typeof lockSheet !== "function") return true;
+    t("[замок] confirmLevelUp оставляет лист запертым и называет невыбранное", function(){
       if (!document.getElementById("lu-screen-multiclass")) return true; // нет DOM экранов повышения (минимальный браузерный runner)
-      var env = _lockEnv(false);
+      var env = _lockEnv(true);
       var saved = { load: window.loadCharacter, ucf: window.updateClassFeatures, ui: window.applySheetLockUI,
-        ctx: _luChoicesCtx, mc: _luMulticlassChoice, unl: _luSheetUnlocked };
+        ctx: _luChoicesCtx, mc: _luMulticlassChoice };
       window.loadCharacter = function(){}; window.updateClassFeatures = function(){}; window.applySheetLockUI = function(){};
       try {
-        env.char = { id: "tlock3", class: "Воин", subclass: "Чемпион",
+        env.char = { id: "tlock3", name: "Т", race: "Человек", background: "Солдат", class: "Воин", subclass: "Чемпион",
           classes: [{ class: "Воин", level: 3, subclass: "Чемпион", hitDie: 10 }], level: 3,
-          basicLocked: true, sheetLocked: false,
+          basicLocked: true, sheetLocked: true,
           stats: { str:16, dex:12, con:14, int:8, wis:10, cha:14 },
           combat: { hpMax: 28, hpCurrent: 28, hpDice: "1d10", hpDiceSpent: 0 },
           saves: {}, skills: {}, classChoices: {}, asiUsedLevels: [], feats: [],
           proficiencies: { armor: [], weapon: [], languages: [] },
           spells: { stat:"ИНТ", slots:{}, slotsUsed:{}, mySpells:[], prepared:[] } };
         window.characters = [env.char]; window.currentId = "tlock3";
-        lockSheet();
-        if (env.char.sheetLocked !== true || !isSheetLocked(env.char)) return "после lockSheet лист не заперт";
-        _luMulticlassChoice = null; _luSheetUnlocked = false;
+        _luMulticlassChoice = null;
         confirmLevelUp();
         if (env.char.level !== 4) return "уровень: ожидал 4, получено " + env.char.level;
-        if (env.char.sheetLocked !== false) return "confirmLevelUp не снял замок";
-        if (!_luSheetUnlocked) return "флаг подсказки не выставлен";
-        if (!(_luChoicesCtx && _luChoicesCtx.luWasLocked)) return "в итоге апа нет строки «Лист открыт»";
-        env.toasts.length = 0;
+        if (!isSheetLocked(env.char)) return "confirmLevelUp снял замок";
+        var left = sheetTodo(env.char).join("; ");
+        if (left.indexOf("Увеличение характеристик (Воин 4 ур.)") === -1) return "АСИ нет в невыбранном: " + left;
+        _luShowResult();
+        if (document.getElementById("lu-result-body").innerHTML.indexOf("Осталось выбрать") === -1) return "итог не называет невыбранное";
         closeLevelUpModal();
-        if (_luSheetUnlocked) return "флаг подсказки не сброшен";
-        if (!env.toasts.some(function(x){ return x.msg.indexOf("Уровень 4") !== -1 && x.msg.indexOf("Персонаж готов") !== -1; }))
-          return "нет тоста «Уровень 4 … Персонаж готов»";
-        lockSheet();
-        if (!isSheetLocked(env.char)) return "повторный lockSheet не запер лист";
-        return true;
+        return isSheetLocked(env.char) || "замок снят после закрытия";
       } finally {
         env.restore(); window.loadCharacter = saved.load; window.updateClassFeatures = saved.ucf; window.applySheetLockUI = saved.ui;
-        _luChoicesCtx = saved.ctx; _luMulticlassChoice = saved.mc; _luSheetUnlocked = saved.unl;
+        _luChoicesCtx = saved.ctx; _luMulticlassChoice = saved.mc;
       }
     });
 
@@ -13866,6 +13830,85 @@
         calcStats();
         return c.saves.con === false && _saveProf(c, "con") ? true : "Алмазная душа записалась в спасброски";
       });
+    });
+    // ────────── БЛОК ЛИСТ-5: все готовые персонажи заперты ──────────
+    var LOCKS = ["basicLocked", "sheetLocked", "schemaVersion"];
+    function noLocks(c) { var o = dump(c); LOCKS.forEach(function(k) { delete o[k]; }); return o; }
+    [["2014", false], ["2014", true], ["2024", false], ["2024", true]].forEach(function(v) {
+      [[true, true], [true, false], [false, false]].forEach(function(lk) {
+        t("[лист5] миграция v59 меняет только замки (" + v[0] + (v[1] ? ", мультикласс" : "") + ", " + lk.join("/") + ")", function(){
+          return edit(v[0], v[1], function(c) {
+            c.combat.armorId = "custom"; c.combat.ac = 19; c.combat.armorAuto = "leather";
+            var x = JSON.parse(JSON.stringify(c)); x.schemaVersion = 58;
+            x.notesV2.prefs = { lastSection: "backstory", lastFilter: "all" }; // дописывается при любой загрузке, не миграцией
+            x.basicLocked = lk[0]; x.sheetLocked = lk[1];
+            var before = JSON.stringify(noLocks(x));
+            migrateCharacter(x);
+            if (!isSheetLocked(x) || x.schemaVersion !== SCHEMA_VERSION) return "не заперт";
+            if (JSON.stringify(noLocks(x)) !== before) return diff(JSON.parse(before), noLocks(x));
+            var once = JSON.stringify(x);
+            migrateCharacter(x);
+            if (JSON.stringify(x) !== once) return "повтор изменил данные";
+            var im = _sanitizeImportedChar(migrateCharacter(Object.assign(JSON.parse(once), { schemaVersion: 58, sheetLocked: false })));
+            if (!isSheetLocked(im)) return "импорт со старой схемой не заперт";
+            return true;
+          });
+        });
+      });
+    });
+    t("[лист5] миграция v59 не трогает замки того, кто в мастере", function(){
+      return [{ _wizStep: "race" }, { _wizStep: "tune", _wizEdit: true }].every(function(w) {
+        var c = migrateCharacter(Object.assign(JSON.parse(JSON.stringify(DEFAULT_CHARACTER)), { schemaVersion: 58 }, w));
+        return c.basicLocked === false && c.sheetLocked === false && c._wizStep === w._wizStep && c.schemaVersion === SCHEMA_VERSION;
+      });
+    });
+    t("[лист5] персонаж с открытыми замками вне мастера запирается при загрузке", function(){
+      return edit("2024", true, function(c) {
+        var a = noLocks(c);
+        c.basicLocked = c.sheetLocked = false;
+        settleSheetLock(c);
+        if (!isSheetLocked(c)) return "не заперт";
+        c._wizStep = "race"; c.basicLocked = c.sheetLocked = false;
+        settleSheetLock(c);
+        if (c.basicLocked || c.sheetLocked) return "запер создаваемого";
+        delete c._wizStep;
+        return diff(a, noLocks(c)) || true;
+      });
+    });
+    t("[лист5] синхронизация: та же версия со старой схемой не даёт копии и приходит запертой", function(){
+      return edit("2014", false, function(c) {
+        var old = JSON.parse(JSON.stringify(c)); old.schemaVersion = 58; old.sheetLocked = false;
+        var loc = migrateCharacter(JSON.parse(JSON.stringify(old))), base = {}; base[loc.id] = syncHashChar(loc);
+        var r = syncMerge({ chars: [loc], spells: [] }, { chars: [_syncFixChar(JSON.parse(JSON.stringify(old)))], spells: [] }, base, {}, { device: "Б", fixChar: _syncFixChar });
+        return r.chars.length === 1 && isSheetLocked(r.chars[0]) ? true : "персонажей " + r.chars.length;
+      });
+    });
+    t("[лист5] пропуск в основе: «Изменить» открывает его шаг, выход снова запирает без потерь", function(){
+      return edit("2014", true, function(c) {
+        c.classes[1].level = 3; c.level = 6; // Воин 3 без архетипа
+        if (sheetTodo(c).indexOf("подкласс (Воин)") === -1) return "нет в невыбранном: " + sheetTodo(c).join();
+        var a = dump(c);
+        editInCreator();
+        if (c._wizStep !== "class" || c.basicLocked) return "шаг " + c._wizStep;
+        creatorExit();
+        return diff(a, dump(c)) || true;
+      });
+    });
+    t("[лист5] создание не закончено: «Изменить» возвращает на его шаг, конец мастера запирает лист", function(){
+      return edit("2014", false, function(c) {
+        c._wizStep = "gear"; c.sheetLocked = false;
+        editInCreator();
+        if (c._wizEdit || c._wizStep !== "gear") return "создание стало правкой";
+        _crLeaveToSheet();
+        return isSheetLocked(c) && !c._wizStep ? true : "лист не заперт";
+      });
+    });
+    t("[лист5] настройки «Замок листа», «Персонаж готов» и ручного листа нет", function(){
+      var bad = ["setSheetLock", "lockSheet", "openLockSheet", "creatorManual", "luGoToSpellsTab"].filter(function(n) { return typeof window[n] !== "undefined"; });
+      if (bad.length) return "живы: " + bad.join();
+      if (typeof __indexHtmlSource !== "string") return true;
+      bad = ["sheet-lock-btn", "basic-unlock-btn\"", "data-sheet-lock-btn", "cr-manual"].filter(function(n) { return __indexHtmlSource.indexOf(n) !== -1; });
+      return bad.length ? "в разметке: " + bad.join() : true;
     });
     t("[лист2] старого пути разблокировки листа нет", function(){
       if (typeof unlockSheet !== "undefined") return "unlockSheet жив";

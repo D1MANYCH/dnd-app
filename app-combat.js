@@ -2383,15 +2383,19 @@ function unlockBasicInfo() {
 
 // ============================================
 // ЗАМОК ЛИСТА (ЗАМОК-1): всё, что меняется только при создании или повышении
-// уровня, закрыто, пока char.sheetLocked. Настройка dnd_sheet_lock выключает
-// механизм целиком; замок листа требует зафиксированной основы.
+// уровня, закрыто, пока char.sheetLocked. Готовый персонаж заперт всегда,
+// открыт он только в мастере (создание и «Изменить»).
 // ============================================
 var SHEET_LOCK_FIELD_IDS = ["val-str", "val-dex", "val-con", "val-int", "val-wis", "val-cha", "hp-max-manual", "combat-speed", "char-size"];
 
 function isSheetLocked(char) {
-  if (typeof _getSheetLock === "function" && !_getSheetLock()) return false;
   if (!char) char = getCurrentChar();
   return !!(char && char.basicLocked && char.sheetLocked);
+}
+
+/** Вне мастера персонаж заперт, каким бы путём он ни пришёл. */
+function settleSheetLock(char) {
+  if (!char._wizStep) char.basicLocked = char.sheetLocked = true;
 }
 
 function sheetLockGuard() {
@@ -2404,7 +2408,6 @@ function applySheetLockUI() {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
-  var enabled = typeof _getSheetLock !== "function" || _getSheetLock();
   var locked = isSheetLocked(char);
   ["tab-sheet", "tab-spells", "tab-notes", "tab-inventory", "tab-battle", "weapon-modal"].forEach(function(id) {
     var tab = $(id);
@@ -2419,10 +2422,6 @@ function applySheetLockUI() {
   });
   var text = $("basic-locked-text");
   if (text) text.textContent = locked ? "Лист зафиксирован" : "Основа персонажа зафиксирована";
-  var readyBtn = $("sheet-lock-btn");
-  var basicBtn = $("basic-unlock-btn");
-  if (readyBtn) readyBtn.style.display = (enabled && char.basicLocked && !locked) ? "" : "none";
-  if (basicBtn) basicBtn.style.display = locked ? "none" : "";
   // PLAY2-5: кнопки мастерства у оружия зависят от замка
   if (typeof renderWeapons === "function") renderWeapons();
   scheduleCreationTodo();
@@ -2512,9 +2511,18 @@ function _creationTodo(char) {
   if (wmN > 0) add("Мастерство оружия", "осталось " + wmN, "switchTab('battle'); creationTodoGo('weapons-list')");
   // PLAY7-1 (PT-825): заговоры, книга и подготовка класса при создании на листе (в мастере — свой шаг)
   if (!char._wizStep && typeof _crSpellRows === "function" && !(char.classes && char.classes.length > 1)) {
-    var spLeft = _crSpellRows(char).filter(function(r) { return r.have < r.need; });
+    // под замком подготовка после отдыха — игровое; у остальных классов 2024 «подготовленные» выбираются уровнем
+    var daily = isSheetLocked(char) && (!is24 || ["Жрец", "Друид", "Паладин", "Следопыт", "Волшебник", "Изобретатель"].indexOf(char.class) !== -1);
+    var spLeft = _crSpellRows(char).filter(function(r) { return r.have < r.need && !(daily && r.id === "prepared"); });
     if (spLeft.length) add("Заклинания класса", spLeft.map(function(r) { return r.label + " " + r.have + "/" + r.need; }).join(" · "), "switchTab('spells', null)");
   }
+  // при создании повышения и их прибавки ведёт шаг «Уровни»
+  if (!char._wizStep || char._wizEdit) [[charAsiSlots(char), "Увеличение характеристик"], [charEpicSlots(char), "Эпический дар"]].forEach(function(g) {
+    g[0].forEach(function(s) {
+      if (_luAsiDone(char, s.cls, s.level)) return;
+      add(g[1], s.cls + " " + s.level + " ур.", "openASIModalForLevel(" + s.level + ", '" + _pgArg(s.cls) + "')");
+    });
+  });
   if (typeof ccGetAllChoicesFor === "function") ccGetAllChoicesFor(char).forEach(function(it) {
     if (it.isComplete || !it.choice) return;
     var ccLv = it.choice.minLevel || it.classLevel;
@@ -2527,6 +2535,11 @@ function _creationTodo(char) {
       "openClassChoiceModal('" + _pgArg(it.className) + "', '" + _pgArg(it.choice.id) + "')");
   });
   return out;
+}
+
+/** Чего не хватает готовому персонажу: пропуски основы и несделанные выборы, словами. */
+function sheetTodo(char) {
+  return basicMissing(char).concat(_creationTodo(char).map(function(r) { return r[2]; }));
 }
 
 var _creationTodoTimer = 0;
@@ -2542,17 +2555,13 @@ function renderCreationTodo() {
   if (!box) return;
   var char = currentId ? getCurrentChar() : null;
   var rows = (char && !isSheetLocked(char)) ? _creationTodo(char) : [];
-  // СОЗД-6: «Персонаж готов» — в конце блока; на телефоне кнопка иначе спрятана в шторке замка
-  var readyBtn = $("sheet-lock-btn");
-  var ready = !!(readyBtn && readyBtn.style.display !== "none");
   var mob = _isMobSheet();
-  if (!rows.length && !(ready && mob)) { box.style.display = "none"; box.innerHTML = ""; return; }
-  box.innerHTML = '<div class="pg-grp">' + (rows.length ? "Осталось выбрать" : "Всё выбрано") + '</div><div class="hp-rows">' +
-    rows.map(function(r) { return _pgAttn(r[0], "Выбрать →", r[1]); }).join("") +
-    (ready && mob ? _pgAttn(rows.length ? "Когда закончите" : "Можно закрыть лист до\u00a0повышения уровня", "Персонаж готов →", "lockSheet()") : "") + '</div>';
+  if (!rows.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="pg-grp">Осталось выбрать</div><div class="hp-rows">' +
+    rows.map(function(r) { return _pgAttn(r[0], "Выбрать →", r[1]); }).join("") + '</div>';
   box.style.display = "";
   // СОЗД-6: на телефоне карточки с незаполненным выбором раскрываются сами (только раскрытие, без сворачивания)
-  if (mob && rows.length) {
+  if (mob) {
     var go = rows.map(function(r) { return r[1]; }).join(" ");
     if (!_idMoreOpen && /race-extras-panel|bg-extras-panel|class-skills-panel/.test(go)) {
       var idPanel = $("race-extras-panel");
@@ -2571,15 +2580,6 @@ function creationTodoGo(id) {
   var prof = el.closest("#prof-card");
   if (prof && _isMobSheet() && !prof.classList.contains("prof-open")) { _profOpen = true; renderProfSummary(); }
   el.scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-// MOB-2: на мобиле действия плашки замка — в шторке; набор тот же, что видимые кнопки.
-function openLockSheet() {
-  var acts = [["sheet-lock-btn", "Персонаж готов", "lockSheet()"], ["basic-unlock-btn", "Изменить основу", "unlockBasicInfo()"]];
-  var items = acts.filter(function(a) { var b = $(a[0]); return b && b.style.display !== "none"; })
-    .map(function(a) { return [a[1], a[2]]; });
-  var t = $("basic-locked-text");
-  openMobSheet(t ? t.textContent : "Замок листа", mobSheetActs(items));
 }
 
 // MOB-3: компактный лист на телефоне. После фиксации основы карточка личности —
@@ -2675,23 +2675,6 @@ function _mobMarkClamp() {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
-
-function lockSheet() {
-  if (!currentId) return;
-  var char = getCurrentChar();
-  if (!char || !char.basicLocked) return;
-  function doLock() {
-    char.sheetLocked = true;
-    saveToLocal();
-    applySheetLockUI();
-    showToast("🔒 Лист зафиксирован. Характеристики, владения, заклинания и\u00a0черты откроются при\u00a0повышении уровня или\u00a0по кнопке «Изменить».", "success");
-  }
-  // СОЗД-3: незаполненные выборы не блокируют, а предупреждают
-  var todo = _creationTodo(char).map(function(r) { return r[2]; });
-  if (!todo.length) { doLock(); return; }
-  showConfirmModal("Не\u00a0всё выбрано", "Осталось выбрать: " + todo.join("; ") + ". Выбор можно сделать и\u00a0позже — по\u00a0кнопке «Изменить».",
-    doLock, "Всё равно зафиксировать", { danger: false, icon: "lock" });
-}
 
 // ============================================
 // ПРЕДЫСТОРИЯ: авто-навыки

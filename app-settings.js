@@ -280,24 +280,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 
-// ЗАМОК-1: замок листа после создания (ключ dnd_sheet_lock, по умолчанию вкл.).
-// Выкл. → isSheetLocked() всегда false, кнопки и плашка замка скрыты.
-function _getSheetLock() {
-  try { return localStorage.getItem('dnd_sheet_lock') !== '0'; } catch (e) {}
-  return true;
-}
-function setSheetLock(on) {
-  try { localStorage.setItem('dnd_sheet_lock', on ? '1' : '0'); } catch (e) {}
-  _syncSheetLockButtons();
-  if (typeof applySheetLockUI === 'function') applySheetLockUI();
-}
-function _syncSheetLockButtons() {
-  var active = _getSheetLock() ? 'on' : 'off';
-  document.querySelectorAll('[data-sheet-lock-btn]').forEach(function (b) {
-    b.classList.toggle('is-active', b.getAttribute('data-sheet-lock-btn') === active);
-  });
-}
-
 // PLAY-1: «Не гасить экран» (ключ dnd_wake_lock, по умолчанию выкл.). Браузер снимает
 // блокировку, когда вкладка скрыта, — на visibilitychange запрашиваем заново.
 // Где Wake Lock API нет, строка настройки скрыта.
@@ -821,7 +803,7 @@ function hbClassSave() {
   if (!c.saves.length) { showToast('Выберите спасброски', 'warn'); return; }
   var oldName = _hbClassDraft.src === target ? _hbClassDraft.name : '';
   if (target === 'char') {
-    if (!char || (typeof sheetLockGuard === 'function' && sheetLockGuard())) return;
+    if (!char) return;
     var r = charCustomClassSave(char, c, oldName);
     if (!r.ok) { showToast(r.error, 'warn'); return; }
     saveToLocal();
@@ -850,7 +832,6 @@ function hbClassSave() {
 function hbClassDelete() {
   var char = _hbCurrentChar();
   if (!char || !_hbClassDraft || _hbClassDraft.src !== 'char') return;
-  if (typeof sheetLockGuard === 'function' && sheetLockGuard()) return;
   var r = charCustomClassDelete(char, _hbClassDraft.name);
   if (!r.ok) { showToast(r.error, 'warn'); return; }
   saveToLocal();
@@ -1000,7 +981,7 @@ function hbRaceSave() {
   if (!r.name) { showToast('Введите название', 'warn'); return; }
   var oldName = _hbRaceDraft.src === target ? _hbRaceDraft.name : '';
   if (target === 'char') {
-    if (!char || (typeof sheetLockGuard === 'function' && sheetLockGuard())) return;
+    if (!char) return;
     var res0 = charCustomRaceSave(char, r, oldName);
     if (!res0.ok) { showToast(res0.error, 'warn'); return; }
     saveToLocal();
@@ -1029,7 +1010,6 @@ function hbRaceSave() {
 function hbRaceDelete() {
   var char = _hbCurrentChar();
   if (!char || !_hbRaceDraft || _hbRaceDraft.src !== 'char') return;
-  if (typeof sheetLockGuard === 'function' && sheetLockGuard()) return;
   var r = charCustomRaceDelete(char, _hbRaceDraft.name);
   if (!r.ok) { showToast(r.error, 'warn'); return; }
   saveToLocal();
@@ -1654,7 +1634,6 @@ function openSettingsModal() {
   try { if (typeof _syncThemeButtons === 'function') _syncThemeButtons(); } catch (e) {}
   try { if (typeof _syncAccentButtons === 'function') _syncAccentButtons(); } catch (e) {}
   try { if (typeof _syncSpaceButtons === 'function') _syncSpaceButtons(); } catch (e) {}
-  try { _syncSheetLockButtons(); } catch (e) {}
   try { _syncWakeLockButtons(); } catch (e) {}
   try { _syncHeaderAutohideButtons(); } catch (e) {}
   try { _syncTrackXpButtons(); } catch (e) {}

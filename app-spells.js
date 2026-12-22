@@ -353,8 +353,7 @@ function prepareAllSpells() {
 function openSpellSearch() {
 _featPickIdx = null;
 spellOnlyAdded = false;
-// STYLE-8M-4: поиск — экран. Открывается и с вкладки, и с экрана повышения
-// уровня (luGoToSpellsTab сначала уводит на лист), стек возврата это переживает.
+// STYLE-8M-4: поиск — экран. Открывается с вкладки, из мастера и с экрана повышения уровня.
 if (typeof showScreen === "function") showScreen("spellsearch");
 if (typeof wikiCrumbs === "function") wikiCrumbs("spellsearch", [{ t: "Справочник", f: openWiki }, { t: "Заклинания" }]);
 safeSet("spell-search-input", "");
@@ -459,11 +458,13 @@ function featAddFixedSpells(char, rec, def) {
   return n;
 }
 function openFeatSpellPicker(featIdx) {
-  if (sheetLockGuard()) return;
   _featPickIdx = featIdx;
   var fp = _featPickCtx();
   _featPickIdx = null;
   if (!fp) return;
+  // под замком открыт недобранный выбор и повышение уровня
+  var pr = rulesFeatSpellProgress(fp.char, fp.rec, fp.def);
+  if (pr.have >= pr.need && currentScreenName() !== "levelup" && sheetLockGuard()) return;
   if (featAddFixedSpells(fp.char, fp.rec, fp.def)) {
     saveToLocal();
     renderMySpells();
