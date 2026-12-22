@@ -3450,14 +3450,24 @@ function toggleConditionsPopup() {
   var overlay = $("conditions-popup-overlay");
   var popup = $("conditions-popup");
   if (!overlay || !popup) return;
-  if (popup.classList.contains("hidden")) {
-    renderConditionsPopup();
-    overlay.classList.remove("hidden");
-    popup.classList.remove("hidden");
-  } else {
-    closeConditionsPopup();
-  }
+  if (popup.classList.contains("hidden")) openConditionsPopup();
+  else closeConditionsPopup();
 }
+function openConditionsPopup() {
+  var overlay = $("conditions-popup-overlay");
+  var popup = $("conditions-popup");
+  if (!overlay || !popup) return;
+  renderConditionsPopup();
+  overlay.classList.remove("hidden");
+  popup.classList.remove("hidden");
+}
+document.addEventListener("keydown", function(e) {
+  if (e.key !== "Escape" || e.defaultPrevented) return;
+  var popup = $("conditions-popup");
+  if (!popup || popup.classList.contains("hidden") || (typeof topLayer === "function" && topLayer())) return;
+  e.preventDefault();
+  closeConditionsPopup();
+});
 function closeConditionsPopup() {
   var overlay = $("conditions-popup-overlay");
   var popup = $("conditions-popup");

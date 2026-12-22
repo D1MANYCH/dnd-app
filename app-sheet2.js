@@ -89,6 +89,9 @@
     if (nodes.persona) nodes.persona.innerHTML = char ? buildPersona(char) : "";
     if (nodes.spellHead) nodes.spellHead.innerHTML = on ? buildSpellHead(char) : "";
     document.body.classList.toggle("sheet2-on", on);
+    var manage = document.getElementById("cond-manage");
+    var manageHost = document.getElementById(on ? "conditions-popup-manage" : "cond-manage-home");
+    if (manage && manageHost && manage.parentNode !== manageHost) manageHost.appendChild(manage);
     var tabEl = document.getElementById("tab-sheet");
     var scr = document.getElementById("screen-character");
     var scrOn = !scr || !scr.classList.contains("hidden");
@@ -338,7 +341,7 @@
   }
 
   function condBlock(c) {
-    var conds = (c.conditions || []).length;
+    var conds = (c.conditions || []).length + (c.effects || []).length;
     return "<h3>Состояния</h3><div class='s2-acts'><span class='s2-kv'>" + (conds ? "активно: " + conds : "нет") + "</span><button type='button' class='s2-link' onclick='toggleConditionsPopup()'>Изменить</button></div>";
   }
 

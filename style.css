@@ -131,7 +131,7 @@
 --z-header: 60;    /* шапка */
 --z-nav: 100;      /* вкладки, боковое меню ПК, полоса бросков */
 --z-drawer: 200;   /* шторка меню, .modal */
---z-popup: 300;    /* поповер состояний, приветствие */
+--z-popup: 300;    /* приветствие; окно состояний — под .modal, чтобы бросок травмы был виден */
 --z-sheet: 2000;   /* окна заметок */
 --z-modal: 10000;  /* подтверждения, тур, тосты HP */
 --z-toast: 12000;  /* подсказки глоссария */
@@ -1637,7 +1637,7 @@ user-select: none;
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
   background: var(--overlay);
-  z-index: var(--z-popup);
+  z-index: calc(var(--z-drawer) - 10);
 }
 .conditions-popup {
   position: fixed;
@@ -1645,8 +1645,11 @@ user-select: none;
   left: 50%;
   transform: translateX(-50%);
   width: 90%;
-  max-width: 400px;
-  max-height: 70vh;
+  max-width: 560px;
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
+  display: flex;
+  flex-direction: column;
   /* Дымка v5: уровень 3 стекла — поповер */
   background: var(--cpop-bg);
   backdrop-filter: blur(var(--pop-blur, 30px));
@@ -1654,10 +1657,15 @@ user-select: none;
   border: 1px solid var(--cpop-edge);
   box-shadow: inset 0 1px 0 var(--glass-hi), var(--sh-2);
   border-radius: var(--r-8);
-  z-index: calc(var(--z-popup) + 1);
-  overflow-y: auto;
+  z-index: calc(var(--z-drawer) - 9);
+  overflow: hidden;
   box-shadow: var(--sh-2);
 }
+.conditions-popup-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#cond-manage-home, #cond-manage-home > #cond-manage { display: contents; }
+#conditions-popup-manage { padding: 0 var(--sp-4) var(--sp-3); }
+#conditions-popup-manage .accordion-card-inner { margin: 0; }
+#conditions-popup-manage :is(.conditions-grid, .effects-grid) { grid-template-columns: 1fr; }
 .conditions-popup-header {
   display: flex;
   justify-content: space-between;
@@ -13073,7 +13081,7 @@ html[data-stats-layout="2024"] .abil-card-head::before { content: ""; }
 .spell-card-arrow,
 .battle-section-arrow,
 .stats-collapse-arrow,
-#tab-sheet .accordion-toggle::before,
+:is(#tab-sheet, #cond-manage) .accordion-toggle::before,
 html[data-stats-layout="2024"] .abil-card-head::before {
   flex: 0 0 auto;
   /* Пустой span в нефлексовой строке остаётся inline и игнорирует размеры —
@@ -13101,7 +13109,7 @@ html[data-stats-layout="2024"] .abil-card-head::before {
 .battle-section-arrow.is-open,
 .condition-item.expanded .condition-mark,
 .effect-item.expanded .effect-mark,
-#tab-sheet .accordion-toggle[aria-expanded="true"]::before,
+:is(#tab-sheet, #cond-manage) .accordion-toggle[aria-expanded="true"]::before,
 html:not([data-stats-collapsed="1"]) .stats-collapse-arrow,
 html[data-stats-layout="2024"] .abil-card.is-open .abil-card-head::before { transform: rotate(135deg); }
 
@@ -13557,14 +13565,14 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 #tab-sheet .identity-card select.field { padding-right: var(--sp-5); }
 
 /* ── A4: аккордеоны листа — шеврон заменён ромбом ── */
-#tab-sheet .accordion-card,
-#tab-sheet .accordion-card-inner {
+:is(#tab-sheet, #cond-manage) .accordion-card,
+:is(#tab-sheet, #cond-manage) .accordion-card-inner {
   background: none;
   border: none;
   box-shadow: none;
   border-radius: 0;
 }
-#tab-sheet .accordion-toggle {
+:is(#tab-sheet, #cond-manage) .accordion-toggle {
   background: none;
   border: none;
   border-bottom: 1px solid var(--home-rule);
@@ -13580,9 +13588,9 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   gap: var(--sp-2);
   min-height: 44px;
 }
-#tab-sheet .accordion-toggle::before { content: ""; --dz-size: 9px; }
-#tab-sheet .accordion-arrow { display: none; }
-#tab-sheet .accordion-body { padding-left: var(--sp-4); }
+:is(#tab-sheet, #cond-manage) .accordion-toggle::before { content: ""; --dz-size: 9px; }
+:is(#tab-sheet, #cond-manage) .accordion-arrow { display: none; }
+:is(#tab-sheet, #cond-manage) .accordion-body { padding-left: var(--sp-4); }
 
 /* ── A5–A7: здоровье и бой, класс доспеха ──
    HP2: раздел здоровья переписан на строки, поэтому здесь остались только

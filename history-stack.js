@@ -237,7 +237,8 @@
       // STYLE-8M-2: пара настроек снята — это экран, слой пушит wrapShowScreen.
       ["drawer",        "openDrawer",          "closeDrawer",    "side-drawer"],
       // STYLE-8M-4: поиск заклинаний и история ХП — тоже экраны.
-      ["dice",          "openDiceModal",       "closeDiceModal", "dice-modal"]
+      ["dice",          "openDiceModal",       "closeDiceModal", "dice-modal"],
+      ["conditions",    "openConditionsPopup", "closeConditionsPopup", "conditions-popup"]
     ].forEach(function(p){
       if (wrapPair(p[0], p[1], p[2], p[3])) applied.push(p[1]);
     });

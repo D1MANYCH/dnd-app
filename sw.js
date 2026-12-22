@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v670';
+const CACHE_NAME = 'dnd-sheet-v671';
 
 const FILES_TO_CACHE = [
   './',
@@ -157,14 +157,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '3694e49854a3c99659df',
-  './index.html': '3694e49854a3c99659df',
-  './style.css': '9a061eee78f943876779',
+  './': '050f01467ee2d2f9c331',
+  './index.html': '050f01467ee2d2f9c331',
+  './style.css': '5390e68988aab9cc2484',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '9e774ac591b1ed2538eb',
+  './version.js': 'c95aa4e88b1e391b9df7',
   './data.js': '326f2c8afc1aa56133bf',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -179,7 +179,7 @@ const FILE_HASHES = {
   './app-io.js': '23d66016e7e9748a568a',
   './app-backup.js': 'c07e0ecec0279133e904',
   './app-sync.js': '2e72a1c71696b77490ee',
-  './app-combat.js': 'ca5488113528f0516bcf',
+  './app-combat.js': 'd7d7235036c580324eb4',
   './app-conditions.js': 'a1b49255c06d47a30f98',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
   './app-proficiencies.js': '26cd62fe4aee84aaf53c',
@@ -262,10 +262,10 @@ const FILE_HASHES = {
   './app-creator.js': '451f0231dadf6007e8e3',
   './app-progress.js': '0e0317a676b681b25ca7',
   './app-desktop.js': '8412373044ee711d5fa8',
-  './history-stack.js': '24379834b21e076012f8',
-  './app-help.js': 'fb63610a4894540e8a02',
+  './history-stack.js': '1ec8467551839ecca033',
+  './app-help.js': 'bdd7b6dccbd3f8f870c5',
   './app-wiki.js': '5a682d81e72ba002b596',
-  './app-sheet2.js': 'ba12f73f69c285821022',
+  './app-sheet2.js': 'e0d7121649446077b87a',
   './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',
