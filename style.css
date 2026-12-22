@@ -1316,8 +1316,6 @@ body.no-character .drawer-nav { display: none; }
    нехватке ширины (без резких медиа-скачков по числу колонок). Колонки
    НЕ перебалансируются при раскрытии аккордеонов / добавлении оружия
    (в отличие от CSS multicol) — карточки не «прыгают» между колонками. */
-#tab-sheet > .sheet-col { display: contents; }
-
 @media (min-width: 1024px) {
   #tab-sheet.active {
     display: flex;
@@ -1328,46 +1326,15 @@ body.no-character .drawer-nav { display: none; }
   /* Во всю ширину над колонками: баннеры мастера + широкие карточки 2–5
      (личность / характеристики / спасброски / навыки) — их внутренние сетки
      заполняют ширину, в узкой колонке они теснились/обрезались. */
-  #tab-sheet.active > .creation-wizard-banner,
-  #tab-sheet.active > .basic-locked-bar,
-  #tab-sheet.active > .card,
-  #tab-sheet.active > .creation-todo { flex: 0 0 100%; }
+  #tab-sheet.active > .card { flex: 0 0 100%; }
   /* Колонки схлопываются в 1 при недостатке ширины контента.
      Дымка v5: пропорции 12-колоночной сетки — здоровье/бой (col-1) span 4,
      основа: владения/оружие (col-2) span 8. */
-  #tab-sheet.active > .sheet-col {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 330px;
-    min-width: 0;
-  }
-  #tab-sheet.active > .sheet-col-2 { flex: 2 1 380px; }
   /* Компактная карточка личности: поля раскладываются в 2 колонки, шапка
      (аватар+имя) и блок бонусов расы — во всю ширину. Высота карточки заметно
      меньше, поля не растягиваются на весь экран. */
-  #tab-sheet.active > .identity-card {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--sp-3) var(--sp-5);
-    align-items: start;
-  }
-  #tab-sheet.active > .identity-card > .sheet-top-row,
-  #tab-sheet.active > .identity-card > #race-bonus-display,
-  /* FIN-4: панель предыстории — во всю ширину. Дымка v5: безделушка больше
-     НЕ full-width — она правая ячейка рядом со строкой «Размер/Скорость»
-     (перенесена в конец карточки), пустых «карманов» в сетке не остаётся */
-  #tab-sheet.active > .identity-card > .bg-feature-bar { grid-column: 1 / -1; }
-  #tab-sheet.active > .identity-card > .trinket-roll-row { align-self: end; padding-bottom: var(--sp-1); }
-  #tab-sheet.active > .identity-card > .row { margin-bottom: 0; }
   /* Класс | Раса в одну строку, мультикласс и «Дополнения» — под ними во всю ширину */
-  #tab-sheet.active > .identity-card > #id-summary,
-  #tab-sheet.active > .identity-card > .sheet-top-row,
-  #tab-sheet.active > .identity-card > .basics-row { order: -1; }
-  #tab-sheet.active > .identity-card > .cd-add-class,
-  #tab-sheet.active > .identity-card > .char-books-row,
-  #tab-sheet.active > .identity-card > .race-extras-panel { grid-column: 1 / -1; }
-  #tab-sheet.active > .identity-card > .cd-add-class { justify-self: start; }
-}
+  }
 
 /* --- Чипы / бейджи --- */
 .chip {
@@ -1507,10 +1474,28 @@ select.field { padding-right: var(--sp-5); }
 html { background-color: var(--bg-0); }
 button, input, select, textarea { font-family: inherit; }
 /* DS-4.4: табличные цифры в числовых колонках — статы, хиты, слоты, монеты, вес */
-input[type="number"], .abil-card-score, .abil-card-mod, .stat-compact-val, .stat-compact-mod, .stat-compact-inp, .sc-stat-value,
-.save-bonus, .skill-bonus, .prof-bonus, .ag-val, .ag-bonus, .ag-total, .asi-stat-cur, .cd-level-mc-val,
-.hp-big-num, .hp-head-max, .hp-inp, .tracker-num, .conc-detail-val, .spell-slot-row, .ssl-total, .rr-row-val, .rr-strip-val,
-.inv-coin-big-inp, .inv-coin-total, .inv-coins-weight, .inv-slots-total { font-variant-numeric: tabular-nums; }
+input[type="number"],
+.abil-card-mod,
+.stat-compact-mod,
+.sc-stat-value,
+.save-bonus,
+.skill-bonus,
+.prof-bonus,
+.ag-val,
+.ag-bonus,
+.ag-total,
+.asi-stat-cur,
+.hp-inp,
+.tracker-num,
+.conc-detail-val,
+.spell-slot-row,
+.ssl-total,
+.rr-row-val,
+.rr-strip-val,
+.inv-coin-big-inp,
+.inv-coin-total,
+.inv-coins-weight,
+.inv-slots-total { font-variant-numeric: tabular-nums; }
 #bgCanvas {
 position: fixed;
 inset: 0;
@@ -1649,7 +1634,6 @@ user-select: none;
   #screen-conditions .page-stage { max-width: 1040px; }
 }
 #cond-manage-screen :is(.conditions-grid, .effects-grid) { grid-template-columns: 1fr; }
-#cond-manage-home, #cond-manage-home > #cond-manage { display: contents; }
 .popup-group { padding: var(--sp-3) 0 var(--sp-2); }
 .status-level {
 background: var(--accent-soft);
@@ -1844,8 +1828,9 @@ h3 { font-size: var(--fs-18); }
 /* STYLE-2: вместо золотой полосы слева — ромбовидный маркер, тот же элемент,
    что у пунктов меню. Маркер инлайновый (не flex!) намеренно: часть заголовков
    держит внутри бейджи и кнопки, и смена display развалила бы их раскладку. */
-.card h2::before, .card h3::before, .card h4::before,
-.ac-calc-section h4::before {
+.card h2::before,
+.card h3::before,
+.card h4::before {
 content: "";
 display: inline-block;
 width: var(--home-bullet, 9px);
@@ -1913,76 +1898,12 @@ select optgroup { background-color: var(--bg-0); color: var(--optgroup-text); fo
    тянет stray margin-bottom от глобального button{}. Из-за этого select «Класс» и поля под
    ним (Подкласс) опускались на ~7px ниже правой колонки. Снимаем stray-margin у кнопки и
    резервируем одинаковую высоту шапки у первого поля каждой колонки → select'ы на одной линии. */
-.label-action-row .char-build-plan-btn { margin-bottom: 0; }
 .basics-row > .col:first-child > .label-action-row,
 .basics-row > .col:first-child > label {
   min-height: 24px;
   display: flex;
   align-items: center;
   margin-bottom: var(--sp-2);
-}
-
-/* ========== КД АВТО-РАСЧЁТ ========== */
-/* STYLE-8a: блок лежит НЕ внутри .card, а рядом с ним, на уровне колонки —
-   значит и рисоваться должен карточкой. Рамка/радиус/тень приходят из группы
-   поверхностей в конце файла, здесь остаются фон и отступы. */
-.ac-calc-section {
-background: var(--bg-1);
-padding: var(--sp-4);
-margin: 0 0 var(--sp-3);
-}
-.ac-display {
-display: flex;
-align-items: center;
-justify-content: space-between;
-padding: var(--sp-3) 0;
-margin-bottom: var(--sp-3);
-border-top: 1px solid var(--home-rule);
-}
-.ac-value {
-font-size: var(--fs-32);
-font-weight: var(--fw-bold);
-color: var(--info);
-}
-.ac-formula {
-font-size: var(--fs-12);
-color: var(--text-dim);
-text-align: right;
-}
-.ac-modifiers {
-display: grid;
-grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-gap: var(--sp-2);
-}
-.ac-modifier-item {
-padding: var(--sp-2);
-font-size: var(--fs-12);
-display: flex;
-justify-content: space-between;
-align-items: center;
-}
-.ac-modifier-item.active {
-border-color: var(--success);
-background: color-mix(in srgb, var(--success) 28%, transparent);
-}
-.ac-modifier-item.negative {
-border-color: var(--danger);
-background: color-mix(in srgb, var(--danger) 28%, transparent);
-}
-/* FIN-3: бейдж-примечание (помеха брони) — не влияет на КД, предупреждает */
-.ac-modifier-item.note {
-border-color: var(--accent-lo);
-background: color-mix(in srgb, var(--accent-lo) 12%, transparent);
-}
-.ac-modifier-item.note span:first-child {
-opacity: 0.9;
-}
-.ac-modifier-value {
-font-weight: var(--fw-bold);
-color: var(--accent);
-}
-.ac-modifier-item.negative .ac-modifier-value {
-color: var(--danger);
 }
 
 /* ========== ФИЛЬТР-БАР (состояния и эффекты) ========== */
@@ -2267,45 +2188,12 @@ font-variant-numeric: tabular-nums;
   margin-top: 2px;
 }
 
-/* ========== СПАСБРОСКИ ========== */
-/* STYLE-8a3: классический режим — спасброски плоскими строками, коробка секции
-   и коробки .save-item сняты там, где объявлялись; владение кодирует цвет имени. */
-.saves-section {
-padding: 0;
-margin-top: var(--sp-2);
-}
-.saves-section h4 {
-color: var(--accent);
-font-size: var(--fs-14);
-margin: 0 0 var(--sp-3) 0;
-display: flex;
-align-items: center;
-gap: var(--sp-2);
-}
-.saves-grid {
-display: grid;
-/* UI5-4: адаптируется к ширине КОНТЕЙНЕРА (а не вьюпорта) — во всю ширину карточки
-   3–5 колонок, в узкой колонке 2, на мобиле 2/1 (ниже !important). Не обрезается. */
-grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-gap: var(--sp-2);
-}
-.save-item {
-display: flex;
-flex-direction: column;
-}
-.save-header {
-display: flex;
-align-items: center;
-gap: var(--sp-2);
-}
-.save-icon { font-size: var(--fs-18); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
 .ability-icon-svg {
   width: 1.25em; height: 1.25em;
   color: var(--accent);
   vertical-align: -0.2em;
   display: inline-block;
 }
-.save-icon .ability-icon-svg { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .asi-stat-icon .ability-icon-svg { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .condition-icon-svg {
   width: 1.15em; height: 1.15em;
@@ -2363,52 +2251,12 @@ gap: var(--sp-2);
 .exhaustion-title { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-18); }
 .exhaustion-title .condition-icon-svg { width: 56px; height: 56px; border-radius: var(--r-8); box-shadow: 0 2px 6px color-mix(in srgb, var(--on-color-dark) 35%, transparent); margin: 0; }
 .exhaustion-block .exhaustion-header { align-items: center; }
-.save-name {
-font-weight: var(--fw-semibold);
-color: var(--text);
-}
-.save-item.proficient .save-name { color: var(--accent-lo); } /* STYLE-8a3: акцент на --bg-0 в светлой давал 4.43 */
-.save-value {
-display: flex;
-justify-content: space-between;
-align-items: center;
-padding: var(--sp-2);
-background: var(--bg-2);
-border-radius: var(--r-4);
-}
+/* STYLE-8a3: акцент на --bg-0 в светлой давал 4.43 */
 .save-bonus {
 font-size: var(--fs-18);
 font-weight: var(--fw-bold);
 color: var(--accent);
 }
-.save-proficiency {
-display: flex;
-align-items: center;
-gap: var(--sp-2);
-}
-.save-proficiency input[type="checkbox"] {
-width: 16px;
-height: 16px;
-accent-color: var(--accent);
-cursor: pointer;
-}
-.save-proficiency label {
-font-size: var(--fs-12);
-color: var(--text-dim);
-margin: 0;
-cursor: pointer;
-}
-.save-desc {
-font-size: var(--fs-12);
-color: var(--text-dim);
-line-height: 1.3;
-margin-top: 2px;
-overflow: hidden;
-display: -webkit-box;
--webkit-line-clamp: 2;
--webkit-box-orient: vertical;
-}
-
 /* ========== CLASS FEATURES ==========
    LVL-3: аккордеон «Классовые умения» с сеткой карточек-фич уехал с листа на
    экран «Развитие» (.pg-feat) — от блока остался только бейдж подкласса, он
@@ -3175,19 +3023,6 @@ font-size: var(--fs-14);
 .hidden { display: none !important; }
 .empty-list { text-align: center; padding: var(--sp-6) var(--sp-5); color: var(--text-dim); font-style: italic; }
 
-/* STYLE-8a3: пассивная внимательность — строка «подпись · значение», не плитка */
-.passive-wisdom {
-display: flex;
-align-items: baseline;
-justify-content: space-between;
-gap: var(--sp-2);
-padding: var(--sp-2) 0;
-margin-top: var(--sp-3);
-border-bottom: 1px solid var(--home-rule);
-}
-.passive-wisdom .value { font-size: var(--fs-18); font-weight: var(--fw-semibold); color: var(--accent-lo); }
-
-
 /* STYLE-8M-2: экран выбора персонажа — обёртка-карточка потеряла коробку,
    список стоит прямо на фоне экрана. Специфичность (1,1,0) бьёт и базовый
    .card, и групповое правило STYLE-5 в конце файла. */
@@ -3216,24 +3051,6 @@ filter: brightness(1.7) saturate(1.3) contrast(1.15);
   object-fit: cover;
   border-radius: inherit;
   display: block;
-}
-.avatar-icon-btn .avatar-modal-fallback {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-}
-.char-edition-badge {
-  display: inline-block;
-  align-self: center;
-  background: var(--accent-fill);
-  border: 1px solid var(--accent-lo);
-  color: var(--on-accent);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0.03em;
-  padding: 2px var(--sp-2);
-  border-radius: var(--r-4);
-  line-height: 1.5;
 }
 .char-controls { margin-bottom: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); }
 .char-search-wrap { position: relative; }
@@ -4397,14 +4214,11 @@ cursor: default;
 
 /* BUGFIX-5: button-сброс для span→button конвертированных кликабельных элементов */
 button.modal-close,
-button.skill-expertise-btn,
-button.skill-bonus-clickable,
 button.res-tag-x,
 button.race-bonus-x,
 button.prof-chip-remove,
 button.notes-at-ref,
-button.notes-tag-chip,
-button.avatar-icon-btn {
+button.notes-tag-chip {
   background: none;
   border: none;
   padding: 0;
@@ -5146,14 +4960,6 @@ animation: particleFloat 1s ease-out forwards;
 /* STYLE-8a: внутри карточки «Владения» коробка была вложена трижды
    (.card → .proficiencies-section → .prof-cat-group). Секция становится плоской
    строкой с волосяным разделителем, коробки остаётся только одна — сама карточка. */
-.proficiencies-section {
-padding: var(--sp-3) 0 0;
-margin-bottom: var(--sp-3);
-border-top: 1px solid var(--home-rule);
-}
-.proficiencies-section h4 { margin: 0 0 var(--sp-3) 0; }
-.proficiencies-section textarea { margin-top: var(--sp-3); min-height: 60px; font-size: var(--fs-14); }
-
 /* ── Категоризованные владения (языки/инструменты) ─────────────────────── */
 .prof-categorized-body { display: flex; flex-direction: column; gap: var(--sp-3); }
 .prof-cat-group {
@@ -5692,7 +5498,6 @@ input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--accent);
 }
 .class-filter-label [data-ico] { display: none; }
 .class-filter-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); }
-#char-books { gap: var(--sp-2); }
 .class-filter-btn,
 .class-filter-all {
   position: relative;
@@ -5878,48 +5683,7 @@ input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--accent);
 ============================================================ */
 /* HP2: коробка .hp-display-block с подписями-капителью и центрированной
    колонкой убрана — шапка раздела собрана строкой (.hp-head в конце файла). */
-.hp-big-num {
-font-size: 2.6em;
-font-weight: var(--fw-bold);
-color: var(--success);
-line-height: 1;
-min-width: 60px;
-text-align: center;
-}
-.hp-big-num.hp-zero { color: var(--danger); animation: hpPulse 1s ease-in-out infinite; }
-.hp-big-num.hp-low { color: var(--danger); }
-.hp-big-num.hp-medium { color: var(--accent); }
-.hp-bar-wrap {
-position: relative; /* Дымка v5: ghost-слой позиционируется внутри */
-width: 100%;
-height: var(--hp-bar-h);
-background: var(--bg-1);
-border-radius: var(--r-pill);
-overflow: hidden;
-border: 1px solid var(--border);
-}
 /* Дымка v5: «призрачный» красный след урона — догоняет основную полосу с задержкой */
-.hp-bar-ghost {
-position: absolute;
-inset: 0 auto 0 0;
-width: 100%;
-border-radius: var(--r-pill);
-background: color-mix(in srgb, var(--danger) 45%, var(--bg-3));
-transition: width 900ms var(--ez-out, ease-out) 250ms;
-}
-.hp-bar {
-position: relative;
-height: 100%;
-width: 100%;
-background: var(--hp-bar-fill);
-border: var(--hp-bar-edge);
-overflow: var(--hp-bar-overflow);
-border-radius: var(--r-pill);
-transition: width var(--t3, 420ms) var(--ez-spring, ease), background var(--t3);
-}
-.hp-bar.hp-bar-low { background: var(--danger); }
-.hp-bar.hp-bar-medium { background: var(--accent); }
-.hp-bar.hp-bar-empty { width: 0%; }
 @keyframes hpPulse {
 0%, 100% { opacity: 1; }
 50% { opacity: 0.5; }
@@ -5927,8 +5691,6 @@ transition: width var(--t3, 420ms) var(--ez-spring, ease), background var(--t3);
 /* UI-11: одношаговый pulse-ring на полосе ХП при уроне/лечении.
    box-shadow самого элемента не обрезается его overflow:hidden.
    reduced-motion гасится глобальным блоком (~стр.1295). */
-.hp-bar-wrap.hp-hit-dmg  { animation: hpHitDmg  0.5s var(--ease-out, cubic-bezier(0.22,1,0.36,1)); }
-.hp-bar-wrap.hp-hit-heal { animation: hpHitHeal 0.5s var(--ease-out, cubic-bezier(0.22,1,0.36,1)); }
 @keyframes hpHitDmg {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 0%, transparent); }
   25%  { box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 55%, transparent); }
@@ -5955,14 +5717,10 @@ transition: width var(--t3, 420ms) var(--ez-spring, ease), background var(--t3);
 /* Stats specific */
 .stat-compact-mod { font-size: var(--fs-18) !important; }
 /* Saves 2 col */
-.saves-grid { grid-template-columns: repeat(2, 1fr) !important; }
-.save-icon { font-size: 1em !important; }
 /* Skills 1 col on very small */
 }
 @media (max-width: 380px) {
 #skills-container { grid-template-columns: 1fr !important; }
-.skill-name-compact { font-size: var(--fs-12) !important; }
-.saves-grid { grid-template-columns: 1fr !important; }
 }
 
 /* HP2: блок «Урон/Лечение» из двух зеркальных коробок с восемью пресетами
@@ -6607,22 +6365,6 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 /* STYLE-8a: три справочные панели карточки личности красились тремя сырыми
    rgba-заливками (золото/синий/синий). Стали плоскими строками с волосяным
    разделителем — цвет остаётся в ведущей подписи и чипах, а не в подложке. */
-.race-bonus-bar {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  padding: var(--sp-3) 0 0;
-  border-top: 1px solid var(--home-rule);
-  margin-bottom: var(--sp-3);
-  font-size: var(--fs-12);
-}
-.race-bonus-label {
-  font-weight: var(--fw-bold);
-  color: var(--accent);
-  flex-shrink: 0;
-  align-self: center;
-}
 /* UNI-5: бонусы и черты вида — текстом через «·», не пилюлями */
 .race-bonus-badge {
   color: var(--accent-lo);
@@ -6635,28 +6377,9 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   color: var(--text-mute);
   font-weight: var(--fw-regular);
 }
-.race-bonus-badge.race-speed { color: var(--info); }
-.race-bonus-traits {
-  color: var(--text-mute);
-  font-size: var(--fs-14);
-  line-height: 1.4;
-  width: 100%;
-  margin-top: 2px;
-}
 /* E24-4: черты вида 2024 — плоские строки, имя черты выделено */
 .race-trait-row { padding: 2px 0; }
-.race-trait-name { font-weight: var(--fw-bold); color: var(--text); }
 /* FIN-4: панель «умение предыстории» */
-.bg-feature-bar {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  padding: var(--sp-3) 0 0;
-  border-top: 1px solid var(--home-rule);
-  margin-bottom: var(--sp-3);
-  font-size: var(--fs-12);
-}
 .bg-feature-label {
   font-weight: var(--fw-bold);
   color: var(--info);
@@ -6680,75 +6403,21 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   margin-bottom: var(--sp-3);
 }
 /* width:auto/flex — перебиваем глобальный button{width:100%} (ловушка FIN-2/FIN-5) */
-.trinket-roll-btn { flex: 0 0 auto; margin: 0; min-height: 44px; }
-.trinket-roll-hint { font-size: var(--fs-12); color: var(--text-dim); }
-
 /* ── МАСТЕР СОЗДАНИЯ ПЕРСОНАЖА ────────────────────────────────── */
-.creation-wizard-banner {
-  margin: 0 0 var(--sp-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-.cw-step { display: flex; gap: var(--sp-3); align-items: flex-start; }
-.cw-step-num {
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-weight: var(--fw-bold); 
-  flex-shrink: 0;
-}
-.cw-step-title { font-weight: var(--fw-bold);   margin-bottom: 2px; }
-.cw-step-hint { font-size: var(--fs-12);  line-height: 1.4; }
-.cw-validation {
-  font-size: var(--fs-12);
-  color: var(--danger);
-  min-height: 0;
-}
-.cw-validation:empty { display: none; }
-
-.basic-locked-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-3);
-  margin: 0 0 var(--sp-3);
-  font-size: var(--fs-14);
-  font-weight: var(--fw-semibold);
-}
-.basic-locked-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  max-width: 100%;
-}
 .basic-unlock-btn { margin: 0; }
 
 /* Заблокированные основные поля */
-.basic-field-locked { pointer-events: none; }
-.basic-field-locked > :not(label) {
-  opacity: 0.65;
-  filter: grayscale(0.3);
-}
-
 /* ЗАМОК-1: лист зафиксирован — поля создания/апа закрыты до «Изменить» или повышения уровня */
 #tab-sheet.sheet-locked .stat-btn-sm { visibility: hidden; }
 #tab-sheet.sheet-locked :not(.prof-choice-pending) > .prof-add-row,
-#tab-sheet.sheet-locked .prof-chip-remove,
-#tab-sheet.sheet-locked .skill-expertise-btn:not(.active) { display: none; }
-#tab-sheet.sheet-locked .skill-expertise-btn.active { pointer-events: none; }
+#tab-sheet.sheet-locked .prof-chip-remove { display: none; }
 /* ЗАМОК-2: заклинания и черты — удаление спрятано, заклинательная характеристика не переключается */
 #tab-spells.sheet-locked .spell-remove-btn,
 #tab-notes.sheet-locked .feat-taken-del { display: none; }
 #tab-spells.sheet-locked .sc-stat-btn { pointer-events: none; }
 #tab-spells.sheet-locked .sc-stat-btn:not(.active) { opacity: 0.65; filter: grayscale(0.3); }
-#tab-sheet.sheet-locked .stat-compact-inp:disabled,
-#tab-sheet.sheet-locked #hp-max-manual:disabled,
 #tab-sheet.sheet-locked #combat-speed:disabled,
 #tab-sheet.sheet-locked #char-size:disabled,
-#tab-sheet.sheet-locked .skill-cb:disabled,
 #tab-sheet.sheet-locked input[id^="save-prof-"]:disabled {
   opacity: 0.65;
   filter: grayscale(0.3);
@@ -6756,13 +6425,6 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 }
 
 /* Заблокированный подкласс — серый со значком замка */
-#char-subclass.subclass-locked {
-  color: var(--text-mute);
-  background: var(--bg-2);
-  border-color: var(--border-soft);
-  cursor: not-allowed;
-}
-
 /* Панель расовых бонусов, требующих выбора (черта, +1+1 ст.) */
 .race-extras-panel {
   display: flex;
@@ -6840,19 +6502,6 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   gap: var(--sp-2);
 }
 .section-header-row h3 { margin: 0; }
-.prof-bonus-inline {
-  font-size: var(--fs-12);
-  color: var(--text-dim);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  border-radius: var(--r-4);
-  padding: var(--sp-1) var(--sp-3);
-}
-.prof-bonus-inline strong { color: var(--accent); }
-
-@media (max-width: 540px) {
-}
-
 /* ── Stat card layout ── */
 
 .stat-compact-mod {
@@ -6864,25 +6513,7 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 }
 
 /* Value display — read-only styled number */
-.stat-compact-val {
-  font-size: 1em;
-  font-weight: var(--fw-semibold);
-  color: var(--text);
-  line-height: 1;
-  margin: 2px 0 var(--sp-1) 0;
-  display: block;
-}
-
 /* Hidden actual input — we show .stat-compact-val as display */
-.stat-compact-inp {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  overflow: hidden !important;
-}
-
 /* +/- button row — splits full width equally */
 .stat-compact-row {
   display: flex;
@@ -6933,99 +6564,31 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 /* Mobile: taller buttons for comfortable tap */
 @media (max-width: 540px) {
   .stat-compact-mod  { font-size: var(--fs-24); }
-  .stat-compact-val  { font-size: var(--fs-14); margin-bottom: var(--sp-2); }
   .stat-btn-sm {
     height: 36px;
     font-size: var(--fs-18);
   }
 }
-/* ============================================================
-   UI6-4: ЛИСТ ХАРАКТЕРИСТИК — режимы «2024» / «Классический».
-   2024 (по умолчанию): спасбросок и навыки сгруппированы внутри
-   карточки своей характеристики (как лист 2024). Классический
-   (html[data-stats-layout="classic"]): сетка 6/3 + отдельные
-   аккордеоны спасбросков/навыков. Один дом для каждой строки —
-   initSaves/initSkills рендерят по layout, _placeStatRows переносит
-   узлы при переключении. Стилистика без глянца (в духе UI6-5).
-   (Здесь же удалён мёртвый дубль-блок .stat-compact.)
-   ============================================================ */
 
 /* ── Регион и колонки ── */
-.abilities-region {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--sp-2);
-  align-items: start;
-}
 /* Обёртки колонок прозрачны для лэйаута по умолчанию (классический/мобильный виды):
    карточки участвуют в сетке #abilities-region напрямую, как до введения обёрток. */
-.abil-col { display: contents; }
 @media (min-width: 768px) {
   /* UI: две явные колонки (grid 1fr 1fr) вместо masonry. Обе колонки растягиваются
      до общей высоты (align-items:stretch), а более короткая распределяет свободное
      место между карточками (justify-content:space-between) — низ обеих колонок выходит
      вровень, и полоса «Пассивная внимательность» ложится под ними симметрично. */
-  html[data-stats-layout="2024"] .abilities-region {
-    grid-template-columns: 1fr 1fr;
   }
-  html[data-stats-layout="2024"] .abil-strip { grid-column: 1 / -1;  }
-  html[data-stats-layout="2024"] .abil-passive { grid-column: 1 / -1; }
-  html[data-stats-layout="2024"] .abil-col {
-    flex-direction: column;
-    gap: var(--sp-2);
-    justify-content: space-between;
-    min-width: 0;
-  }
-}
 /* Полоса мини-карточек (бонус мастерства + вдохновение) над колонками характеристик */
-.abil-strip {
-  display: flex;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-.abil-strip .abil-mini { flex: 1 1 0; min-width: 0; }
-html[data-stats-layout="2024"] .abil-strip { column-span: all; margin-bottom: var(--sp-2); }
 /* Порядок карточек. В DOM Интеллект идёт перед Телосложением — это балансирует
    2024-десктоп masonry (multicol игнорирует `order`). В grid-режимах (классический,
    2024-мобайл) `order` возвращает канонический порядок СИЛ→ЛОВ→ТЕЛ→ИНТ→МУД→ХАР. */
-.abil-card[data-abil="str"] { order: 1; }
-.abil-card[data-abil="dex"] { order: 2; }
-.abil-card[data-abil="con"] { order: 3; }
-.abil-card[data-abil="int"] { order: 4; }
-.abil-card[data-abil="wis"] { order: 5; }
-.abil-card[data-abil="cha"] { order: 6; }
 /* Пассивная внимательность — строкой на всю ширину под колонками (вынесена из карточки
    МУД, чтобы колонки совпадали по низу впритык). Стиль наследует .abil-mini; в classic
    скрыта тем же правилом, что и прочие .abil-mini (там пассивка живёт в аккордеоне). */
-.abil-passive { font-size: var(--fs-12); color: var(--text-dim); order: 7; }
-.abil-passive strong { color: var(--accent); font-weight: var(--fw-bold); }
-html[data-stats-layout="2024"] .abil-passive { column-span: all; }
-
 /* ── Карточка характеристики (вид 2024) ──
    STYLE-8a3: коробка снята здесь, а не перебивкой — в реестре 2024 её и так
    гасил блок 8a2, в классическом режиме она оставалась последней коробкой листа. */
-.abil-card {
-  padding: var(--sp-3) var(--sp-3) var(--sp-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-.abil-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-.abil-card-name { font-weight: var(--fw-bold); font-size: var(--fs-14); color: var(--text); }
-.abil-card-label {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  line-height: 1;
-}
 .abil-card-mod {
   align-self: center;
   font-size: var(--fs-32);
@@ -7055,234 +6618,39 @@ html[data-stats-layout="2024"] .abil-passive { column-span: all; }
    секции (значение / спасбросок / навыки) разделены тонкими линиями.
    Grid с авто-размещением: пустые слоты (display:none) не создают ряд —
    фантомных зазоров нет. Классический режим не затрагивается. */
-html[data-stats-layout="2024"] .abil-card {
-  /* Две строки шапки: имя на всю ширину сверху (длинные имена вроде
-     «Телосложение» больше не наезжают на модификатор), под ним в один ряд
-     [модификатор слева · степпер значения справа]. Слоты спасброска/навыков/
-     футер — на всю ширину ниже. */
-  grid-template-columns: auto 1fr;
-  column-gap: var(--sp-3);
-  row-gap: var(--sp-2);
-}
-html[data-stats-layout="2024"] .abil-card-head {
-  grid-column: 1 / -1;
-}
-html[data-stats-layout="2024"] .abil-card-mod {
-  grid-column: 1;
-  justify-self: start;
-}
-html[data-stats-layout="2024"] .abil-card-score {
-  grid-column: 2;
-  justify-self: end;
-}
-html[data-stats-layout="2024"] .abil-save-slot,
-html[data-stats-layout="2024"] .abil-skills-slot { grid-column: 1 / -1; }
-html[data-stats-layout="2024"] .abil-save-slot {
-  border-top: 1px solid var(--border);
-  padding-top: var(--sp-2);
-}
 /* ── Строка значения [− value +] ── */
-.abil-card-score {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-}
-.abil-card-score .stat-compact-val {
-  font-size: var(--fs-18);
-  font-weight: var(--fw-bold);
-  color: var(--text);
-  min-width: 28px;
-  text-align: center;
-  margin: 0 !important;
-}
-.abil-card-score .stat-btn-sm {
-  flex: 0 0 auto !important;
-  width: 38px !important;
-  min-width: 38px !important;
-  height: 38px !important;
-}
-
 /* ── Слоты спасброска / навыков (пустые — не занимают место) ── */
-.abil-save-slot:empty,
-.abil-skills-slot:empty { display: none; }
-.abil-skills-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-top: 1px solid var(--border);
-  padding-top: var(--sp-2);
-  margin-top: 2px;
-}
-
 /* ── Слим-строка спасброска внутри карточки (только 2024) ── */
-.save-label-2024 { display: none; font-size: var(--fs-12); color: var(--text-dim); font-weight: var(--fw-semibold); }
-html[data-stats-layout="2024"] .abil-save-slot .save-item {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-html[data-stats-layout="2024"] .abil-save-slot .save-item.proficient { background: transparent; border: none; }
-html[data-stats-layout="2024"] .abil-save-slot .save-header,
-html[data-stats-layout="2024"] .abil-save-slot .save-desc { display: none; }
-html[data-stats-layout="2024"] .abil-save-slot .save-value {
-  background: transparent;
-  padding: 0;
-  gap: var(--sp-3);
-  flex: 1;
-}
-
 /* ── Слим-навыки внутри карточки (только 2024): ярлык характеристики дублирует группу ── */
-html[data-stats-layout="2024"] .abil-skills-slot .skill-stat-compact { display: none; }
-html[data-stats-layout="2024"] .abil-skills-slot .skill-row-compact { border-bottom: none; }
-
 /* ── Футер карточки (пассивная внимательность под МУД) ── */
 
 /* ── Мини-карточки: бонус мастерства / героическое вдохновение (только 2024) ── */
-.abil-mini {
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-4);
-  padding: var(--sp-2) var(--sp-3);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-.abil-mini-label { font-size: var(--fs-12); color: var(--text-dim); font-weight: var(--fw-semibold); }
-.abil-mini-value { font-size: var(--fs-18); font-weight: var(--fw-bold); color: var(--accent); }
-.abil-mini-insp {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: border-color var(--t1), background var(--t1);
-}
-@media (hover: hover) { .abil-mini-insp:hover { border-color: var(--accent); } }
-.abil-mini-insp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.abil-mini-insp .abil-mini-state::before { content: "нет"; font-size: var(--fs-14); color: var(--text-dim); }
-.abil-mini-insp.active { border-color: var(--accent); background: var(--accent-glow-token); }
-.abil-mini-insp.active .abil-mini-label { color: var(--accent); }
-.abil-mini-insp.active .abil-mini-state::before { content: "есть ✓"; color: var(--accent); font-weight: var(--fw-bold); }
-
 /* ── 2024: легаси-аккордеоны и инлайн-мастерство скрыты, видно полное имя ── */
-html[data-stats-layout="2024"] .legacy-saves-card,
-html[data-stats-layout="2024"] .legacy-skills-card,
-html[data-stats-layout="2024"] .prof-bonus-inline,
-html[data-stats-layout="2024"] .abil-card-label { display: none; }
-
 /* ── Мобайл: тап-таргеты кнопок ± в карточке ≥44px ── */
-@media (max-width: 640px) {
-  .abil-card-score .stat-btn-sm {
-    width: 44px !important;
-    min-width: 44px !important;
-    height: 44px !important;
-  }
-}
-
 /* ============================================================
    Режим «Классический»: регион эмулирует сетку 6/3, карточки —
    компактные стат-блоки, аккордеоны спасбросков/навыков видимы.
    ============================================================ */
-html[data-stats-layout="classic"] .abilities-region {
-  grid-template-columns: repeat(6, 1fr);
-  gap: var(--sp-1);
-  /* STYLE-8a3: ячейки без коробок — сетку замыкает одна волосяная линия */
-  padding-bottom: var(--sp-2);
-  border-bottom: 1px solid var(--home-rule);
-}
-@media (max-width: 540px) {
-  html[data-stats-layout="classic"] .abilities-region {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--sp-2);
-  }
-}
-html[data-stats-layout="classic"] .abil-strip { display: none; }
-html[data-stats-layout="classic"] .abil-mini,
-html[data-stats-layout="classic"] .abil-card-name,
-html[data-stats-layout="classic"] .abil-save-slot,
-html[data-stats-layout="classic"] .abil-skills-slot { display: none; }
-html[data-stats-layout="classic"] .abil-card {
-  padding: var(--sp-2) var(--sp-1) var(--sp-2);
-  gap: var(--sp-1);
-  align-items: center;
-  text-align: center;
-}
-html[data-stats-layout="classic"] .abil-card-head { justify-content: center; }
-html[data-stats-layout="classic"] .abil-card-mod {
-  font-size: var(--fs-24);
-  min-width: 0;
-  min-height: 0;
-  border: none;
-  background: transparent;
-  padding: 1px 0;
-}
-@media (hover: hover) { html[data-stats-layout="classic"] .abil-card-mod:hover { border-color: transparent; } }
-html[data-stats-layout="classic"] .abil-card-score { gap: var(--sp-1); }
-html[data-stats-layout="classic"] .abil-card-score .stat-btn-sm {
-  width: 30px !important;
-  min-width: 30px !important;
-  height: 30px !important;
-}
-@media (max-width: 640px) {
-  html[data-stats-layout="classic"] .abil-card-score .stat-btn-sm {
-    width: 44px !important;
-    min-width: 44px !important;
-    height: 44px !important;
-  }
-}
-
 /* ============================================================
    UI-fix: телефон (≤767px) + вид 2024 — компактные карточки в 2 колонки.
    Спасброски/навыки вынесены в legacy-аккордеоны (placement: _statsRowTarget
    → _isNarrowStats). Пустые слоты карточек скрыты правилом :empty выше.
    ============================================================ */
 @media (max-width: 767px) {
-  html[data-stats-layout="2024"] .abilities-region { grid-template-columns: 1fr 1fr; }
-  html[data-stats-layout="2024"] .abil-strip,
-  html[data-stats-layout="2024"] .abil-passive { grid-column: 1 / -1; }
   /* мод и значение — в столбик (в ряд не влезают в ~172px-колонке) */
-  html[data-stats-layout="2024"] .abil-card {
-    /* minmax(0,…) вместо 1fr: у 1fr нижняя граница трека — min-content, и если
-       строки спасброска/навыка остались в карточке (см. страховку ниже), трек
-       распирает до ~220px и содержимое вылезает за вьюпорт. */
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    column-gap: 0;
-  }
   /* Страховка от горизонтального вылета: штатно _placeStatRows() уносит строки
      спасбросков/навыков в legacy-аккордеоны и слоты прячутся правилом :empty.
      Если перенос не отработал (пропущенное событие matchMedia), строки должны
      ужиматься внутри колонки, а не растягивать страницу на ~49px. */
-  html[data-stats-layout="2024"] .abil-save-slot,
-  html[data-stats-layout="2024"] .abil-skills-slot,
-  html[data-stats-layout="2024"] .abil-save-slot .save-item,
-  html[data-stats-layout="2024"] .abil-save-slot .save-value,
-  html[data-stats-layout="2024"] .abil-save-slot .save-proficiency,
-  html[data-stats-layout="2024"] .abil-skills-slot .skill-row-compact { min-width: 0; }
   /* подпись «Владение» — последний нерастяжимый кусок строки (min-content по
      самому длинному слову): без переноса вылет остаётся 3px на 375 и 18px на 320 */
-  html[data-stats-layout="2024"] .abil-save-slot .save-proficiency label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  html[data-stats-layout="2024"] .abil-card-mod,
-  html[data-stats-layout="2024"] .abil-card-score { grid-column: 1; justify-self: center; }
   /* показываем вынесенные секции спасбросков/навыков */
   /* пассивная внимательность остаётся в карточке МУД — дубль в аккордеоне убираем */
-  html[data-stats-layout="2024"] .legacy-skills-card .passive-wisdom { display: none; }
-}
+  }
 
 /* Сворачивание секции «Характеристики» (кнопка-заголовок + стрелка) */
-.stats-collapse-header { cursor: pointer; user-select: none; }
 /* DISC-4: знак раскрытия — общий ромб (рецепт в конце файла); свёрнутая
    секция держит заливку справа, раскрытая уводит её вниз. */
-.stats-collapse-arrow { margin-left: auto; }
-html[data-stats-collapsed="1"] #abilities-region { display: none; }
-
 /* ========== COMPACT SKILLS ========== */
 /* FB-5: адаптивные колонки (2 при широкой, 1 при узкой — длинные имена не режутся) */
 #skills-container {
@@ -7292,102 +6660,10 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   gap: var(--sp-1) var(--sp-4);
   margin-bottom: var(--sp-3);
 }
-.skill-row-compact {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-1) 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-.skill-cb {
-  width: 14px !important;
-  height: 14px !important;
-  accent-color: var(--accent);
-  cursor: pointer;
-  flex-shrink: 0;
-  margin: 0 !important;
-}
-.skill-name-compact {
-  flex: 1;
-  font-size: var(--fs-12);
-  color: var(--text);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 0 !important;
-  display: block !important;
-}
-.skill-stat-compact {
-  font-size: var(--fs-12);
-  color: var(--text-dim);
-  background: var(--bg-2);
-  border-radius: var(--r-4);
-  padding: 1px var(--sp-1);
-  min-width: 34px;
-  text-align: center;
-  flex-shrink: 0;
-}
-.skill-src { flex-shrink: 0; white-space: nowrap; color: var(--text-dim); }
-.skill-src:empty { display: none; }
-.cskill-row .skill-src { max-width: 10em; overflow: hidden; text-overflow: ellipsis; }
-.cskill-row.is-off .skill-name-compact { color: var(--text-dim); }
-@media (max-width: 600px) { .skill-src-t { display: none; } .cskill-row:not(.is-off) .skill-src { display: none; } }
-.skill-bonus-compact {
-  font-size: var(--fs-14);
-  font-weight: var(--fw-bold);
-  color: var(--accent);
-  width: auto;
-  min-width: 48px;
-  margin: 0;
-  text-align: center;
-  flex-shrink: 0;
-}
 /* FB-5: «+N» — кнопка БРОСКА навыка. После width:auto стала 30px (трудно попасть → «нельзя кинуть»).
    Явный тап-таргет-чип; селектор (0,2,0) перекрывает reset-блок `button.skill-bonus-clickable` (padding/border/bg:none). */
-.skill-row-compact .skill-bonus-compact {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 30px;
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-4);
-  background: var(--bg-2);
-}
-@media (hover: hover) { .skill-row-compact .skill-bonus-compact:hover { border-color: var(--accent); } }
 /* UI5-6: удалён мёртвый @media(max-width:600){.skill-bonus-compact 40/52} —
    полностью перекрывался UI5-5 блоком ≤640 (44/56, ниже по файлу, та же специфичность). */
-.skill-expertise-btn {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--r-4);
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-dim);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  opacity: 0.4;
-  /* UI-fix: сброс глоб. button{margin-bottom} — иначе «E» сдвигалась выше центра строки */
-  margin: 0;
-  transition: all var(--t2);
-}
-@media (hover: hover) { .skill-expertise-btn:hover {
-  opacity: 0.8;
-  border-color: var(--accent);
-} }
-.skill-expertise-btn.active {
-  opacity: 1;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
 /* ========== UI5-5: МОБИЛЬНЫЕ ТАЧ-ТАРГЕТЫ (≥44px) ========== */
 /* На телефоне (≤640px) интерактивные контролы листа — комфортный тап.
    Размеры заданы в px → не зависят от data-density="compact" (дефолт на мобиле).
@@ -7397,16 +6673,8 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   :root, :root[data-density="compact"], :root[data-density="cozy"] { --control-h: 44px; }
 
   /* — Навыки: чекбокс владения / экспертиза «E» / бросок «+N» — */
-  .skill-row-compact { min-height: 44px; padding: var(--sp-1) 0; gap: var(--sp-2); }
-  .skill-cb { width: 22px !important; height: 22px !important; }
   /* лейбл навыка = тап-таргет переключения владения на всю высоту строки */
-  .skill-name-compact { line-height: 44px; }
-  .skill-expertise-btn { width: 44px; height: 44px; font-size: var(--fs-12); }
-  .skill-row-compact .skill-bonus-compact { min-height: 44px; min-width: 56px; }
-
   /* — Спасброски: чекбокс владения / бросок «+N» — */
-  .save-proficiency input[type="checkbox"] { width: 22px; height: 22px; }
-  .save-proficiency label { font-size: var(--fs-12); }
   .save-bonus-clickable {
     min-height: 44px; min-width: 52px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -7421,13 +6689,6 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 
   /* — Истощение ± — */
   .exhaustion-btn { width: 44px !important; height: 44px !important; }
-}
-
-.accordion-prof-count {
-  font-size: var(--fs-12);
-  color: var(--accent);
-  font-weight: var(--fw-semibold);
-  margin-left: var(--sp-1);
 }
 
 /* ========== ACCORDION ========== */
@@ -10026,78 +9287,13 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   align-items: flex-start;
   margin-bottom: var(--sp-1);
 }
-.sheet-avatar-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-1);
-  flex-shrink: 0;
-}
-.sheet-avatar {
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  border: 3px solid var(--accent);
-  background: var(--bg-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 3.2em;
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color var(--t2), box-shadow var(--t2);
-}
-@media (hover: hover) { .sheet-avatar:hover { border-color: var(--accent-hi); box-shadow: 0 0 14px var(--accent-glow-token); } }
 /* Внутренняя кнопка/картинка должна полностью заполнять круг —
    иначе виден зазор/квадрат внутри круглой рамки («не сходится»). */
-.sheet-avatar .avatar-icon-btn {
-  width: 100%; height: 100%;
-  min-width: 0; margin: 0; padding: 0;
-  border-radius: 50%;
-  display: block; overflow: hidden;
-}
-.sheet-avatar img,
-.sheet-avatar .avatar-icon-btn img {
-  width: 100%; height: 100%;
-  object-fit: cover; display: block; border-radius: 50%; cursor: pointer;
-}
-.sheet-avatar span { cursor: pointer; }
-.sheet-avatar-hint {
-  font-size: var(--fs-12);
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.sheet-top-fields {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: var(--sp-2); /* UI5-2: ритм вместо инлайн margin-bottom на полях */
-}
-.sheet-top-fields .col { padding: 0; }
-.sheet-top-fields input { width: 100%; box-sizing: border-box; }
 /* Уровень + Опыт: два компактных поля в ряд */
 .sheet-top-small-row {
   display: flex;
   gap: var(--sp-3);
 }
-.sheet-small-field {
-  flex: 1;
-  min-width: 0;
-}
-.sheet-small-field label {
-  display: block;
-  font-size: var(--fs-12);
-  color: var(--text-dim);
-  margin-bottom: var(--sp-1);
-}
-.sheet-small-field input {
-  width: 100%;
-  box-sizing: border-box;
-  /* UI5-2: высоту/паддинг/шрифт задаёт .field (не переопределяем) */
-}
-
 /* ══ ФИКС URL-ПОЛЯ В МОДАЛКЕ АВАТАРА ═════════════════════════════ */
 .avatar-url-input {
   flex: 1;
@@ -10192,7 +9388,7 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
 }
 
 /* Кликабельные бонусы спасбросков и навыков */
-.save-bonus-clickable, .skill-bonus-clickable {
+.save-bonus-clickable {
   cursor: pointer; transition: all var(--t1);
   border-radius: var(--r-4);
 }
@@ -10200,33 +9396,13 @@ html[data-stats-collapsed="1"] #abilities-region { display: none; }
   background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent-hi);
   transform: scale(1.15);
 } }
-@media (hover: hover) { .skill-bonus-clickable:hover {
-  background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent-hi);
-  transform: scale(1.15);
-} }
-.skill-bonus-clickable { padding: 2px var(--sp-2); }
-
 /* Значок быстрого броска (🎲) на числовых кнопках, по которым кидается кубик.
    Подсказка новичку: «по этому числу можно кинуть».
    — Навык и модификатор характеристики имеют «коробку», поэтому 🎲 ставим компактным
      бейджем в углу: не влияет на центровку самого числа (position:absolute), кликам не
      мешает (pointer-events:none). Модификатор — только в виде 2024 (в «классическом»
      это голое число в плотной сетке 6/3). */
-.abil-card-mod,
-.skill-bonus-clickable { position: relative; }
-.skill-bonus-clickable::after,
-html[data-stats-layout="2024"] .abil-card-mod::after {
-  content: "🎲";
-  position: absolute;
-  top: 1px;
-  right: 2px;
-  font-size: var(--fs-12);
-  line-height: 1;
-  opacity: 0.65;
-  pointer-events: none;
-}
-@media (hover: hover) { .skill-bonus-clickable:hover::after,
-html[data-stats-layout="2024"] .abil-card-mod:hover::after { opacity: 1; } }
+.abil-card-mod { position: relative; }
 /* — Спасбросок — голое число без рамки: бейдж в углу «висит» некрасиво, поэтому 🎲
      ставим РЯДОМ с числом (инлайн). */
 .save-bonus-clickable::after {
@@ -11218,12 +10394,7 @@ select.bp-select { padding-right: var(--sp-4); }
    иначе их перебивает `.bp-bullets li {--text-dim}` по специфичности. */
 
 /* BUILD-6: build badge on character screen */
-.char-build-badge-wrap { display:flex; align-items:center; gap:var(--sp-2); margin-top:var(--sp-2); flex-wrap:wrap; }
 /* FB-6: бейдж/«План»/«Отвязать» — инлайн-пилюли (глоб. button{width:100%} ломал ряд в стопку) */
-.char-build-badge-wrap button { width: auto; margin: 0; }
-.char-build-badge { display:inline-block; padding:var(--sp-1) var(--sp-3); background:var(--bg-3); border:1px solid var(--accent); color:var(--accent); border-radius:var(--r-pill); font-size:var(--fs-14); font-weight:var(--fw-semibold); cursor:pointer; transition: background var(--t1), transform var(--t1); font-family:inherit; }
-@media (hover: hover) { .char-build-badge:hover { background:var(--accent); color:var(--bg-1); } }
-.char-build-badge:active { transform: scale(0.97); }
 /* BUILD-DESC-3: модалка гайда по билду */
 /* STYLE-8M-2b: гайд и план развития — экраны-страницы. Оболочка модалки
    (шапка с крестиком, футер «Понятно», внутренний скролл) снята: раздел =
@@ -11373,10 +10544,6 @@ select.bp-select { padding-right: var(--sp-4); }
 .rec-badge { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-12); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.03em; color: var(--on-status); background: var(--magic); border-radius: var(--r-pill); padding: 1px var(--sp-2); white-space: nowrap; }
 .is-rec { border-color: var(--magic) !important; box-shadow: 0 0 0 1.5px var(--magic); }
 /* BUILD-LVL-6: хинт рекомендованного подкласса у <select id=char-subclass> */
-.subclass-rec-hint { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1); font-size: var(--fs-14); line-height: 1.3; }
-.subclass-rec-hint .rec-text { font-weight: var(--fw-bold); color: var(--magic); }
-.subclass-rec-hint .subclass-rec-ok { color: var(--success); font-weight: var(--fw-semibold); }
-
 /* BUILD-LVL-4: экран guided level-up (выборы сразу после повышения).
    STYLE-8M-3: блок выбора — плоский раздел с волосяной линией, варианты —
    слова на --accent-lo, рекомендация билда — цветом --rec без кольца,
@@ -11410,10 +10577,6 @@ select.bp-select { padding-right: var(--sp-4); }
 .lu-apply-all-btn { margin: 0 0 var(--sp-2); }
 /* Пикер класса запускается с экрана выборов повышения — держим выше модалок */
 #class-choice-modal.modal { z-index: calc(var(--z-modal) + 1); }
-.char-build-unlink { background:none; border:0; color:var(--text-dim); border-radius:0; padding:var(--sp-1) 2px; font-size:var(--fs-14); cursor:pointer; transition:color var(--t1); }
-.char-build-unlink::before { content:"·"; margin-right:var(--sp-2); color:var(--text-mute); }
-@media (hover: hover) { .char-build-unlink:hover { background:none; color:var(--danger); } }
-
 /* =============================================
    BUGFIX-6: мобильная вёрстка (≤540px)
 ============================================= */
@@ -11844,8 +11007,7 @@ textarea:focus-visible {
    больше нет, цвет фракции несёт сам глиф.
    STYLE-8e2: .pcard-icon убран по той же причине. */
 #tinfo-icon,
-.avatar-modal-placeholder,
-.sheet-avatar .avatar-icon-btn {
+.avatar-modal-placeholder {
   background: var(--class-disc-bg);
   border: var(--class-disc-edge);
 }
@@ -11949,8 +11111,7 @@ button.tracker-cond-dots {
    (--card-bg зависит от --glass-alpha, --glass-blur) — их не трогаем.
 ============================================================ */
 .card,
-.accordion-card-inner,
-.ac-calc-section {
+.accordion-card-inner {
   /* STYLE-8R: .rr-card из группы убран — правого rail как набора карточек
      больше нет, там плоские строки.
      STYLE-8f: .notes-entry-card и .feat-taken-card убраны по той же причине —
@@ -12101,7 +11262,6 @@ button.tracker-cond-dots {
 /* Цвет заголовка задаётся ролью, а не тегом: заголовок карточки — текстом
    (как .card h3), подзаголовок секции внутри карточки — акцентом. «Класс Доспеха»
    разметан h4, но это заголовок карточки, а не секции. */
-.ac-calc-section h4,
 .inv-backpack-header h4,
 .inv-coins-header h4 { color: var(--text); }
 
@@ -12916,93 +12076,9 @@ body.screen-home.modal-open .home-stage {
    Блок стоит в конце файла — бьёт медиа-правила выше при равной
    специфичности (media специфичность не добавляет).
    ============================================ */
-html[data-stats-layout="2024"] .stats-card-2024 {
-  background: none;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 0;
-}
-html[data-stats-layout="2024"] .abilities-region {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;   /* базовое align-items:start в колонке резало строки по контенту */
-  gap: 0;
-  container-type: inline-size;
-}
-html[data-stats-layout="2024"] .abil-col { display: contents; }
-
 /* Полоса «бонус мастерства / вдохновение» — плоская строка над реестром */
-html[data-stats-layout="2024"] .abil-strip {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  margin: 0 0 var(--sp-2);
-}
-html[data-stats-layout="2024"] .abil-mini {
-  background: none;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  gap: var(--sp-2);
-  flex: 0 0 auto;
-}
-html[data-stats-layout="2024"] .abil-mini-label { color: var(--home-sub); font-weight: var(--fw-semibold); }
-html[data-stats-layout="2024"] .abil-mini-value { font-size: 1em; font-weight: var(--fw-bold); color: var(--accent-lo); }
-html[data-stats-layout="2024"] .abil-mini-insp.active { background: none; }
-html[data-stats-layout="2024"] .abil-mini-insp.active .abil-mini-label { color: var(--home-sub); }
-html[data-stats-layout="2024"] .abil-mini-insp.active .abil-mini-state::before { color: var(--accent-lo); }
-
 /* Шапка колонок */
-.abil-cols { display: none; }
-html[data-stats-layout="2024"] .abil-cols {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding-bottom: var(--sp-2);
-  border-bottom: 1px solid var(--home-rule);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--home-sub);
-}
-.abil-cols .ac-nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.abil-cols .ac-sc { flex: 0 0 96px; text-align: center; }
-.abil-cols .ac-md { flex: 0 0 62px; text-align: center; }
-.abil-cols .ac-sv { flex: 0 0 110px; text-align: center; }
-
 /* ── Строка характеристики ── */
-html[data-stats-layout="2024"] .abil-card {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--sp-3);
-  background: none;
-  border: none;
-  border-radius: 0;
-  border-bottom: 1px solid var(--home-rule);
-  padding: var(--sp-1) 0;
-  min-height: 44px;
-  text-align: left;
-}
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-card:hover { border-bottom-color: var(--home-rule); } }
-
-html[data-stats-layout="2024"] .abil-card-head {
-  order: 1;
-  /* Базис 0: при auto длинное имя («Телосложение») не сжималось, а
-     переносило колонку спасброска на вторую строку. */
-  flex: 1 1 0;
-  min-width: 0;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--sp-2);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-html[data-stats-layout="2024"] .abil-card-head::before { content: ""; }
-
 /* ============================================
    DISC-1 · Ромб раскрытия
    Знак «у строки есть продолжение». Ромб — квадрат под rotate(45deg), как
@@ -13015,9 +12091,7 @@ html[data-stats-layout="2024"] .abil-card-head::before { content: ""; }
 .disc-diamond,
 .spell-card-arrow,
 .battle-section-arrow,
-.stats-collapse-arrow,
-:is(#tab-sheet, #cond-manage) .accordion-toggle::before,
-html[data-stats-layout="2024"] .abil-card-head::before {
+:is(#tab-sheet, #cond-manage) .accordion-toggle::before {
   flex: 0 0 auto;
   /* Пустой span в нефлексовой строке остаётся inline и игнорирует размеры —
      без этого знак не рисуется вовсе (так пропал ромб секций «Мира»). */
@@ -13044,29 +12118,10 @@ html[data-stats-layout="2024"] .abil-card-head::before {
 .battle-section-arrow.is-open,
 .condition-item.expanded .condition-mark,
 .effect-item.expanded .effect-mark,
-:is(#tab-sheet, #cond-manage) .accordion-toggle[aria-expanded="true"]::before,
-html:not([data-stats-collapsed="1"]) .stats-collapse-arrow,
-html[data-stats-layout="2024"] .abil-card.is-open .abil-card-head::before { transform: rotate(135deg); }
+:is(#tab-sheet, #cond-manage) .accordion-toggle[aria-expanded="true"]::before { transform: rotate(135deg); }
 
 /* ── DISC-2 · «О характеристике» ──
    Действие живёт в раскрытии строки: свёрнутая строка остаётся однострочной. */
-.abil-about-slot { display: none; }
-html[data-stats-layout="2024"] .abil-card.is-open .abil-about-slot {
-  display: block;
-  flex: 1 1 100%;
-  order: 9;
-  padding: var(--sp-1) 0 var(--sp-2);
-}
-.abil-about {
-  all: unset;
-  cursor: pointer;
-  font-family: var(--font-display);
-  font-size: var(--fs-sm);
-  color: var(--accent-lo);
-}
-@media (hover: hover) { .abil-about:hover { text-decoration: underline; } }
-.abil-about:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
 /* ── DISC-3 · Легенда знаков в справке ── */
 .marks-legend { margin-top: var(--sp-3); }
 .marks-item {
@@ -13104,7 +12159,6 @@ html[data-stats-layout="2024"] .abil-card.is-open .abil-about-slot {
 }
 .ai-block p { margin: 0 0 var(--sp-2); line-height: 1.55; }
 .ai-block p:last-child { margin-bottom: 0; }
-.ai-formula { color: var(--home-sub); font-size: var(--fs-sm); }
 .ai-bd-row {
   display: flex;
   justify-content: space-between;
@@ -13113,228 +12167,39 @@ html[data-stats-layout="2024"] .abil-card.is-open .abil-about-slot {
   font-variant-numeric: tabular-nums;
 }
 .ai-bd-row span:first-child { color: var(--home-sub); }
-.ai-bd-total { margin-top: var(--sp-1); padding-top: var(--sp-2); border-top: 1px solid var(--home-rule); font-weight: var(--fw-semibold); }
-.ai-bd-total span:first-child { color: var(--text); }
 /* Глобальный reduce-блок обнуляет длительность, но поворот всё равно остаётся
    скачком через промежуточные кадры — гасим сам переход, конечное положение
    выставляется сразу (тот же приём, что у меню встречающего экрана). */
 @media (prefers-reduced-motion: reduce) {
-  .disc-diamond,
-  html[data-stats-layout="2024"] .abil-card-head::before { transition: none; }
-}
-html[data-stats-layout="2024"] .abil-card-name {
-  position: relative;
-  font-family: var(--font-display);
-  font-size: var(--fs-18);
-  font-weight: var(--fw-bold);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding-bottom: 2px;
-}
-html[data-stats-layout="2024"] .abil-card-name::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 100%;
-  bottom: 0;
-  height: 1px;
-  background: var(--accent);
-  transition: right var(--t2) var(--ez-out);
-}
-html[data-stats-layout="2024"] .abil-card-head:focus-visible .abil-card-name::after { right: 0; }
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-card-head:hover .abil-card-name::after { right: 0; } }
-html[data-stats-layout="2024"] .abil-card-head:focus-visible { outline: none; }
-
-html[data-stats-layout="2024"] .abil-card-score {
-  order: 2;
-  flex: 0 0 96px;
-  justify-content: center;
-  gap: 2px;
+  .disc-diamond { transition: none; }
 }
 /* Цифра центрируется в таком же 30px-боксе, как символы в кнопках ±: у голого
    line-box центр приходится выше визуального центра цифры, и знаки казались
    поднятыми над числом. */
-html[data-stats-layout="2024"] .abil-card-score .stat-compact-val {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 30px;
-  line-height: 1;
-}
-html[data-stats-layout="2024"] .abil-card-score .stat-btn-sm {
-  width: 30px !important;
-  min-width: 30px !important;
-  height: 30px !important;
-  border: none;
-  background: none;
-  color: var(--home-sub);
-}
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-card-score .stat-btn-sm:hover { color: var(--accent-lo); background: none; } }
-
-html[data-stats-layout="2024"] .abil-card-mod {
-  order: 3;
-  flex: 0 0 62px;
-  align-self: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  border-radius: 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-18);
-  font-weight: var(--fw-bold);
-  color: var(--accent-lo);
-  justify-content: center;
-  gap: var(--sp-1);
-}
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-card-mod:hover { color: var(--accent); } }
 /* Значок броска: у голого числа абсолютный бейдж повис бы в пустоте — ставим инлайн */
-html[data-stats-layout="2024"] .abil-card-mod::after {
-  position: static;
-  font-size: var(--fs-12);
-  opacity: 0.45;
-  align-self: flex-start;
-  margin-top: 2px;
-  margin-right: calc(-12px - var(--sp-1));
-}
-
 /* ── Спасбросок: число в строке, «Владение» — в раскрытии ──
    Три уровня display:contents поднимают детей .save-item прямо во флекс
    строки: число встаёт колонкой, чекбокс уезжает под строку — и всё это
    без правки JS-шаблона (он общий с классическим видом). */
-html[data-stats-layout="2024"] .abil-save-slot,
-html[data-stats-layout="2024"] .abil-save-slot .save-item,
-html[data-stats-layout="2024"] .abil-save-slot .save-value { display: contents; }
 /* Подпись «Спасбросок» скрыта — колонка уже подписана в шапке реестра.
    Отметка владения переносится под строку целиком (flex-basis:100%): рядом со
    значением она вклинивалась между колонок и ломала их выравнивание. */
-html[data-stats-layout="2024"] .abil-save-slot .save-label-2024 { display: none; }
-html[data-stats-layout="2024"] .abil-save-slot .save-bonus {
-  order: 4;
-  flex: 0 0 110px;
-  text-align: center;
-  font-size: 1em;
-  font-weight: var(--fw-semibold);
-  color: var(--home-sub);
-  padding: var(--sp-1) 0;
-}
-html[data-stats-layout="2024"] .abil-save-slot .save-bonus-clickable::after { margin-right: calc(-12px - var(--sp-2)); }
-html[data-stats-layout="2024"] .abil-save-slot .save-item.proficient .save-bonus {
-  color: var(--accent-lo);
-  font-weight: var(--fw-bold);
-}
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-save-slot .save-bonus-clickable:hover {
-  background: none;
-  color: var(--accent);
-  transform: none;
-} }
-html[data-stats-layout="2024"] .abil-save-slot .save-proficiency {
-  order: 5;
-  flex: 1 0 100%;
-  padding: var(--sp-1) 0 var(--sp-1) var(--sp-4);
-  font-size: var(--fs-14);
-}
-
 /* ── Навыки: раскрываемая область строки ── */
-html[data-stats-layout="2024"] .abil-skills-slot {
-  order: 6;
-  flex: 1 0 100%;
-  border-top: none;
-  padding: 0 0 var(--sp-2) var(--sp-4);
-  margin-top: 0;
-  gap: 0;
-}
-html[data-stats-layout="2024"] .abil-card:not(.is-open) .abil-skills-slot,
-html[data-stats-layout="2024"] .abil-card:not(.is-open) .save-proficiency { display: none; }
-html[data-stats-layout="2024"] .abil-skills-slot .skill-row-compact {
-  gap: var(--sp-2);
-  padding: var(--sp-1) 0;
-  min-height: 30px;
-}
-html[data-stats-layout="2024"] .abil-skills-slot .skill-name-compact { font-size: var(--fs-14); }
-html[data-stats-layout="2024"] .abil-skills-slot .skill-bonus-compact {
-  border: none;
-  background: none;
-  padding: var(--sp-1) 0;
-  min-width: 40px;
-  text-align: right;
-  color: var(--accent-lo);
-}
 /* Значок броска у навыка: без коробки абсолютный бейдж повисал над числом */
-html[data-stats-layout="2024"] .abil-skills-slot .skill-bonus-compact::after {
-  position: static;
-  margin-left: var(--sp-1);
-  font-size: var(--fs-12);
-  opacity: 0.45;
-}
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-skills-slot .skill-bonus-compact:hover {
-  border-color: transparent;
-  background: none;
-  color: var(--accent);
-  transform: none;
-} }
-html[data-stats-layout="2024"] .abil-skills-slot .skill-expertise-btn {
-  border: none;
-  opacity: 0.4;
-  transition: opacity var(--t2) var(--ez-out), color var(--t2) var(--ez-out);
-}
-html[data-stats-layout="2024"] .abil-skills-slot .skill-expertise-btn:focus-visible { opacity: 1; }
-@media (hover: hover) { html[data-stats-layout="2024"] .abil-skills-slot .skill-row-compact:hover .skill-expertise-btn { opacity: 1; } }
-
 /* Реестр держит спасброски и навыки внутри строк на любой ширине (см. _statsInCards),
    поэтому мобильное правило, показывавшее legacy-аккордеоны, больше не нужно. */
-html[data-stats-layout="2024"] .legacy-saves-card,
-html[data-stats-layout="2024"] .legacy-skills-card { display: none; }
-
 /* Узкий реестр (боковая колонка листа на широком экране, ~390 px): при 18px
    и прежних отступах «Телосложению» не хватало места даже с многоточием.
    Телефон не трогаем — у него свои колонки ниже. Имя перебивает типографику
    «Имена строк» (body:not(#_):not(#_), ≥1200px), отсюда длинный селектор. */
-@media (min-width: 641px) {
-  @container (max-width: 440px) {
-    html[data-stats-layout="2024"] .abil-card,
-    html[data-stats-layout="2024"] .abil-cols { gap: 0 var(--sp-2); }
-    html[data-stats-layout="2024"] body:not(#_):not(#_) .abil-card-name { font-size: var(--fs-14); }
-    html[data-stats-layout="2024"] .abil-card-mod,
-    .abil-cols .ac-md { flex-basis: 52px; }
-  }
-}
-
 /* Телефон: подписи колонок убираются (места нет — на 375px они распирали
    строку на 20px), тап-таргеты ± держат высоту 44px при ширине 32. */
 @media (max-width: 640px) {
-  html[data-stats-layout="2024"] .abil-cols { display: none; }
-  html[data-stats-layout="2024"] .abil-card { gap: 0 var(--sp-2); }
-  html[data-stats-layout="2024"] .abil-card-score { flex: 0 0 96px; }
-  html[data-stats-layout="2024"] .abil-card-score .stat-btn-sm {
-    width: 32px !important;
-    min-width: 32px !important;
-    height: 44px !important;
-  }
-  html[data-stats-layout="2024"] .abil-card-mod { flex: 0 0 40px; }
-  html[data-stats-layout="2024"] .abil-save-slot .save-bonus { flex: 0 0 42px; }
   /* «Телосложение» — самое длинное имя: при 16.5px оно выталкивало колонки на
      вторую строку. Кегль ниже, плюс многоточие как страховка. */
-  html[data-stats-layout="2024"] .abil-card-name {
-    font-size: var(--fs-14);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
   }
-}
 
 /* Пассивная внимательность — сводка под реестром */
-html[data-stats-layout="2024"] .abil-passive {
-  order: 7;
-  padding-top: var(--sp-3);
-  color: var(--home-sub);
-}
-html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
-
 /* ============================================
    STYLE-8a2 · остальной «Лист» в языке встречающего экрана
    Секция = serif-заголовок с ромбом и волосяной линией под ним,
@@ -13342,8 +12207,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
    Карточки сняты только у прямых потомков вкладки и колонок:
    внутри модалок листа .card остаётся коробкой.
    ============================================ */
-#tab-sheet > .card,
-#tab-sheet > .sheet-col > .card {
+#tab-sheet > .card {
   background: none;
   border: none;
   box-shadow: none;
@@ -13351,9 +12215,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   padding: 0;
   margin-bottom: var(--sp-6);
 }
-#tab-sheet > .card > h3,
-#tab-sheet > .sheet-col > .card > h3,
-#tab-sheet .ac-calc-section > h4 {
+#tab-sheet > .card > h3 {
   border-bottom: 1px solid var(--home-rule);
   padding-bottom: var(--sp-2);
   margin-bottom: var(--sp-3);
@@ -13361,41 +12223,13 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 }
 
 /* ── A1: мастер создания и плашка «основа зафиксирована» ── */
-.creation-wizard-banner {
-  background: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0 0 var(--sp-4);
-  margin-bottom: var(--sp-5);
-  border-bottom: 1px solid var(--home-rule);
-}
-.cw-step-num {
-  background: none;
-  border: 1px solid var(--accent);
-  color: var(--accent-lo);
-  width: 26px;
-  height: 26px;
-  font-size: var(--fs-14);
-}
-.cw-step-title {
-  font-family: var(--font-display);
-  font-size: var(--fs-18);
-  color: var(--cw-title-fg);
-}
-.cw-step-hint { color: var(--cw-hint-fg); }
-.cw-lock-btn { width: 100%; white-space: normal; height: auto; min-height: var(--btn-h); padding-block: var(--sp-1); line-height: 1.2; }
-.basic-locked-bar {
-  border-bottom: 1px solid var(--locked-bar-edge);
-  padding: 0 0 var(--sp-3);
-  color: var(--locked-bar-fg);
-}
 .basic-unlock-btn { opacity: 0.8; }
 .basic-unlock-btn:focus-visible { opacity: 1; }
 @media (hover: hover) { .basic-locked-bar:hover .basic-unlock-btn { opacity: 1; } }
 
 /* MOB-2: основа листа на телефоне — строки вместо кнопок + общая шторка #mob-sheet */
-.mob-row, .basic-locked-more, .prof-card-sum { display: none; }
+.mob-row,
+.basic-locked-more { display: none; }
 .mob-sheet-list { display: flex; flex-direction: column; }
 .mob-sheet-row {
   display: flex; align-items: center;
@@ -13413,28 +12247,18 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   }
   .mob-row:disabled { color: var(--home-sub); cursor: default; opacity: 1; }
   /* О1: чипы книг → строка «Книги · PHB + N →» */
-  #tab-sheet .char-books-row label, #char-books { display: none; }
+  #tab-sheet .char-books-row label { display: none; }
   /* О2: баннер создания — без подсказки, две ссылки в строку; #abilgen-row дублирует баннер */
-  .creation-wizard-banner { flex-flow: row wrap; gap: 0 var(--sp-4); }
-  .creation-wizard-banner > .cw-step,
-  .creation-wizard-banner > .cw-edition-row,
-  .creation-wizard-banner > .cw-lock-btn,
-  .creation-wizard-banner > .cw-validation { flex-basis: 100%; }
-  .cw-step { align-items: center; }
-  .cw-step-hint, .cw-long, #abilgen-row { display: none; }
+  #abilgen-row { display: none; }
   /* О3: плашка замка — строка 🔒, действия в шторке; тап по всей строке */
-  .basic-locked-bar { cursor: pointer; }
-  .basic-locked-actions { display: none; }
   .basic-locked-more {
     display: inline-flex; align-items: center; justify-content: center;
     width: 44px; height: 32px; margin: 0; padding: 0;
     background: none; border: 0; box-shadow: none; color: var(--accent-lo); cursor: pointer;
   }
   /* О4: билд одной строкой, Гайд / План / Отвязать — в шторке */
-  .char-build-badge-wrap .char-build-plan-btn, .char-build-unlink { display: none; }
-  .char-build-badge::after { content: " ▾"; }
   /* О7: один вход в «Развитие» — строка #char-progress-mob */
-  .class-plan-btn, #char-add-class, .cd-class-mc-act { display: none; }
+  .class-plan-btn { display: none; }
 
   /* MOB-3 О5: после фиксации основы — сводка в две строки, поля по «Подробнее ▾»;
      незавершённые расовые выборы (предупреждение) остаются видны */
@@ -13444,27 +12268,12 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   .id-sum-l2 { color: var(--home-sub); font-family: inherit; }
   .id-sum-l1, .id-sum-l2 { overflow-wrap: anywhere; }
   .id-sum-more { flex-shrink: 0; color: var(--accent-lo); }
-  .identity-card.id-compact > :not(#id-summary):not(#char-progress-mob):not(.race-extras-panel:has(.race-extras-warn)) { display: none !important; }
   /* О6: тексты расы и предыстории — две строки и «ещё» */
-  .race-bonus-traits, .bg-feature-text { max-height: 2.8em; overflow: hidden; }
-  .txt-open .race-bonus-traits, .txt-open .bg-feature-text { max-height: none; }
-  .txt-clamped { cursor: pointer; }
-  .txt-clamped::after { content: "ещё ▾"; width: 100%; color: var(--accent-lo); font-size: var(--fs-14); }
-  .txt-clamped.txt-open::after { content: "свернуть ▴"; }
+  .bg-feature-text { max-height: 2.8em; overflow: hidden; }
   /* Л1: «Владения» — аккордеон, свёрнут после фиксации, сводка в заголовке */
-  .prof-card-head { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; margin: 0; cursor: pointer; }
-  .prof-card-sum {
-    display: block; margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--home-sub); font-size: var(--fs-sm); font-weight: var(--fw-regular); letter-spacing: 0; text-transform: none;
-  }
-  #prof-card:not(.prof-open) > .proficiencies-section { display: none; }
   /* Л2: расчёт КД — шторка по тапу на 🛡 в шапке */
-  #tab-sheet .ac-calc-section { display: none; }
   .status-ac { cursor: pointer; }
-  .mob-sheet-ac .ac-formula { padding: var(--sp-2) 0; color: var(--text); }
   /* Л3: тап-цели листа — 44 по высоте */
-  #tab-sheet .abil-card-score .stat-btn-sm { height: 44px !important; }
-  #tab-sheet .abil-card-head { min-height: 44px; align-items: center; }
   #tab-sheet .hp-step { min-width: 44px; }
 
   /* С1: кошель — строка-сводка, ± и размен в шторке */
@@ -13481,24 +12290,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 .mob-sheet-text { margin: 0; padding: var(--sp-2) 0; line-height: 1.55; color: var(--text); }
 
 /* ── A2: карточка основы — поля плоскими строками ── */
-#tab-sheet .identity-card label,
-#tab-sheet .sheet-small-field label,
-#tab-sheet .proficiencies-section > h4 {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--home-sub);
-}
-#tab-sheet .identity-card input.field,
-#tab-sheet .identity-card select.field,
-#tab-sheet .identity-card textarea.field {
-  padding-left: 0;
-  padding-right: 0;
-}
 /* у select нижняя линия оставляет шеврон без места — возвращаем правый отступ */
-#tab-sheet .identity-card select.field { padding-right: var(--sp-5); }
-
 /* ── A4: аккордеоны листа — шеврон заменён ромбом ── */
 :is(#tab-sheet, #cond-manage) .accordion-card,
 :is(#tab-sheet, #cond-manage) .accordion-card-inner {
@@ -13530,22 +12322,7 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 /* ── A5–A7: здоровье и бой, класс доспеха ──
    HP2: раздел здоровья переписан на строки, поэтому здесь остались только
    класс доспеха и общий рецепт полей карточки; всё про ХП — в секции HP2. */
-#tab-sheet .ac-calc-section {
-  background: none;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-}
-#tab-sheet .ac-display {
-  background: none;
-  border: none;
-  padding-left: 0;
-  padding-right: 0;
-}
-
 /* поля вне карточки основы — та же нижняя линия вместо рамки */
-#tab-sheet > .sheet-col > .card input.field,
-#tab-sheet > .sheet-col > .card select.field,
 #tab-sheet .prof-add-row select,
 #tab-sheet .prof-add-row input[type="text"] {
   padding-left: 0;
@@ -13685,48 +12462,9 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
    ════════════════════════════════════════════════════════════════════════ */
 
 /* ── Шапка: число, максимум и сводка боя одной строкой ── */
-.hp-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  padding: var(--sp-2) 0;
-}
-.hp-card .hp-big-num {
-  font-size: var(--fs-32);
-  min-width: 0;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-.hp-head-sep { color: var(--home-sub); font-size: var(--fs-18); }
-.hp-head-max {
-  font-size: var(--fs-18);
-  color: var(--home-sub);
-  font-variant-numeric: tabular-nums;
-}
-.hp-head-tail {
-  margin-left: auto;
-  text-align: right;
-  font-size: var(--fs-sm);
-  color: var(--home-sub);
-}
-.hp-head-tail b {
-  color: var(--text);
-  font-weight: var(--fw-semibold);
-  font-variant-numeric: tabular-nums;
-}
-.hp-head-tail--dying { color: var(--danger); }
 .hp-dot { color: var(--home-sub); padding: 0 var(--sp-1); }
 
 /* Полоса — волосяная линия, а не капсула с рамкой */
-.hp-card .hp-bar-wrap {
-  height: 2px;
-  border: none;
-  border-radius: 0;
-  background: var(--home-rule);
-}
-.hp-card .hp-bar,
-.hp-card .hp-bar-ghost { border-radius: 0; }
-
 /* ── Строки раздела ── */
 .hp-rows { margin-top: var(--sp-3); border-bottom: 1px solid var(--home-rule); }
 .hp-row {
@@ -13775,14 +12513,6 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   flex-wrap: wrap;
   gap: var(--sp-3);
 }
-.hp-sub-lbl {
-  margin: 0;
-  font-size: var(--fs-12);
-  font-weight: var(--fw-bold);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--home-sub);
-}
 .hp-inp {
   width: 64px;
   padding: var(--sp-1) 0;
@@ -13790,8 +12520,6 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
   font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
 }
-.hp-inp--ac { color: var(--info); font-weight: var(--fw-bold); }
-.hp-inp--wide { width: 84px; }
 .hp-act {
   all: unset;
   cursor: pointer;
@@ -13809,16 +12537,6 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 .hp-act--dmg { color: var(--danger); }
 .hp-act--heal { color: var(--success); }
 .hp-act[disabled] { color: var(--home-sub); opacity: var(--dis-op); cursor: not-allowed; text-decoration: none; }
-.hp-check {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 44px;
-  font-size: var(--fs-sm);
-  color: var(--home-sub);
-  cursor: pointer;
-}
-.hp-check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .hp-row-hint {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-sm);
@@ -13828,49 +12546,9 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 
 /* ── Кости хитов: пипс = ромб, как ячейка заклинания ── */
 .hd-dice-row { display: flex; gap: var(--sp-1); margin-left: var(--sp-3); }
-.hd-die-icon {
-  width: 8px;
-  height: 8px;
-  box-sizing: border-box;
-  border: 1px solid var(--accent);
-  transform: rotate(45deg);
-}
-.hd-die-avail { background: var(--accent); }
-.hd-die-spent { border-color: var(--home-sub); background: none; opacity: 0.5; }
-.hd-result { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--success); }
-
 /* ── Спасброски на смерть: живут внутри раздела и встают на место строки
       урона при 0 ХП. Ромбы вместо квадратов 40×40; сам ромб мелкий, поэтому
       зону нажатия расширяет прозрачный ::after. ── */
-.ds-boxes { display: flex; gap: var(--sp-4); margin-left: auto; }
-.ds-box {
-  position: relative;
-  width: 11px;
-  height: 11px;
-  box-sizing: border-box;
-  border: 1px solid var(--success);
-  transform: rotate(45deg);
-  cursor: pointer;
-  transition: background var(--t2) var(--ez-out);
-}
-.ds-box::after { content: ""; position: absolute; inset: -16px; }
-.ds-box.ds-filled-s { background: var(--success); }
-.ds-fail-box { border-color: var(--danger); }
-.ds-box.ds-filled-f { background: var(--danger); }
-.ds-success-lbl { color: var(--success); }
-.ds-fail-lbl { color: var(--danger); }
-.ds-roll-result {
-  margin-left: var(--sp-3);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--home-sub);
-}
-.ds-result-ok { color: var(--success); }
-.ds-result-fail { color: var(--danger); }
-.ds-status { font-size: var(--fs-sm); color: var(--home-sub); }
-.ds-status.ds-stable { color: var(--success); }
-.ds-status.ds-dead { color: var(--danger); }
-
 /* ============================================
    LVL-2 · Экран «Развитие» (#screen-progress)
    Сборка В2+ из мокапа: класс — строка с раскрытием, поэтому высота экрана
@@ -13939,17 +12617,6 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 .pg-attn-n u { text-decoration: none; color: var(--home-sub); }
 .pg-attn-act { margin-left: auto; flex: none; white-space: nowrap; }
 /* СОЗД-3: «Осталось выбрать» на листе — те же строки, с ромбом */
-.creation-todo { margin: 0 0 var(--sp-3); }
-.creation-todo .hp-rows { margin-top: 0; }
-.creation-todo .hp-row--static::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  transform: rotate(45deg);
-  background: var(--accent-lo);
-}
-
 .pg-body-acts { padding-top: var(--sp-1); }
 .pg-acts {
   display: flex;
@@ -14045,21 +12712,6 @@ html[data-stats-layout="2024"] .abil-passive strong { color: var(--accent-lo); }
 }
 
 /* Мультикласс на месте <select>: строка со всеми классами и входом в раздел */
-.cd-class-mc {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 44px;
-  border-bottom: 1px solid var(--home-rule);
-  font-family: var(--font-display);
-  font-size: var(--fs-md);
-  color: var(--text);
-  cursor: pointer;
-}
-.cd-class-mc-act { margin-left: auto; font-size: var(--fs-sm); color: var(--accent-lo); }
-@media (hover: hover) { .cd-class-mc:hover .cd-class-mc-act { text-decoration: underline; } }
-.cd-add-class { margin: calc(-1 * var(--sp-3)) 0 var(--sp-3); }
-
 /* Генерация характеристик: покупка очков, стандартный набор, 4к6 */
 .ag-modes { margin-bottom: var(--sp-3); }
 .ag-lead { margin: 0 0 var(--sp-3); line-height: 1.5; }
@@ -14111,23 +12763,6 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
 .ml-warn { color: var(--accent-lo); }
 
 /* LVL-5: уровень у мультикласса — не своё значение, а сумма уровней классов */
-.cd-level-mc {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
-  min-height: 44px;
-  border-bottom: 1px solid var(--home-rule);
-  cursor: pointer;
-}
-.cd-level-mc-val {
-  font-family: var(--font-display);
-  font-size: var(--fs-md);
-  color: var(--text);
-}
-.cd-level-mc-hint { font-size: var(--fs-sm); color: var(--home-sub); }
-#char-subclass-mc .cd-class-mc:last-child { border-bottom: none; }
-
-
 /* == STYLE-8b3: список «Мои заклинания» — рецепт «Сумки» + чип действия =====
    Предыдущая попытка (откачена) провалилась потому, что я снял якоря: иконки,
    цвет школы, границу объекта — и список стал полотном текста. Здесь якорь
@@ -14585,7 +13220,6 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
   #weapons-list .weapon-row-actions { display: none; }
   #weapons-list .weapon-info { cursor: pointer; }
   /* Б2: ресурсы класса тратят в бою — на листе не дублируем */
-  #cd-res { display: none; }
   /* Б3: «Выбор участников» — за строкой «Начать бой →» */
   #battle-setup-screen:not(.is-open) > .card,
   #battle-setup-screen.is-open > #battle-setup-open { display: none; }
@@ -14602,9 +13236,6 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
   .help-tab { white-space: nowrap; min-height: 44px; }
 }
 /* MOB-5 Н4: «Вести опыт» выкл — поле опыта скрыто */
-.no-xp .xp-field { display: none; }
-
-
 /* ============================================
    STYLE-8d2 · Вкладка «Бой» в языке встречающего экрана
    Дозаход поверх STYLE-8d (v3.66.0): «Бой» осталась вкладкой ранней волны и
@@ -15341,9 +13972,8 @@ button.modal-close-bottom,
   body:not(#_):not(#_) .page-title { font-size: var(--fs-18); }
   body:not(#_):not(#_) .pg-head-cls { font-size: var(--fs-24); }
   body:not(#_):not(#_) [id^="tab-"] h3:not(.books-group-title),
-  body:not(#_):not(#_) .notes-section-head,
-  body:not(#_):not(#_) .prof-card-head,
-  body:not(#_):not(#_) #tab-inventory h4 {
+body:not(#_):not(#_) .notes-section-head,
+body:not(#_):not(#_) #tab-inventory h4 {
     font-family: var(--font-display);
     font-size: var(--fs-18);
     font-weight: var(--fw-bold);
@@ -15351,19 +13981,14 @@ button.modal-close-bottom,
   }
   /* Капс-подпись: группы, разделы, подписи полей */
   body:not(#_):not(#_) .battle-section-title,
-  body:not(#_):not(#_) .spell-group-title,
-  body:not(#_):not(#_) .books-group-title,
-  body:not(#_):not(#_) .help-block-title,
-  body:not(#_):not(#_) .class-filter-label,
-  body:not(#_):not(#_) .rr-group,
-  body:not(#_):not(#_) .pg-grp,
-  body:not(#_):not(#_) .inv-slots-label,
-  body:not(#_):not(#_) .prof-cat-title,
-  body:not(#_):not(#_) .hp-sub-lbl,
-  body:not(#_):not(#_) .abil-cols,
-  body:not(#_):not(#_) #tab-sheet .identity-card label,
-  body:not(#_):not(#_) #tab-sheet .sheet-small-field label,
-  body:not(#_):not(#_) #tab-sheet .proficiencies-section > h4 {
+body:not(#_):not(#_) .spell-group-title,
+body:not(#_):not(#_) .books-group-title,
+body:not(#_):not(#_) .help-block-title,
+body:not(#_):not(#_) .class-filter-label,
+body:not(#_):not(#_) .rr-group,
+body:not(#_):not(#_) .pg-grp,
+body:not(#_):not(#_) .inv-slots-label,
+body:not(#_):not(#_) .prof-cat-title {
     font-family: var(--font-display);
     font-size: var(--fs-12);
     font-weight: var(--fw-semibold);
@@ -15414,19 +14039,6 @@ button.modal-close-bottom,
     text-decoration: underline;
   } }
   /* Чип: текст без рамки и подложки */
-  body:not(#_):not(#_) .char-build-badge {
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: var(--accent-lo);
-    font-family: var(--font-display);
-    font-size: var(--fs-14);
-  }
-  @media (hover: hover) { body:not(#_):not(#_) .char-build-badge:hover { background: none; color: var(--accent); text-decoration: underline; } }
   body:not(#_):not(#_) .pcard-status-sel {
     min-height: 28px;
     border: 0;
@@ -15459,12 +14071,6 @@ button.modal-close-bottom,
     border-top-color: var(--home-rule);
     border-radius: 0;
     box-shadow: none;
-  }
-  body:not(#_):not(#_) #tab-sheet .stat-compact-inp {
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--border-soft);
-    border-radius: 0;
   }
   /* Свой чекбокс: квадрат 18 px, отмечен — ромб */
   body:not(#_):not(#_) #battle-setup-list input[type="checkbox"] {
@@ -15582,15 +14188,12 @@ button.modal-close-bottom,
     background: none; border: 0; border-radius: 0; box-shadow: none;
     color: var(--accent-lo); font-family: var(--font-display); font-size: var(--fs-14); text-align: left; cursor: pointer;
   }
-  #tab-sheet.active > .identity-card > #id-summary { grid-column: 1 / -1; }
   .id-summary { justify-content: space-between; gap: var(--sp-4); color: var(--text) !important; }
   .id-sum-lines { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-4); min-width: 0; }
   .id-sum-l1 { font-weight: var(--fw-bold); }
   .id-sum-l2 { color: var(--home-sub); font-family: inherit; }
   .id-sum-l1, .id-sum-l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .id-sum-more { flex-shrink: 0; color: var(--accent-lo); }
-  .identity-card.id-compact > :not(#id-summary):not(.sheet-top-row):not(.race-extras-panel:has(.race-extras-warn)) { display: none !important; }
-
   #tab-spells .spell-slots-visual.ssl-has:not(.ssl-all) > .spell-slot-empty { display: none; }
   #tab-spells .spell-slots-visual:not(.ssl-has):not(.ssl-all) > .spell-slot-empty:not(:first-child) { display: none; }
 
@@ -15616,20 +14219,13 @@ button.modal-close-bottom,
 /* ПК-6: ≥1600 лист в три колонки (вид 2024): личность на две, характеристики —
    третья во всю высоту; правая панель — по высоте содержимого. */
 @media (min-width: 1600px) {
-  html[data-stats-layout="2024"] #tab-sheet.active {
+  html:root #tab-sheet.active {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: auto auto auto 1fr;
     gap: 0 var(--sp-5);
     align-items: start;
   }
-  html[data-stats-layout="2024"] #tab-sheet.active > .creation-wizard-banner { grid-area: 1 / 1 / 2 / -1; margin-bottom: var(--sp-5); }
-  html[data-stats-layout="2024"] #tab-sheet.active > .basic-locked-bar { grid-area: 2 / 1 / 3 / -1; margin-bottom: var(--sp-5); }
-  html[data-stats-layout="2024"] #tab-sheet.active > .identity-card { grid-area: 3 / 1 / 4 / 3; margin-bottom: var(--sp-5); }
-  html[data-stats-layout="2024"] #tab-sheet.active > .stats-card-2024 { grid-area: 3 / 3 / 5 / 4; }
-  html[data-stats-layout="2024"] #tab-sheet.active > .sheet-col-1 { grid-area: 4 / 1 / 5 / 2; }
-  html[data-stats-layout="2024"] #tab-sheet.active > .sheet-col-2 { grid-area: 4 / 2 / 5 / 3; }
-
   .app-right-rail {
     bottom: auto;
     max-height: calc(100vh - 72px);
@@ -16054,7 +14650,6 @@ button.modal-close-bottom,
   :root .tab-dice-fab { position: fixed; top: auto; right: var(--sp-4); bottom: calc(var(--rd-above-bar) + var(--sp-3)); margin: 0; width: 48px; height: 48px; filter: var(--rd-glow-btn); }
   :root .quick-roll-strip { bottom: calc(var(--rd-above-bar) + var(--sp-2)); }
   :root .aef-fab { bottom: calc(var(--rd-above-bar) + var(--sp-3)); }
-  :root #tab-sheet .rd-off { display: none !important; }
   :root #tab-sheet[data-rd-view="stats"] #sheet2 .s2-head,
   :root #tab-sheet[data-rd-view="stats"] #sheet2 aside,
   :root #tab-sheet[data-rd-view="main"] #sheet2 .s2-two,
@@ -16376,11 +14971,6 @@ button.modal-close-bottom,
 :root .asi-stat-item.selected::before { content: "◆"; position: absolute; top: 2px; left: 6px; color: var(--accent); font-size: var(--fs-12); line-height: 1; }
 :root :is(.feat-item.taken, .asi-stat-item.is-capped) { opacity: .45; background: transparent; border-style: dashed; border-color: var(--border); }
 @media (hover: hover) { :root :is(.feat-item.taken, .asi-stat-item.is-capped):hover { background: transparent; } }
-:root .ac-modifier-item { background: var(--bg-2); border: 1px solid var(--border-soft); border-radius: var(--r-4); }
-:root .ac-modifier-item:is(.active, .negative, .note) { border-color: var(--border-soft); background: var(--bg-2); }
-:root .ac-modifier-item.active { box-shadow: inset 3px 0 0 var(--success); }
-:root .ac-modifier-item.negative { box-shadow: inset 3px 0 0 var(--danger); }
-:root .ac-modifier-item.note { box-shadow: inset 3px 0 0 var(--accent-lo); }
 :root .skel-row { background: var(--bg-2); border: none; }
 
 /* ══ РД-13: остальной хром и панели (DS-8) ══
@@ -16426,8 +15016,6 @@ button.modal-close-bottom,
 :root :is(.race-bonus-bar, .bg-feature-bar, .race-extras-panel) { border-top-color: var(--border-soft); }
 :root :is(.race-extras-stat-pick, .feat-stat-opt).selected { text-decoration: none; color: var(--accent); }
 :root .race-extras-btn { color: var(--accent-ink); background: none; }
-:root .basic-locked-bar { background: none; border: none; border-radius: 0; border-left: 3px solid var(--success); }
-
 /* классовые выборы: группы — строки с линией, варианты — «вариант 3» как у черт (РД-12) */
 :root .cc-group { background: none; border: none; border-radius: 0; border-top: 1px solid var(--border-soft); }
 :root .cc-group[open] .cc-group-head { border-bottom-color: var(--border-soft); }
@@ -16477,8 +15065,6 @@ button.modal-close-bottom,
   flex-shrink: 0;
 }
 /* 🎲 у кликабельных бонусов был в content — svg туда не вставить, рисуем маской */
-:root .skill-bonus-clickable::after,
-:root[data-stats-layout="2024"] .abil-card-mod::after,
 :root .save-bonus-clickable::after {
   content: "";
   display: inline-block;
@@ -16518,15 +15104,9 @@ body.qrs-on .container { padding-bottom: calc(var(--sp-3) + 96px); }
 :root .theme-picker-row :is(.onboarding-restart-btn, .install-btn) { height: auto; padding: 0; background: none; border: 0; box-shadow: none; color: var(--accent-ink); }
 /* лист ПК 2024: «Осталось выбрать» на две колонки под плашкой, характеристики поднимаются к нему */
 @media (min-width: 1600px) {
-  html[data-stats-layout="2024"] #tab-sheet.active { grid-template-rows: auto auto auto auto 1fr; }
-  html[data-stats-layout="2024"] #tab-sheet.active > .creation-todo { grid-area: 3 / 1 / 4 / 3; margin-bottom: var(--sp-5); }
-  html[data-stats-layout="2024"] #tab-sheet.active > .identity-card { grid-area: 4 / 1 / 5 / 3; }
-  html[data-stats-layout="2024"] #tab-sheet.active > .stats-card-2024 { grid-area: 3 / 3 / 6 / 4; }
-  html[data-stats-layout="2024"] #tab-sheet.active > .sheet-col-1 { grid-area: 5 / 1 / 6 / 2; }
-  html[data-stats-layout="2024"] #tab-sheet.active > .sheet-col-2 { grid-area: 5 / 2 / 6 / 3; }
-}
+  html:root #tab-sheet.active { grid-template-rows: auto auto auto auto 1fr; }
+  }
 /* зафиксированные поля личности читаются как значения, а не подсказки */
-:root .identity-card .field:disabled { opacity: 1; color: var(--text); border-color: transparent; background-image: none; appearance: none; cursor: default; }
 /* «План класса» — текстовое действие рядом с подписью */
 :root .label-action-row .class-plan-btn { width: auto; height: auto; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; color: var(--accent-ink); opacity: 1; }
 /* масштаб шрифта: zoom на body сжимает fixed-слои с inset:0 до доли окна — растягиваем на весь вьюпорт */
@@ -16672,11 +15252,8 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
   :root :is(#sheet2, .s2-box) label.s2-res { min-height: 44px; }
   .tab-help-row .tab-help-btn--text { display: inline-flex; align-items: center; min-height: 44px; }
   #tab-notes .notes-menu-btn { min-width: 44px; min-height: 44px; }
-  .section-header-row.stats-collapse-header,
-  .abil-mini-insp,
   .prof-add-row :is(button, select, input) { min-height: 44px; }
   /* зона нажатия растёт отступом, раскладку держит отрицательный margin */
-  html[data-stats-layout] .abil-card-mod { padding-block: 12px; margin-block: -12px; }
   :root .rd-ss-d { height: 44px; margin-block: -4px; }
   :root .rd-ss-head { min-height: 44px; margin-block: -6px; }
   .cr-pip::after { inset: -17px; }
