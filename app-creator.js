@@ -5,6 +5,7 @@
 // пишет в персонажа через поля листа и их же обработчики — логику не дублируем.
 // Текущий шаг хранится в char._wizStep (id шага): выход и возврат помнят место.
 // Стартовый уровень — char._wizLevel; повышения до него — шаг «Уровни».
+// Самый дальний пройденный шаг создания — char._wizFar: до него открыт прыжок из «Все шаги».
 
 var CREATOR_STEPS = [
   { id: "base",       title: "Основа",          render: _crRenderBase, valid: _crValidBase, why: function() { return "впишите имя персонажа"; } },
@@ -37,9 +38,27 @@ function _crVisible(char) {
   return r;
 }
 
-function _crStepIndex(char) {
-  for (var i = 0; i < CREATOR_STEPS.length; i++) if (CREATOR_STEPS[i].id === char._wizStep) return i;
+function _crStepAt(id) {
+  for (var i = 0; i < CREATOR_STEPS.length; i++) if (CREATOR_STEPS[i].id === id) return i;
   return 0;
+}
+function _crStepIndex(char) { return _crStepAt(char._wizStep); }
+
+/** Шаг основы, закрытый до «Разблокировать»; имя, пол и портрет на «Основе» меняются всегда. */
+function _crFrozen(char, idx) { return !!char.basicLocked && idx <= _crLockIndex(); }
+
+/** Последний шаг, куда можно прыгнуть: при создании — до самого дальнего, но не мимо незаполненного. */
+function _crReach(char) {
+  if (char._wizEdit) return CREATOR_STEPS.length - 1;
+  var cur = _crStepIndex(char), far = Math.max(cur, _crStepAt(char._wizFar)), vis = _crVisible(char);
+  for (var k = 0; k < vis.length; k++) {
+    var i = vis[k], step = CREATOR_STEPS[i];
+    if (i < cur || i >= far || _crFrozen(char, i) || !step.valid) continue;
+    // значения характеристик уже записаны прошлой фиксацией основы
+    if (step.id === "abilities" && _crAgFor !== char.id && char.basicLockedOnce) continue;
+    if (!step.valid(char)) return i;
+  }
+  return far;
 }
 
 /** Открыть персонажа: незавершённый мастер — на его шаге, иначе лист. */
@@ -118,19 +137,20 @@ function creatorRender() {
   if (!char || !body) return;
   var idx = _crStepIndex(char);
   var step = CREATOR_STEPS[idx];
+  if (!char._wizEdit && idx > _crStepAt(char._wizFar)) char._wizFar = step.id;
   var dots = "";
   _crVisible(char).forEach(function(i) {
     dots += '<span class="cr-dot' + (i < idx ? " done" : i === idx ? " current" : "") + '" title="' + escapeHtml(CREATOR_STEPS[i].title) + '"></span>';
   });
   $("cr-progress").innerHTML = '<div class="cr-dots" aria-hidden="true">' + dots + '</div>' +
     '<div class="cr-step-label">Шаг ' + (_crVisible(char).indexOf(idx) + 1) + ' · <b>' + escapeHtml(step.title) + '</b></div>' +
-    (char._wizEdit ? '<button type="button" class="hp-act cr-steps" onclick="creatorSteps()">Все шаги ▾</button>' : "");
-  var frozen = char.basicLocked && idx <= _crLockIndex();
+    '<button type="button" class="hp-act cr-steps" onclick="creatorSteps()">Все шаги ▾</button>';
+  var frozen = _crFrozen(char, idx);
   var title = $("cr-title");
   if (title) title.textContent = char._wizEdit ? "Изменить персонажа" : "Новый персонаж";
   _crUnmountPanels();
   body.setAttribute("data-step", step.id);
-  body.innerHTML = frozen ? _crRenderFrozen() : step.render ? step.render(char) :
+  body.innerHTML = frozen ? _crRenderFrozen(char, step) : step.render ? step.render(char) :
     '<p class="cr-hint">Этот шаг ещё в&nbsp;работе. Пока его можно заполнить на&nbsp;листе — ссылка внизу.</p>';
   _agHost = "ag-body";
   if (!frozen && step.after) step.after(char);
@@ -139,14 +159,15 @@ function creatorRender() {
   _crSyncNext();
 }
 
-/** Правка: список шагов, чтобы не идти к нужному через «Далее». */
+/** Список шагов, чтобы не идти к нужному через «Далее»; при создании непройденные закрыты. */
 function creatorSteps() {
   var char = _crChar();
   if (!char) return;
-  var vis = _crVisible(char), cur = vis.indexOf(_crStepIndex(char));
+  var vis = _crVisible(char), cur = vis.indexOf(_crStepIndex(char)), reach = _crReach(char);
   openMobSheet("Все шаги", mobSheetActs(vis.map(function(i) { return [CREATOR_STEPS[i].title, "_crGoStep('" + CREATOR_STEPS[i].id + "')"]; })));
-  var row = document.querySelectorAll("#mob-sheet-list .mob-sheet-row")[cur];
-  if (row) row.setAttribute("aria-current", "step");
+  var rows = document.querySelectorAll("#mob-sheet-list .mob-sheet-row");
+  if (rows[cur]) rows[cur].setAttribute("aria-current", "step");
+  vis.forEach(function(i, k) { if (rows[k] && i > reach) rows[k].disabled = true; });
 }
 
 /** Перерисовка снаружи (аватар, смена редакции) — только если мастер на экране. */
@@ -159,7 +180,7 @@ function _crSyncNext() {
   var btn = $("cr-next");
   if (!char || !btn) return;
   var step = CREATOR_STEPS[_crStepIndex(char)];
-  var frozen = char.basicLocked && _crStepIndex(char) <= _crLockIndex();
+  var frozen = _crFrozen(char, _crStepIndex(char));
   // в правке незаполненные выборы не держат: они видны в «Осталось», а основа проверяется
   var gate = !frozen && !(char._wizEdit && _crStepIndex(char) > _crLockIndex());
   btn.disabled = gate && !!(step.valid && !step.valid(char));
@@ -188,8 +209,9 @@ function _crLockIndex() {
   return -1;
 }
 
-function _crRenderFrozen() {
-  return '<p class="cr-hint">Основа персонажа зафиксирована: имя, раса, класс, предыстория и&nbsp;характеристики больше не&nbsp;меняются. Чтобы исправить их, разблокируйте основу.</p>' +
+function _crRenderFrozen(char, step) {
+  return (step.id === "base" ? _crNameField(char) + _crGenderField(char) + _crAvatarRow(char) : "") +
+    '<p class="cr-hint">Основа персонажа зафиксирована: ' + (step.id === "base" && !char._wizEdit ? "стартовый уровень, " : "") + 'раса, класс, предыстория и&nbsp;характеристики больше не&nbsp;меняются. Чтобы исправить их, разблокируйте основу.</p>' +
     '<div class="list-row cr-row"><button type="button" class="hp-act" onclick="unlockBasicInfo()">Разблокировать основу →</button></div>';
 }
 
@@ -211,7 +233,7 @@ function creatorNext() {
   if ($("cr-next").disabled) return;
   var char = _crChar();
   var step = char && CREATOR_STEPS[_crStepIndex(char)];
-  if (step && step.leave && !(char.basicLocked && _crStepIndex(char) <= _crLockIndex()) && step.leave(char) === false) return;
+  if (step && step.leave && !_crFrozen(char, _crStepIndex(char)) && step.leave(char) === false) return;
   _crGo(1);
 }
 function creatorPrev() { _crGo(-1); }
@@ -227,6 +249,7 @@ function _crLeaveToSheet() {
   char.sheetLocked = true;
   delete char._wizStep;
   delete char._wizLevel;
+  delete char._wizFar;
   saveToLocal();
   showScreen("character");
   applySheetLockUI();
@@ -268,23 +291,31 @@ function _crSeg(label, items, cur, onclick, disabledFn) {
 function _crRenderBase(char) {
   var ed = char.edition === "2024" ? "2024" : "2014";
   var busy = typeof _cwEditionBusy === "function" && _cwEditionBusy(char);
-  var name = char.name === DEFAULT_CHARACTER.name ? "" : (char.name || "");
-  var av = safeImageSrc(char.avatar);
-  var avHtml = av ? '<img src="' + escapeHtml(av) + '" alt="Портрет">' : '<img src="assets/avatar-fallback.webp" alt="">';
   return '' +
     _crSeg("Редакция правил", [["2014", "2014"], ["2024", "2024"]], ed, "creatorSetEdition",
       function(v) { return busy && v !== ed; }) +
-    '<div class="cr-field"><label for="cr-name">Имя</label><div class="name-input-row">' +
-      '<input type="text" id="cr-name" class="field" maxlength="60" placeholder="Как зовут героя?" value="' + escapeHtml(name) + '" oninput="creatorSetName(this.value)">' +
-      '<button type="button" class="icon-btn name-roll-btn" onclick="creatorRollName()" title="Случайное имя" aria-label="Сгенерировать случайное имя"><span data-ico="dice">🎲</span></button>' +
-    '</div></div>' +
-    _crSeg("Пол", [["", "Не&nbsp;указан"], ["м", "Мужской"], ["ж", "Женский"]], char.gender || "", "creatorSetGender") +
-    '<div class="list-row cr-row cr-avatar-row"><span class="cr-avatar">' + avHtml + '</span>' +
-      '<button type="button" class="hp-act" onclick="openAvatarModal(event)">' + (av ? "Сменить портрет" : "Выбрать портрет") + ' →</button></div>' +
+    _crNameField(char) + _crGenderField(char) + _crAvatarRow(char) +
     (char._wizEdit ? '<p class="cr-hint">Уровень — ' + (char.level || 1) + '-й. Он растёт кнопкой «Повысить» на&nbsp;листе, исправить его можно на&nbsp;шаге «Класс».</p>' :
     '<div class="cr-field"><label for="cr-level">Стартовый уровень</label>' +
       '<input type="number" id="cr-level" class="field cr-level" min="1" max="20" inputmode="numeric" value="' + (char._wizLevel == null ? 1 : char._wizLevel) + '" oninput="creatorSetLevel(this.value)">' +
       '<div class="cr-hint">Герой создаётся на&nbsp;1-м уровне, затем мастер проведёт повышения до&nbsp;выбранного.</div></div>');
+}
+
+function _crNameField(char) {
+  var name = char.name === DEFAULT_CHARACTER.name ? "" : (char.name || "");
+  return '<div class="cr-field"><label for="cr-name">Имя</label><div class="name-input-row">' +
+    '<input type="text" id="cr-name" class="field" maxlength="60" placeholder="Как зовут героя?" value="' + escapeHtml(name) + '" oninput="creatorSetName(this.value)">' +
+    '<button type="button" class="icon-btn name-roll-btn" onclick="creatorRollName()" title="Случайное имя" aria-label="Сгенерировать случайное имя"><span data-ico="dice">🎲</span></button>' +
+  '</div></div>';
+}
+function _crGenderField(char) {
+  return _crSeg("Пол", [["", "Не&nbsp;указан"], ["м", "Мужской"], ["ж", "Женский"]], char.gender || "", "creatorSetGender");
+}
+function _crAvatarRow(char) {
+  var av = safeImageSrc(char.avatar);
+  var avHtml = av ? '<img src="' + escapeHtml(av) + '" alt="Портрет">' : '<img src="assets/avatar-fallback.webp" alt="">';
+  return '<div class="list-row cr-row cr-avatar-row"><span class="cr-avatar">' + avHtml + '</span>' +
+    '<button type="button" class="hp-act" onclick="openAvatarModal(event)">' + (av ? "Сменить портрет" : "Выбрать портрет") + ' →</button></div>';
 }
 
 function creatorSetEdition(ed) {
@@ -296,7 +327,7 @@ function creatorSetEdition(ed) {
 
 function creatorSetName(v) {
   var char = _crChar();
-  if (char && char._wizEdit && !v.trim()) return; // пока поле пустое, у готового героя остаётся прежнее имя
+  if (char && (char._wizEdit || char.basicLocked) && !v.trim()) return; // пока поле пустое, остаётся прежнее имя
   _crSetField("char-name", v);
   _crSyncNext();
 }
@@ -1487,6 +1518,13 @@ function _crGoStep(id) {
     // правка: значения шага «Характеристики» пишутся при уходе, а за основой она снова фиксируется
     if (!char.basicLocked && CREATOR_STEPS.map(function(s) { return s.id; }).indexOf(id) > _crLockIndex()) _crEditSettle(char);
     else if (!char.basicLocked && char._wizStep === "abilities" && id !== "abilities" && _agReady()) _agCommit(char);
+  } else if (_crStepAt(id) > _crStepIndex(char)) {
+    if (_crStepAt(id) > _crReach(char)) return;
+    // прыжок вперёд через «Характеристики» фиксирует основу, как «Далее»
+    if (!char.basicLocked && _crStepAt(id) > _crLockIndex()) {
+      if (_crAgFor === char.id) { if (!_crLeaveAbil(char)) return; }
+      else { lockBasicInfo(); if (!char.basicLocked) return; }
+    }
   }
   char._wizStep = id;
   saveToLocal();

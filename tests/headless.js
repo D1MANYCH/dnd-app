@@ -13790,6 +13790,69 @@
         return isSheetLocked(c) && !c._wizStep ? true : "лист не заперт";
       });
     });
+    // Создание, дошедшее до «Снаряжения» с зафиксированной основой
+    function draft(ed, fn) {
+      return edit(ed, false, function(c) {
+        c._wizStep = "gear"; c._wizFar = "gear"; c.sheetLocked = false;
+        _crId = c.id;
+        return fn(c);
+      });
+    }
+    t("[мастер] «Все шаги» при создании: назад и обратно до самого дальнего, дальше закрыто", function(){
+      return draft("2014", function(c) {
+        _crGoStep("race");
+        if (c._wizStep !== "race") return "назад не прыгнул: " + c._wizStep;
+        if (c._wizFar !== "gear") return "дальний шаг потерян: " + c._wizFar;
+        _crGoStep("summary");
+        if (c._wizStep !== "race") return "прыгнул на непройденный: " + c._wizStep;
+        // незаполненные «Выборы» держат, как «Далее»
+        var real = window._crTodo;
+        try {
+          window._crTodo = _crTodo = function() { return []; };
+          var sp = CREATOR_STEPS[_crStepAt("spells")], sv = sp.valid;
+          sp.valid = function() { return true; };
+          try { _crGoStep("gear"); } finally { sp.valid = sv; }
+          if (c._wizStep !== "gear") return "обратно не вернулся: " + c._wizStep;
+          _crGoStep("race");
+          window._crTodo = _crTodo = function() { return [["", "", "черта"]]; };
+          if (CREATOR_STEPS[_crReach(c)].id !== "choices") return "мимо незаполненного: " + CREATOR_STEPS[_crReach(c)].id;
+        } finally { window._crTodo = _crTodo = real; }
+        return true;
+      });
+    });
+    t("[мастер] прыжок вперёд с открытой основой снова её фиксирует, данные целы", function(){
+      return draft("2014", function(c) {
+        _crGoStep("race");
+        var a = JSON.stringify([c.stats, c.race, c.classes, c.skills, c.combat.hpMax]);
+        c.basicLocked = false;
+        _crGoStep("choices");
+        if (c._wizStep !== "choices" || !c.basicLocked) return c._wizStep + " " + c.basicLocked;
+        var b = JSON.stringify([c.stats, c.race, c.classes, c.skills, c.combat.hpMax]);
+        if (a !== b) return a + " → " + b;
+        c.basicLocked = false; _crGoStep("race"); c.race = "";
+        _crGoStep("choices");
+        return c._wizStep === "race" && !c.basicLocked ? true : "прошёл без расы: " + c._wizStep;
+      });
+    });
+    t("[мастер] имя меняется и после фиксации основы, пустое не стирает прежнее; раса — через «Разблокировать»", function(){
+      return draft("2014", function(c) {
+        var base = _crRenderFrozen(c, CREATOR_STEPS[0]), race = _crRenderFrozen(c, CREATOR_STEPS[1]);
+        if (base.indexOf('id="cr-name"') === -1 || base.indexOf("unlockBasicInfo()") === -1) return "нет поля имени";
+        if (race.indexOf('id="cr-name"') !== -1 || race.indexOf("unlockBasicInfo()") === -1) return "раса открыта";
+        creatorSetName("Гром"); creatorSetName(" ");
+        return c.name === "Гром" && c.basicLocked ? true : "имя «" + c.name + "»";
+      });
+    });
+    t("[мастер] черновик прошлой версии без метки: дальний шаг — текущий; после «Готов» следов нет", function(){
+      return draft("2014", function(c) {
+        delete c._wizFar;
+        if (CREATOR_STEPS[_crReach(c)].id !== "gear") return CREATOR_STEPS[_crReach(c)].id;
+        creatorRender(); _crGoStep("base");
+        if (c._wizFar !== "gear") return "метка " + c._wizFar;
+        _crLeaveToSheet();
+        return !("_wizFar" in c) && !("_wizStep" in c) ? true : "следы остались";
+      });
+    });
     t("[лист5] настройки «Замок листа», «Персонаж готов» и ручного листа нет", function(){
       var bad = ["setSheetLock", "lockSheet", "openLockSheet", "creatorManual", "luGoToSpellsTab"].filter(function(n) { return typeof window[n] !== "undefined"; });
       if (bad.length) return "живы: " + bad.join();
