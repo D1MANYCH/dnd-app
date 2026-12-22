@@ -3,12 +3,39 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v6.1.0**.
+Актуальная версия — **v6.1.1**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
+
+<a id="v6.1.1"></a>
+## v6.1.1 — 22 декабря 2026
+
+✨ Книги персонажа снова выбираются в мастере, на шаге «Основа»: при создании — до фиксации основы, в «Изменить» — в любой момент. Раса, класс, подкласс и предыстория из выключенной книги остаются у персонажа, остальное из неё скрыто в списках. Для персонажа 2024 в списке только пакеты хоумбрю его редакции. Подсказки в «Книгах и дополнениях» и в туре «Личности» исправлены.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/1b417e5a...main) · 9 файлов, +293 −78
+
+<details><summary>Коммиты и файлы</summary>
+
+**Коммиты (1):**
+
+- [`485691fa`](https://github.com/D1MANYCH/dnd-app/commit/485691fa) feat(мастер): выбор книг персонажа на шаге «Основа», при создании и в «Изменить»
+
+**Файлы (9):**
+
+- `index.html` +60 −60
+- `tests/headless.js` +112 −0
+- `app-creator.js` +90 −4
+- `sw.js` +8 −8
+- `version.js` +10 −2
+- `CHANGELOG.md` +6 −1
+- `app-settings.js` +2 −2
+- `style.css` +4 −0
+- `app-help.js` +1 −1
+
+</details>
 
 <a id="v6.1.0"></a>
 ## v6.1.0 — 22 декабря 2026
@@ -39,11 +66,11 @@
 
 ✨ Алхимия: срок свежести в днях, причина, почему нельзя засушить траву, на ПК нет пустой полосы под котлом.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/e46b46cf...main) · 39 файлов, +5423 −10820
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/e46b46cf...1b417e5a) · 40 файлов, +3155 −5726
 
 <details><summary>Коммиты и файлы</summary>
 
-**Коммиты (26):**
+**Коммиты (27):**
 
 - [`d2519999`](https://github.com/D1MANYCH/dnd-app/commit/d2519999) feat(лист): экран «Состояния и эффекты», настройки синхронизации, автобилд сразу на новый лист
 - [`85338c68`](https://github.com/D1MANYCH/dnd-app/commit/85338c68) fix(алхимия): Сумка — срок свежести в днях, причина у «Засушить», без лишней «В Сумку»
@@ -71,48 +98,50 @@
 - [`12171899`](https://github.com/D1MANYCH/dnd-app/commit/12171899) chore(справка): неразрывные пробелы в переписанных абзацах (ЛИСТ-6)
 - [`bbe4106d`](https://github.com/D1MANYCH/dnd-app/commit/bbe4106d) feat(мастер): «Все шаги» при создании персонажа, имя меняется после фиксации основы
 - [`fab30c6b`](https://github.com/D1MANYCH/dnd-app/commit/fab30c6b) fix(алхимия): на ПК нет пустой полосы под котлом, плашка броска не закрывает кнопки
+- [`1b417e5a`](https://github.com/D1MANYCH/dnd-app/commit/1b417e5a) v6.1.0: feat(лист): единый лист, мастер на готовом персонаже, шаг «Числа и владения», разбор КД, временные хиты
 
-**Файлы (39):**
+**Файлы (40):**
 
-- `style.css` +287 −3163
-- `app-combat.js` +797 −2533
-- `tests/headless.js` +1555 −435
-- `index.html` +252 −1710
-- `docs/map.md` +797 −821
-- `app-creator.js` +911 −249
-- `app-hp.js` +39 −575
-- `app-settings.js` +8 −292
-- `app-progress.js` +25 −221
-- `app-core.js` +27 −211
-- `app-sheet2.js` +161 −69
-- `app-asi.js` +106 −112
-- `app-help.js` +25 −83
-- `app-builds.js` +31 −65
+- `app-combat.js` +445 −1313
+- `style.css` +140 −1578
+- `docs/map.md` +573 −585
+- `index.html` +172 −901
+- `tests/headless.js` +783 −223
+- `app-creator.js` +472 −141
+- `app-hp.js` +22 −290
+- `app-settings.js` +4 −146
+- `app-progress.js` +13 −111
+- `docs/RELEASES.md` +115 −6
+- `app-core.js` +14 −106
+- `app-sheet2.js` +82 −36
+- `app-asi.js` +53 −56
 - `sw.js` +33 −33
-- `app-sync.js` +52 −12
-- `app-ui.js` +14 −42
-- `data.js` +50 −2
-- `rules.js` +46 −2
-- `character-builds.js` +12 −32
-- `app-conditions.js` +26 −14
-- `app-desktop.js` +12 −26
-- `app-spells.js` +32 −6
-- `app-inventory.js` +14 −22
-- `app-craft-env.js` +14 −12
-- `app-proficiencies.js` +8 −16
-- `dev-verify-builds.js` +8 −16
+- `app-help.js` +13 −42
+- `app-builds.js` +16 −33
+- `app-sync.js` +26 −6
+- `app-ui.js` +7 −21
+- `data.js` +25 −1
+- `rules.js` +23 −1
 - `version.js` +22 −2
-- `app-notes.js` +10 −10
+- `character-builds.js` +6 −16
+- `app-conditions.js` +13 −7
+- `app-desktop.js` +6 −13
+- `app-spells.js` +16 −3
 - `CHANGELOG.md` +18 −1
-- `app-io.js` +0 −14
-- `history-stack.js` +6 −6
-- `app-migrate.js` +10 −0
-- `docs/ARCHITECTURE.md` +4 −4
-- `tests/headless-node.js` +6 −0
-- `class-choices.js` +0 −4
-- `start-equip-2014.js` +0 −4
-- `tests/runner.html` +4 −0
+- `app-inventory.js` +7 −11
+- `app-craft-env.js` +7 −6
+- `app-proficiencies.js` +4 −8
+- `dev-verify-builds.js` +4 −8
+- `app-notes.js` +5 −5
+- `app-io.js` +0 −7
+- `history-stack.js` +3 −3
+- `app-migrate.js` +5 −0
+- `docs/ARCHITECTURE.md` +2 −2
+- `tests/headless-node.js` +3 −0
 - `app-home.js` +1 −1
+- `class-choices.js` +0 −2
+- `start-equip-2014.js` +0 −2
+- `tests/runner.html` +2 −0
 
 </details>
 

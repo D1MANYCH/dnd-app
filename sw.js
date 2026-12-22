@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v673';
+const CACHE_NAME = 'dnd-sheet-v674';
 
 const FILES_TO_CACHE = [
   './',
@@ -157,14 +157,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '41552f47f9882bb7452f',
-  './index.html': '41552f47f9882bb7452f',
-  './style.css': '8fe7263aea94ab0f44af',
+  './': 'dccb58e6cf4b6a1ea3b7',
+  './index.html': 'dccb58e6cf4b6a1ea3b7',
+  './style.css': 'ab8b67f77b98bc102e99',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'cd5e1b4d36e711885cb3',
+  './version.js': 'eef8d464a5cd010ffc54',
   './data.js': '027eeeaa702914b0139f',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -255,15 +255,15 @@ const FILE_HASHES = {
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
   './app-dice.js': '9e46243d37fc5a87b4ca',
-  './app-settings.js': 'db10b51ae29755734770',
+  './app-settings.js': '4dcefe9de4e0f91dd646',
   './app-ui.js': '1ecc70cb3b04ce6a5244',
   './app-home.js': 'd51f92601ecbe9b36934',
   './app-asi.js': '70f5cd193da1133f746f',
-  './app-creator.js': 'a1d038effcbc67b7acec',
+  './app-creator.js': 'b2abc69770c3d8914241',
   './app-progress.js': '4bd53c0b422a184dc793',
   './app-desktop.js': 'ba2a31dbc02c964139b8',
   './history-stack.js': '8f228e63d60acc30ab64',
-  './app-help.js': '3df043ed28cfc35b3750',
+  './app-help.js': 'd053b9b48a325fd54175',
   './app-wiki.js': '5a682d81e72ba002b596',
   './app-sheet2.js': 'add65da4b05786f3bce5',
   './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',

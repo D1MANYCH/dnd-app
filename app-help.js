@@ -1244,7 +1244,7 @@ function _buildNotesSteps() {
       requireTarget: true,
       target: function () { return _tourFirstVisible(['#rd-persona']); },
       title: 'О\u00a0персонаже',
-      text: 'Раса, предыстория и\u00a0её умение, мировоззрение и\u00a0книги, по\u00a0которым собран персонаж.'
+      text: 'Раса, предыстория и\u00a0её умение, мировоззрение.'
     },
     {
       requireTarget: true,
