@@ -930,7 +930,7 @@
 /* ВИЗ-2: правки по скринам с телефона 13.12 */
 #screen-craft .kt-rcbtn{display:none}
 @media(max-width:879px){
- #screen-craft .kt-head #kt-rc{padding-right:34px;pointer-events:none}
+ #screen-craft .kt-head #kt-rc{grid-row:1;grid-column:1;appearance:none;padding-right:34px;pointer-events:none}
  #screen-craft .kt .kt-head .kt-rcbtn{display:flex;grid-row:1;grid-column:1;justify-self:stretch;align-self:stretch;justify-content:flex-end;align-items:center;min-height:44px;padding:0;margin:0;background:none;border:0;box-shadow:none;color:var(--act);cursor:pointer}
  #screen-craft .kt-rcbtn .ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
  #screen-craft .kt-nav .act{min-width:40px;padding:0 4px}
@@ -1018,7 +1018,6 @@
 @media(max-width:879px) and (max-height:500px) and (orientation:landscape){
  #screen-craft .kt{min-height:304px;grid-template:"fig head" auto "fig shelf" minmax(0,1fr) "status ctl" auto/minmax(0,1fr) minmax(0,1.25fr)}
  #screen-craft .kt-shelf{min-height:0;justify-content:center}
- #screen-craft .kt-head #kt-rc{grid-row:1;grid-column:1;appearance:none}
  #screen-craft .kt-fig{grid-row:1/4;margin-bottom:46px}
  #screen-craft .kt-status{align-self:end;padding-bottom:4px}
  #screen-craft .kt .kt-acts button{height:48px;min-height:0}

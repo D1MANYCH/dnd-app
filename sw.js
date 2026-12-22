@@ -270,7 +270,7 @@ const FILE_HASHES = {
   './crafting-data.js': 'c4e19b560edc86ad1a20',
   './crafting-rules.js': '1a52da38ae46aba47a19',
   './app-craft.js': '61162750bc261ba9ef5c',
-  './app-craft.css': '02db68ec94f80f922998',
+  './app-craft.css': '8125ccbe2a301fe324b6',
   './app-craft-env.js': '8e99120ca732eb56998b',
   './app-party.js': 'dee764650792728e4923',
   './monsters-srd.js': 'b8abf656f043b05c1413',
