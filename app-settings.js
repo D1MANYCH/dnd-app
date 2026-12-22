@@ -967,7 +967,6 @@ function _hbRaceAfterSave(char) {
       safeSet('char-race', char.race);
       if (char.stats) ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(function (k) {
         safeSet('val-' + k, char.stats[k]);
-        if (typeof updateStatDisplay === 'function') updateStatDisplay(k);
       });
     }
     if (typeof onRaceChange === 'function') onRaceChange();

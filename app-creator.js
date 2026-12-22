@@ -1373,7 +1373,7 @@ function creatorToggleSave(k) {
 function creatorToggleSkill(id) {
   var char = getCurrentChar();
   if (id.charAt(0) === "c") toggleCustomSkill(+id.slice(1), "prof");
-  else if (char) { setCharField("skill-prof-" + id, !(char.skills && char.skills[id])); calcStats(); updateSkillProfCount(); }
+  else if (char) { setCharField("skill-prof-" + id, !(char.skills && char.skills[id])); calcStats();  }
   creatorRender();
 }
 function creatorToggleExpert(id) {

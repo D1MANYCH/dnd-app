@@ -170,44 +170,6 @@ function rollSkillCheck(skillIndex) {
   }, hint);
 }
 
-// ============================================
-// УЛУЧШЕННЫЕ СПАСБРОСКИ
-// ============================================
-function initSaves() {
-// UI6-4: строка спасброска живёт в карточке характеристики (layout 2024, слот
-// #abil-save-slot-{key}) либо в legacy-сетке #saves-grid (classic). Рендерим в дом
-// текущего layout через _statsRowTarget; id'шники сохранены, поэтому calcStats /
-// loadCharacter / applyBuild находят чекбоксы по id независимо от размещения.
-// .save-label-2024 виден только в режиме 2024 (компактная строка без шапки/описания).
-SAVES_DATA.forEach(function(save) {
-  const ex = document.getElementById("save-item-" + save.key);
-  if (ex && ex.remove) ex.remove();
-});
-const legacyGrid = $("saves-grid");
-if (legacyGrid) legacyGrid.innerHTML = "";
-SAVES_DATA.forEach(function(save, index) {
-const item = document.createElement("div");
-item.className = "save-item list-row";
-item.id = "save-item-" + save.key;
-item.innerHTML = `
-<span class="save-label-2024">Спасбросок</span>
-<div class="save-header">
-<span class="save-icon">${getAbilityIcon(save.key) || escapeHtml(save.icon)}</span>
-<span class="save-name">${escapeHtml(save.name)}</span>
-</div>
-<div class="save-value">
-<div class="save-bonus save-bonus-clickable" id="save-bonus-${save.key}" onclick="rollSavingThrow('${save.key}')" title="Бросить спасбросок">+0</div>
-<div class="save-proficiency">
-<input type="checkbox" id="save-prof-${save.key}" onchange="setCharField(this.id, this.checked); calcStats()">
-<label for="save-prof-${save.key}">Владение</label>
-</div>
-</div>
-<div class="save-desc">${escapeHtml(save.desc)}</div>
-`;
-const target = (typeof _statsRowTarget === "function" ? _statsRowTarget("save", save.key) : null) || legacyGrid;
-if (target) target.appendChild(item);
-});
-}
 function autoSelectProficiencies() {
 if (!currentId) return;
 const char = getCurrentChar();
@@ -246,113 +208,6 @@ if (typeof renderArmorProf === "function") renderArmorProf();
 if (typeof renderWeaponProf === "function") renderWeaponProf();
 calculateAC();
 }
-function initSkills() {
-// UI6-4: навык группируется по своей характеристике внутри карточки (layout 2024,
-// слот #abil-skills-slot-{stat}) либо живёт в общем списке #skills-container (classic).
-// id="skill-row-N" нужен _placeStatRows() для переноса узла при смене layout.
-skills.forEach(function(skill, index) {
-  const ex = document.getElementById("skill-row-" + index);
-  if (ex && ex.remove) ex.remove();
-});
-const legacyContainer = $("skills-container");
-if (legacyContainer) legacyContainer.innerHTML = "";
-skills.forEach(function(skill, index) {
-const row = document.createElement("div");
-row.className = "skill-row-compact";
-row.id = "skill-row-" + index;
-row.innerHTML =
-  '<input type="checkbox" id="skill-prof-' + index + '" class="skill-cb" onchange="setCharField(this.id, this.checked); calcStats(); updateSkillProfCount()">' +
-  '<label for="skill-prof-' + index + '" class="skill-name-compact">' + escapeHtml(skill.name) + '</label>' +
-  '<span class="prof-chip-src skill-src" id="skill-src-' + index + '"></span>' +
-  '<span class="skill-stat-compact">' + escapeHtml(skill.stat.toUpperCase().slice(0,3)) + '</span>' +
-  '<button type="button" class="skill-expertise-btn" id="skill-exp-' + index + '" title="Компетентность (×2 бонус)" onclick="toggleExpertise(' + index + ')">E</button>' +
-  '<button type="button" class="skill-bonus-compact skill-bonus-clickable" id="skill-bonus-' + index + '" onclick="rollSkillCheck(' + index + ')" title="Бросить проверку навыка">+0</button>';
-const target = (typeof _statsRowTarget === "function" ? _statsRowTarget("skill", skill.stat) : null) || legacyContainer;
-if (target) target.appendChild(row);
-});
-}
-// STYLE-8a2: строка характеристики в реестре раскрывает свои навыки и отметку
-// владения спасброском. Состояние только в DOM (класс is-open) — в схему
-// персонажа не пишется, это вид, а не данные.
-function toggleAbilOpen(key) {
-var card = document.getElementById("stat-block-" + key);
-if (!card) return;
-// СОЗД-5: в классической сетке раскрывать нечего — название ведёт на экран характеристики
-if (document.documentElement.getAttribute("data-stats-layout") === "classic") { openAbilityInfo(key); return; }
-var open = !card.classList.contains("is-open");
-card.classList.toggle("is-open", open);
-var head = card.querySelector(".abil-card-head");
-if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
-}
-// СОЗД-4: из чего сложено значение. Основа — из генерации (char.abilGen.base),
-// бонусы — из полей учёта; расхождение с итогом (ручные правки) — «Прочее».
-function abilityBreakdown(char, key) {
-  var score = (char.stats && char.stats[key]) || 0;
-  var race = (char.appliedRaceBonus && char.appliedRaceBonus[key]) || 0;
-  if (Array.isArray(char.raceStatChoice) && char.raceStatChoice.indexOf(key) !== -1) race += 1;
-  race += (char.raceFlexStats && char.raceFlexStats[key]) || 0;
-  var bg = (char.bgStatChoice && char.bgStatChoice.alloc) ? _bgAppliedStat(char, key) : 0;
-  var asi = (char.asiStats && char.asiStats[key]) || 0;
-  var feat = (char.featStats && char.featStats[key]) || 0;
-  var cls = (char.featureStats && char.featureStats[key]) || 0;
-  var known = race + bg + asi + feat + cls;
-  var gen = char.abilGen && char.abilGen.base;
-  var hasBase = !!(gen && typeof gen[key] === "number");
-  var base = hasBase ? gen[key] : score - known;
-  var rows = [{ label: "Основа", value: base }];
-  if (race) rows.push({ label: "Раса", value: race });
-  if (bg) rows.push({ label: "Предыстория", value: bg });
-  if (asi) rows.push({ label: "Увеличение характеристик", value: asi });
-  if (feat) rows.push({ label: "Черты", value: feat });
-  if (cls) rows.push({ label: "Умения класса", value: cls });
-  var other = score - base - known;
-  if (other) rows.push({ label: "Прочее", value: other });
-  // ХБП-6: эффекты предметов — поверх итога, в char.stats не пишутся
-  var eff = rulesStat(char, key);
-  if (eff !== score) rows.push({ label: "Предметы: " + (rulesItemEffects(char).statFrom[key] || []).join(", "), value: eff - score });
-  var how = { pb: "покупка очков", std: "стандартный набор", roll: "броски 4к6" }[hasBase && char.abilGen.mode];
-  var note = how ? "Основа — " + how + " до\u00a0бонусов расы и\u00a0предыстории."
-    : "Основа — значение без\u00a0известных бонусов: характеристики вводились вручную, а\u00a0не через «Характеристики: покупка очков · набор · 4к6».";
-  return { rows: rows, total: eff, note: note };
-}
-
-// DISC-2: экран описания характеристики. Текст — ABILITY_INFO (PHB 2014,
-// «Использование характеристик»), числа — у текущего персонажа; без персонажа
-// экран всё равно открывается, просто без строки со значением.
-function openAbilityInfo(key) {
-  var info = (typeof ABILITY_INFO !== "undefined") ? ABILITY_INFO[key] : null;
-  var abil = abilities.find(function(a) { return a.key === key; });
-  if (!info || !abil) return;
-  var char = getCurrentChar();
-  var title = $("ai-title-h");
-  if (title) title.textContent = abil.name;
-  var own = skills.filter(function(s) { return s.stat === key; })
-                  .map(function(s) { return s.name; });
-  var html = '<p class="ai-lead">' + info.lead + "</p>";
-  if (char) {
-    var score = rulesStat(char, key);
-    var mod = getMod(score);
-    html += '<p class="ai-mine">' + (char.name || "Персонаж") + " — " + score +
-            " · модификатор " + (mod >= 0 ? "+" : "") + mod + "</p>";
-    var bd = abilityBreakdown(char, key);
-    html += '<div class="ai-block ai-breakdown"><div class="ai-block-title">Из\u00a0чего сложено</div>' +
-      bd.rows.map(function(r, i) {
-        var v = i === 0 ? String(r.value) : (r.value > 0 ? "+" : "−") + Math.abs(r.value);
-        return '<div class="ai-bd-row"><span>' + r.label + '</span><span>' + v + "</span></div>";
-      }).join("") +
-      '<div class="ai-bd-row ai-bd-total"><span>Итог</span><span>' + bd.total + "</span></div>" +
-      '<p class="ai-formula">' + bd.note + "</p></div>";
-  }
-  html += '<div class="ai-block"><div class="ai-block-title">Проверки</div><p>' + info.checks + "</p>" +
-          '<p class="ai-formula">Проверка — d20 + модификатор характеристики; при\u00a0владении навыком прибавляется бонус мастерства, при\u00a0компетентности — удвоенный.</p></div>';
-  html += '<div class="ai-block"><div class="ai-block-title">Навыки</div><p>' +
-          (own.length ? own.join(" · ") : "Навыков нет — эта характеристика пассивна.") + "</p></div>";
-  html += '<div class="ai-block"><div class="ai-block-title">Спасбросок</div><p>' + info.save + "</p></div>";
-  html += '<div class="ai-block"><div class="ai-block-title">За\u00a0что ещё отвечает</div><p>' + info.uses + "</p></div>";
-  var body = $("ai-body");
-  if (body) body.innerHTML = html;
-  showScreen("abilityinfo");
-}
 
 function toggleExpertise(index) {
 if (sheetLockGuard()) return;
@@ -372,60 +227,11 @@ if (pos === -1) {
 calcStats();
 saveToLocal();
 }
-function loadExpertise() {
-var char = getCurrentChar();
-if (!char || !char.expertiseSkills) return;
-for (var i = 0; i < skills.length; i++) {
-  var btn = $("skill-exp-" + i);
-  if (btn) {
-    if (char.expertiseSkills.indexOf(i) !== -1) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
-  }
-}
-}
 // ХБП-7: свои навыки пакетов — строки «cskill-row-N» рядом со стандартными; N — индекс в _customSkillRows.
 // Перестраиваются только при смене набора (пакет вкл/выкл, другой персонаж), иначе обновляются значения.
-var _customSkillRows = [], _customSkillSig = "";
-function renderCustomSkills(char, level) {
-  var rows = (typeof charCustomSkillRows === "function" && char) ? charCustomSkillRows(char) : [];
-  var sig = rows.map(function(r) { return r.key + "|" + r.title + "|" + r.stat + "|" + (r.off || "") + "|" + (r.passive ? 1 : 0); }).join("\n");
-  var legacy = $("skills-container");
-  if (sig !== _customSkillSig || !document.getElementById("cskill-row-0") !== !rows.length) {
-    document.querySelectorAll(".cskill-row").forEach(function(n) { n.remove(); });
-    rows.forEach(function(r, i) {
-      var row = document.createElement("div");
-      row.className = "skill-row-compact cskill-row" + (r.off ? " is-off" : "");
-      row.id = "cskill-row-" + i;
-      row.title = r.desc || "";
-      row.innerHTML =
-        '<input type="checkbox" id="cskill-prof-' + i + '" class="skill-cb" onchange="toggleCustomSkill(' + i + ',\'prof\')">' +
-        '<label for="cskill-prof-' + i + '" class="skill-name-compact">' + escapeHtml(r.title) + '</label>' +
-        '<span class="prof-chip-src skill-src" title="' + escapeHtml("Пакет «" + r.packName + "»" + (r.off ? " · " + r.off : "")) + '">' +
-          escapeHtml(r.off || r.packName) + '</span>' +
-        '<span class="skill-stat-compact">' + escapeHtml(r.stat.toUpperCase().slice(0, 3)) + '</span>' +
-        '<button type="button" class="skill-expertise-btn" id="cskill-exp-' + i + '" title="Компетентность (×2 бонус)" onclick="toggleCustomSkill(' + i + ',\'expert\')">E</button>' +
-        '<button type="button" class="skill-bonus-compact skill-bonus-clickable" id="cskill-bonus-' + i + '" onclick="rollCustomSkill(' + i + ')" title="Бросить проверку навыка">+0</button>';
-      var target = (typeof _statsRowTarget === "function" ? _statsRowTarget("skill", r.stat) : null) || legacy;
-      if (target) target.appendChild(row);
-    });
-    _customSkillSig = sig;
-  }
-  _customSkillRows = rows;
-  var locked = typeof isSheetLocked === "function" && isSheetLocked(char);
-  rows.forEach(function(r, i) {
-    var e = rulesCustomSkill(char, r.key), prof = !!(e && e.prof), exp = prof && !!e.expert;
-    var cb = $("cskill-prof-" + i), btn = $("cskill-exp-" + i), bonusEl = $("cskill-bonus-" + i);
-    if (cb) { cb.checked = prof; cb.disabled = locked; }
-    if (btn) btn.classList.toggle("active", exp);
-    var b = rulesCustomSkillBonus(char, r.key, level, r.stat);
-    if (bonusEl) {
-      bonusEl.innerText = formatMod(b);
-      bonusEl.title = "Бросить проверку навыка" + (r.passive ? " · пассивное значение " + (10 + b) : "");
-    }
-  });
+var _customSkillRows = [];
+function renderCustomSkills(char) {
+  _customSkillRows = (typeof charCustomSkillRows === "function" && char) ? charCustomSkillRows(char) : [];
 }
 function _customSkillAt(i) {
   var char = getCurrentChar(), r = _customSkillRows[i];
@@ -439,7 +245,6 @@ function toggleCustomSkill(i, field) {
   if (field === "expert" && !(e && e.prof)) { showToast("Сначала отметьте владение навыком", "error"); return; }
   setCustomSkill(x.char, x.row, field, !(e && e[field]));
   calcStats();
-  updateSkillProfCount();
 }
 function rollCustomSkill(i) {
   var x = _customSkillAt(i);
@@ -449,44 +254,6 @@ function rollCustomSkill(i) {
     var lvl = x.char.level || 1;
     quickRoll({ label: x.row.title, sides: 20, mod: rulesCustomSkillBonus(x.char, x.row.key, lvl, x.row.stat) + hint.penalty, mode: mode });
   }, hint);
-}
-function updateSkillProfCount() {
-const countEl = $("skills-prof-count");
-if (!countEl) return;
-var count = 0, char = currentId && getCurrentChar();
-for (var i = 0; i < skills.length; i++) {
-  if (char && char.skills && char.skills[i]) count++;
-}
-for (var j = 0; j < _customSkillRows.length; j++) {
-  var ce = char && rulesCustomSkill(char, _customSkillRows[j].key);
-  if (ce && ce.prof) count++;
-}
-countEl.textContent = count > 0 ? count + " ✓" : "";
-updateSkillSources();
-}
-// СОЗД-2: метка источника у отмеченного навыка — раса, класс, предыстория; остальное «Своё».
-function updateSkillSources() {
-var char = currentId && getCurrentChar();
-var cls = [];
-if (char && char.classSkillChoice) Object.keys(char.classSkillChoice).forEach(function(k) { cls = cls.concat(char.classSkillChoice[k] || []); });
-var bg = char ? [].concat(char.bgSkillPicks || [], (char.bgCustom && char.bgCustom.skills) || []) : [];
-var bd = char && ((typeof getBackgroundDef === "function") ? getBackgroundDef(char, char.background)
-  : ((typeof BACKGROUND_SKILLS !== "undefined") && BACKGROUND_SKILLS[char.background]));
-if (bd) bg = bg.concat(Array.isArray(bd) ? bd : (bd.skills || []));
-var race = (char && char.raceSkillChoice) || [];
-for (var i = 0; i < skills.length; i++) {
-  var el = $("skill-src-" + i);
-  if (!el) continue;
-  var n = skills[i].name, src = [];
-  if (char && char.skills && char.skills[i]) {
-    if (race.indexOf(n) !== -1) src.push("race");
-    if (cls.indexOf(n) !== -1) src.push("class");
-    if (bg.indexOf(n) !== -1) src.push("background");
-    if (!src.length) src.push("custom");
-  }
-  el.innerHTML = src.map(function(s) { var v = PROF_SOURCE_LABELS[s]; return dndIcoHtml(v[0], 12) + '<span class="skill-src-t"> ' + v[1] + '</span>'; }).join(" ");
-  el.title = src.map(function(s) { return PROF_SOURCE_LABELS[s][1]; }).join(", ");
-}
 }
 function updateClassFeatures() {
 if (!currentId) return;
@@ -499,7 +266,6 @@ if (typeof pgRefresh === "function") pgRefresh();
 // LVL-3: список умений, кнопки АСИ и карточки классовых выборов уехали с листа
 // на экран «Развитие» — здесь остались сводка раздела «Класс и развитие»,
 // строки ресурсов (лист + вкладка «Бой») и невыбранное именем.
-if (typeof renderClassDev === "function") renderClassDev();
 renderClassResources();
 }
 // 🔧 ИСПРАВЛЕНИЕ: Защита от undefined в calculateAC()
@@ -531,7 +297,6 @@ if (acRes.mode === "preset") {
     }
     $("status-ac").textContent = ac;
     char.combat.ac = ac;
-    if (typeof updateHPSummary === "function") updateHPSummary();
     return;
 }
 
@@ -541,7 +306,6 @@ if (acRes.mode === "manual") {
   var _cf = $("ac-formula"); if (_cf) _cf.textContent = formulaParts.join(" ");
   var _ci = $("combat-ac"); if (_ci) _ci.value = ac;
   var _cs = $("status-ac"); if (_cs) _cs.textContent = ac;
-  if (typeof updateHPSummary === "function") updateHPSummary();
   return;
 }
 // Update concentration display
@@ -561,7 +325,6 @@ modifiersContainer.appendChild(modDiv);
 }
 var _statusAcEl = $("status-ac"); if (_statusAcEl) _statusAcEl.textContent = ac;
 char.combat.ac = ac;
-if (typeof updateHPSummary === "function") updateHPSummary();
 }
 
 function toggleInspiration() {
@@ -623,9 +386,6 @@ if (typeof window.refreshConditionsRightRail === 'function') {
 // Вдохновение
 const inspiEl = $("status-inspiration");
 if (inspiEl) inspiEl.classList.toggle("active", !!char.inspiration);
-// UI6-4: зеркало вдохновения — мини-карточка в листе 2024
-const inspCard2024 = $("insp-card-2024");
-if (inspCard2024) inspCard2024.classList.toggle("active", !!char.inspiration);
 // E24-1: в редакции 2024 «Вдохновение» → «Героическое вдохновение» + правило переброса к20.
 updateInspirationLabels(char);
 }
@@ -640,47 +400,10 @@ function updateInspirationLabels(char) {
     : "Вдохновение — потратьте, чтобы получить преимущество на\u00a0один бросок к20";
   var chip = $("status-inspiration");
   if (chip) { chip.title = tip; chip.setAttribute("aria-label", name); var chipLbl = chip.querySelector(".status-lbl"); if (chipLbl) chipLbl.textContent = isE24 ? "Гер. вдохновение" : name; }
-  var card = $("insp-card-2024");
-  if (card) {
-    card.title = tip + " — нажмите, чтобы переключить";
-    var lbl = card.querySelector(".abil-mini-label");
-    if (lbl) lbl.innerHTML = dndIcoHtml("sparkle", 14) + " " + escapeHtml(name);
-  }
   var rr = document.getElementById("rr-insp-mini");
   if (rr) rr.title = name + " (клик — переключить)";
 }
-function updateStatDisplay(stat) {
-  var char = currentId ? getCurrentChar() : null;
-  var disp = $("val-display-" + stat);
-  if (disp) disp.textContent = (char && char.stats && char.stats[stat]) || "10";
-}
-function updateAllStatDisplays() {
-  ["str","dex","con","int","wis","cha"].forEach(updateStatDisplay);
-}
 
-function adjustStat(stat, delta) {
-if (sheetLockGuard()) return;
-const char = currentId ? getCurrentChar() : null;
-if (!char) return;
-let value = parseInt(char.stats[stat], 10) || 10;
-value += delta;
-if (value < 1) value = 1;
-if (value > 30) value = 30;
-setCharField("val-" + stat, value);
-updateStatDisplay(stat);
-// Haptic feedback on mobile
-if (navigator.vibrate) navigator.vibrate(delta > 0 ? 15 : 8);
-if (stat === "str" || stat === "con") {
-calcStats();
-recalculateHP();
-} else {
-calcStats();
-}
-calculateAC();
-if (stat === "str") {
-  updateSlotsDisplay();
-}
-}
 function adjustCoin(coinType, delta) {
 if (!currentId) return;
 let value = _coinOf(coinType) + delta;
@@ -1331,7 +1054,6 @@ function onRaceChange() {
         // 4) Синхронизируем поля ввода и дисплеи модификаторов
         ["str","dex","con","int","wis","cha"].forEach(function(k) {
           safeSet("val-" + k, charApply.stats[k]);
-          if (typeof updateStatDisplay === "function") updateStatDisplay(k);
         });
         if (typeof calcStats === "function") calcStats();
         if (typeof recalculateHP === "function") recalculateHP();
@@ -1895,7 +1617,6 @@ function toggleHalfElfStat(key) {
     char.stats[key] = Math.min(20, (char.stats[key] || 10) + 1);
   }
   safeSet("val-" + key, char.stats[key]);
-  if (typeof updateStatDisplay === "function") updateStatDisplay(key);
   saveToLocal();
   calcStats();
   recalculateHP();
@@ -1924,7 +1645,6 @@ function toggleRaceFlexStat(key, val) {
   _raceFlexApply(char, next);
   ["str","dex","con","int","wis","cha"].forEach(function(k) {
     safeSet("val-" + k, char.stats[k]);
-    if (typeof updateStatDisplay === "function") updateStatDisplay(k);
   });
   saveToLocal();
   calcStats();
@@ -1945,7 +1665,6 @@ function setRaceVariableTrait(v) {
   char.raceVariableTrait = v;
   saveToLocal();
   calcStats();
-  if (typeof updateSkillProfCount === "function") updateSkillProfCount();
   renderRaceExtras();
 }
 
@@ -2008,7 +1727,6 @@ function toggleRaceSkill(si) {
   }
   saveToLocal();
   calcStats();
-  updateSkillProfCount();
   renderRaceExtras();
   renderClassSkills();
   renderBackgroundExtras();
@@ -2114,7 +1832,7 @@ function _classSkillSync(char) {
     });
   });
   char.classSkillChoice = next;
-  if (changed && prev) { saveToLocal(); calcStats(); updateSkillProfCount(); }
+  if (changed && prev) { saveToLocal(); calcStats();  }
   return list;
 }
 
@@ -2186,7 +1904,6 @@ function toggleClassSkill(ci, si) {
   }
   saveToLocal();
   calcStats();
-  updateSkillProfCount();
   renderClassSkills();
   renderRaceExtras();
   renderBackgroundExtras();
@@ -2712,7 +2429,6 @@ function onBackgroundChange(prevBg) {
   }
   // Инструменты/языки от предыстории — через categorized UI (recalc*FromSources)
   calcStats();
-  updateSkillProfCount();
   if (typeof renderLanguages === "function") renderLanguages();
   if (typeof renderTools === "function") renderTools();
   if (typeof renderArmorProf === "function") renderArmorProf();
@@ -2826,7 +2542,6 @@ function _bgRevertStatChoice(char) {
   Object.keys(alloc).forEach(function(k) {
     char.stats[k] = Math.max(1, (char.stats[k] || 10) - _bgAppliedStat(char, k));
     safeSet("val-" + k, char.stats[k]);
-    if (typeof updateStatDisplay === "function") updateStatDisplay(k);
   });
   char.bgStatChoice.alloc = {};
   char.bgStatChoice.applied = {};
@@ -2845,7 +2560,6 @@ function _bgApplyStat(char, k, v) {
   if (!char.bgStatChoice.applied) char.bgStatChoice.applied = {};
   char.bgStatChoice.applied[k] = Math.max(0, char.stats[k] - before);
   safeSet("val-" + k, char.stats[k]);
-  if (typeof updateStatDisplay === "function") updateStatDisplay(k);
 }
 
 // Переключение режима +2/+1 ↔ +1+1+1. В режиме 1+1+1 все три характеристики
@@ -2873,7 +2587,6 @@ function toggleBgStat(k) {
   if (alloc[k]) {
     char.stats[k] = Math.max(1, (char.stats[k] || 10) - _bgAppliedStat(char, k));
     safeSet("val-" + k, char.stats[k]);
-    if (typeof updateStatDisplay === "function") updateStatDisplay(k);
     delete alloc[k];
     if (char.bgStatChoice.applied) delete char.bgStatChoice.applied[k];
   } else {
@@ -2986,7 +2699,6 @@ function toggleBgCustom(field, value) {
   }
   saveToLocal();
   calcStats();
-  if (typeof updateSkillProfCount === "function") updateSkillProfCount();
   renderBackgroundExtras();
   renderClassSkills();
 }
@@ -3029,7 +2741,6 @@ function _toggleBgCustom14(char, field, value) {
   }
   saveToLocal();
   calcStats();
-  if (typeof updateSkillProfCount === "function") updateSkillProfCount();
   if (typeof renderTools === "function") renderTools();
   if (typeof renderLanguages === "function") renderLanguages();
   renderBackgroundFeature();
@@ -3057,7 +2768,6 @@ function toggleBgSkillPick(name) {
   }
   saveToLocal();
   calcStats();
-  if (typeof updateSkillProfCount === "function") updateSkillProfCount();
   renderBackgroundExtras();
   renderClassSkills();
   renderRaceExtras();

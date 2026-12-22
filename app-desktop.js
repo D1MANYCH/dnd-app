@@ -1,6 +1,6 @@
 // app-desktop.js — Desktop right-rail (≥1200px)
 // Минимальный widget: HP-полоска + урон/лечение, быстрые dice, ссылка на conditions.
-// Использует существующие глобальные функции (rollDice, applyCustomHP, openConditionsPopup).
+// Использует существующие глобальные функции (rollDice, quickHP, openConditionsPopup).
 
 (function () {
   // STYLE-8R: язык встречающего экрана — ни одной коробки. Всегда видны хиты
@@ -359,8 +359,7 @@
   }
   window.refreshRailConc = renderRailConc;
 
-  // Строка урона в rail живёт по правилам листа (updateHPRows в app-hp.js):
-  // при 0 ХП становится «Лечение» без пресетов, раскрывается сама, пока герой
+  // Строка урона в rail: при 0 ХП становится «Лечение» без пресетов, раскрывается сама, пока герой
   // ранен, и уважает ручное сворачивание до полного здоровья.
   var rrHpRowManual = false;
   function updateRailHpRow(hpCurrent, hpMax) {
@@ -383,10 +382,9 @@
     if (!inp) return;
     const v = parseInt(inp.value, 10);
     if (!v || v < 1) { inp.focus(); return; }
-    const mainInput = document.getElementById('hp-custom-input');
-    if (mainInput && typeof window.applyCustomHP === 'function') {
-      mainInput.value = v;
-      window.applyCustomHP(mode);
+    if (typeof window.quickHP === 'function') {
+      if (mode === 'dmg') window.quickHP(-v, 'Урон', { type: '', crit: false });
+      else window.quickHP(v, 'Лечение');
     }
     inp.value = '';
   }
@@ -475,12 +473,7 @@
       btn.addEventListener('click', () => {
         const delta = parseInt(btn.getAttribute('data-hp'), 10);
         if (!delta) return;
-        if (typeof window.quickHP === 'function') { window.quickHP(delta, 'Панель'); return; }
-        const mainInput = document.getElementById('hp-custom-input');
-        if (mainInput && typeof window.applyCustomHP === 'function') {
-          mainInput.value = Math.abs(delta);
-          window.applyCustomHP(delta < 0 ? 'dmg' : 'heal');
-        }
+        if (typeof window.quickHP === 'function') window.quickHP(delta, 'Панель');
       });
     });
 

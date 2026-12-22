@@ -446,7 +446,6 @@ function applyASI() {
       char.stats[k] = Math.max(before, Math.min(20, before + bonus));
       _statGain(char, "asiStats", k, char.stats[k] - before);
       safeSet("val-" + k, char.stats[k]);
-      updateStatDisplay(k);
     });
     var msg = "📈 Увеличение характеристик" + (asiCurrentLevel ? " (" + asiCurrentLevel + " ур.)" : "") + ": " + asiSelectedStats.map(function(k) { return statNames2[k] + " +" + bonus; }).join(", ");
     // Mark ASI level as used
@@ -488,7 +487,6 @@ function applyASI() {
       char.stats[eff.key] = Math.max(before, Math.min(cap, before + eff.value));
       _statGain(char, "featStats", eff.key, char.stats[eff.key] - before);
       safeSet("val-" + eff.key, char.stats[eff.key]);
-      updateStatDisplay(eff.key);
       appliedDesc.push(char.stats[eff.key] > before ? "+" + (char.stats[eff.key] - before) + " " + statNames[eff.key]
         : statNames[eff.key] + " уже " + before + " — без прибавки");
     }
@@ -500,7 +498,6 @@ function applyASI() {
         char.stats[picked] = Math.max(beforeP, Math.min(cap, beforeP + eff.value));
         _statGain(char, "featStats", picked, char.stats[picked] - beforeP);
         safeSet("val-" + picked, char.stats[picked]);
-        updateStatDisplay(picked);
         appliedDesc.push("+" + eff.value + " " + statNames[picked]);
         if (eff.type === "stat_choice_save") {
           if (!char.saves) char.saves = {};
@@ -685,7 +682,7 @@ function removeFeat(i) {
       saveToLocal();
       if (((_def && _def.effects) || []).some(function(e) { return e.type.indexOf("hp_") === 0; })) recalculateHP();
       renderTakenFeats();
-      if (_fsp.length) { calcStats(); if (typeof updateSkillProfCount === "function") updateSkillProfCount(); }
+      if (_fsp.length) { calcStats();  }
     }
   );
 }
@@ -710,7 +707,6 @@ function featSkillPick(i, k, name) {
   if (name) _raceSkillSet(char, name, true);
   saveToLocal();
   calcStats();
-  if (typeof updateSkillProfCount === "function") updateSkillProfCount();
   renderTakenFeats();
 }
 
@@ -947,7 +943,6 @@ function _agCommit(char) {
     base[k] = _agBase(k);
     char.stats[k] = Math.max(1, Math.min(30, base[k] + _agBonus(char, k)));
     safeSet("val-" + k, char.stats[k]);
-    if (typeof updateStatDisplay === "function") updateStatDisplay(k);
   });
   char.abilGen = { mode: _ag.mode, base: base, rolls: _ag.mode === "roll" ? _ag.rolls : [], pick: _ag.mode === "roll" ? _ag.pick : {} };
   calcStats();

@@ -237,8 +237,6 @@ if (savedHpHistory) hpHistory = JSON.parse(savedHpHistory);
 if (typeof loadPacks === "function") loadPacks();
 if (typeof _syncRebase === "function") _syncRebase(saved, savedSpells);
 } catch(e) { console.error("Ошибка загрузки:", e); _blockSaving("load", e); }
-initSaves();
-initSkills();
 initConditions();
 initEffects();
 // MENU-8: стартуем на встречающем экране (в разметке он единственный видимый,
@@ -1810,8 +1808,6 @@ safeSetChecked("skill-prof-" + key, char.skills[key]);
 });
 }
 calcStats();
-loadExpertise();
-updateSkillProfCount();
 // Рендер языков и инструментов (категории + источники)
 if (typeof renderLanguages === "function") renderLanguages();
 if (typeof renderTools === "function") renderTools();
@@ -1848,7 +1844,6 @@ if (typeof applyBasicLockUI === "function") applyBasicLockUI();
 setTimeout(function() { if (typeof applyBasicLockUI === "function") applyBasicLockUI(); }, 0);
 renderWeapons();
 if (typeof renderSavedRolls === "function") renderSavedRolls();
-updateAllStatDisplays();
 renderSpellSlots();
 renderMySpells();
 renderInventory();

@@ -1487,41 +1487,6 @@ if (!char) return;
 if (!char.deathSaves) {
 char.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
 }
-for (let i = 0; i < 3; i++) {
-const sEl = $("ds-s" + i);
-const fEl = $("ds-f" + i);
-if (sEl) {
-sEl.classList.toggle("ds-filled-s", !!char.deathSaves.successes[i]);
-const si = sEl.querySelector(".ds-icon");
-if (si) si.textContent = char.deathSaves.successes[i] ? "✓" : "";
-}
-if (fEl) {
-fEl.classList.toggle("ds-filled-f", !!char.deathSaves.failures[i]);
-const fi = fEl.querySelector(".ds-icon");
-if (fi) fi.textContent = char.deathSaves.failures[i] ? "✕" : "";
-}
-}
-// Обновить статус
-const successes = char.deathSaves.successes.filter(Boolean).length;
-const failures = char.deathSaves.failures.filter(Boolean).length;
-const statusEl = $("ds-status");
-if (statusEl) {
-statusEl.className = "ds-status";
-if (rulesIsDead(char)) {
-statusEl.textContent = "💀 Персонаж погиб";
-statusEl.classList.add("ds-dead");
-} else if (successes >= 3) {
-statusEl.textContent = "✅ Стабилизирован";
-statusEl.classList.add("ds-stable");
-} else if (failures >= 3) {
-statusEl.textContent = "💀 Персонаж погиб";
-statusEl.classList.add("ds-dead");
-} else {
-statusEl.textContent = "⚠️ При\u00a0смерти (" + successes + "/3 успехов, " + failures + "/3 провалов)";
-}
-}
-const dsRollBtn = $("ds-roll-btn");
-if (dsRollBtn) dsRollBtn.disabled = !!rulesDeathSaveBlockReason(char);
 }
 
 function toggleDeathSave(type, index) {
@@ -1558,79 +1523,7 @@ function updateHPDisplay() {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-const hpCurrent = char.combat.hpCurrent || 0;
-const hpMax = char.combat.hpMax || 10;
-const hpMaxEff = rulesEffectiveHpMax(char);
-const hpTemp = char.combat.hpTemp || 0;
 if (typeof renderWildShape === "function") renderWildShape();
-
-// Скрытые поля
-safeSet("hp-current", hpCurrent);
-safeSet("hp-max", hpMax);
-safeSet("hp-temp", hpTemp);
-
-// Видимые элементы отображения ХП
-const dispCurrent = $("hp-display-current");
-const dispMax = $("hp-max-manual");
-if (dispCurrent) {
-dispCurrent.textContent = hpCurrent;
-dispCurrent.className = "hp-big-num";
-const pct = hpMaxEff > 0 ? (hpCurrent / hpMaxEff) * 100 : 0;
-if (hpCurrent <= 0) dispCurrent.classList.add("hp-zero");
-else if (pct <= 25) dispCurrent.classList.add("hp-low");
-else if (pct <= 50) dispCurrent.classList.add("hp-medium");
-}
-if (dispMax && document.activeElement !== dispMax) dispMax.value = hpMax;
-// PLAY-1 (PT-018): без класса хитов ещё нет
-var hpNoClass = !rulesHasClass(char);
-if (hpNoClass && dispCurrent) dispCurrent.textContent = "—";
-if (hpNoClass && dispMax && document.activeElement !== dispMax) dispMax.value = "";
-
-// Полоска ХП
-const hpBar = $("hp-bar");
-if (hpBar) {
-const pct = hpMaxEff > 0 ? Math.max(0, Math.min(100, (hpCurrent / hpMaxEff) * 100)) : 0;
-hpBar.style.width = pct + "%";
-hpBar.className = "hp-bar";
-if (pct === 0) hpBar.classList.add("hp-bar-empty");
-else if (pct <= 25) hpBar.classList.add("hp-bar-low");
-else if (pct <= 50) hpBar.classList.add("hp-bar-medium");
-// Дымка v5: ghost-след идёт к тому же значению медленнее (transition 900ms
-// с задержкой 250ms в CSS) — при уроне остаётся красный «хвост», при лечении
-// прячется под основной полосой.
-const hpGhost = $("hp-bar-ghost");
-if (hpGhost) hpGhost.style.width = pct + "%";
-}
-
-// Кость хитов в быстром блоке
-const hdTypeDisplay = $("hd-type-display");
-const hdAvailDisplay = $("hd-avail-display");
-if (hdTypeDisplay) hdTypeDisplay.textContent = char.combat.hpDice || "—";
-var _hdHint = $("hd-rest-hint");
-if (_hdHint) _hdHint.textContent = (char.edition === "2024" ? "Все восстанавливаются на продолжительном отдыхе." : "Половина восстанавливается на продолжительном отдыхе.");
-const spent = char.combat.hpDiceSpent || 0;
-const total = char.level || 1;
-const avail = total - spent;
-if (hdAvailDisplay) hdAvailDisplay.textContent = avail + "/" + total;
-renderHitDiceIcons(avail, total);
-// Кнопка броска кости — заблокировать если 0 ХП или нет костей
-const rollHdBtn = $("roll-hd-btn");
-if (rollHdBtn) {
-  rollHdBtn.disabled = hpCurrent <= 0 || avail <= 0;
-  // DS-5в: причина недоступности — в самой подписи, а не только в состоянии
-  rollHdBtn.textContent = avail <= 0 ? "Костей хитов не осталось" : hpCurrent <= 0 ? "При 0 хитов кости не бросают" : "Бросить кость хитов";
-}
-
-// Секция спасбросков смерти — показываем только при HP = 0
-const deathSavesSection = $("death-saves-section");
-if (deathSavesSection) {
-deathSavesSection.style.display = hpCurrent <= 0 && !hpNoClass ? "block" : "none";
-}
-
-// HP2: шапка со сводкой + поведение строк раздела
-updateHPSummary();
-updateHPRows(hpCurrent, hpMaxEff);
-
 updateStatusBar();
 syncSelfBattleStatus();
 }
@@ -1651,7 +1544,6 @@ function hpToggleRow(rowEl) {
   var open = rowEl.classList.toggle("is-open");
   var body = rowEl.nextElementSibling;
   if (body && body.classList.contains("hp-row-body")) body.classList.toggle("is-open", open);
-  if (rowEl.id === "hp-dmg-row") hpDmgRowManual = true;
   return open;
 }
 
@@ -1660,84 +1552,6 @@ function hpSetRowOpen(rowEl, open) {
   rowEl.classList.toggle("is-open", !!open);
   var body = rowEl.nextElementSibling;
   if (body && body.classList.contains("hp-row-body")) body.classList.toggle("is-open", !!open);
-}
-
-// Шапка: максимум ХП дробью и сводка боя одной строкой; мета строки брони.
-function updateHPSummary() {
-  if (!currentId) return;
-  var char = getCurrentChar();
-  if (!char) return;
-  var hpCurrent = char.combat.hpCurrent || 0;
-  var hpMax = char.combat.hpMax || 10;
-  var hpTemp = char.combat.hpTemp || 0;
-  // AUD-6 (L16): истощение 4+ режет максимум вдвое
-  var hpMaxEff = rulesEffectiveHpMax(char);
-
-  var maxEl = $("hp-head-max");
-  if (maxEl) {
-    maxEl.textContent = rulesHasClass(char) ? hpMaxEff : "—";
-    maxEl.title = hpMaxEff < hpMax ? "Истощение: максимум " + hpMax + " уменьшен вдвое" : "";
-  }
-  var typeSel = $("hp-dmg-type");
-  if (typeSel && typeSel.options && typeSel.options.length === 1 && typeof DAMAGE_TYPES !== "undefined") {
-    DAMAGE_TYPES.forEach(function(dt) { var o = document.createElement("option"); o.value = dt; o.textContent = dt; typeSel.appendChild(o); });
-  }
-
-  var tailEl = $("hp-head-tail");
-  if (tailEl) {
-    if (rulesIsDead(char)) {
-      tailEl.textContent = "погиб";
-      tailEl.className = "hp-head-tail hp-head-tail--dying";
-    } else if (hpCurrent <= 0) {
-      tailEl.textContent = rulesIsStable(char) ? "стабилизирован" : "при\u00a0смерти";
-      tailEl.className = "hp-head-tail hp-head-tail--dying";
-    } else {
-      var parts = [];
-      if (hpTemp > 0) parts.push("врем. <b>" + hpTemp + "</b>");
-      parts.push("КД <b>" + (char.combat.ac || 10) + "</b>");
-      parts.push("иниц. <b>" + escapeHtml(formatMod(getInitiativeMod(char, char.level || 1))) + "</b>");
-      var speedTxt = char.combat.speed || "30 фт";
-      var speedBase = parseInt(speedTxt, 10);
-      var sp = isNaN(speedBase) ? null : rulesEffectiveSpeed(char, speedBase);
-      if (sp && sp.speed !== speedBase) {
-        var spWhy = sp.reasons.map(function(id) { return conditionShortName(char, id); }).join(", ");
-        parts.push("<span title=\"" + escapeHtml(spWhy) + "\">" + escapeHtml(speedTxt) + " → <b>" + sp.speed + " фт</b></span>");
-      } else parts.push(escapeHtml(speedTxt));
-      tailEl.innerHTML = parts.join("<span class=\"hp-dot\">·</span>");
-      tailEl.className = "hp-head-tail";
-    }
-  }
-
-  var armorMeta = $("hp-armor-meta");
-  var armorSel = $("char-armor");
-  // BUILD-LVL-7: у DOM-стаба тестов нет .options — обращение к нему роняет весь
-  // updateHPDisplay, поэтому наличие списка проверяем явно.
-  if (armorMeta && armorSel && armorSel.options && armorSel.options.length) {
-    // Название доспеха без эмодзи и без «(КД …)» — КД показываем отдельно.
-    var label = armorSel.options[armorSel.selectedIndex] ? armorSel.options[armorSel.selectedIndex].text : "";
-    label = label.replace(/^[^\wА-Яа-яЁё]+/, "").replace(/\s*\(.*\)\s*$/, "").trim();
-    var bits = [label || "Без доспехов"];
-    if (char.combat.hasShield) bits.push("щит");
-    armorMeta.innerHTML = bits.map(escapeHtml).join("<span class=\"hp-dot\">·</span>") +
-      "<span class=\"hp-dot\">·</span><b>КД " + (char.combat.ac || 10) + "</b>";
-  }
-}
-
-// Строка урона: при 0 ХП становится «Лечение» без пресетов (лечат по своему
-// числу), раскрывается сама, пока герой ранен, и уступает место спасброскам.
-function updateHPRows(hpCurrent, hpMax) {
-  var row = $("hp-dmg-row");
-  if (!row) return;
-  var dying = hpCurrent <= 0;
-  var nameEl = $("hp-dmg-row-name");
-  var stepsEl = $("hp-dmg-steps");
-  if (nameEl) {
-    nameEl.textContent = dying ? "Лечение" : "Урон";
-    nameEl.className = "hp-row-name " + (dying ? "hp-row-name--heal" : "hp-row-name--dmg");
-  }
-  if (stepsEl) stepsEl.style.display = dying ? "none" : "";
-  if (hpCurrent >= hpMax) hpDmgRowManual = false;
-  if (!hpDmgRowManual) hpSetRowOpen(row, dying || hpCurrent < hpMax);
 }
 
 // ============================================
@@ -1804,8 +1618,6 @@ if (char.form && hpCurrent <= 0) {
   showToast("🐾 Облик спал — 0 хитов", "warn");
 }
 const actualDelta = hpCurrent - hpBefore;
-safeSet("hp-current", hpCurrent);
-safeSet("hp-temp", char.combat.hpTemp);
 if (actualDelta !== 0) {
 undo.entry = addHPHistory(hpBefore, hpCurrent, actualDelta, source || (delta < 0 ? "Урон" : "Лечение"));
 showHPToast(actualDelta, undefined, undo.action);
@@ -1852,20 +1664,6 @@ if (delta < 0 && char.concentration) {
 }
 saveToLocal();
 updateHPDisplay();
-// UI-11: pulse-ring на полосе + count-up числа ХП при фактическом изменении
-if (actualDelta !== 0) {
-  var hpWrap = document.querySelector(".hp-bar-wrap");
-  if (hpWrap) {
-    var pulseCls = actualDelta < 0 ? "hp-hit-dmg" : "hp-hit-heal";
-    hpWrap.classList.remove("hp-hit-dmg", "hp-hit-heal");
-    void hpWrap.offsetWidth; // рестарт анимации
-    hpWrap.classList.add(pulseCls);
-    setTimeout(function() { hpWrap.classList.remove(pulseCls); }, 550);
-  }
-  if (typeof animateCountUp === "function") {
-    animateCountUp($("hp-display-current"), hpBefore, hpCurrent, 400);
-  }
-}
 }
 
 // АУД4-4 (H6): поставить ХП числом (поле ХП «я» в трекере боя)
@@ -1885,7 +1683,6 @@ if (r.droppedToZero) {
   char.form = null;
   if (char.concentration) { endConcentration(); showToast("💔 Концентрация потеряна — 0 ХП!", "error"); }
 }
-safeSet("hp-current", r.hpAfter);
 if (actualDelta !== 0) {
   undo.entry = addHPHistory(r.hpBefore, r.hpAfter, actualDelta, source || "ХП");
   showHPToast(actualDelta, undefined, undo.action);
@@ -1991,8 +1788,6 @@ function undoHPChange(u) {
   }
   _hpUndoConcRestore(char, u.snap.conc);
   if (window.AppLog) AppLog.action("hp", "отмена: ХП " + u.snap.hp + ", временные " + u.snap.temp);
-  safeSet("hp-current", u.snap.hp);
-  safeSet("hp-temp", u.snap.temp);
   if (typeof loadDeathSaves === "function") loadDeathSaves();
   if (typeof loadConditions === "function") loadConditions();
   saveToLocal();
@@ -2019,20 +1814,6 @@ toast._removeTimer = setTimeout(function() { if (toast.parentNode) toast.remove(
 }
 
 
-function applyCustomHP(mode) {
-const input = $("hp-custom-input");
-const val = parseInt(input?.value, 10) || 0;
-if (val <= 0) return;
-if (mode === "dmg") {
-  const type = $("hp-dmg-type")?.value || "";
-  const crit = !!$("hp-dmg-crit")?.checked;
-  quickHP(-val, "Урон" + (type ? " (" + type + ")" : "") + (crit ? ", крит" : ""), { type: type, crit: crit });
-  if ($("hp-dmg-crit")) $("hp-dmg-crit").checked = false;
-}
-else quickHP(val, "Лечение");
-if (input) input.value = "";
-}
-
 // HP2: applyHealInput/setHPInput удалены вместе со второй коробкой «Лечение» —
 // поле изменения ХП теперь одно (#hp-custom-input), режим задаёт кнопка.
 
@@ -2041,7 +1822,6 @@ if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
 char.combat.hpTemp = Math.max(0, parseInt(v, 10) || 0);
-safeSet("hp-temp", char.combat.hpTemp);
 if (window.AppLog) AppLog.action("hp", "временные ХП: " + char.combat.hpTemp);
 saveToLocal();
 updateHPDisplay();
@@ -2056,14 +1836,10 @@ const char = getCurrentChar();
 if (!char) return;
 const spent = char.combat.hpDiceSpent || 0;
 const total = char.level || 1;
-const resultEl = $("hd-result");
-if (spent >= total) {
-if (resultEl) { resultEl.textContent = "Нет костей!"; }
-return;
-}
+if (spent >= total) return;
 // AUD-4 (L19, R12): та же формула, что на коротком отдыхе; кость — крупнейшая из оставшихся
 const dice = rulesPickHitDice(char, 1);
-if (!dice.length) { if (resultEl) resultEl.textContent = "Нет костей!"; return; }
+if (!dice.length) return;
 const roll = Math.floor(Math.random() * dice[0]) + 1;
 const res = rulesSpendHitDice(char, dice, [roll]);
 const conMod = res.conMod;
@@ -2074,26 +1850,9 @@ if (res.hpBefore <= 0 && res.hpAfter > 0) {
 }
 saveToLocal();
 updateHPDisplay();
-if (resultEl) {
 const conStr = conMod === 0 ? "" : (conMod > 0 ? " +" + conMod : " " + conMod);
-resultEl.textContent = roll + conStr + " = +" + heal + " ХП";
 addHPHistory(res.hpBefore, char.combat.hpCurrent, heal, "Кость хитов (" + roll + conStr + ")");
 showHPToast(heal);
-}
-}
-
-function renderHitDiceIcons(avail, total) {
-const row = $("hd-dice-row");
-if (!row) return;
-row.innerHTML = "";
-const show = Math.min(total, 20);
-for (let i = 0; i < show; i++) {
-const d = document.createElement("span");
-// HP2: пипс — ромб на CSS (как ячейка заклинания), а не символ ◆/◇: в строке
-// он стоит рядом с ромбом раскрытия и должен быть с ним одного рисунка.
-d.className = "hd-die-icon" + (i < avail ? " hd-die-avail" : " hd-die-spent");
-row.appendChild(d);
-}
 }
 
 function rollDeathSave() {
@@ -2104,7 +1863,6 @@ if (!char) return;
 const blocked = rulesDeathSaveBlockReason(char);
 if (blocked) { showToast(blocked, "info"); loadDeathSaves(); return; }
 const roll = Math.floor(Math.random() * 20) + 1;
-const resultEl = $("ds-roll-result");
 const res = rulesDeathSave(char, roll);
 const isSuccess = res.outcome === "revive" || res.outcome === "success";
 let msg = res.outcome === "revive" ? "20 — приходит в\u00a0себя с\u00a01 ХП!"
@@ -2117,11 +1875,7 @@ if (res.outcome === "revive") {
   if (typeof loadConditions === "function") loadConditions();
 }
 if (window.AppLog) AppLog.action("hp", "бросок спасброска смерти: " + msg, { roll: roll });
-if (resultEl) {
-resultEl.textContent = msg;
-resultEl.className = "ds-roll-result " + (isSuccess ? "ds-result-ok" : "ds-result-fail");
-}
-if (isSheetLocked(char)) showToast("Спасбросок от\u00a0смерти: " + msg, isSuccess ? "success" : "error");
+showToast("Спасбросок от\u00a0смерти: " + msg, isSuccess ? "success" : "error");
 saveToLocal();
 loadDeathSaves();
 }

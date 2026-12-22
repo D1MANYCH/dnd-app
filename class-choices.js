@@ -968,7 +968,6 @@ function applyClassChoice() {
     }
     prevArr.forEach(function(n) { if (value.indexOf(n) < 0 && !_skillTakenElsewhere(char, n, "cc")) _raceSkillSet(char, n, false); });
     value.forEach(function(n) { if (prevArr.indexOf(n) < 0) _raceSkillSet(char, n, true); });
-    if (typeof updateSkillProfCount === "function") updateSkillProfCount();
   } else if (choice.skillGrant && typeof _raceSkillSet === "function") {
     var prevSk = ccGetStored(char, className, choiceId);
     if (value !== prevSk) {
@@ -978,7 +977,6 @@ function applyClassChoice() {
       }
       if (prevSk && !_skillTakenElsewhere(char, prevSk, "cc")) _raceSkillSet(char, prevSk, false);
       _raceSkillSet(char, value, true);
-      if (typeof updateSkillProfCount === "function") updateSkillProfCount();
     }
   }
   if (choice.toolGrant && value) {

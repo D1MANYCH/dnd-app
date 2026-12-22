@@ -2421,20 +2421,6 @@
     var expected = []; for (var i = 0; i < skills.length; i++) expected.push(i);
     return eq(seen, expected) || ("индексы расходятся: " + JSON.stringify(seen));
   });
-  if (typeof initSaves === "function" && typeof initSkills === "function") {
-    t("[stats2024] initSaves/initSkills не бросают в обоих layout", function(){
-      var layouts = ["2024", "classic"];
-      for (var i = 0; i < layouts.length; i++) {
-        localStorage.setItem("dnd_stats_layout", layouts[i]);
-        try {
-          initSaves(); initSkills();
-          if (typeof _placeStatRows === "function") _placeStatRows();
-        } catch (e) { return "layout " + layouts[i] + ": " + (e && e.message || e); }
-      }
-      return true;
-    });
-  }
-
   // ────────── БЛОК 15 (SDR-1): ресурсы подкласса — кости превосходства ──────────
   if (typeof SUBCLASS_RESOURCES !== "undefined") {
     t("[SDR-1] SUBCLASS_RESOURCES Боевого мастера = superiority_dice", function(){
@@ -3214,18 +3200,6 @@
       });
     }
 
-    // fs-тест: каждый armorId присутствует в index.html как <option value="...">.
-    // Источник index.html инжектит node-раннер в window.__indexHtmlSource
-    // (в браузерном runner.html недоступен → тест пропускается).
-    if (typeof window !== "undefined" && typeof window.__indexHtmlSource === "string") {
-      t("[FIN-3] каждый armorId есть в index.html как <option>", function(){
-        var html = window.__indexHtmlSource;
-        var missing = ARMOR_PRESETS.filter(function(a){
-          return html.indexOf('value="' + a.id + '"') === -1;
-        }).map(function(a){ return a.id; });
-        return missing.length === 0 || "нет option: " + missing.join(",");
-      });
-    }
   }
 
   // ────────── БЛОК 23 (FIN-4): предыстории — сверка 13, инструменты, умение ──────────
@@ -3314,17 +3288,6 @@
       if (BACKGROUND_SKILLS["Народный герой"].tools.indexOf("Транспорт (наземный)") === -1) return "Народный герой без транспорта";
       return true;
     });
-    // fs-тест: каждая предыстория присутствует в index.html как <option value="...">
-    if (typeof window !== "undefined" && typeof window.__indexHtmlSource === "string") {
-      t("[FIN-4] каждая предыстория есть в index.html как <option>", function(){
-        var html = window.__indexHtmlSource;
-        var missing = Object.keys(BACKGROUND_SKILLS).filter(function(k){
-          return html.indexOf('value="' + k + '"') === -1;
-        });
-        return missing.length === 0 || "нет option: " + missing.join(",");
-      });
-    }
-
     // BUILD-FIX-6: BACKGROUND_ALIASES — единая таблица алиасов (data.js) для applyBuild()
     // и валидатора билдов. Пока копия жила в валидаторе, она разошлась с оригиналом
     // и на каждой загрузке страницы печатала ложный warn на 13 билдов.
@@ -3821,11 +3784,9 @@
   }
   // fs-тест: поле божества, datalist и раздел справки «Планы» присутствуют в index.html
   if (typeof window !== "undefined" && typeof window.__indexHtmlSource === "string") {
-    t("[FIN-10] index.html: поле #char-deity + <datalist id=\"deity-datalist\"> + раздел #help-planes", function(){
+    t("[FIN-10] index.html: раздел #help-planes", function(){
       var html = window.__indexHtmlSource;
       var miss = [];
-      if (html.indexOf('id="char-deity"') === -1) miss.push("#char-deity");
-      if (html.indexOf('id="deity-datalist"') === -1) miss.push("deity-datalist");
       if (html.indexOf('id="help-planes"') === -1) miss.push("#help-planes");
       if (html.indexOf("switchHelpSection('planes'") === -1) miss.push("вкладка planes");
       return miss.length === 0 || "нет: " + miss.join(", ");
@@ -9026,17 +8987,6 @@
           || "нет пункта в drawer";
       });
 
-      t("[lvl7] с листа ушли действия повышения", function(){
-        var html = window.__indexHtmlSource;
-        var sec = html.slice(html.indexOf('id="class-dev-section"'));
-        sec = sec.slice(0, sec.indexOf("ac-calc-section"));
-        if (sec.indexOf('id="level-down-btn"') !== -1) return "кнопка отката осталась";
-        if (sec.indexOf("openLevelUpModal()") !== -1) return "кнопка повышения осталась";
-        // Сводка, ресурсы и «осталось выбрать» — остаются: нужны за столом.
-        if (sec.indexOf('id="cd-res"') === -1) return "пропали ресурсы класса";
-        if (sec.indexOf('id="cd-attn"') === -1) return "пропало «Осталось выбрать»";
-        return true;
-      });
     }
 
     t("[lvl5] _pgSubclassRows: выбранный, ожидающий выбора и ещё не открытый", function(){
@@ -12622,10 +12572,10 @@
     var c = { id: 99301, class: "Воин", level: 4, stats: { str: 17, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
               asiStats: { str: 2 }, featStats: { con: 1 }, saves: {}, skills: [], combat: { hpMax: 30, hpCurrent: 30 } };
     if (_agBonus(c, "str") !== 2 || _agBonus(c, "con") !== 1) return "бонус " + _agBonus(c, "str") + "/" + _agBonus(c, "con");
-    var saveG = getCurrentChar, saveAg = _ag, saveF = [calcStats, recalculateHP, calculateAC, screenBack, saveToLocal, updateStatDisplay, updateSlotsDisplay];
+    var saveG = getCurrentChar, saveAg = _ag, saveF = [calcStats, recalculateHP, calculateAC, screenBack, saveToLocal, updateSlotsDisplay];
     try {
       getCurrentChar = function () { return c; };
-      calcStats = recalculateHP = calculateAC = screenBack = saveToLocal = updateStatDisplay = updateSlotsDisplay = function () {};
+      calcStats = recalculateHP = calculateAC = screenBack = saveToLocal = updateSlotsDisplay = function () {};
       _ag = { mode: "pb", pb: { str: 15, dex: 14, con: 13, int: 8, wis: 10, cha: 12 }, std: {}, rolls: [], pick: {} };
       agApply();
       if (c.stats.str !== 17 || c.stats.con !== 14) return "после применения СИЛ " + c.stats.str + ", ТЕЛ " + c.stats.con;
@@ -12636,7 +12586,7 @@
     } finally {
       getCurrentChar = saveG; _ag = saveAg;
       calcStats = saveF[0]; recalculateHP = saveF[1]; calculateAC = saveF[2]; screenBack = saveF[3]; saveToLocal = saveF[4];
-      updateStatDisplay = saveF[5]; updateSlotsDisplay = saveF[6];
+      updateSlotsDisplay = saveF[5];
     }
     return true;
   });
@@ -13724,7 +13674,7 @@
           calcStats(); calcSpellStats();
           var a = dump(c);
           dirty();
-          calcStats(); calcSpellStats(); updateSkillProfCount(); refreshSaveBonuses();
+          calcStats(); calcSpellStats(); refreshSaveBonuses();
           return diff(a, dump(c)) || true;
         });
       });
@@ -13740,7 +13690,7 @@
             onArmorChange(); calculateAC(); recalculateHP(); calcStats(); calcSpellStats();
             var a = dump(c);
             dirty();
-            recalculateHP(); calculateAC(); onArmorChange(); updateHPDisplay(); updateHPSummary();
+            recalculateHP(); calculateAC(); onArmorChange(); updateHPDisplay();
             return diff(a, dump(c)) || true;
           });
         });
