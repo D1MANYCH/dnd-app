@@ -328,7 +328,7 @@ animateDice3d(sides, result, function(v1, v2) {
   if (diceHistory.length > 10) diceHistory.pop();
   renderDiceHistory();
   try { _updateDiceHistoryBadge(); } catch (e) {}
-}, { qty: qty });
+}, { qty: qty, mode: mode });
 }
 
 // ============================================================
@@ -493,7 +493,7 @@ function quickRoll(opts) {
     // в try/catch — ошибка потребителя (напр. спасбросок концентрации) не должна
     // ронять отрисовку броска.
     if (typeof opts.onResult === 'function') { try { opts.onResult(comp); } catch (e) {} }
-  }, { qty: qty });
+  }, { qty: qty, mode: mode });
 }
 window.quickRoll = quickRoll;
 
@@ -727,6 +727,17 @@ function _diceDbg() {
   catch (e) { return false; }
 }
 
+// Выравнивает буфер WebGL под видимый размер холста. Размер на экране 0×0 (модалка
+// скрыта) не трогаем. dice-box пересчитывает сцену только по событию resize окна.
+function _fitDiceCanvas(box) {
+  try {
+    var cv = box && box.canvas;
+    if (!cv || !cv.clientWidth || !cv.clientHeight) return;
+    if (cv.width === cv.clientWidth && cv.height === cv.clientHeight) return;
+    window.dispatchEvent(new Event('resize'));
+  } catch (e) {}
+}
+
 function _initDiceBox() {
   if (_diceBoxInstance) {
     // Recovery: если canvas DiceBox был удалён из DOM (напр. прошлый 2D-fallback
@@ -783,18 +794,7 @@ function _initDiceBox() {
     // Если контейнер в момент init всё ещё свёрнут (модалка/оверлей в CSS-переходе)
     // — буфер остаётся 0×0 и кость будет невидима. Повторяем ресайз после
     // завершения переходов (~320мс), когда размеры уже настоящие.
-    try {
-      if (box.canvas && (box.canvas.width === 0 || box.canvas.height === 0)) {
-        setTimeout(function () {
-          try {
-            if (box.canvas && (box.canvas.width === 0 || box.canvas.height === 0)) {
-              window.dispatchEvent(new Event('resize'));
-              if (typeof box.resize === 'function') box.resize();
-            }
-          } catch (e) {}
-        }, 320);
-      }
-    } catch (e) {}
+    setTimeout(function () { _fitDiceCanvas(box); }, 320);
     try { if (_diceDbg()) console.log('[DiceBox] init OK', { buf: (box.canvas ? box.canvas.width + 'x' + box.canvas.height : 'none'), css: (box.canvas ? box.canvas.clientWidth + 'x' + box.canvas.clientHeight : 'none'), theme: _getDiceTheme() }); } catch (e) {}
     // Обработчик потери WebGL-контекста: типичная причина «после N бросков 3D
     // ломается» — драйвер/браузер дропают контекст. Помечаем инстанс на
@@ -952,23 +952,11 @@ function animateDice3d(sides, result, callback, opts) {
       cont.style.alignItems = '';
     }
     if (typeof box.show === 'function') { try { box.show(); } catch(e) {} }
-    // Страховка от 0×0-буфера WebGL: если init случился при ещё не раскрытой модалке,
-    // кость отрисуется в нулевой фреймбуфер = невидима. Форсим ресайз под контейнер.
-    try {
-      if (box.canvas && (box.canvas.width === 0 || box.canvas.height === 0)) {
-        window.dispatchEvent(new Event('resize'));
-        if (typeof box.resize === 'function') { try { box.resize(); } catch (e) {} }
-        // Ресайз мог не примениться (оверлей ещё в transition) — добиваем после него.
-        setTimeout(function () {
-          try {
-            if (box.canvas && (box.canvas.width === 0 || box.canvas.height === 0)) {
-              window.dispatchEvent(new Event('resize'));
-              if (typeof box.resize === 'function') box.resize();
-            }
-          } catch (e) {}
-        }, 320);
-      }
-    } catch (e) {}
+    // Буфер WebGL мог остаться от другого размера арены (0×0 при свёрнутой модалке,
+    // узкий рядом с 2D-костью) — тогда кость невидима или сплющена.
+    _fitDiceCanvas(box);
+    // Ресайз мог не примениться (оверлей ещё в transition) — добиваем после него.
+    setTimeout(function () { _fitDiceCanvas(box); }, 320);
     // DICEFIX-1: промис roll() резолвится результатами ИМЕННО этого броска
     // ([{value, sides, ...}]) — в отличие от box.onRollComplete, который
     // перезаписывался каждым новым броском и терял ранние. Явный clear() перед
@@ -1014,7 +1002,7 @@ function animateDice3d(sides, result, callback, opts) {
         } else { diag.canvas = 'none'; }
       } catch (e) { diag.err = e.message; }
       try { if (_diceDbg()) console.log('[DiceBox] roll resolved', { sides: sides, qty: qty, v1: v1, v2: v2, diag: diag }); } catch (e) {}
-      _applyDiceCritGlow(sides, v1, v2);
+      _applyDiceCritGlow(sides, v1, v2, opts && opts.mode);
       callback(v1, v2, vAll, byGroup);
     }).catch(function(err) {
       // Промис roll() может отвалиться внутри библиотеки (тема не догрузилась,
@@ -1157,7 +1145,7 @@ function animateDice2d(sides, result, callback, opts) {
     if (t < 1) {
       requestAnimationFrame(tick);
     } else {
-      _applyDiceCritGlow(sides, result, result2);
+      _applyDiceCritGlow(sides, result, result2, opts && opts.mode);
       try { callback(result, result2); } catch(e) {}
     }
   }
@@ -1166,8 +1154,13 @@ function animateDice2d(sides, result, callback, opts) {
 window.animateDice2d = animateDice2d;
 
 // DICE2-5: кратковременный glow контейнера кубиков на крит. d20.
-function _applyDiceCritGlow(sides, v1, v2) {
+function _applyDiceCritGlow(sides, v1, v2, mode) {
   if (sides !== 20) return;
+  // преимущество и помеха: исход — по итоговой кости, а не по любой из двух
+  if (typeof v2 === 'number' && (mode === 'adv' || mode === 'dis')) {
+    v1 = mode === 'adv' ? Math.max(v1, v2) : Math.min(v1, v2);
+    v2 = undefined;
+  }
   playDiceSound(_diceSoundKind(sides, v1, v2));
   var el = document.getElementById('dsvg-container');
   if (!el) return;

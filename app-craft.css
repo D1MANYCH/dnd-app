@@ -647,7 +647,6 @@
 #screen-craft .kt-nav .act{display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;padding:0 8px;color:var(--act);font:inherit;font-size:17px;background:none;border:0;cursor:pointer}
 #screen-craft .kt-nav .ico{width:22px;height:22px}
 #screen-craft .kt-nav .t,#screen-craft .kt-nav small{display:none}
-#screen-craft:has(:is(#kt-bk,#kt-st,#kt-env,#kt-nb):not([hidden])) .kt-nav{visibility:hidden}
 #screen-craft .kt-brew{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px 12px;min-width:0}
 #screen-craft .kt-brew .grp{flex-wrap:nowrap}
 #screen-craft .kt .kt-brew #kt-restart{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 4px;color:var(--act);flex:none}
@@ -761,6 +760,9 @@
 #screen-craft .kt #kt-bg .bg-day{margin:0;font-size:17px;text-shadow:0 0 10px var(--bg),0 0 4px var(--bg)}
 #screen-craft .kt #kt-bg .bg-rest{display:grid;justify-items:start;min-height:44px;padding:4px 0;border:0;background:none;text-align:left;font-size:18px;font-weight:600;line-height:1.2;color:var(--act);text-shadow:0 0 10px var(--bg),0 0 4px var(--bg);cursor:pointer}
 #screen-craft .kt #kt-bg .bg-rest:hover{text-decoration:underline;text-underline-offset:4px}
+#screen-craft .kt #kt-bg .bg-lose{flex:1 0 100%;margin:0;font-size:15px;line-height:1.3;color:var(--bad);text-shadow:0 0 10px var(--bg),0 0 4px var(--bg)}
+#screen-craft .kt #kt-bg .bg-lose[hidden]{display:none}
+#screen-craft #kt-nbacts .nb-t em{font-style:normal;color:var(--bad)}
 #screen-craft #kt-bg .bg-rest small{font-size:14px;font-weight:400;color:var(--mute)}
 #screen-craft .kt #kt-bg .bg-note{min-height:1.4em;margin:6px 0 2px;color:var(--nav)}
 #screen-craft #kt-bg .bg-f{display:block;margin-top:4px}
@@ -779,7 +781,7 @@
 #screen-craft #kt-bg .bg-t .tn{position:absolute;top:4px;left:12px;font-size:16px;font-weight:400;color:var(--mute);text-shadow:0 0 6px var(--bg)}
 #screen-craft #kt-bg .bg-t .tnm{font-size:15px;font-weight:600;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;hyphens:auto}
 #screen-craft #kt-bg .bg-t small{font-size:14px;line-height:1.2;white-space:nowrap}
-#screen-craft #kt-bg .bg-t .td{grid-row:4;color:var(--ink);opacity:.85;align-self:end}
+#screen-craft #kt-bg .bg-t .td{white-space:normal;grid-row:4;color:var(--ink);opacity:.85;align-self:end}
 #screen-craft #kt-bg .bg-t .td[data-f="1"]{font-style:italic;opacity:1}
 #screen-craft #kt-bg .bg-t .tm{color:var(--mute)}
 #screen-craft #kt-bg .bg-t[data-f="2"] :is(.ii,.tnm){opacity:.55}
@@ -823,7 +825,7 @@
 #screen-craft .kt #kt-env .tr-go.off{background:var(--band);color:var(--mute)}
 #screen-craft .kt #kt-env .tr-note{margin:6px 0 0;font-size:15px;color:var(--mute)}
 #screen-craft .kt #kt-env .tr-found h4{margin-top:12px}
-#screen-craft .kt-nav .act[aria-current=page]{color:var(--nav)}
+#screen-craft .kt-nav .act[aria-current=page]{color:var(--nav);border-radius:0;background:linear-gradient(currentColor,currentColor) 0 100%/100% 2px no-repeat}
 /* АЛХ-10в: рынок (перенос kotel/rynok.css) — вход «В город» рядом с «В путь», прилавок, торг, продажа, заказ */
 #screen-craft #kt-env .tr-ways{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 #screen-craft #kt-env .tr-ways[hidden]{display:none}
@@ -948,7 +950,7 @@
 #screen-craft #kt-env .tr-opt .lbl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
 #screen-craft #kt-env .tr-opt .seg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:3px;padding:3px;background:var(--band);border-radius:10px}
 #screen-craft #kt-env .tr-opt #kt-envps{grid-template-columns:repeat(4,minmax(0,1fr))}
-#screen-craft #kt-env .tr-opt .seg button{justify-content:center;min-width:0;min-height:40px;padding:6px 4px;border-radius:8px;color:var(--ink);font-size:16px}
+#screen-craft #kt-env .tr-opt .seg button{justify-content:center;padding:6px 4px;border-radius:8px;color:var(--ink);font-size:16px}
 #screen-craft #kt-env .tr-opt .seg button[aria-pressed=true]{background:var(--nav);color:var(--bg)}
 #screen-craft #kt-env .tr-opt .seg button[aria-pressed=true]::before{display:none}
 #screen-craft #kt-env .tr-opt .note{margin:0;padding-top:10px;border-top:1px solid var(--rule)}
@@ -1036,4 +1038,18 @@
  #screen-craft #kt-bgbody::before{opacity:calc(var(--fon)*.6)}
  #screen-craft #kt-env .tr-opt{max-height:calc(calc(100 * var(--kvh)) - 124px);overflow:auto;overscroll-behavior:contain}
  #screen-craft #kt-env .tr-big{aspect-ratio:auto;height:200px}
+}
+
+/* АЛХ-ПТ5 (PT-865, 869, 870): тап-цели, заголовок и подписи на 360–479 px */
+#screen-craft .kt-sec button,#screen-craft #kt-bg .seg button{min-width:44px;justify-content:center}
+#screen-craft #kt-env .tr-opt .seg button{width:100%}
+@media(max-width:879px){#screen-craft #kt-bg .seg button{min-height:44px}}
+@media(max-width:479px){
+ #screen-craft .page-head{gap:8px}
+ #screen-craft .page-head .page-back{margin-right:0}
+ #screen-craft .page-head .page-title{padding-left:0}
+ #screen-craft .page-head .page-title::before{display:none}
+ #screen-craft .kt .kt-brew :is(#kt-zoom,#kt-restart) .ico{display:none}
+ #screen-craft .kt .kt-brew #kt-zoom{white-space:normal;line-height:1.1;text-align:center}
+ #screen-craft .kt .kt-brew #kt-zoom .t{width:min-content}
 }

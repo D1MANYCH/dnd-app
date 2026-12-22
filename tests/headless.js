@@ -1274,6 +1274,19 @@
       return true;
     });
 
+    t("[кубы1] звук исхода при преимуществе и помехе — по итоговой кости", function(){
+      var old = _diceSoundKind, got = [], cases = [[1, 15, "adv", null], [20, 5, "dis", null], [20, 1, "adv", "crit"], [20, 1, "dis", "fail"], [20, undefined, "normal", "crit"]];
+      try {
+        window._diceSoundKind = function(s, a, b) { var k = old(s, a, b); got.push(k); return k; };
+        for (var i = 0; i < cases.length; i++) {
+          _applyDiceCritGlow(20, cases[i][0], cases[i][1], cases[i][2]);
+          if (got.length !== i + 1) return "звук не запрошен";
+          if (got[i] !== cases[i][3]) return cases[i].join() + " → " + got[i];
+        }
+        return true;
+      } finally { window._diceSoundKind = old; }
+    });
+
     t("[rt] миграция v0→12: легаси-Колдун L5 — языки/инструменты/заметки/пакт-ячейки", function(){
       var legacy = {
         id: 9301, name: "Легаси", class: "Колдун", level: 5,

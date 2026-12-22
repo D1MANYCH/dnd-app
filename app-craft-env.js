@@ -224,11 +224,12 @@
       '<div class="tr-road"><div><span class="lbl">Местность</span><span class="seg" id="kt-rdt" role="group" aria-label="Местность"></span></div>' +
       '<div><span class="lbl">Темп</span><span class="seg" id="kt-rdp" role="group" aria-label="Темп"></span></div></div>' +
       grows(p, kn) +
-      '<button type="button" class="tr-go' + (a === null ? " off" : "") + '" data-tr="rest">Долгий отдых<small>' + (a === null ? "быстрым шагом травы не собрать" : "найти травы за день " + ch + "%") + "</small></button>" +
-      '<p class="tr-note">Это отдых персонажа, как в листе: хиты и ячейки вернутся, травы в Сумке постареют на день.</p>' +
+      '<button type="button" class="tr-go' + (a === null ? " off" : "") + '" data-tr="rest">Долгий отдых<small>' + (a === null ? "быстрым шагом травы не собрать" : "шанс найти травы за день — " + ch + "%") + "</small></button>" +
+      '<p class="tr-note">Это отдых персонажа, как в листе: хиты и ячейки вернутся, травы в Сумке постареют на день. ' + restLose() + "</p>" +
+      '<p class="tr-note">Встречи в пути ведёт мастер: автоматического броска нет.</p>' +
       '<details class="tr-more"><summary>Подробнее</summary><dl class="kv"><dt>Сложность</dt><dd>' + craftGatherDc(p, ED()) + " — по местности «" + T.n + "»</dd>" +
       "<dt>Бросок</dt><dd>" + (a === null ? "нет: быстрый темп (DMG 2014 стр. 111)" : "один в день, на долгом отдыхе: к20 " + sg(c.b) + " · " + c.w + (a > 0 ? ", преимущество" : a < 0 ? ", помеха" : "")) + "</dd>" +
-      "<dt>Добыча</dt><dd>вдвое меньше: 1–2 травы; на 5 и больше выше сложности — отборные, на 10 и больше — шанс на редкую</dd><dt>Встречи</dt><dd>их ведёт мастер</dd>" +
+      "<dt>Добыча</dt><dd>вдвое меньше: 1–2 травы; на 5 и больше выше сложности — отборные, на 10 и больше — шанс на редкую</dd>" +
       (R && R.line ? "<dt>День " + (R.d + 1) + "</dt><dd>" + R.line + "</dd>" : "") + "</dl></details></div>";
   }
   function roadSet(on) {
@@ -241,7 +242,7 @@
   function longRest() {
     if (typeof openRestModal !== "function") return;
     try { currentRestType = "long"; } catch (x) { /* нет листа — экран выберет сам */ }
-    openRestModal();
+    openRestModal(typeof openCraftScreen === "function" ? openCraftScreen : null);
   }
 
   // ---------- поиск: час за часом, встреча останавливает (craftSearchRun) ----------
@@ -572,13 +573,13 @@
     if (LSV !== SV()) { LSV = SV(); RUN = null; VIEW = "trail"; KEY = ""; }
     var e = E();
     if (!RUN && e.run && pt(e.run.i)) RUN = e.run;
-    OPEN = true; $("env").hidden = false; inert(true); KEY = "";
+    OPEN = true; $("env").hidden = false; inert(true); C.nav(); KEY = "";
     render();
     $("envback").focus();
   }
   function close() {
     if (!OPEN) return;
-    OPEN = false; $("trset").open = false; $("env").hidden = true; inert(false);
+    OPEN = false; $("trset").open = false; $("env").hidden = true; inert(false); C.nav();
     if (RUN && RUN.done) { RUN = null; VIEW = "trail"; }
     $("envopen").focus();
   }
@@ -613,6 +614,11 @@
   function FT() { return C.ft(); }
   function shown() { var s = C.scr(); return !!s && !s.classList.contains("hidden"); }
   function fr(s) { return craftFresh(s, FT()); }
+  // АЛХ-ПТ4 (PT-849): что пропадёт за долгий отдых
+  function restLose() {
+    var L = craftAgeAhead(SV().inv, 1, FT()).spoiled;
+    return L.length ? "Испортится и будет выброшено: " + L.map(function (x) { return x.nm + " ×" + x.n; }).join(", ") + "." : "";
+  }
   function dn(n) { return n + " " + pl(n, "день", "дня", "дней"); }
   function frLim(s) { var g = craftIngBy(s.nm), T = FT(); return T && g && T[g.cat]; }
   function stTxt(s) {
@@ -632,7 +638,7 @@
   function daysTxt(s) {
     var f = fr(s), t = frLim(s);
     if (f < 0 || f === 2 || s.dry || s.salt > 0 || !t) return "";
-    return (f === 1 ? "вялая, портится через " + (t[1] - s.age + 1) : "вянет через " + (t[0] - s.age + 1)) + " дн.";
+    return (f === 1 ? "вялая, портится через " + (t[1] - s.age + 1) : "вянет через " + (t[0] - s.age + 1)) + " дн.";
   }
   function secOf(s) { var g = craftIngBy(s.nm); return g ? g.s : C.catSec(s.nm); }
   function pass(s) {
@@ -655,6 +661,7 @@
     var s = SV(), all = s.inv.slice().sort(C.byOrd), L = all.filter(pass), tot = all.reduce(function (a, x) { return a + x.n; }, 0), e = E();
     $("bgday").textContent = "День " + (day() + 1) + " · в Сумке " + tot + " " + pl(tot, "предмет", "предмета", "предметов");
     $("bgrs").textContent = e.road ? "В пути: заодно бросок сбора трав" : "Травы постареют на день";
+    var lose = restLose(); $("bglose").textContent = lose ? "За отдых " + lose.charAt(0).toLowerCase() + lose.slice(1) : ""; $("bglose").hidden = !lose;
     seg($("bgsec"), ["a", 0, 1, 2, 3, 4, 5], BF.s, function (v) { return v === "a" ? "все" : CRAFT_SECT[v]; });
     seg($("bgfr"), ["a", "0", "1", "k"], BF.f, function (v) { return { a: "все", "0": "свежие", "1": "вялые", k: "катализаторы" }[v]; });
     $("bgtiles").innerHTML = L.length ? L.map(tile).join("") :
@@ -666,8 +673,8 @@
     var s = C.stOf(BGU);
     if (!s) { closeSheet(); return; }
     var g = craftIngBy(s.nm), f = fr(s), eq = SV().eq || {}, cf = C.catKn(s.nm), herb = g && g.cat === "Т", part = g && g.cat === "С", nx = nextTxt(s);
-    var dryWhy = s.dry ? "Уже сушёная." : f === 2 ? "Испорченную не сушат." : !eq.rack ? "Нужна сушильная рама: «Настройки» → «Оборудование и бонусы»." : "";
-    var canDry = herb && !s.dry && f !== 2, canSalt = part && s.salt == null && f !== 2;
+    var dryWhy = s.dry ? "Уже сушёная." : f === 2 ? "Испорченную не сушат." : f < 0 ? "Сушить незачем: трава не портится." : !eq.rack ? "Нужна сушильная рама: «Настройки» → «Оборудование и бонусы»." : "";
+    var canDry = herb && !s.dry && f >= 0 && f !== 2, canSalt = part && s.salt == null && f !== 2;
     $("bgh").textContent = s.nm;
     var h = (g || C.catImg(s.nm) ? '<span class="bg-pic">' + (g ? C.igImg(g) : C.catImg(s.nm)) + "</span>" : "") + '<dl class="bg-d"><dt>Количество</dt><dd>' + s.n + (g && g.p ? " · " + C.fmt(g.p) + " зм за штуку" : "") + "</dd>";
     if (g) h += "<dt>Ход</dt><dd>" + (C.kP(g.n) ? "сектор «" + CRAFT_SECT[g.s] + "», <span class=\"nw\">шаг " + g.k + "</span>" : "свойство неизвестно — бросьте в котёл") + " · " + (herb ? "трава" : g.cat === "М" ? "минерал" : "часть существа") + "</dd>";
@@ -687,7 +694,7 @@
   function sheetAct(k) {
     var sv = SV(), s = C.stOf(BGU), t = "";
     if (!s) return;
-    if (k === "dry") { s.dry = true; s.sel = false; t = "Засушено: " + s.nm + "."; }
+    if (k === "dry") { if (fr(s) < 0) return; s.dry = true; s.sel = false; t = "Засушено: " + s.nm + "."; }
     else if (k === "salt") { s.salt = CRAFT_SALT_DAYS; t = "Засолено: " + s.nm + "."; }
     else if (k === "throw") { sv.inv = sv.inv.filter(function (x) { return x !== s; }); t = "Выброшено: " + s.nm + " ×" + s.n + "."; }
     else return;
@@ -713,7 +720,7 @@
     if (OPEN) close();
     C.subClose();
     if (BKEY !== SV()) { BKEY = SV(); BF = { s: "a", f: "a" }; BNOTE = ""; }
-    BOPEN = true; $("bg").hidden = false; inert(true, "kt-bg"); $("bgopen").setAttribute("aria-current", "page");
+    BOPEN = true; $("bg").hidden = false; inert(true, "kt-bg"); C.nav();
     bagRender();
     $("bgbody").scrollTop = 0;
     $("bgback").focus();
@@ -721,12 +728,12 @@
   function bagClose(to) {
     if (!BOPEN) return;
     closeSheet();
-    BOPEN = false; $("bg").hidden = true; inert(false, "kt-bg"); $("bgopen").removeAttribute("aria-current");
+    BOPEN = false; $("bg").hidden = true; inert(false, "kt-bg"); C.nav();
     if (to === "env") open(); else $("bgopen").focus();
   }
   function bagMarkup() {
     return '<section id="kt-bg" hidden aria-labelledby="kt-bgh2"><div class="bk-top env-top"><button type="button" id="kt-bgback">‹ Котёл</button><h2 id="kt-bgh2" tabindex="-1">Сумка</h2></div>' +
-      '<div id="kt-bgbody"><div class="bg-head"><p class="bg-day" id="kt-bgday"></p><button type="button" class="bg-rest" id="kt-bgrest">Долгий отдых<small id="kt-bgrs"></small></button></div>' +
+      '<div id="kt-bgbody"><div class="bg-head"><p class="bg-day" id="kt-bgday"></p><button type="button" class="bg-rest" id="kt-bgrest" aria-describedby="kt-bglose">Долгий отдых<small id="kt-bgrs"></small></button><p class="bg-lose" id="kt-bglose" hidden></p></div>' +
       '<p class="bg-note" id="kt-bgnote" aria-live="polite"></p>' +
       '<div class="bg-f"><span class="lbl">Сектор</span><span class="seg" id="kt-bgsec" role="group" aria-label="Сектор"></span></div>' +
       '<div class="bg-f"><span class="lbl">Показать</span><span class="seg" id="kt-bgfr" role="group" aria-label="Показать"></span></div>' +

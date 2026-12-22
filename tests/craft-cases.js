@@ -278,6 +278,23 @@ function craftCases(t, group) {
     return nm === 'Подорожник4,Змеиный яд0,Зверобой2,Сера0' && r.inv[1].salt === 1 ? true : nm;
   });
 
+  t("АЛХ-ПТ4: прогноз порчи совпадает с отдыхом и днями работы, Сумку не меняет", function () {
+    var T = craftFreshTable('n', true), mk = function () { return [{ nm: 'Подорожник', n: 2, age: 7 }, { nm: 'Подорожник', n: 3, age: 3 }, { nm: 'Змеиный яд', n: 1, age: 3, salt: 2 }, { nm: 'Зверобой', n: 1, age: 7, dry: true }, { nm: 'Сера', n: 4, age: 0 }]; };
+    var S = function (L) { return L.map(function (x) { return x.nm + x.n; }).join(); }, inv = mk(), a = craftAgeAhead(inv, 1, T);
+    if (S(a.spoiled) !== 'Подорожник2' || S(a.wilted) !== 'Подорожник3') return JSON.stringify(a);
+    if (JSON.stringify(inv) !== JSON.stringify(mk())) return "Сумка изменилась";
+    if (S(craftAgeAhead(inv, 1, T, { 'Подорожник': 2 }).spoiled) !== '') return "уже в котле";
+    for (var d = 1; d < 12; d++) {
+      var cs = { diff: 'n', day: 0, inv: mk() }, r = craftAdvance(cs, d), p = craftAgeAhead(mk(), d, T);
+      if (p.spoiled.map(function (x) { return x.nm; }).sort().join() !== r.spoiled.slice().sort().join()) return d + " дн.: " + JSON.stringify([p, r]);
+    }
+    return craftAgeAhead(mk(), 5, null).spoiled.length || craftAgeAhead(mk(), 0, T).spoiled.length ? "без порчи" : true;
+  });
+
+  t("АЛХ-ПТ4: знаний наборов 7 в обеих редакциях — число вписано в renderCraftHub", function () {
+    return ['14', '24'].every(function (e) { return craftPotList(e).filter(function (p) { return CRAFT_KNOWN0.indexOf(p.id) >= 0; }).length === 7; }) ? true : "счёт";
+  });
+
   t("АЛХ-9: долгий отдых персонажа — день +1, травы char.craft стареют по сложности, без Сумки ничего", function () {
     var cs = { diff: 'n', day: 2, inv: [{ nm: 'Подорожник', n: 1, age: 7 }, { nm: 'Сера', n: 1, age: 0 }] };
     var r = craftLongRest(cs);

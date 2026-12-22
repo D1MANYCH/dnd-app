@@ -294,8 +294,9 @@ function renderCraftHub() {
   if (c && typeof c === "object") {
     var herbs = 0, rc = 0, k;
     (Array.isArray(c.inv) ? c.inv : []).forEach(function (it) { herbs += Number(it && it.n) || 0; });
-    k = (c.learned || {})[c.ed]; rc = Array.isArray(k) ? k.length : 0;
-    st = [_craftPlural(herbs, "трава", "травы", "трав") + " в Сумке", "день " + ((Number(c.day) || 0) + 1), _craftPlural(rc, "рецепт изучен", "рецепта изучено", "рецептов изучено")];
+    // 7 — знания наборов (CRAFT_KNOWN0, данные котла грузятся лениво): счёт как в Книге
+    k = (c.learned || {})[c.ed]; rc = 7 + (Array.isArray(k) ? k.length : 0);
+    st = [_craftPlural(herbs, "трава", "травы", "трав") + " в Сумке", "день " + ((Number(c.day) || 0) + 1), _craftPlural(rc, "рецепт", "рецепта", "рецептов") + " в Книге"];
   } else st = ["Котёл ещё не разжигали", "стартовый набор трав ждёт в Сумке"];
   box.innerHTML = "<button type=\"button\" class=\"craft-hub-card\" onclick=\"openCraftScreen()\">" +
     "<span class=\"craft-hub-h\">Алхимия</span>" +

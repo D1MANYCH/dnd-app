@@ -3,18 +3,24 @@
 // отображение и управление ХП, кости хитов
 // ============================================================
 
-function openRestModal() {
+// back — куда вернуть после «Готово» (отдых, начатый в алхимии); без него остаёмся на листе
+var _restBack = null;
+function openRestModal(back) {
 if (!currentId) { showToast("Сначала выберите персонажа!", "warn"); return; }
 // ГОТ-9: «Отдых» — вкладка листа, а не экран с «← Назад»
 if (typeof currentScreenName === "function" && currentScreenName() !== "character" && typeof showScreen === "function") showScreen("character");
 showRestMain();
 switchTab("rest", null);
+_restBack = typeof back === "function" ? back : null;
 }
 function closeRestModal() {
+var back = _restBack;
+_restBack = null;
 currentRestType = null;
 hitDiceToSpend = 0;
 hitDiceBySize = {};
 showRestMain();
+if (back) back();
 }
 function showRestMain() {
 const main = $("rest-main-screen");
@@ -29,7 +35,15 @@ const foodBox = $("rest-food-drink");
 const hasExhaustion = !!(char && char.edition !== "2024" && rulesExhaustionLevel(char) > 0);
 if (foodBox) foodBox.checked = true;
 if (foodSection) foodSection.classList.toggle("hidden", !hasExhaustion);
+var rules = $("rest-rules");
+if (rules) rules.textContent = rulesRestNote(char);
 selectRestType(currentRestType || "short");
+}
+// Как часто можно отдыхать: PHB 2014 стр. 186, PHB 2024 стр. 353 и 359
+function rulesRestNote(char) {
+return char && char.edition === "2024"
+  ? "Следующий продолжительный отдых — не\u00a0раньше чем через 16\u00a0часов после прошлого (PHB 2024 стр. 359). Для\u00a0любого отдыха нужен хотя\u00a0бы 1\u00a0хит в\u00a0начале."
+  : "Продолжительный отдых — не\u00a0чаще раза в\u00a024\u00a0часа, нужен хотя\u00a0бы 1\u00a0хит в\u00a0начале (PHB стр. 186). Короткий — без\u00a0ограничений.";
 }
 function showShortRestInfo() { selectRestType("short"); }
 function showLongRestInfo() { selectRestType("long"); }

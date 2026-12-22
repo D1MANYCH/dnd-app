@@ -181,6 +181,18 @@
     var t = bookPlan(p, batchN());
     return !t ? "" : t.herb ? "травы вместо золота: " + daysTxt(t.days) + (batchN() > 1 ? " за ×" + batchN() : "") + " (хоумбрю)" : "по книге " + daysTxt(t.days) + " и " + gp(t.gp) + (batchN() > 1 ? " за ×" + batchN() : "") + " (" + t.src + ")";
   }
+  // АЛХ-ПТ4 (PT-845, 846): что дни работы сделают с Сумкой; lim — сколько названий показать
+  function ageList(L, lim) {
+    var m = lim && L.length > lim ? lim : L.length;
+    return L.slice(0, m).map(function (x) { return x.nm + " ×" + x.n; }).join(", ") + (m < L.length ? " и ещё " + (L.length - m) : "");
+  }
+  function ageLine(p, n, need, lim) {
+    var t = bookPlan(p, n), a = t && t.days ? craftAgeAhead(SV.inv, t.days, FT(), need) : null, x = [];
+    if (!a) return "";
+    if (a.spoiled.length) x.push("испортится " + ageList(a.spoiled, lim));
+    if (a.wilted.length && !(lim && x.length)) x.push("завянет " + ageList(a.wilted, lim));
+    return x.length ? "За " + daysTxt(t.days) + " работы в Сумке " + x.join("; ") : "";
+  }
   function setCoins(ch, nc) {
     ch.coins = ch.coins || {};
     for (var k in nc) { ch.coins[k] = nc[k]; var el = document.getElementById("coin-" + k); if (el) el.value = nc[k]; }
@@ -194,12 +206,12 @@
     nc = craftPayCoins(ch.coins, t.gp);
     if (!nc) return { ok: false, html: '<p class="note">Не хватает золота на работу по книге (' + gp(t.gp) + ") — зелье не доведено.</p>" };
     setCoins(ch, nc);
-    var r = craftAdvance(SV, t.days), x = [];
-    if (r.wilted.length) x.push("завяло: " + r.wilted.join(", "));
-    if (r.spoiled.length) x.push("испортилось: " + r.spoiled.join(", "));
+    var a = craftAgeAhead(SV.inv, t.days, FT()), r = craftAdvance(SV, t.days), x = [];
+    if (a.wilted.length) x.push("завяло " + ageList(a.wilted));
+    if (a.spoiled.length) x.push("испортилось и выброшено " + ageList(a.spoiled));
     saveSV(); renderShelf();
     if (window.AppLog) AppLog.action("craft", p.n + " ×" + n + ": " + t.days + " дн., " + gp(t.gp) + ", день " + (r.day + 1));
-    return { ok: true, html: '<p class="note">' + (t.herb ? "Травы вместо золота (хоумбрю): " + (t.days ? daysTxt(t.days) + " работы" : "готово сразу") + ", золото не списано" : "По книге (" + t.src + "): " + daysTxt(t.days) + " работы, " + gp(t.gp) + " списано с монет") + ". День алхимии — " + (r.day + 1) + (x.length ? "; " + x.join("; ") : "") + (c.length ? ". Разрешено мастером: " + c.join("; ") : "") + ".</p>" };
+    return { ok: true, html: '<p class="note">' + (t.herb ? "Травы вместо золота (хоумбрю): " + (t.days ? daysTxt(t.days) + " работы" : "готово сразу") + ", золото не списано" : "По книге (" + t.src + "): " + daysTxt(t.days) + " работы, " + gp(t.gp) + " списано с монет") + ". День алхимии — " + (r.day + 1) + (x.length ? ". За " + daysTxt(t.days) + " работы травы в Сумке постарели: " + x.join("; ") : "") + (c.length ? ". Разрешено мастером: " + c.join("; ") : "") + ".</p>" };
   }
   function ownAt(c) { var j = Z.own[c]; return j >= 0 && Z.dz[c] <= CRAFT_TIERS[craftBmKey(PC.pb)][2] ? j : -1; }
   function hintCap() { return craftHintCap(SV.diff, PC.mod, PC.exp); }
@@ -619,7 +631,10 @@
       });
     })();
   }
-  function bumpFx(h, cb) {
+  // АЛХ-ПТ4 (PT-853): удар назван в строке состояния до следующего действия
+  var BUMP = null;
+  function bumpFx(h, cb, moved) {
+    BUMP = { b: B, n: B.steps.length, h: "<b>Метка упёрлась в " + (ci(h) < 0 ? "край котла" : "осадок") + "</b>" + (moved ? "" : " и не сдвинулась") };
     FX.flash.push({ h: h, t0: now() });
     var m = TU(P), b = TU(h);
     burst([m[0] * 0.45 + b[0] * 0.55, m[1] * 0.45 + b[1] * 0.55], "#9a8b78", 12, 2.4, "dust");
@@ -677,7 +692,7 @@
       walkCells(cells, function (ok2) {
         if (!ok2 || gen !== GEN) return;
         var fin = function (ok3) { if (!ok3 || gen !== GEN) return; afterAct(); };
-        if (r.stopD >= 0) { var e = cells[cells.length - 1]; bumpFx([e[0] + DIRS[r.stopD][0], e[1] + DIRS[r.stopD][1]], fin); } else fin(true);
+        if (r.stopD >= 0) { var e = cells[cells.length - 1]; bumpFx([e[0] + DIRS[r.stopD][0], e[1] + DIRS[r.stopD][1]], fin, cells.length > 1); } else fin(true);
       });
     });
   }
@@ -971,6 +986,34 @@
     }).join("") + "</div></section>";
     return h || '<p class="note">В этом секторе пусто — травы собирают в Окрестностях.</p>';
   }
+  // АЛХ-ПТ4 (PT-843, 853): прогон нити от метки — какие броски упрутся; туман «Трудного» и неизвестные свойства не выдаём
+  function nbAhead() {
+    var out = { s: [], e: [] }, G = CRAFT_G, S = craftBrewNew(LV, eqNow()), see = isH() ? seeSet() : null, i, k;
+    if (B.done && isH()) return out;
+    if (!B.done) { for (k in B) S[k] = B[k]; S.tr = B.tr.slice(); S.steps = B.steps.slice(); S.herbs = {}; S.used = { still: B.used.still, settle: B.used.settle }; }
+    for (i = 0; i < NQ.length; i++) {
+      var x = NQ[i], from = S.p, hit = null, r;
+      if (x.nm) {
+        var s = kP(x.nm) ? stOf(x.u) : null, g = s && craftStackEff(s, FT());
+        if (!g) break;
+        r = craftBrewAdd(S, g, { mortar: x.m, heat: x.h && SV.eq.heat, sieve: x.s && SV.eq.sieve });
+        if (r.stopD >= 0) hit = G.NB[r.stopD][S.p];
+      } else if (x.a === "помешать") { k = S.lastV; r = craftBrewStir(S); if (!r) break; if (r.bump) hit = G.NB[k][from]; }
+      else if (x.a === "вода") { r = craftBrewWater(S); if (!r) break; if (r.bump) hit = G.TOC[from]; }
+      else if (x.a === "перегнать") { if (!craftBrewStill(S)) break; }
+      else { k = craftAdjStones(S); if (k.length !== 1 || !craftBrewSettle(S, k[0])) break; }
+      if (hit === null) continue;
+      if (hit >= 0 && see && !see[hit]) break;
+      (hit < 0 ? out.e : out.s).push(i + 1);
+    }
+    return out;
+  }
+  function nbWarn() {
+    var a = nbAhead(), x = [];
+    if (a.s.length) x.push("в осадок — " + (a.s.length > 1 ? "шаги " : "шаг ") + a.s.join(", "));
+    if (a.e.length) x.push("в край котла — " + (a.e.length > 1 ? "шаги " : "шаг ") + a.e.join(", "));
+    return x.length ? "Метка упрётся " + x.join("; ") + "." : "";
+  }
   function nbRender(fresh) {
     if (!NBOPEN) { nbBtn(); return; }
     var nb = K("nb"), R = K("nbrope"), ae = document.activeElement, foc = ae && ae.closest && nb.contains(ae) ? ae.closest("[data-nm],[data-x],[data-do]") : null, key = "", T = FT(), i;
@@ -986,11 +1029,11 @@
       return '<li style="left:' + (cx - 40) + "px;top:" + sag(cx).toFixed(1) + 'px"><button type="button" class="nb-h' + (i === fresh ? " new" : "") + (up ? " up" : "") + '" data-x="' + i + '" aria-pressed="' + (i === NBS) + '" aria-label="' + (i + 1) + ": " + t + (mk ? ", " + mk : "") + (wl ? ", вялая" : "") + '" title="' + t + '">' +
         (gg ? igImg(gg) : '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[NBACT[x.a]] + '"/></svg>') + "<small><b>" + (i + 1) + "</b>" + (mk ? " " + mk : gg ? "" : " " + x.a) + "</small></button></li>";
     }).join("") + "</ol></div>";
-    var it = NQ[NBS], bt = function (k, t, o) { return '<button type="button" class="act" data-do="' + k + '"' + (o && o.off ? " disabled" : "") + (o && "on" in o ? ' aria-pressed="' + o.on + '"' : "") + ">" + t + "</button>"; };
-    K("nbacts").innerHTML = it ? '<span class="nb-t">' + (NBS + 1) + ". " + (it.nm || nbCap(it.a)) + (it.u && stOf(it.u) && craftFresh(stOf(it.u), T) === 1 ? " · вялая" : "") + "</span>" +
+    var warn = nbWarn(), it = NQ[NBS], bt = function (k, t, o) { return '<button type="button" class="act" data-do="' + k + '"' + (o && o.off ? " disabled" : "") + (o && "on" in o ? ' aria-pressed="' + o.on + '"' : "") + ">" + t + "</button>"; };
+    K("nbacts").innerHTML = it ? '<span class="nb-t">' + (NBS + 1) + ". " + (it.nm || nbCap(it.a)) + (it.u && stOf(it.u) && craftFresh(stOf(it.u), T) === 1 ? " · вялая" : "") + (warn ? "<br><em>" + warn + "</em>" : "") + "</span>" +
       bt("l", "Раньше", { off: NBS === 0 }) + bt("r", "Позже", { off: NBS === NQ.length - 1 }) +
       (it.nm ? bt("m", "Ступка ×" + fmt(CRAFT_MOV.mortar, 1), { on: !!it.m }) + (SV.eq.heat ? bt("h", "Жар", { on: !!it.h }) : "") + (SV.eq.sieve ? bt("s", "Сито", { on: !!it.s }) : "") : "") + bt("x", "Снять")
-      : '<span class="nb-t">' + (NBNOTE || (NQ.length ? "Коснитесь травы на нити, чтобы её переставить." : "Коснитесь травы — она повиснет на нити.")) + "</span>" +
+      : '<span class="nb-t">' + (warn ? (NBNOTE ? NBNOTE + " " : "") + "<em>" + warn + "</em>" : NBNOTE || (NQ.length ? "Коснитесь травы на нити, чтобы её переставить." : "Коснитесь травы — она повиснет на нити.")) + "</span>" +
       (NQ.length ? bt("st", "+ помешать") + bt("wa", "+ вода") + (SV.eq.still ? bt("di", "+ перегнать") : "") + bt("cl", "Снять всё") : "");
     if (NBS >= 0) nbTo(R, x0 + NBS * 80 + 40 - R.clientWidth / 2);
     var p = nbPast(), pb = K("nbpast"), go = K("nbgo");
@@ -1016,12 +1059,12 @@
     NBOPEN = true; NBS = -1; NBNOTE = "";
     NQ = NQ.filter(function (x) { return !x.nm || !x.u || stOf(x.u); });
     NBNOTE = nbStrip();
-    K("nb").hidden = false; nbInert(true);
+    K("nb").hidden = false; nbInert(true); navMark();
     nbRender(); K("nbback").focus();
   }
   function nbClose() {
     if (!NBOPEN) return;
-    NBOPEN = false; K("nb").hidden = true; nbInert(false);
+    NBOPEN = false; K("nb").hidden = true; nbInert(false); navMark();
     nbBtn(); K("nbopen").focus();
   }
   // ждём, пока котёл освободится: true — можно бросать дальше, false — варка кончилась или сброшена
@@ -1176,7 +1219,7 @@
   function takeRow(s) {
     if (!s.name || s.gone) return "";
     var p = potById(s.id), pn = s.dose === "проба" ? 0 : s.pay || dosesOf(s), t = pn ? bookPlan(p, pn) : null, w = pn ? lockWhy(p, pn) : "";
-    return '<p class="note">' + (t ? "Работа по книге: " + daysTxt(t.days) + (t.gp ? " и " + gp(t.gp) : "") + (pn > 1 ? " за ×" + pn : "") + "." : "") + (w ? ' <span class="off">Нельзя: ' + w + ".</span>" : "") +
+    return '<p class="note">' + (t ? "Работа по книге: " + daysTxt(t.days) + (t.gp ? " и " + gp(t.gp) : "") + (pn > 1 ? " за ×" + pn : "") + "." : "") + (w ? ' <span class="off">Нельзя: ' + w + ".</span>" : pn && ageLine(p, pn) ? " " + ageLine(p, pn) + "." : "") +
       '</p><p><button type="button" class="act" data-p="take"' + (w ? " disabled" : "") + ">" + (t && t.gp ? "Доплатить и забрать" : "В инвентарь") + "</button></p>";
   }
   function renderSheet() {
@@ -1294,14 +1337,14 @@
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
   function qDia(q) { return "◆◆◆".slice(0, q) + "◇◇◇".slice(0, 3 - q); }
   function bkPots() {
-    var b = bookEd(), ids = LIST.filter(potKn), h = '<p class="note bk-l">Знания наборов и опознанные места; строка: кольцо · лучшее качество · число варок. Коснитесь — карточка с составом.</p>', s;
+    var b = bookEd(), ids = LIST.filter(potKn), h = '<p class="note bk-l">Знания наборов и опознанные места; строка: кольцо · лучшее качество · число варок. ◇◇◇ — по карте ещё не сварено. Коснитесь — карточка с составом.</p>', s;
     for (s = 0; s < 6; s++) {
       var L = ids.filter(function (p) { return p.s === s; }).sort(function (a, c) { return a.ring - c.ring; });
       if (!L.length) continue;
       h += '<h3 class="bk-h" style="--c:var(--s' + s + ')">' + SECT[s] + '</h3><ul class="pots">' + L.map(function (p) {
         var e = b[p.id], q = e && e.best ? e.best.q : 0, open = SHOWN === p.id;
         return '<li><button type="button" class="pot bk" data-bk="' + p.id + '" aria-expanded="' + open + '"><b>' + p.n + "</b><small>кольцо " + p.ring +
-          ' · <span class="dia" aria-label="лучшее качество: ' + (q ? QN[q] : "нет") + '">' + qDia(q) + "</span> · варок " + (e ? e.brews : 0) +
+          ' · <span class="dia" aria-label="лучшее качество: ' + (q ? QN[q] : "по карте ещё не сварено") + '">' + qDia(q) + "</span> · варок " + (e ? e.brews : 0) +
           (CRAFT_KNOWN0.indexOf(p.id) >= 0 ? " · знание набора" : "") + "</small></button>" + (open ? bkCard(p, e) : "") + "</li>";
       }).join("") + "</ul>";
     }
@@ -1310,20 +1353,21 @@
   function bkCard(p, e) {
     var best = e && e.best;
     return '<div class="bkc"><p>Место: «' + SECT[p.s] + "», кольцо " + p.ring + " (" + RINGN[p.ring] + "), " + PLN[String(p.pl)] + ".</p>" +
-      "<p>Лучший состав: " + (best ? chips(best.steps) + " — " + QN[best.q].toLowerCase() + ", " + best.acts + " " + plural(best.acts, "действие", "действия", "действий") : "не записан — сварите по карте") + ".</p>" +
+      "<p>Лучший состав: " + (best ? chips(best.steps) + " — " + QN[best.q].toLowerCase() + ", " + best.acts + " " + plural(best.acts, "действие", "действия", "действий") : e && e.brews ? "не записан — без мини-игры выходит «" + QN[1] + "», состав и качество пишет только варка по карте" : "не записан — сварите по карте") + ".</p>" +
       (p.c ? "<p>Катализатор: " + p.c + ".</p>" : "") + bkCost(p) +
       '<label class="bkn">Заметка<textarea data-note="' + p.id + '" rows="2">' + (e && e.note ? esc(e.note) : "") + "</textarea></label>" +
       (BKSAY && BKSAY.id === p.id ? BKSAY.h : "") +
       '<div class="row"><button type="button" class="act" data-brew="' + p.id + '"' + (lockWhy(p) ? " disabled" : "") + ">Варить</button>" + autoBtn(p, e) + "</div></div>";
   }
   function bkCost(p) {
-    var c = condsOf(p), w = lockWhy(p), cl = costLine(p);
-    return (cl ? "<p>" + cl.charAt(0).toUpperCase() + cl.slice(1) + ".</p>" : "") +
+    var c = condsOf(p), w = lockWhy(p), cl = costLine(p), al = w ? "" : ageLine(p, batchN(), SV.set.book ? bookNeed(p) : null);
+    return (cl ? "<p>" + cl.charAt(0).toUpperCase() + cl.slice(1) + ".</p>" : "") + (al ? "<p>" + al + ".</p>" : "") +
       (w ? '<p class="off">Нельзя: ' + w + ".</p>" : c.length ? '<p class="off">Разрешено мастером: ' + c.join("; ") + ".</p>" : "");
   }
   // «По записи» (spec «Сложность»): лёгкий — качество записи, обычный — на ступень ниже лучшего, не ниже «Годного», трудный — нет
   function autoBtn(p, e) {
-    if (!e || !e.best || isH()) return "";
+    if (isH()) return '<small class="off">«По записи» на «Трудном» нет: карта каждую варку новая</small>';
+    if (!e || !e.best) return '<small class="off">«По записи» пока нельзя: нет состава, его даёт варка по карте' + (SV.set.book ? " — выключите «Варка без мини-игры»" : "") + "</small>";
     if (e.best.h) return '<small class="off">состав с «Трудного»: там карта другая, повторить нельзя</small>';
     var lock = (p.c && !catHas(p)) || !!lockWhy(p);
     return '<button type="button" class="act" data-auto="' + p.id + '"' + (lock ? " disabled" : "") + ">По записи · " + QN[craftAutoQ(SV.diff, e.best.q)].toLowerCase() + "</button>" +
@@ -1444,6 +1488,16 @@
   }
   function bkFocus(el) { if (!el) return; try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: "center" }); } catch (x) { el.focus(); } }
   // вкладки в шапке видны всегда: открывая одну, закрыть прочие, иначе прошлая остаётся поверх и под inert
+  // АЛХ-ПТ5 (PT-860): открытый раздел отмечен в шапке, кнопка возврата называет, куда ведёт
+  function navMark() {
+    var sub = !K("nb").hidden, pb = SCR.querySelector(".page-back");
+    ["bk", "st", "env", "bg"].forEach(function (k) {
+      var el = K(k), b = K(k + "open"), on = !!el && !el.hidden;
+      if (on) sub = true;
+      if (b) { if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    });
+    if (pb) pb.textContent = sub ? "← К котлу" : "← Назад";
+  }
   function subClose(keep) {
     if (NBOPEN) nbClose();
     if (BKOPEN && keep !== "bk") bkClose();
@@ -1455,13 +1509,13 @@
     BKOPEN = true; BKSAY = null; KNP = "";
     if (v) KNV = v;
     if (id) SHOWN = id;
-    K("bk").hidden = false; bkInert(true);
+    K("bk").hidden = false; bkInert(true); navMark();
     bkRender(); K("bkbody").scrollTop = 0;
     if (id) bkFocus(K("bkbody").querySelector('[data-bk="' + id + '"]')); else K("bkback").focus();
   }
   function bkClose() {
     if (!BKOPEN) return;
-    BKOPEN = false; BKSAY = null; K("bk").hidden = true; bkInert(false);
+    BKOPEN = false; BKSAY = null; K("bk").hidden = true; bkInert(false); navMark();
     K("bkopen").focus();
   }
   function knBack() { var n = KNP; KNP = ""; bkRender(); bkFocus(K("bkbody").querySelector('[data-herb="' + n + '"]')); }
@@ -1501,7 +1555,8 @@
   function update() {
     if (!built) return;
     B.eq = eqNow();
-    K("status").innerHTML = B.done ? "" : IGMSG && IGMSG.n === B.steps.length ? IGMSG.h : statusText();
+    var bump = BUMP && BUMP.b === B && BUMP.n === B.steps.length ? BUMP.h + "&nbsp;· " : "", age = !B.steps.length && recJ() >= 0 ? ageLine(LIST[recJ()], batchN(), null, 2) : "";
+    K("status").innerHTML = B.done ? "" : bump + (IGMSG && IGMSG.n === B.steps.length ? IGMSG.h : age ? age + "." : statusText());
     var h = K("hand"), left = hintCap() - ST.added,
       hint = left === Infinity ? "пунктир пути — всегда" : hintCap() === 0 ? "пунктира нет — нужна экспертиза" : left > 0 ? "пунктир пути — ещё на " + left + " " + plural(left, "ингредиент", "ингредиента", "ингредиентов") : "пунктир кончился, дальше вслепую",
       g0 = pick >= 0 ? craftIngBy(stOf(PU) ? stOf(PU).nm : "") : null;
@@ -2232,12 +2287,12 @@
     subClose("st");
     if (SHOPEN) closeSheet();
     STOPEN = true; STF = 0; STOLD = null;
-    K("st").hidden = false; stInert(true); K("stbody").scrollTop = 0;
+    K("st").hidden = false; stInert(true); navMark(); K("stbody").scrollTop = 0;
     stRender(); K("sth").focus({ preventScroll: true });
   }
   function stClose() {
     if (!STOPEN) return;
-    STOPEN = false; K("st").hidden = true; stInert(false);
+    STOPEN = false; K("st").hidden = true; stInert(false); navMark();
     MAPK = ""; RIMK = ""; FOGK = ""; syncSettings(); update();
     K("stopen").focus({ preventScroll: true });
   }
@@ -2255,14 +2310,14 @@
     var j = recJ(), p = j >= 0 ? LIST[j] : null, need = p ? bookNeed(p) : {}, miss = p ? craftMissing(SV.inv, need, FT()) : [], ms = {}, fc = K("fc");
     miss.forEach(function (m) { ms[m.nm] = m.have; });
     var noCat = p && p.c && (p.c in ms);
-    var lw = p ? lockWhy(p) : "";
+    var lw = p ? lockWhy(p) : "", al = p && !lw && !miss.length && !B.done ? ageLine(p, batchN(), need) : "";
     b.disabled = !p || miss.length > 0 || B.done || !!SV.broken || !!lw;
     fc.textContent = SV.broken ? "набор алхимика сломан" : lw ? "нельзя по книге" : noCat ? "нет катализатора" : miss.length ? "не хватает трав" : ""; fc.setAttribute("data-q", "1");
     K("rcline").textContent = p ? SECT[p.s] + " · " + RINGN[p.ring] : "";
     st.innerHTML = !p ? "<p>Выберите зелье сверху. Карты нет: варка идёт по книге.</p>" :
       '<p class="st-bn">' + p.n + "</p><p>Выйдет «" + QN[1] + "». " + costLine(p).replace(/^./, function (c) { return c.toUpperCase(); }) + ".</p>" + (lw ? '<p class="no">Нельзя: ' + lw + ".</p>" : "") + "<p>Травы: " +
       Object.keys(need).filter(function (n) { return n !== p.c; }).map(function (n) { return "<span" + (n in ms ? ' class="no"' : "") + ">" + n + " ×" + need[n] + (n in ms ? " (есть " + ms[n] + ")" : "") + "</span>"; }).join(", ") + "</p>" +
-      (p.c ? "<p" + (noCat ? ' class="no"' : "") + ">Катализатор: " + p.c + (noCat ? " — в Сумке нет" : "") + "</p>" : "");
+      (p.c ? "<p" + (noCat ? ' class="no"' : "") + ">Катализатор: " + p.c + (noCat ? " — в Сумке нет" : "") + "</p>" : "") + (al ? "<p>" + al + ".</p>" : "");
   }
   function bookPour() {
     var j = recJ(), p = j >= 0 ? LIST[j] : null;
@@ -2472,7 +2527,7 @@
     igMark("f", nm);
   }
   window.craftCore = {
-    sv: function () { return SV; }, subClose: subClose, ed: function () { return ED; }, ch: curCh, save: saveSV, put: putInv,
+    sv: function () { return SV; }, subClose: subClose, nav: navMark, ed: function () { return ED; }, ch: curCh, save: saveSV, put: putInv,
     pane: function () { return K("pane"); }, scr: function () { return SCR; }, rm: function () { return RM; },
     igImg: igImg, catImg: catImg, kF: kF, kP: kP, catKn: igCatKn, catSec: catSec, byOrd: byOrd, stOf: stOf, ft: FT, plural: plural, fmt: fmt,
     refresh: function () { if (!built) return; if (PU && !stOf(PU)) { PU = ""; pick = -1; } renderShelf(); update(); }

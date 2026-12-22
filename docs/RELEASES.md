@@ -3,37 +3,98 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v6.1.1**.
+Актуальная версия — **v6.2.0**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
+<a id="v6.2.0"></a>
+## v6.2.0 — 23 декабря 2026
+
+✨ Кубы: три новые темы — «Кость», «Обсидиан», «Старая бронза»; звуки броска, крита и провала, переключатель «Звуки кубов» в настройках кубов, по умолчанию выключены. Исправлено: куб больше не сплющен, если первый бросок сделан до загрузки 3D; при преимуществе и помехе подсветка крита и провала считается по итоговой кости. Алхимия: до варки и до отдыха показано, какие травы завянут и испортятся; «Набор» предупреждает, на каком шаге метка упрётся в осадок или край котла; удар о препятствие назван в строке состояния; сваренное зелье сразу видно в «Сумке»; после отдыха из алхимии «Готово» возвращает в алхимию; номер дня везде одинаковый; открытый раздел отмечен в шапке; котёл на телефоне боком помещается на экран, кнопки разделов крупнее. Отдых: для персонажа 2024 показано правило его редакции — следующий продолжительный отдых не раньше чем через 16 часов.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/89c67312...main) · 36 файлов, +5304 −423
+
+<details><summary>Коммиты и файлы</summary>
+
+**Коммиты (5):**
+
+- [`d2fa0dfa`](https://github.com/D1MANYCH/dnd-app/commit/d2fa0dfa) feat(кубы): звуки броска, крита и провала (CC0 Kenney), переключатель в настройках кубов, по умолчанию выключены
+- [`4573811a`](https://github.com/D1MANYCH/dnd-app/commit/4573811a) feat(кубы): темы кубов «Кость», «Обсидиан», «Старая бронза» (текстуры Gemini, цифры из атласа меша)
+- [`7685edcb`](https://github.com/D1MANYCH/dnd-app/commit/7685edcb) fix(кубы): «Кость» бледнее и матовее — на арене не путается с бронзой
+- [`22b713ce`](https://github.com/D1MANYCH/dnd-app/commit/22b713ce) fix(алхимия): АЛХ-ПТ3 — котёл на телефоне боком, зелье сразу в «Сумке», один счёт дней, подпись «Книги»
+- [`eb80d162`](https://github.com/D1MANYCH/dnd-app/commit/eb80d162) fix(алхимия): кнопка выбора рецепта на телефоне нажимается во всю строку
+
+**Файлы (36):**
+
+- `vendor/dice-box/assets/themes/bone/smoothDice.json` +1414 −0
+- `vendor/dice-box/assets/themes/bronze/smoothDice.json` +1414 −0
+- `vendor/dice-box/assets/themes/obsidian/smoothDice.json` +1414 −0
+- `index.html` +263 −241
+- `app-dice.js` +125 −38
+- `sw.js` +108 −34
+- `app-craft.js` +90 −33
+- `docs/map.md` +48 −48
+- `tests/headless.js` +81 −0
+- `app-craft.css` +71 −7
+- `vendor/dice-box/assets/themes/bone/theme.config.json` +50 −0
+- `vendor/dice-box/assets/themes/bronze/theme.config.json` +50 −0
+- `vendor/dice-box/assets/themes/obsidian/theme.config.json` +50 −0
+- `app-craft-env.js` +20 −13
+- `assets/dice-sounds/SOURCES.md` +26 −0
+- `tests/craft-cases.js` +17 −0
+- `app-hp.js` +15 −1
+- `crafting-rules.js` +14 −0
+- `version.js` +11 −3
+- `.claude/launch.json` +7 −0
+- `CHANGELOG.md` +6 −1
+- `app-core.js` +3 −2
+- `style.css` +5 −0
+- `app-inventory.js` +2 −2
+- `assets/dice-sounds/crit.ogg` +0 −0
+- `assets/dice-sounds/fail.ogg` +0 −0
+- `assets/dice-sounds/roll.ogg` +0 −0
+- `vendor/dice-box/assets/themes/bone/diffuse.jpg` +0 −0
+- `vendor/dice-box/assets/themes/bone/normal.jpg` +0 −0
+- `vendor/dice-box/assets/themes/bone/specularity.jpg` +0 −0
+- `vendor/dice-box/assets/themes/bronze/diffuse.jpg` +0 −0
+- `vendor/dice-box/assets/themes/bronze/normal.jpg` +0 −0
+- `vendor/dice-box/assets/themes/bronze/specularity.jpg` +0 −0
+- `vendor/dice-box/assets/themes/obsidian/diffuse.jpg` +0 −0
+- `vendor/dice-box/assets/themes/obsidian/normal.jpg` +0 −0
+- `vendor/dice-box/assets/themes/obsidian/specularity.jpg` +0 −0
+
+</details>
+
 <a id="v6.1.1"></a>
 ## v6.1.1 — 22 декабря 2026
 
 ✨ Книги персонажа снова выбираются в мастере, на шаге «Основа»: при создании — до фиксации основы, в «Изменить» — в любой момент. Раса, класс, подкласс и предыстория из выключенной книги остаются у персонажа, остальное из неё скрыто в списках. Для персонажа 2024 в списке только пакеты хоумбрю его редакции. Подсказки в «Книгах и дополнениях» и в туре «Личности» исправлены.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/1b417e5a...main) · 9 файлов, +293 −78
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/1b417e5a...89c67312) · 11 файлов, +270 −127
 
 <details><summary>Коммиты и файлы</summary>
 
-**Коммиты (1):**
+**Коммиты (2):**
 
 - [`485691fa`](https://github.com/D1MANYCH/dnd-app/commit/485691fa) feat(мастер): выбор книг персонажа на шаге «Основа», при создании и в «Изменить»
+- [`89c67312`](https://github.com/D1MANYCH/dnd-app/commit/89c67312) v6.1.1: feat(мастер): выбор книг персонажа на шаге «Основа», подсказки «Книг и дополнений» и тура «Личности»
 
-**Файлы (9):**
+**Файлы (11):**
 
 - `index.html` +60 −60
-- `tests/headless.js` +112 −0
-- `app-creator.js` +90 −4
+- `docs/RELEASES.md` +70 −41
+- `tests/headless.js` +56 −0
+- `app-creator.js` +45 −2
+- `docs/map.md` +11 −11
 - `sw.js` +8 −8
 - `version.js` +10 −2
 - `CHANGELOG.md` +6 −1
-- `app-settings.js` +2 −2
-- `style.css` +4 −0
 - `app-help.js` +1 −1
+- `app-settings.js` +1 −1
+- `style.css` +2 −0
 
 </details>
 

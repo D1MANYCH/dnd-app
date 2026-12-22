@@ -438,6 +438,20 @@ function craftRest(inv, T) {
   var keep = craftMerge(inv.filter(function (s) { return craftFresh(s, T) !== 2; }), T);
   return { inv: keep, wilted: wilted, spoiled: spoiled };
 }
+// АЛХ-ПТ4: что завянет и что испортится за n дней, Сумка не меняется; need — {имя: число}, что уйдёт в котёл раньше
+function craftAgeAhead(inv, n, T, need) {
+  var L = (inv || []).map(function (s) { var o = {}; for (var k in s) o[k] = s[k]; return o; }), w = [], b = [], k;
+  for (k in need || {}) L = craftTake(L, k, need[k], T).inv;
+  var add = function (A, s) { for (var i = 0; i < A.length; i++) if (A[i].nm === s.nm) { A[i].n += s.n; return; } A.push({ nm: s.nm, n: s.n }); };
+  if (n > 0) L.forEach(function (s) {
+    var f0 = craftFresh(s, T), f1;
+    if (f0 < 0) return;
+    if (!s.dry) s.age += Math.max(0, n - (s.salt > 0 ? s.salt : 0));
+    f1 = craftFresh(s, T);
+    if (f1 === 2) add(b, s); else if (f0 === 0 && f1 === 1) add(w, s);
+  });
+  return { wilted: w, spoiled: b };
+}
 // день Сумки: травы стареют, календарь +1
 function craftDay(cs) {
   var r = craftRest(cs.inv, craftFreshTable(cs.diff, cs.rot !== false));

@@ -13483,6 +13483,11 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
   justify-content: center;
   gap: var(--sp-4);
 }
+/* Холст 3D вне потока: рядом с 2D-костью flex сжимал его, и следующая 3D-кость была сплющена. */
+#dice-modal .dice-arena-col .dice-arena > canvas {
+  position: absolute;
+  inset: 0;
+}
 #dice-modal .dice-arena-col .dice2d-svg {
   flex: 0 0 auto;
   width: min(34vh, 210px);

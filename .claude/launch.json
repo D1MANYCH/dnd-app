@@ -56,6 +56,13 @@
       "runtimeArgs": ["-m", "http.server", "3024"],
       "port": 3024,
       "autoPort": false
+    },
+    {
+      "name": "dnd-app-alt8",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "3025"],
+      "port": 3025,
+      "autoPort": false
     }
   ]
 }

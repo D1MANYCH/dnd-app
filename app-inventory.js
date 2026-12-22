@@ -1585,7 +1585,7 @@ function rollTWFAttack(index) {
       if (diceHistory.length > 10) diceHistory.pop();
       renderDiceHistory();
       rollTWFDamage(index, d.isCrit);
-    }, { qty: qty });
+    }, { qty: qty, mode: mode });
   }, hint);
 }
 
@@ -1709,7 +1709,7 @@ showRollModePopup(function(mode) {
       var token = ++_attackDamageToken;
       setTimeout(function() { if (token === _attackDamageToken) rollWeaponDamage(index); }, 900);
     }
-  }, { qty: qty });
+  }, { qty: qty, mode: mode });
 }, hint);
 }
 var _attackDamageToken = 0;
