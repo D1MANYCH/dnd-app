@@ -465,14 +465,6 @@ function setBooksPreset(which) {
 function _afterBooksChange() {
   _renderBooksScreen();
   _syncBooksSummary();
-  var char = (typeof currentId !== 'undefined' && currentId && typeof getCurrentChar === 'function') ? getCurrentChar() : null;
-  if (!char || typeof renderBooksRow !== 'function') return;
-  updateSubclassOptions();
-  populateRaceSelect(char);
-  safeSet('char-race', char.race);
-  populateBackgroundSelect(char);
-  safeSet('char-background', char.background);
-  renderBooksRow();
 }
 function _syncBooksSummary() {
   var btn = document.getElementById('books-summary-btn');
@@ -791,7 +783,6 @@ function _hbClassRead() {
 function _hbClassAfterSave(char) {
   _hbClassDraft = null;
   _renderHomebrewScreen();
-  if (char && typeof syncClassSelectOptions === 'function' && typeof currentId !== 'undefined' && currentId === char.id) syncClassSelectOptions(char);
   if (typeof calcStats === 'function') calcStats();
   if (typeof updateClassFeatures === 'function') updateClassFeatures();
 }
@@ -961,14 +952,7 @@ function _hbRaceRead() {
 function _hbRaceAfterSave(char) {
   _hbRaceDraft = null;
   _renderHomebrewScreen();
-  if (char && typeof currentId !== 'undefined' && currentId === char.id && typeof populateRaceSelect === 'function') {
-    populateRaceSelect(char);
-    if (typeof safeSet === 'function') {
-      safeSet('char-race', char.race);
-      if (char.stats) ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(function (k) {
-        safeSet('val-' + k, char.stats[k]);
-      });
-    }
+  if (char && typeof currentId !== 'undefined' && currentId === char.id) {
     if (typeof onRaceChange === 'function') onRaceChange();
   }
   if (typeof calcStats === 'function') calcStats();

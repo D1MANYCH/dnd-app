@@ -548,7 +548,6 @@ function renderClassDev() {
   // не уходя с листа; за подробностями строка ведёт в справку.
   var about = $("cd-about");
   if (about) about.innerHTML = _pgSheetAboutRow(char, list);
-  syncClassFieldUI(char);
 }
 
 /** Раскрытие «что это значит» в разделе листа: три величины, которые
@@ -1070,7 +1069,6 @@ function mlApply() {
   if (typeof updateClassFeatures === "function") updateClassFeatures();
   if (typeof renderClassResources === "function") renderClassResources();
   if (typeof calculateAC === "function") calculateAC();
-  if (typeof updateLockButtonState === "function") updateLockButtonState();
   saveToLocal();
   var label = getClassLabel(char) || char.class;
   if (window.AppLog) AppLog.action("character", "раскладка классов: " + label + " (ур. " + char.level + ")");

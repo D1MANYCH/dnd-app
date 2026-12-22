@@ -521,107 +521,7 @@ function confirmExchange() {
   showToast(msg, "success");
   closeCoinExchange();
 }
-// ХБП-10б: классы пакетов в <select> — из таблиц редакции (rulesClassNames); встроенные остаются из разметки.
-// Класс персонажа, которого в таблицах нет (пакет удалён) или чей пакет выключен, остаётся с пометкой.
-function syncClassSelectOptions(char) {
-  var sel = $("char-class");
-  if (!sel || !sel.options) return;
-  var names = rulesClassNames(char), cur = (char ? char.class : sel.value) || "";
-  Array.prototype.slice.call(sel.options).forEach(function(o) {
-    if (o.dataset.pack && o.value !== cur && names.indexOf(o.value) < 0) sel.removeChild(o);
-  });
-  var have = {};
-  Array.prototype.forEach.call(sel.options, function(o) { have[o.value] = o; });
-  names.concat(cur && !have[cur] && names.indexOf(cur) < 0 ? [cur] : []).forEach(function(n) {
-    var o = have[n];
-    if (!o) { o = new Option(n, n); o.dataset.pack = "1"; sel.appendChild(o); have[n] = o; }
-  });
-  Array.prototype.forEach.call(sel.options, function(o) {
-    if (!o.dataset.pack) return;
-    var mark = names.indexOf(o.value) < 0 ? " (пакета нет)" : !classInBooks(o.value, char) ? " (пакет отключён)" : "";
-    o.textContent = o.value + mark;
-  });
-  if (cur && sel.value !== cur && have[cur]) sel.value = cur;
-}
-function updateSubclassOptions() {
-  const classSelect = $("char-class");
-  const subclassSelect = $("char-subclass");
-  if (!classSelect || !subclassSelect) return;
-  syncClassSelectOptions(currentId ? getCurrentChar() : null);
-  var _uch = currentId ? getCurrentChar() : null;
-  const selectedClass = (_uch && _uch.class) || "";
-  const level = Math.max(1, parseInt(_uch && _uch.level, 10) || 1);
-  var _ed = edData(_uch);  // E24-7: классовые таблицы по редакции персонажа
-  // Классы дополнений: в списке только доступные редакции и книгам персонажа
-  Array.prototype.forEach.call(classSelect.options || [], function(o) {
-    if (!_ed.CLASS_SOURCE[o.value]) return;
-    var off = o.value !== selectedClass && !classInBooks(o.value, _uch);
-    o.hidden = off;
-    o.disabled = off;
-  });
-  const unlockLevel = _ed.SUBCLASS_LEVEL[selectedClass] || 3;
 
-  subclassSelect.innerHTML = "";
-  subclassSelect.classList.remove("subclass-locked");
-
-  if (!selectedClass || !_ed.SUBCLASSES[selectedClass]) {
-    subclassSelect.appendChild(new Option("Сначала выберите класс", ""));
-    subclassSelect.disabled = true;
-    updateSubclassRecHint();
-    return;
-  }
-
-  if (level < unlockLevel) {
-    // BUILD-FIX-8: подкласс сохраняется в char.subclass (баннер при level-up на 2/3 ур.).
-    // Раньше этот блок очищал ch.subclass="" — из-за этого билды теряли подкласс на 1 ур.
-    subclassSelect.appendChild(new Option("🔒 Откроется на " + unlockLevel + " уровне", ""));
-    subclassSelect.disabled = true;
-    subclassSelect.classList.add("subclass-locked");
-    updateSubclassRecHint();
-    return;
-  }
-
-  subclassSelect.disabled = false;
-  subclassSelect.appendChild(new Option("Выберите подкласс", ""));
-  _ed.SUBCLASSES[selectedClass].forEach(function(subclass) {
-    // ED-4: подкласс вне книг персонажа скрыт, уже выбранный остаётся с пометкой.
-    var inBooks = subclassInBooks(subclass, _uch);
-    if (!inBooks && !(_uch && _uch.subclass === subclass)) return;
-    // SUB-0: приписка источника в подписи опции (значение = чистое имя подкласса).
-    var src = (typeof subclassSourceShort === "function") ? subclassSourceShort(subclass, _uch) : "";
-    var _scCode = _ed.SUBCLASS_SOURCE[subclass];
-    var offNote = (typeof _scCode === "string" && _scCode.indexOf("HB:") === 0) ? " · пакет отключён" : " · вне выбранных книг";
-    var opt = new Option((src ? subclass + " · " + src : subclass) + (inBooks ? "" : offNote), subclass);
-    var full = (typeof subclassSourceFull === "function") ? subclassSourceFull(subclass, _uch) : "";
-    if (full) opt.title = full;
-    subclassSelect.appendChild(opt);
-  });
-
-  if (currentId) {
-    var char = getCurrentChar();
-    if (char && char.subclass && _ed.SUBCLASSES[selectedClass].indexOf(char.subclass) !== -1) {
-      subclassSelect.value = char.subclass;
-    }
-  }
-  updateSubclassRecHint();
-}
-
-// BUILD-LVL-6: хинт рекомендованного подкласса билда у <select id=char-subclass>.
-// Показывает «💡 совет билда: <подкласс>» (+ «✓ выбран», если уже выбран). Работает и при
-// заблокированном дропдауне (подкласс ещё не открыт по уровню) — игрок видит цель заранее.
-function updateSubclassRecHint() {
-  var el = $("char-subclass-rec");
-  if (!el) return;
-  var char = currentId ? getCurrentChar() : null;
-  var rec = (char && typeof getBuildRecSubclass === "function") ? getBuildRecSubclass(char) : null;
-  if (!rec) { el.style.display = "none"; el.innerHTML = ""; return; }
-  var cur = (subclassOpen(char) && char.subclass || "").trim();
-  var matched = cur && cur === rec;
-  var safe = (typeof escapeHtml === "function") ? escapeHtml(rec) : rec;
-  el.innerHTML = '<span class="rec-badge">' + dndIcoHtml("bulb", 12) + ' совет билда</span> <span class="rec-text">' + safe + '</span>' +
-    (matched ? ' <span class="subclass-rec-ok">✓ выбран</span>' : '');
-  el.style.display = "";
-}
 // Бонусы максимума от черт («Крепкий» — +2 за уровень): сумма за один уровень
 function featHpPerLevel(char) {
 var sum = 0;
@@ -645,9 +545,6 @@ function recalculateHP(resetManual) {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-const hpMaxEl = $("hp-max");
-const hpDiceEl = $("hp-dice");
-const hpDiceAvailableEl = $("hp-dice-available");
 const level = parseInt(char.level, 10) || 1;
 const conMod = getMod(rulesStat(char, "con", parseInt(char.stats.con, 10) || 10));
 const className = char.class || "";
@@ -665,27 +562,17 @@ var featHpBonus = featHpPerLevel(char) * level + featHpFlat(char);
 var manualBase = parseInt(char.combat.hpMaxManual, 10);
 var hpBase = manualBase > 0 ? manualBase : rulesMaxHPBase(hpSrc, conMod);
 const newMaxHP = hpBase + castHpBonus + featHpBonus;
-if (hpMaxEl) hpMaxEl.value = newMaxHP;
-// Also update the visible manual field (only if not actively editing it)
-const hpMaxManualEl = $("hp-max-manual");
-if (hpMaxManualEl && document.activeElement !== hpMaxManualEl) hpMaxManualEl.value = newMaxHP;
 var hdLabel = rulesHitDiceLabel(hpSrc);
 rulesHitDiceSpentBy(hpSrc);
-if (hpDiceEl) hpDiceEl.value = hdLabel;
-if (hpDiceAvailableEl) hpDiceAvailableEl.value = (level - (char.combat.hpDiceSpent || 0)) + "/" + level;
 var oldMaxHP = parseInt(char.combat.hpMax, 10) || 0;
 char.combat.hpMax = newMaxHP;
 char.combat.hpDice = hdLabel;
 // PLAY-1: максимум вырос (ТЕЛ из ASI, черта) — текущие растут на ту же разницу.
-// Пока поле ТЕЛ/уровня в фокусе, промежуточные значения при наборе не в счёт.
-var typing = document.activeElement && ["val-con", "char-level", "hp-max-manual"].indexOf(document.activeElement.id) !== -1;
-if (!typing && oldMaxHP > 0 && newMaxHP > oldMaxHP && char.combat.hpCurrent > 0) {
+if (oldMaxHP > 0 && newMaxHP > oldMaxHP && char.combat.hpCurrent > 0) {
 char.combat.hpCurrent = Math.min(char.combat.hpCurrent + newMaxHP - oldMaxHP, newMaxHP);
-safeSet("hp-current", char.combat.hpCurrent);
 }
 if (char.combat.hpCurrent > newMaxHP) {
 char.combat.hpCurrent = newMaxHP;
-safeSet("hp-current", newMaxHP);
 }
 saveToLocal();
 updateStatusBar();
@@ -731,33 +618,28 @@ function setCharField(id, v) {
   if (el && el !== document.activeElement) { if (typeof v === "boolean") el.checked = v; else el.value = v; }
   return true;
 }
-// Цепочки пересчёта после выбора основы — общие для полей листа и мастера.
-function onLevelInput(v) {
-  setCharField("char-level", v);
-  updateChar(); calcStats(); syncSpellSlotsFromClass(); recalculateHP(); updateSubclassOptions(); updateClassFeatures(); updateLockButtonState();
-}
 function onClassPick(v) {
   var char = currentId ? getCurrentChar() : null, changed = !!char && (char.class || "") !== (v || "");
   setCharField("char-class", v);
   if (changed) _dropForeignSubclass(char, true);
-  updateChar(); updateSubclassOptions(); syncSpellSlotsFromClass(); recalculateHP(); autoSelectProficiencies(); updateClassFeatures(); calculateAC(); updateLockButtonState();
+  updateChar();  syncSpellSlotsFromClass(); recalculateHP(); autoSelectProficiencies(); updateClassFeatures(); calculateAC(); 
   renderClassSkills();
   if (typeof _refreshAccent === "function") _refreshAccent();
 }
 function onSubclassPick(v) {
   setCharField("char-subclass", v);
-  updateChar(); syncSpellSlotsFromClass(); updateClassFeatures(); updateLockButtonState(); updateSubclassRecHint();
+  updateChar(); syncSpellSlotsFromClass(); updateClassFeatures();  
   ["renderLanguages", "renderTools", "renderArmorProf", "renderWeaponProf"].forEach(function(f) { if (typeof window[f] === "function") window[f](); });
   calculateAC();
 }
 function onRacePick(v) {
   setCharField("char-race", v);
-  updateChar(); onRaceChange(); updateLockButtonState();
+  updateChar(); onRaceChange(); 
 }
 function onBackgroundPick(v) {
   var char = currentId ? getCurrentChar() : null, prev = char ? char.background || "" : null;
   setCharField("char-background", v);
-  updateChar(); onBackgroundChange(prev); updateLockButtonState();
+  updateChar(); onBackgroundChange(prev); 
 }
 /** Подкласс уже выбирают: у класса есть подклассы и уровень дорос. */
 function subclassOpen(char) {
@@ -804,7 +686,6 @@ if (!char.classes || char.classes.length === 0) {
 ["race", "gender", "background", "alignment", "deity"].forEach(function(k) { char[k] = char[k] || ""; });
 char.size = char.size || "Средний";
 char.speed = char.speed || "30 фт";
-renderIdentitySummary();
 char.combat.ac = parseInt(char.combat.ac, 10) || 10;
 _armorSet(char, _armorValue(char));
 char.combat.hasShield = !!char.combat.hasShield;
@@ -1134,34 +1015,6 @@ function onRaceChange() {
 // ============================================
 var _raceSelect2014Html = null;
 
-// ED-4: «Дополнения» персонажа — чипы книг; PHB всегда, под замком основы не меняются.
-function renderBooksRow() {
-  var box = $("char-books");
-  var char = currentId ? getCurrentChar() : null;
-  if (!box || !char) return;
-  var locked = !!char.basicLocked;
-  // DOP-3: только книги с контентом и включённые на экране «Книги и дополнения».
-  var codes = booksWithContent().filter(bookGloballyOn);
-  if (typeof packBookCodes === "function") codes = codes.concat(packBookCodes(char));  // ХБП-2
-  // На зафиксированной основе — только подключённые книги, без выключенных.
-  var shown = locked ? codes.filter(function(c) { return charHasBook(char, c); }) : codes;
-  box.innerHTML = shown.map(function(code) {
-    var lbl = SOURCE_LABELS[code] || { short: code, full: code };
-    return '<button type="button" class="book-btn chip' + (charHasBook(char, code) ? ' active' : '') + '"' +
-      (locked ? ' disabled' : '') + ' title="' + escapeHtml(lbl.full) + '" onclick="toggleCharBook(\'' + code + '\')">' +
-      escapeHtml(lbl.short) + '</button>';
-  }).join("");
-  var mob = $("char-books-mob");
-  if (mob) {
-    var on = codes.filter(function(c) { return c !== "PHB" && c !== "PH24" && charHasBook(char, c); });
-    mob.disabled = locked;
-    mob.textContent = locked
-      ? "Книги · " + ["PHB"].concat(on.map(function(c) { return (SOURCE_LABELS[c] || { short: c }).short; })).join(", ")
-      : "Книги · PHB" + (on.length ? " + " + on.length : "") + " →";
-  }
-  var col = box.closest && box.closest(".col");
-  if (col) { col.classList.toggle("basic-field-locked", locked); col.style.display = codes.length ? "" : "none"; }
-}
 // MOB-2: общая шторка коротких меню листа (#mob-sheet; на ≤767 .modal выезжает снизу).
 function openMobSheet(title, html) {
   var t = $("mob-sheet-title"), list = $("mob-sheet-list");
@@ -1176,33 +1029,6 @@ function mobSheetActs(items) {
   return items.map(function(it) {
     return '<button type="button" class="mob-sheet-row list-row" onclick="closeMobSheet();' + it[1] + '">' + escapeHtml(it[0]) + '</button>';
   }).join("");
-}
-function openBooksSheet() {
-  var char = currentId ? getCurrentChar() : null;
-  if (!char || char.basicLocked) return;
-  var codes = booksWithContent().filter(bookGloballyOn).filter(function(c) { return c !== "PHB" && c !== "PH24"; });
-  if (typeof packBookCodes === "function") codes = codes.concat(packBookCodes(char));  // ХБП-2
-  openMobSheet("Книги персонажа", codes.map(function(code) {
-    var lbl = SOURCE_LABELS[code] || { short: code, full: code };
-    return '<label class="mob-sheet-row list-row mob-sheet-check"><input type="checkbox"' + (charHasBook(char, code) ? ' checked' : '') +
-      ' onchange="toggleCharBook(\'' + code + '\')"><span>' + escapeHtml(lbl.full) + '</span></label>';
-  }).join(""));
-}
-function toggleCharBook(code) {
-  var char = currentId ? getCurrentChar() : null;
-  if (!char || char.basicLocked) return;
-  // ХБП-2: пакеты включены по умолчанию — у персонажа хранится список выключенных
-  var key = code.indexOf("HB:") === 0 ? "packsOff" : "books";
-  if (!Array.isArray(char[key])) char[key] = key === "books" ? BOOK_CODES.slice() : [];
-  var i = char[key].indexOf(code);
-  if (i === -1) char[key].push(code); else char[key].splice(i, 1);
-  updateSubclassOptions();
-  populateRaceSelect(char);
-  safeSet("char-race", char.race);
-  populateBackgroundSelect(char);
-  safeSet("char-background", char.background);
-  renderBooksRow();
-  if (typeof updateChar === "function") updateChar();
 }
 
 // Селект расы: для 2024-персонажа — 10 видов из edData(char).RACE_DATA, для 2014 —
@@ -1381,7 +1207,6 @@ function rollRandomName() {
   while (name === prev && guard < 12) { name = build(); guard++; }
   setCharField("char-name", name);
   if (typeof updateChar === "function") updateChar();
-  if (typeof updateLockButtonState === "function") updateLockButtonState();
   if (typeof showToast === "function") showToast("🎲 " + name, "success");
 }
 
@@ -1962,57 +1787,10 @@ function removeRaceFeat(i) {
 // ============================================
 // МАСТЕР СОЗДАНИЯ ПЕРСОНАЖА — фиксация основы
 // ============================================
-var BASIC_FIELD_IDS = ["char-name", "char-class", "char-subclass", "char-race", "char-gender", "char-background", "char-level"];
-
-function applyBasicLockUI() {
-  if (!currentId) return;
-  var char = getCurrentChar();
-  if (!char) return;
-  var banner = $("creation-wizard-banner");
-  var lockedBar = $("basic-locked-bar");
-  var locked = !!char.basicLocked;
-
-  // РД-5 (П-11): после первой фиксации уровень меняется только через «Повысить»
-  var lvlOnce = locked || !!char.basicLockedOnce;
-  BASIC_FIELD_IDS.forEach(function(id) {
-    var el = $(id);
-    if (!el) return;
-    var off = id === "char-level" ? lvlOnce : locked;
-    el.disabled = off;
-    var col = el.closest(".col") || el.closest(".sheet-small-field") || el.parentElement;
-    if (col) col.classList.toggle("basic-field-locked", off);
-  });
-
-  if (banner) banner.style.display = locked ? "none" : "flex";
-  if (lockedBar) lockedBar.style.display = locked ? "flex" : "none";
-  var agRow = $("abilgen-row");
-  if (agRow) agRow.style.display = locked ? "none" : "";
-  renderBooksRow();
-  if (typeof syncClassFieldUI === "function") syncClassFieldUI(char);
-
-  if (!locked) updateLockButtonState();
-  applySheetLockUI();
-  _profOpen = null;
-  renderIdentitySummary();
-  renderProfSummary();
-}
-
 // PLAY2-8 (PT-073/136): редакция выбирается в мастере создания, пока не выбраны класс, раса и предыстория
 function _cwEditionBusy(char) {
   return !!(char.class || char.race || char.background ||
     (char.classes && char.classes.some(function(c) { return c && c.class; })));
-}
-
-function syncCwEdition(char) {
-  var b14 = $("cw-ed-2014"), b24 = $("cw-ed-2024");
-  if (!b14 || !b24 || !char) return;
-  var is24 = char.edition === "2024";
-  var busy = _cwEditionBusy(char);
-  b14.classList.toggle("active", !is24); b14.setAttribute("aria-checked", is24 ? "false" : "true");
-  b24.classList.toggle("active", is24); b24.setAttribute("aria-checked", is24 ? "true" : "false");
-  b14.disabled = busy && is24; b24.disabled = busy && !is24;
-  var tip = busy ? "Редакцию можно сменить, пока не выбраны класс, раса и предыстория" : "";
-  b14.title = tip; b24.title = tip;
 }
 
 function setDraftEdition(ed) {
@@ -2023,15 +1801,6 @@ function setDraftEdition(ed) {
   char.edition = ed;
   saveToLocal();
   loadCharacter(char.id);
-}
-
-function updateLockButtonState() {
-  syncCwEdition(getCurrentChar());
-  var btn = $("cw-lock-btn");
-  var msg = $("cw-validation");
-  var missing = basicMissing(getCurrentChar());
-  if (btn) btn.disabled = missing.length > 0;
-  if (msg) msg.textContent = missing.length > 0 ? "⚠ Не\u00a0заполнено: " + missing.join(", ") : "";
 }
 
 /** Чего не хватает, чтобы зафиксировать основу: имя, класс, раса, предыстория, уровень, открытый подкласс. */
@@ -2059,7 +1828,6 @@ function lockBasicInfo() {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
-  updateLockButtonState();
   if (basicMissing(char).length) return;
   char.basicLocked = true;
   char.basicLockedOnce = true;
@@ -2067,7 +1835,7 @@ function lockBasicInfo() {
   var inPlay = typeof hpHistory !== "undefined" && hpHistory.some(function(e) { return e.charId === currentId; });
   if (!inPlay && !char._wizEdit && char.combat && char.combat.hpMax > 0) char.combat.hpCurrent = char.combat.hpMax;
   saveToLocal();
-  applyBasicLockUI();
+  applySheetLockUI();
   if (typeof updateHPDisplay === "function") updateHPDisplay();
   renderRaceExtras();
   renderBackgroundExtras();
@@ -2086,7 +1854,7 @@ function unlockBasicInfo() {
       char.basicLocked = false;
       char.basicLockedOnce = true;
       saveToLocal();
-      applyBasicLockUI();
+      applySheetLockUI();
       renderRaceExtras();
       renderBackgroundExtras();
       renderClassSkills();
@@ -2103,8 +1871,6 @@ function unlockBasicInfo() {
 // уровня, закрыто, пока char.sheetLocked. Готовый персонаж заперт всегда,
 // открыт он только в мастере (создание и «Изменить»).
 // ============================================
-var SHEET_LOCK_FIELD_IDS = ["val-str", "val-dex", "val-con", "val-int", "val-wis", "val-cha", "hp-max-manual", "combat-speed", "char-size"];
-
 function isSheetLocked(char) {
   if (!char) char = getCurrentChar();
   return !!(char && char.basicLocked && char.sheetLocked);
@@ -2126,19 +1892,10 @@ function applySheetLockUI() {
   var char = getCurrentChar();
   if (!char) return;
   var locked = isSheetLocked(char);
-  ["tab-sheet", "tab-spells", "tab-notes", "tab-inventory", "tab-battle", "weapon-modal"].forEach(function(id) {
+  ["tab-spells", "tab-notes", "tab-inventory", "tab-battle", "weapon-modal"].forEach(function(id) {
     var tab = $(id);
     if (tab) tab.classList.toggle("sheet-locked", locked);
   });
-  SHEET_LOCK_FIELD_IDS.forEach(function(id) {
-    var el = $(id);
-    if (el) el.disabled = locked;
-  });
-  document.querySelectorAll('input[id^="save-prof-"], input[id^="skill-prof-"]').forEach(function(cb) {
-    cb.disabled = locked;
-  });
-  var text = $("basic-locked-text");
-  if (text) text.textContent = locked ? "Лист зафиксирован" : "Основа персонажа зафиксирована";
   // PLAY2-5: кнопки мастерства у оружия зависят от замка
   if (typeof renderWeapons === "function") renderWeapons();
   scheduleCreationTodo();
@@ -2262,137 +2019,32 @@ function sheetTodo(char) {
 var _creationTodoTimer = 0;
 function scheduleCreationTodo() {
   if (_creationTodoTimer) return;
-  _creationTodoTimer = setTimeout(function() { _creationTodoTimer = 0; renderCreationTodo(); }, 0);
-}
-
-function renderCreationTodo() {
-  if (typeof creatorChoicesSync === "function") creatorChoicesSync();
-  if (typeof creatorGearSync === "function") creatorGearSync();
-  var box = $("creation-todo");
-  if (!box) return;
-  var char = currentId ? getCurrentChar() : null;
-  var rows = (char && !isSheetLocked(char)) ? _creationTodo(char) : [];
-  var mob = _isMobSheet();
-  if (!rows.length) { box.style.display = "none"; box.innerHTML = ""; return; }
-  box.innerHTML = '<div class="pg-grp">Осталось выбрать</div><div class="hp-rows">' +
-    rows.map(function(r) { return _pgAttn(r[0], "Выбрать →", r[1]); }).join("") + '</div>';
-  box.style.display = "";
-  // СОЗД-6: на телефоне карточки с незаполненным выбором раскрываются сами (только раскрытие, без сворачивания)
-  if (mob) {
-    var go = rows.map(function(r) { return r[1]; }).join(" ");
-    if (!_idMoreOpen && /race-extras-panel|bg-extras-panel|class-skills-panel/.test(go)) {
-      var idPanel = $("race-extras-panel");
-      if (idPanel && idPanel.closest(".identity-card")) { _idMoreOpen = true; renderIdentitySummary(); }
-    }
-    if (_profOpen !== true && /languages-container|tools-container/.test(go)) { _profOpen = true; renderProfSummary(); }
-  }
+  _creationTodoTimer = setTimeout(function() {
+    _creationTodoTimer = 0;
+    if (typeof creatorChoicesSync === "function") creatorChoicesSync();
+    if (typeof creatorGearSync === "function") creatorGearSync();
+  }, 0);
 }
 
 function creationTodoGo(id) {
   var el = $(id);
-  if (!el) return;
-  // РД-3: цель на другой половине листа — переключаем «Главная» ↔ «Характ.»
-  if (el.closest(".rd-off")) switchTab(el.closest(RD_STATS_BLOCKS) ? "stats" : "sheet");
-  if (el.closest(".identity-card.id-compact")) { _idMoreOpen = true; renderIdentitySummary(); }
-  var prof = el.closest("#prof-card");
-  if (prof && _isMobSheet() && !prof.classList.contains("prof-open")) { _profOpen = true; renderProfSummary(); }
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 // MOB-3: компактный лист на телефоне. После фиксации основы карточка личности —
 // сводка в две строки, поля по «Подробнее»; «Владения» свёрнуты со сводкой в заголовке;
 // расчёт КД — шторка по тапу на 🛡 в шапке. Десктоп не затронут: всё под @media ≤1023.
-var _idMoreOpen = false, _profOpen = null;
 // АУД4-3 (C9): раскрытие панелей выбора не переносится на другого персонажа (зовёт loadCharacter)
-function _creationUiReset() { _pickOpen = {}; _idMoreOpen = false; _profOpen = null; }
+function _creationUiReset() { _pickOpen = {}; }
 function _isMobSheet() { return !!(window.matchMedia && window.matchMedia("(max-width: 1023px)").matches); }
-function renderIdentitySummary() {
-  var el = $("id-summary"), card = el && el.closest(".identity-card");
-  var char = currentId ? getCurrentChar() : null;
-  if (!el || !card || !char) return;
-  var locked = !!char.basicLocked;
-  card.classList.toggle("id-compact", locked && !_idMoreOpen);
-  el.style.display = locked ? "" : "none";
-  el.setAttribute("aria-expanded", _idMoreOpen ? "true" : "false");
-  if (!locked) return;
-  var cls = (char.classes && char.classes.length ? char.classes : [{ class: char.class, level: char.level, subclass: char.subclass }]);
-  var l1 = cls.length > 1
-    ? cls.map(function(c) { return c.class + " " + c.level; }).join("\u00a0·\u00a0") + "\u00a0·\u00a0" + char.level + " ур."
-    : [cls[0].class, cls[0].subclass, char.level + " ур."].filter(Boolean).join("\u00a0·\u00a0");
-  var l2 = [char.race, char.background, char.alignment].filter(Boolean).join("\u00a0·\u00a0");
-  el.innerHTML = '<span class="id-sum-lines"><span class="id-sum-l1">' + escapeHtml(l1) + '</span>' +
-    '<span class="id-sum-l2">' + escapeHtml(l2.replace(/-/g, "\u2011")) + '</span></span>' +
-    '<span class="id-sum-more">' + (_idMoreOpen ? "Свернуть ▴" : "Подробнее ▾") + '</span>';
-  _mobMarkClamp();
-}
-function toggleIdentityMore() {
-  _idMoreOpen = !_idMoreOpen;
-  renderIdentitySummary();
-}
-function renderProfSummary() {
-  var card = $("prof-card"), sum = $("prof-card-sum");
-  if (!card || !sum) return;
-  var char = currentId ? getCurrentChar() : null;
-  var open = _profOpen === null ? !(char && char.basicLocked) : _profOpen;
-  card.classList.toggle("prof-open", open);
-  var head = card.querySelector(".prof-card-head");
-  if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
-  var parts = [["armor-prof-container", "Доспехи"], ["weapon-prof-container", "Оружие"], ["tools-container", "Инстр."], ["languages-container", "Языки"]];
-  sum.textContent = parts.map(function(p) {
-    var box = $(p[0]);
-    var n = box ? box.querySelectorAll('.prof-chip:not([data-source="empty"])').length : 0;
-    return p[1] + " " + n;
-  }).join(" · ") + (open ? " ▴" : " ▾");
-}
-function toggleProfCard() {
-  if (!_isMobSheet()) return;
-  var card = $("prof-card");
-  _profOpen = !(card && card.classList.contains("prof-open"));
-  renderProfSummary();
-}
 function openAcSheet() {
   if (!_isMobSheet()) return;
-  if (isSheetLocked() && window.sheet2AcHtml) {
-    var ch = getCurrentChar();
+  var ch = getCurrentChar();
+  if (ch && window.sheet2AcHtml) {
     openMobSheet("Класс доспеха " + rulesAC(ch).ac, "<div class='s2-box mob-sheet-ac'>" + sheet2AcHtml(ch) + "</div>");
     return;
   }
-  var total = $("ac-total"), f = $("ac-formula"), m = $("ac-modifiers");
-  openMobSheet("Класс доспеха " + (total ? total.textContent : ""),
-    '<div class="mob-sheet-ac"><div class="ac-formula">' + escapeHtml(f ? f.textContent : "") + '</div>' +
-    '<div class="ac-modifiers">' + (m ? m.innerHTML : "") + '</div></div>');
 }
-// О6: тексты расы и предыстории — две строки и «ещё»; тап по панели раскрывает.
-function _mobMarkClamp() {
-  ["race-bonus-display", "background-feature-display"].forEach(function(id) {
-    var bar = $(id);
-    var txt = bar && bar.querySelector(".race-bonus-traits, .bg-feature-text");
-    if (!bar) return;
-    bar.classList.toggle("txt-clamped", !!txt && (bar.classList.contains("txt-open") || txt.scrollHeight > txt.clientHeight + 1));
-  });
-}
-(function() {
-  function init() {
-    if (typeof MutationObserver !== "function") return;
-    ["race-bonus-display", "background-feature-display"].forEach(function(id) {
-      var bar = $(id);
-      if (!bar) return;
-      bar.addEventListener("click", function(e) {
-        if (!_isMobSheet() || !bar.classList.contains("txt-clamped") || (e.target.closest && e.target.closest("button, a, input, select"))) return;
-        bar.classList.toggle("txt-open");
-      });
-      new MutationObserver(function() { requestAnimationFrame(_mobMarkClamp); })
-        .observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-    });
-    var mo = new MutationObserver(function() { renderProfSummary(); });
-    ["armor-prof-container", "weapon-prof-container", "tools-container", "languages-container"].forEach(function(id) {
-      var box = $(id);
-      if (box) mo.observe(box, { childList: true, subtree: true });
-    });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-
 // ============================================
 // ПРЕДЫСТОРИЯ: авто-навыки
 // ============================================

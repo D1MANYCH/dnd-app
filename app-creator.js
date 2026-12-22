@@ -95,7 +95,7 @@ function _crEditSettle(char) {
   _crAgFor = null;
   char.basicLocked = true;
   if (currentId !== char.id) return;
-  applyBasicLockUI();
+  applySheetLockUI();
   // как lockBasicInfo: черта происхождения, навыки и заклинания новой основы выдаются здесь
   renderRaceExtras();
   renderBackgroundExtras();
@@ -298,7 +298,6 @@ function creatorSetName(v) {
   var char = _crChar();
   if (char && char._wizEdit && !v.trim()) return; // пока поле пустое, у готового героя остаётся прежнее имя
   _crSetField("char-name", v);
-  updateLockButtonState();
   _crSyncNext();
 }
 
@@ -630,7 +629,6 @@ function creatorPickBuild(id) {
   var char = _crChar();
   if (!char || typeof _setCharBuildId !== "function") return;
   _setCharBuildId(char, char.buildId === id ? null : id);
-  if (typeof updateSubclassRecHint === "function") updateSubclassRecHint();
   creatorRender();
 }
 

@@ -264,7 +264,6 @@ try {
   if (Array.isArray(characters) && characters.some(function(c){ return c && c.buildId; }) &&
       typeof window !== "undefined" && typeof window.ensureBuilds === "function") {
     window.ensureBuilds().then(function(){
-      if (typeof renderBuildBadge === "function") renderBuildBadge();
     }).catch(function(){});
   }
 } catch (e) {}
@@ -1751,18 +1750,11 @@ safeSet("char-name", char.name);
 safeSet("char-level", char.level);
 safeSet("char-exp", char.exp || 0);
 if ($("char-class")) $("char-class").value = "";
-if (typeof syncClassSelectOptions === "function") syncClassSelectOptions(char);  // ХБП-10б: классы пакетов
 safeSet("char-class", char.class);
-updateSubclassOptions();
 safeSet("char-subclass", savedSubclass);
-if (typeof populateRaceSelect === "function") populateRaceSelect(char); // E24-4: виды 2024 / расы 2014
 safeSet("char-race", char.race);
 safeSet("char-gender", char.gender || "");
-if (typeof populateBackgroundSelect === "function") populateBackgroundSelect(char); // E24-5: предыстории 2024 / 2014
 safeSet("char-background", char.background || "");
-if (typeof renderBooksRow === "function") renderBooksRow();
-if (typeof renderBuildBadge === "function") renderBuildBadge();
-if (typeof renderEditionBadge === "function") renderEditionBadge();
 safeSet("char-alignment", char.alignment || "");
 safeSet("char-deity", char.deity || "");
 safeSet("char-size", char.size || "Средний");
@@ -1837,11 +1829,9 @@ setTimeout(function() {
   if (typeof renderBackgroundExtras === "function") renderBackgroundExtras(); // E24-5: панель предыстории 2024
   if (typeof renderClassSkills === "function") renderClassSkills();
 }, 0);
-// Обновить состояние селектора подкласса (с учётом текущего уровня)
-setTimeout(updateSubclassOptions, 0);
 // Применить блокировку основной информации (мастер создания)
-if (typeof applyBasicLockUI === "function") applyBasicLockUI();
-setTimeout(function() { if (typeof applyBasicLockUI === "function") applyBasicLockUI(); }, 0);
+if (typeof applySheetLockUI === "function") applySheetLockUI();
+setTimeout(function() { if (typeof applySheetLockUI === "function") applySheetLockUI(); }, 0);
 renderWeapons();
 if (typeof renderSavedRolls === "function") renderSavedRolls();
 renderSpellSlots();
@@ -1862,7 +1852,6 @@ renderMyChar();
 renderAllies();
 renderNPCs();
 renderMonsters();
-renderSheetAvatar();
 if (SHEET_FLOW_SCREENS.indexOf(currentScreenName()) < 0 && !(typeof _syncApplying !== "undefined" && _syncApplying)) showScreen("character");
 // Вход в персонажа всегда открывает «Лист персонажа». switchTab()
 // централизованно сбрасывает .active у tab-content, кнопок нижнего

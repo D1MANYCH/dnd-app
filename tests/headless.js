@@ -7743,11 +7743,10 @@
               stats: { str: 10, dex: 10, con: 12, int: 10, wis: 10, cha: 10 }, saves: {}, skills: [], expertiseSkills: [], combat: {},
               spells: { stat: "", slots: {}, slotsUsed: {}, prepared: [] }, customRaces: [packRaceClean({ name: "Ящер", stats: { con: 2 } })] };
             window.characters = [c]; window.currentId = c.id;
-            ["str", "dex", "con", "int", "wis", "cha"].forEach(function(k) { _ensureInput("val-" + k, String(c.stats[k])); });
             var r = charCustomRaceSave(c, Object.assign({}, c.customRaces[0], { stats: { dex: 2 } }), "Ящер");
             if (!r.ok) return "сохранение: " + r.error;
             _hbRaceAfterSave(c);
-            return (c.stats.con === 10 && c.stats.dex === 12 && String(document.getElementById("val-dex").value) === "12") || "характеристики " + JSON.stringify(c.stats);
+            return (c.stats.con === 10 && c.stats.dex === 12) || "характеристики " + JSON.stringify(c.stats);
           });
         } finally { _hbRaceDraft = null; window.characters = savedChars; window.currentId = savedId; }
       });
@@ -12663,9 +12662,9 @@
   });
 
   t("[АУД4-3 C9] раскрытие панелей выбора сбрасывается", function(){
-    _pickOpen = { cls0: true }; _idMoreOpen = true; _profOpen = true;
+    _pickOpen = { cls0: true };
     _creationUiReset();
-    return (!Object.keys(_pickOpen).length && _idMoreOpen === false && _profOpen === null) || "не сброшено";
+    return !Object.keys(_pickOpen).length || "не сброшено";
   });
 
   t("[АУД4-3 C10] «Осталось выбрать» считает навыки класса по синхронизированному выбору", function(){
@@ -13703,7 +13702,7 @@
           updateChar(); onRaceChange();
           var a = dump(c);
           dirty();
-          updateChar(); onRaceChange(); updateSubclassOptions(); calcCoinWeight(); updateLockButtonState();
+          updateChar(); onRaceChange(); calcCoinWeight();
           return diff(a, dump(c)) || true;
         });
       });
@@ -13713,7 +13712,7 @@
         c.level = 5; c.classes = [{ class: "Воин", level: 5, subclass: "Чемпион", hitDie: 10 }]; c.class = "Воин"; c.subclass = "Чемпион";
         onClassPick("Плут");
         if (c.subclass || c.classes[0].subclass) return "остался чужой: " + c.subclass + "/" + c.classes[0].subclass;
-        c.subclass = "Из удалённого пакета"; updateChar(); updateSubclassOptions(); updateChar();
+        c.subclass = "Из удалённого пакета"; updateChar(); updateChar();
         if (c.subclass !== "Из удалённого пакета") return "пересчёт стёр подкласс";
         onClassPick("Воин");
         return c.subclass === "" && c.classes[0].subclass === "" ? true : "после смены класса остался " + c.subclass;

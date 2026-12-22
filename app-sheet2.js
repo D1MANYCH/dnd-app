@@ -628,7 +628,7 @@
   }
   ["showScreen", "calcStats", "updateHPDisplay", "loadCharacter", "loadDeathSaves", "toggleInspiration",
    "applySheetLockUI", "switchTab", "recalculateHP", "calculateAC", "saveToLocal",
-   "renderClassResources", "renderDiceHistory", "calcSpellStats", "renderBackgroundFeature", "renderBooksRow", "renderWeapons", "renderQuickRollStrip", "setConcentration", "endConcentration"].forEach(function (name) {
+   "renderClassResources", "renderDiceHistory", "calcSpellStats", "renderWeapons", "renderQuickRollStrip", "setConcentration", "endConcentration"].forEach(function (name) {
     var orig = window[name];
     if (typeof orig !== "function") return;
     window[name] = function () { var r = orig.apply(this, arguments); schedule(); return r; };

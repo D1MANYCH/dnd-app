@@ -146,7 +146,6 @@ function applyAvatar(src) {
   const preview = $("avatar-modal-preview");
   if (preview) preview.innerHTML = "<img src=\"" + escapeHtml(safeImageSrc(src)) + "\" alt=\"Аватар\">";
   // Обновить аватар в шапке листа
-  renderSheetAvatar();
   // Перерисовать карточку в списке
   renderCharacterList();
   showToast("Аватар сохранён", "success");
@@ -163,7 +162,6 @@ function removeAvatar(event) {
   saveToLocal();
   const preview = $("avatar-modal-preview");
   if (preview) preview.innerHTML = char.class ? ("<span class=\"avatar-modal-placeholder\">" + getClassIcon(char.class) + "</span>") : AVATAR_FALLBACK_IMG;
-  renderSheetAvatar();
   renderCharacterList();
   showToast("Аватар удалён", "info");
 }

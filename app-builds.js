@@ -135,40 +135,11 @@ function renderBuildPicker() {
   }).join("");
 }
 
-// BUILD-6: badge on character screen
-function renderBuildBadge() {
-  var wrap = $("char-build-badge-wrap");
-  var badge = $("char-build-badge");
-  if (!wrap || !badge) return;
-  var char = getCurrentChar();
-  if (!char || !char.buildId) { wrap.style.display = "none"; return; }
-  var b = window.getBuildById && window.getBuildById(char.buildId);
-  if (!b) { wrap.style.display = "none"; return; }
-  // BUILD-DESC-3: badge — кнопка, открывает гайд.
-  badge.textContent = "Билд: " + b.title;
-  badge.title = (b.guide ? "Открыть гайд: " : "") + (b.summary || "") + (b.role ? "  [" + bpRoleLabel(b.role) + "]" : "");
-  wrap.style.display = "";
-}
-
-// E24-0: мелкий бейдж редакции в шапке листа. Показывается ТОЛЬКО для 2024 —
-// 2014 это дефолт, бейдж «2014» был бы шумом.
-function renderEditionBadge() {
-  var badge = $("char-edition-badge");
-  if (!badge) return;
-  var char = (typeof getCurrentChar === 'function') ? getCurrentChar() : null;
-  if (char && char.edition === '2024') {
-    badge.textContent = "2024";
-    badge.style.display = "";
-  } else {
-    badge.style.display = "none";
-  }
-}
-
 // MOB-2: на мобиле значок билда открывает шторку Гайд / План 1–20 / Отвязать.
 function openBuildBadgeMenu() {
   if (window.innerWidth >= 1024 || typeof openMobSheet !== "function") { openBuildGuide(); return; }
-  var badge = $("char-build-badge");
-  openMobSheet(badge ? badge.textContent : "Билд", mobSheetActs([["Гайд", "openBuildGuide()"], ["План 1–20", "openBuildPlan()"], ["Отвязать", "unlinkBuild()"]]));
+  var char = getCurrentChar(), bld = char && char.buildId && window.getBuildById ? window.getBuildById(char.buildId) : null;
+  openMobSheet(bld ? "Билд: " + bld.title : "Билд", mobSheetActs([["Гайд", "openBuildGuide()"], ["План 1–20", "openBuildPlan()"], ["Отвязать", "unlinkBuild()"]]));
 }
 
 function unlinkBuild() {
@@ -185,7 +156,6 @@ function _setCharBuildId(char, id) {
   char.buildId = id;
   char.updatedAt = Date.now();
   saveToLocal();
-  if (getCurrentChar() === char) renderBuildBadge();
 }
 
 // BUILD-6: Escape в пикере — STYLE-8M-2b: пикер стал экраном, клавишу ловит
