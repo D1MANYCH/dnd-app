@@ -407,8 +407,8 @@
     var h = ["<h3>Личность</h3>"];
     h.push("<div class='s2-kv'><b>Раса:</b> " + esc(c.race || "—") + "</div>");
     h.push("<div class='s2-kv'><b>Предыстория:</b> " + esc(c.background || "—") + "</div>");
-    var bf = document.getElementById("background-feature-display");
-    if (bf && bf.style.display !== "none" && bf.innerHTML) h.push("<div class='s2-bgf'>" + bf.innerHTML + "</div>");
+    var bf = backgroundFeatureHtml(c);
+    if (bf) h.push("<div class='s2-bgf'>" + bf + "</div>");
     h.push("<div class='s2-kv'><b>Мировоззрение:</b> " + esc(c.alignment || "—") + "</div>");
     return h.join("");
   }

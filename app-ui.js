@@ -57,7 +57,12 @@ function highlightMatch(text, query) {
  *  достаточно вызвать один раз при загрузке (app-core onload). */
 function renderDeityDatalist() {
   var dl = document.getElementById("deity-datalist");
-  if (!dl || typeof DEITIES_DATA === "undefined") return;
+  if (typeof DEITIES_DATA === "undefined") return;
+  if (!dl) {
+    dl = document.createElement("datalist");
+    dl.id = "deity-datalist";
+    document.body.appendChild(dl);
+  }
   var labels = (typeof DEITY_ALIGN_LABELS !== "undefined") ? DEITY_ALIGN_LABELS : {};
   var html = "";
   DEITIES_DATA.forEach(function(d) {

@@ -13401,7 +13401,7 @@
       window.loadCharacter = function(){};
       saved.load(c.id); // поля листа — из персонажа
       _crRenderHosted();
-      ["char-size", "char-armor"].forEach(function(id) { if (!$(id).options) $(id).options = []; });
+      ["char-size", "char-armor"].forEach(function(id) { if ($(id) && !$(id).options) $(id).options = []; });
       return { char: c, restore: function() {
         characters = window.characters = saved.chars; currentId = window.currentId = saved.id;
         window.saveToLocal = saveToLocal = saved.save; window.showScreen = saved.scr; window.loadCharacter = saved.load;
@@ -13794,6 +13794,53 @@
         loadCharacter(o.id); updateChar(); calcStats(); recalculateHP(); calculateAC();
         return d1 || diff(b, dump(o)) || true;
       });
+    });
+    // страница без разметки старого листа: все id внутри #tab-sheet «не находятся» (ЛИСТ-6 её удалит)
+    function noSheet(fn) {
+      var html = window.__indexHtmlSource || (typeof __indexHtmlSource !== "undefined" ? __indexHtmlSource : "");
+      var a = html.indexOf('id="tab-sheet"'), b = html.indexOf('class="tab-content"', a + 60), gone = {};
+      if (a < 0 || b < 0) return fn();
+      html.slice(a, b).replace(/ id="([^"]+)"/g, function(m, id) { gone[id] = true; });
+      var orig = document.getElementById;
+      document.getElementById = function(id) {
+        return gone[id] || /^(save-item|save-prof|save-bonus|skill-row|skill-prof|skill-bonus|skill-exp|stat-block|val|mod)-/.test(id) ? null : orig.call(document, id);
+      };
+      try { return fn(); } finally { document.getElementById = orig; }
+    }
+    FOUR.forEach(function(v) {
+      t("[лист4] без разметки старого листа пересчёт, правка и мастер дают те же данные (" + v[0] + (v[1] ? ", мультикласс" : "") + ")", function(){
+        var real = window.loadCharacter;
+        function run() {
+          return edit(v[0], v[1], function(c) {
+            c.inventory.armor = [{ name: "Кираса +1", armorBase: "breastplate", acBonus: 1, location: "backpack" }];
+            real(c.id); updateChar(); onArmorChange(); recalculateHP(); calculateAC(); calcStats(); calcSpellStats();
+            var out = [dump(c)];
+            quickHP(-3); sheet2Set("char-exp", "777"); sheet2Temp("6"); setCoinFromSheet("gp", "31"); onManualAC("22"); updateChar(); out.push(dump(c));
+            restoreAutoAC(); editInCreator();
+            creatorSetName("Правка"); creatorSetSpeed("35"); creatorSetSize("Маленький"); creatorSetArmor("inv:Кираса +1"); creatorSetShield("1"); out.push(dump(c));
+            creatorSetHpMax("55"); creatorToggleSave("cha"); creatorToggleSkill("4"); creatorSetAlign("Хаотично-злое"); creatorSetDeity("Тор"); creatorExit(); out.push(dump(c));
+            real(c.id); updateChar(); out.push(dump(c));
+            if (c.name !== "Правка" || c.combat.speed !== "35 фт" || c.combat.armorItem !== "Кираса +1" || c.combat.hpTemp !== 6 || c.coins.gp !== 31 || c.exp !== 777 || c.combat.hpMaxManual !== 55 || c.saves.cha !== true || c.deity !== "Тор") return "правка не записалась " + JSON.stringify([c.name, c.combat, c.coins, c.exp, c.saves, c.deity]);
+            return out;
+          });
+        }
+        var a = run(), b = noSheet(run);
+        if (typeof a === "string" || typeof b === "string") return a + " / " + b;
+        for (var i = 0; i < a.length; i++) { var d = diff(a[i], b[i]); if (d) return "шаг " + i + ": " + d; }
+        return true;
+      });
+    });
+    t("[лист4] списки мастера совпадают со списками разметки, расы 2014 все в группах", function(){
+      var html = typeof __indexHtmlSource !== "undefined" ? __indexHtmlSource : "", c = { edition: "2014", inventory: {}, books: null };
+      function vals(id) {
+        var m = html.match(new RegExp('<select id="' + id + '"[^]*?</select>'));
+        return m ? (m[0].match(/<option value="[^"]+"/g) || []).map(function(s) { return s.slice(15, -1); }).join("|") : null;
+      }
+      var grouped = [].concat.apply([], RACE_GROUPS_2014.map(function(g) { return g[1]; }));
+      if (grouped.slice().sort().join("|") !== Object.keys(RACE_DATA).filter(function(n) { return String(RACE_DATA[n].source || "").indexOf("HB") !== 0; }).sort().join("|")) return "расы";
+      var bad = [["char-race", grouped], ["char-class", _CR_CLASS_ORDER], ["char-background", Object.keys(BACKGROUND_SKILLS).concat(CUSTOM_BACKGROUND_KEY)], ["char-size", _CR_SIZES],
+        ["char-alignment", _CR_ALIGNMENTS], ["char-armor", _crArmorList(c).map(function(o) { return o.value; })]].filter(function(p) { var v = vals(p[0]); return v !== null && v !== p[1].join("|"); });
+      return bad.length ? "расходятся: " + bad.map(function(p) { return p[0]; }).join(", ") : true;
     });
     t("[лист4] выбор доспеха и щита пишет в персонажа, свой КД помнит прежний доспех", function(){
       return edit("2014", false, function(c) {

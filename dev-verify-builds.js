@@ -119,8 +119,7 @@
     checks.push(_check("name", ch.name === b.title, ch.name, b.title));
     checks.push(_check("class", ch.class === b.className, ch.class, b.className));
     checks.push(_check("race (non-empty)", !!ch.race, ch.race, "(non-empty)"));
-    var raceSel = document.getElementById("char-race");
-    var raceOpts = raceSel ? Array.prototype.map.call(raceSel.options, function(o){ return o.value; }) : [];
+    var raceOpts = _crRaceOptions(ch).map(function(o){ return o.value; });
     checks.push(_check("race in <select> options", raceOpts.indexOf(ch.race) >= 0, ch.race, "matches option"));
     checks.push(_check("background (non-empty)", !!ch.background, ch.background, "(non-empty)"));
     checks.push(_check("alignment (non-empty)", !!ch.alignment, ch.alignment, "(non-empty)"));

@@ -70,8 +70,7 @@ function getLanguageChoiceSlots(char) {
 
 function renderLanguages() {
   scheduleCreationTodo();
-  var box = $("languages-container");
-  if (!box) return;
+  var box = panelNode("languages-container");
   if (!currentId) { box.innerHTML = ""; return; }
   var char = getCurrentChar();
   if (!char) { box.innerHTML = ""; return; }
@@ -326,8 +325,7 @@ function buildToolOptionsHtml(slot, alreadyKnown) {
 
 function renderTools() {
   scheduleCreationTodo();
-  var box = $("tools-container");
-  if (!box) return;
+  var box = panelNode("tools-container");
   if (!currentId) { box.innerHTML = ""; return; }
   var char = getCurrentChar();
   if (!char) { box.innerHTML = ""; return; }
@@ -461,8 +459,7 @@ var ARMOR_TYPE_LABELS  = { light:"Лёгкие", medium:"Средние", heavy:
 var WEAPON_TYPE_LABELS = { simple:"Простое", martial:"Воинское" };
 
 function renderArmorProf() {
-  var box = $("armor-prof-container");
-  if (!box) return;
+  var box = panelNode("armor-prof-container");
   if (!currentId) { box.innerHTML = ""; return; }
   var char = getCurrentChar();
   if (!char) { box.innerHTML = ""; return; }
@@ -511,8 +508,7 @@ function renderArmorProf() {
 }
 
 function renderWeaponProf() {
-  var box = $("weapon-prof-container");
-  if (!box) return;
+  var box = panelNode("weapon-prof-container");
   if (!currentId) { box.innerHTML = ""; return; }
   var char = getCurrentChar();
   if (!char) { box.innerHTML = ""; return; }

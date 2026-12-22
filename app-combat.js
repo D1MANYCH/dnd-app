@@ -991,8 +991,8 @@ var CHAR_FIELDS = {
   "char-alignment": function(char, v) { char.alignment = v; },
   "char-deity": function(char, v) { char.deity = v; },
   "char-size": function(char, v) { char.size = v || "Средний"; },
-  "char-speed": function(char, v) { char.speed = v || "30 фт"; },
-  "combat-speed": function(char, v) { char.combat.speed = v || "30 фт"; },
+  "char-speed": function(char, v) { char.speed = v; },
+  "combat-speed": function(char, v) { char.combat.speed = v; },
   "spell-stat": function(char, v) { if (v) char.spells.stat = v; }
 };
 /** Записать значение в текущего персонажа по id поля листа; само поле, если оно есть, показывает записанное. */
@@ -1144,7 +1144,7 @@ char.stats[s] = val;
 const effVal = rulesStat(char, s, val);
 const mod = getMod(effVal);
 const modEl = $("mod-" + s);
-if (modEl) { modEl.innerText = formatMod(mod); modEl.title = effVal !== val ? "С предметами: " + effVal : ""; }
+if (modEl) { modEl.innerText = formatMod(mod); modEl.title = effVal !== val ? "С предметами: " + effVal : ""; }
 });
 var initBonus = getInitiativeMod(char, level);
 const initEl = $("combat-init");
@@ -1705,10 +1705,11 @@ function _setExtrasHtml(panel, html) {
   for (var i = 0; i < btns.length; i++) if (btns[i].getAttribute("onclick") === key) { btns[i].focus(); return; }
 }
 
+/** Панель выборов. Её рендер ещё и приводит в порядок данные персонажа, поэтому без места на странице он работает вхолостую, а не пропускается. */
+function panelNode(id) { return $(id) || document.createElement("div"); }
 function renderRaceExtras() {
   scheduleCreationTodo();
-  var panel = $("race-extras-panel");
-  if (!panel) return;
+  var panel = panelNode("race-extras-panel");
   if (!currentId) { panel.style.display = "none"; return; }
   var char = getCurrentChar();
   if (!char) { panel.style.display = "none"; return; }
@@ -2119,8 +2120,7 @@ function _classSkillSync(char) {
 
 function renderClassSkills() {
   scheduleCreationTodo();
-  var panel = $("class-skills-panel");
-  if (!panel) return;
+  var panel = panelNode("class-skills-panel");
   var char = currentId && getCurrentChar();
   if (!char) { panel.style.display = "none"; return; }
   var list = char.basicLocked ? _classSkillSync(char) : _classSkillList(char);
@@ -2762,16 +2762,14 @@ function _bgCheckSkills(skillList) {
 
 // FIN-4: панель «умение предыстории» под селектом (образец — race-bonus-display).
 // Читает BACKGROUND_SKILLS[bg].feature; вызывается из onBackgroundChange и loadCharacter.
-function renderBackgroundFeature() {
-  var el = $("background-feature-display");
-  if (!el) return;
-  var char = currentId ? getCurrentChar() : null;
+/** Строка под предысторией: умение (2014) или характеристики, черта и снаряжение (2024); пусто, если сказать нечего. */
+function backgroundFeatureHtml(char) {
   var bg = (char && char.background) || "";
   var data = (typeof getBackgroundDef === "function") ? getBackgroundDef(char, bg)
     : ((typeof BACKGROUND_SKILLS !== "undefined") && BACKGROUND_SKILLS[bg]);
   // E24-5: у предыстории 2024 нет умения — строка показывает характеристики, черту и снаряжение
   if (char && char.edition === "2024") {
-    if (!data) { el.style.display = "none"; el.innerHTML = ""; return; }
+    if (!data) return "";
     var parts = [];
     if (data.custom) parts.push("своя: 3 характеристики, 2 навыка и\u00a0черта происхождения на\u00a0выбор");
     else {
@@ -2780,24 +2778,23 @@ function renderBackgroundFeature() {
       if (fdef) parts.push("черта: " + fdef.name + (data.featOpt ? " (" + data.featOpt + ")" : ""));
       if (data.desc) parts.push(data.desc);
     }
-    el.innerHTML =
-      '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' ' + escapeHtml(bg) + '</span>' +
+    return '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' ' + escapeHtml(bg) + '</span>' +
       '<span class="bg-feature-text">' + escapeHtml(parts.join(" · ")) + '</span>';
-    el.style.display = "flex";
-    return;
   }
   var feat = data && data.feature;
   if (data && data.custom && !feat) {
-    el.innerHTML = '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' Своя предыстория</span>' +
+    return '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' Своя предыстория</span>' +
       '<span class="bg-feature-text">умение любой предыстории, 2 навыка, инструменты и\u00a0языки — в\u00a0сумме не\u00a0больше двух</span>';
-    el.style.display = "flex";
-    return;
   }
-  if (!feat || !feat.name) { el.style.display = "none"; el.innerHTML = ""; return; }
-  el.innerHTML =
-    '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' ' + escapeHtml(feat.name) + '</span>' +
+  if (!feat || !feat.name) return "";
+  return '<span class="bg-feature-label">' + dndIcoHtml("scroll", 13) + ' ' + escapeHtml(feat.name) + '</span>' +
     '<span class="bg-feature-text">' + escapeHtml(feat.desc || "") + '</span>';
-  el.style.display = "flex";
+}
+function renderBackgroundFeature() {
+  var el = $("background-feature-display");
+  if (!el) return;
+  el.innerHTML = backgroundFeatureHtml(currentId ? getCurrentChar() : null);
+  el.style.display = el.innerHTML ? "flex" : "none";
 }
 
 // ============================================
@@ -3167,8 +3164,7 @@ function giveBackgroundEquipment(variant) {
 // (как видовые выборы), правки — пока лист не зафиксирован.
 function renderBackgroundExtras() {
   scheduleCreationTodo();
-  var panel = $("bg-extras-panel");
-  if (!panel) return;
+  var panel = panelNode("bg-extras-panel");
   var char = currentId ? getCurrentChar() : null;
   if (char && char.edition !== "2024" && char.basicLocked && char.background === CUSTOM_BACKGROUND_KEY) {
     _setExtrasHtml(panel, _renderBgCustom14(char));
@@ -3290,6 +3286,18 @@ function _armorSet(char, v) {
   char.combat.armorItem = ok ? nm : "";
 }
 
+/** Доспехи из инвентаря с известной основой: [{ name, ac }]. */
+function _armorInvOptions(char) {
+  var seen = {};
+  return ((char.inventory && char.inventory.armor) || []).map(function(it) {
+    if (!it || seen[it.name]) return null;
+    var a = rulesItemArmor(it);
+    var p = a.base && a.base !== "shield" ? ARMOR_PRESETS.find(function(x) { return x.id === a.base; }) : null;
+    if (!p) return null;
+    seen[it.name] = true;
+    return { name: it.name, ac: p.baseAC + a.bonus };
+  }).filter(Boolean);
+}
 // Селект брони на листе: пресеты + группа «Из инвентаря» (доспехи с известной основой).
 function renderArmorSelect(char) {
   var c = char.combat || {};
@@ -3300,15 +3308,7 @@ function renderArmorSelect(char) {
   if (!sel || !sel.querySelector || typeof ARMOR_PRESETS === "undefined") { safeSet("char-armor", c.armorId || "none"); return; }
   var old = sel.querySelector("optgroup[data-inv]");
   if (old) old.remove();
-  var seen = {};
-  var opts = ((char.inventory && char.inventory.armor) || []).map(function(it) {
-    if (!it || seen[it.name]) return null;
-    var a = rulesItemArmor(it);
-    var p = a.base && a.base !== "shield" ? ARMOR_PRESETS.find(function(x) { return x.id === a.base; }) : null;
-    if (!p) return null;
-    seen[it.name] = true;
-    return { name: it.name, ac: p.baseAC + a.bonus };
-  }).filter(Boolean);
+  var opts = _armorInvOptions(char);
   if (opts.length) {
     var og = document.createElement("optgroup");
     og.label = "Из\u00a0инвентаря";

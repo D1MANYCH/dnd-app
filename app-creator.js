@@ -340,16 +340,55 @@ function _crCard(value, name, meta, desc, onclick, cls) {
     '</button>';
 }
 
-function _crSelectOptions(id) {
-  var sel = $(id);
-  var out = [];
-  if (!sel) return out;
-  Array.prototype.forEach.call(sel.options, function(o) {
-    if (!o.value) return;
-    var g = o.parentNode && o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : "";
-    out.push({ value: o.value, text: o.textContent, group: g.replace(/^[^A-Za-zА-Яа-яЁё]+/, "") });
+// Списки выбора — из таблиц редакции: [{ value, text, group }].
+var _CR_CLASS_ORDER = ["Волшебник", "Чародей", "Колдун", "Друид", "Жрец", "Бард", "Паладин", "Следопыт", "Воин", "Монах", "Плут", "Варвар", "Изобретатель"];
+var _CR_SIZES = ["Маленький", "Средний", "Большой"];
+var _CR_ALIGNMENTS = ["Законно-доброе", "Нейтрально-доброе", "Хаотично-доброе", "Законно-нейтральное", "Истинно-нейтральное",
+  "Хаотично-нейтральное", "Законно-злое", "Нейтрально-злое", "Хаотично-злое"];
+var _CR_ARMOR_GROUPS = { light: "Лёгкий доспех", medium: "Средний доспех", heavy: "Тяжёлый доспех" };
+
+// Раса вне книг персонажа скрыта, уже выбранная остаётся.
+function _crRaceOptions(char) {
+  var tbl = edData(char).RACE_DATA || {}, out = [], packs = _packRaceOptions(char, tbl).map(function(x) { return x.name; });
+  if (char.edition === "2024") {
+    Object.keys(tbl).concat(char.race && !(char.race in tbl) ? [char.race] : []).forEach(function(name) {
+      var src = tbl[name] && tbl[name].source;
+      if (typeof src === "string" && src.indexOf("HB:") === 0 && packs.indexOf(name) === -1) return;
+      out.push({ value: name, group: "" });
+    });
+    return out;
+  }
+  RACE_GROUPS_2014.forEach(function(g) {
+    g[1].forEach(function(name) {
+      if (name === char.race || charHasBook(char, RACE_DATA[name].source)) out.push({ value: name, group: g[0] });
+    });
   });
-  return out;
+  return out.concat(packs.map(function(name) { return { value: name, group: "Хоумбрю" }; }));
+}
+
+function _crClassOptions(char) {
+  var names = rulesClassNames(char);
+  return _CR_CLASS_ORDER.concat(names.concat(char.class || []).filter(function(n, i, a) { return _CR_CLASS_ORDER.indexOf(n) === -1 && a.indexOf(n) === i; }));
+}
+
+function _crSubclassOptions(char) {
+  return (edData(char).SUBCLASSES[char.class] || []).filter(function(n) { return n === char.subclass || subclassInBooks(n, char); });
+}
+
+function _crBgOptions(char) {
+  var tbl = edData(char).BACKGROUND_SKILLS || {};
+  return Object.keys(tbl).filter(function(n) {
+    return char.edition === "2024" || n === char.background || charHasBook(char, tbl[n].source);
+  }).concat(CUSTOM_BACKGROUND_KEY);
+}
+
+function _crArmorList(char) {
+  var out = ARMOR_PRESETS.map(function(p) {
+    return { value: p.id, group: _CR_ARMOR_GROUPS[p.type] || "",
+      text: p.id === "none" ? "Без\u00a0доспехов" : p.name + " (КД " + p.baseAC + (p.strReq ? ", СИЛ " + p.strReq : "") + ")" };
+  });
+  _armorInvOptions(char).forEach(function(o) { out.push({ value: "inv:" + o.name, group: "Из\u00a0инвентаря", text: o.name + " (КД " + o.ac + ")" }); });
+  return out.concat({ value: "custom", group: "", text: "Вручную" });
 }
 
 // ── Шаг 2: раса ─────────────────────────────────
@@ -397,7 +436,7 @@ function _crRenderRaceList(char) {
   var html = "", group = null;
   // PLAY5-6б (PT-600): группы сворачиваются; без поиска открыта только группа выбранной расы
   var close = function() { return group ? '</div></details>' : '</div>'; };
-  var opts = _crSelectOptions("char-race");
+  var opts = _crRaceOptions(char);
   opts.forEach(function(o) {
     var data = _crRaceData(char, o.value);
     if (q && (o.value + " " + o.group + " " + _crRaceDesc(data)).toLowerCase().indexOf(q) === -1) return;
@@ -529,14 +568,11 @@ function _crRenderClass(char) {
       }).join("") + '</div>' + _crMcRow(char);
   }
   var html = '<p class="cr-hint">Класс задаёт хиты, владения, спасброски и&nbsp;то, чем герой занят в&nbsp;бою.</p><div class="cr-cards">';
-  var opts = _crSelectOptions("char-class"), seen = {};
-  opts.forEach(function(o) { seen[o.value] = true; });
-  rulesClassNames(char).forEach(function(c) { if (!seen[c]) opts.push({ value: c, text: c }); });  // ХБП-10б: классы пакетов
-  opts.forEach(function(o) {
-    if (!classInBooks(o.value, char) && o.value !== char.class) return;
-    var src = edData(char).CLASS_SOURCE[o.value], lbl = src && src.indexOf("HB:") === 0 && SOURCE_LABELS[src];
-    html += _crCard(o.value, o.value, _crClassMeta(char, o.value), _CR_CLASS_BLURB[o.value] || (lbl ? lbl.full : ""), "creatorPickClass",
-      o.value === char.class ? "selected" : "");
+  _crClassOptions(char).forEach(function(c) {
+    if (!classInBooks(c, char) && c !== char.class) return;
+    var src = edData(char).CLASS_SOURCE[c], lbl = src && src.indexOf("HB:") === 0 && SOURCE_LABELS[src];
+    html += _crCard(c, c, _crClassMeta(char, c), _CR_CLASS_BLURB[c] || (lbl ? lbl.full : ""), "creatorPickClass",
+      c === char.class ? "selected" : "");
   });
   html += '</div>';
   if (!char.class) return html;
@@ -549,9 +585,9 @@ function _crRenderClass(char) {
   html += '<div class="cr-group-title">Подкласс</div>';
   if (_crSubclassOpen()) {
     html += '<div class="cr-cards">';
-    _crSelectOptions("char-subclass").forEach(function(o) {
-      var cls = (o.value === char.subclass ? "selected" : "") + (o.value === rec ? " is-rec" : "");
-      html += _crCard(o.value, o.value, o.value === rec ? '<span class="cr-rec">совет билда</span>' : "", "", "creatorPickSubclass", cls);
+    _crSubclassOptions(char).forEach(function(n) {
+      var cls = (n === char.subclass ? "selected" : "") + (n === rec ? " is-rec" : "");
+      html += _crCard(n, n, n === rec ? '<span class="cr-rec">совет билда</span>' : "", "", "creatorPickSubclass", cls);
     });
     html += '</div>';
   } else {
@@ -647,9 +683,9 @@ function _crRenderBg(char) {
     if (!is24 || def.custom || def.skillChoice) html += '<p class="cr-hint">Навыки, инструменты и&nbsp;языки на&nbsp;выбор — на&nbsp;шаге «Выборы».</p>';
   }
   html += '<div class="cr-cards">';
-  _crSelectOptions("char-background").forEach(function(o) {
-    var title = o.value === CUSTOM_BACKGROUND_KEY ? "Своя предыстория" : o.value;
-    html += _crCard(o.value, title, _crBgMeta(char, o.value), "", "creatorPickBg", o.value === char.background ? "selected" : "");
+  _crBgOptions(char).forEach(function(n) {
+    var title = n === CUSTOM_BACKGROUND_KEY ? "Своя предыстория" : n;
+    html += _crCard(n, title, _crBgMeta(char, n), "", "creatorPickBg", n === char.background ? "selected" : "");
   });
   return html + '</div>';
 }
@@ -785,8 +821,14 @@ function _crAfterChoices() {
 function _crMountStep(step) {
   _crHostedOn(step).forEach(function(h) {
     var el = $(h[0]), host = document.querySelector('[data-cr-host="' + h[0] + '"]');
-    if (!el || !host) return;
-    _crMount(el, host);
+    if (!host) return;
+    if (el) _crMount(el, host);
+    else {
+      el = document.createElement("div");
+      el.id = h[0];
+      el.className = /-container$/.test(h[0]) ? "prof-categorized-body" : "race-extras-panel";
+      host.appendChild(el);
+    }
     if (typeof window[h[2]] === "function") window[h[2]]();
   });
 }
@@ -1192,7 +1234,7 @@ function _crRenderTune(char) {
   var cm = char.combat || {};
   var race = _crRaceData(char, char.race);
   var raceSpeed = race ? _speciesEffective(char, race).speed : 0;
-  var sizes = _crSelectOptions("char-size").map(function(o) { return [o.value, o.text]; });
+  var sizes = _CR_SIZES.map(function(s) { return [s, s]; });
   var fixedSize = char.edition === "2024" && race && typeof race.size === "string" ? race.size : "";
   var html = '<div class="cr-group-title">Хиты и&nbsp;движение</div>' +
     _crNumField("cr-hpmax", "Максимум хитов", cm.hpMax || 1, "creatorSetHpMax", _crHpNote(char)) +
@@ -1200,7 +1242,7 @@ function _crRenderTune(char) {
     _crSeg("Размер", sizes, char.size || "Средний", "creatorSetSize") +
     (fixedSize && fixedSize !== char.size ? '<p class="cr-hint">У&nbsp;вида — ' + escapeHtml(fixedSize.toLowerCase()) + '.</p>' : "") +
     '<div class="cr-group-title">Доспех</div><div class="cr-field"><select id="cr-armor" class="field" aria-label="Надетый доспех" onchange="creatorSetArmor(this.value)">' +
-      _crArmorOptions() + '</select></div>' +
+      _crArmorOptions(char) + '</select></div>' +
     _crSeg("Щит", [["", "Нет"], ["1", "Есть"]], cm.hasShield ? "1" : "", "creatorSetShield") +
     _crNumField("cr-ac", "Класс доспеха", cm.ac || 10, "creatorSetAc", '<div class="cr-hint">Своё число отключит расчёт по&nbsp;доспеху. Чтобы вернуть его, выберите доспех или&nbsp;«Без&nbsp;доспехов».</div>');
 
@@ -1226,11 +1268,11 @@ function _crAfterTune() {
   if (char && sel) sel.value = _armorValue(char);
 }
 
-function _crArmorOptions() {
+function _crArmorOptions(char) {
   var html = "", group = "";
-  _crSelectOptions("char-armor").forEach(function(o) {
+  _crArmorList(char).forEach(function(o) {
     if (o.group !== group) { html += (group ? "</optgroup>" : "") + (o.group ? '<optgroup label="' + escapeHtml(o.group) + '">' : ""); group = o.group; }
-    html += '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.text.replace(/^[^A-Za-zА-Яа-яЁё]+/, "")) + '</option>';
+    html += '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.text) + '</option>';
   });
   return html + (group ? "</optgroup>" : "");
 }
@@ -1294,7 +1336,7 @@ function _crRenderPersona(char) {
   var secs = (char.notesV2 && char.notesV2.sections) || {};
   var html = '<p class="cr-hint">Шаг необязательный: всё правится позже на&nbsp;листе и&nbsp;во&nbsp;вкладке «Предыстория». Генератор подберёт тексты по&nbsp;расе, классу и&nbsp;предыстории.</p>' +
     '<div class="cr-group-title">Мировоззрение</div><div class="race-extras-row cr-chips">' +
-    _crSelectOptions("char-alignment").map(function(o) { return _crChip(o.value, escapeHtml(o.text), char.alignment === o.value, "creatorSetAlign"); }).join("") + '</div>' +
+    _CR_ALIGNMENTS.map(function(a) { return _crChip(a, a, char.alignment === a, "creatorSetAlign"); }).join("") + '</div>' +
     '<div class="cr-field"><label for="cr-deity">Божество</label>' +
       '<input type="text" id="cr-deity" class="field" list="deity-datalist" autocomplete="off" placeholder="Необязательно — например, Мистра" value="' + escapeHtml(char.deity || "") + '" oninput="creatorSetDeity(this.value)"></div>' +
     '<div class="list-row cr-row"><button type="button" class="hp-act" onclick="creatorPersonaGen()">' + dndIcoHtml("dice", 14) + ' Сгенерировать тексты →</button></div>';
