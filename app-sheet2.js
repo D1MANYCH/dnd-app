@@ -626,7 +626,7 @@
     if (got > 0 && got !== n) showToast("Урон " + n + " → " + got + (got < n ? ": сопротивление" : ": уязвимость"), "info");
   };
   // новые временные хиты заменяют старые, не складываются
-  window.sheet2Temp = function (v) { safeSet("hp-temp", v); saveTempHP(); };
+  window.sheet2Temp = function (v) { saveTempHP(v); };
   // sign 1 — потратить ячейку, -1 — вернуть (лист зафиксирован: adjustSpellSlots меняет slotsUsed)
   window.sheet2Slot = function (level, sign) { adjustSpellSlots(level, -sign); };
   // старая карточка оружия (правка, удаление, мастерство, второе оружие) — по запросу

@@ -1239,9 +1239,9 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 </div>
 <div class="hp-row-line">
 <label class="hp-sub-lbl" for="hp-temp"><span data-ico="zap" data-ico-size="14">⚡</span> Врем. ХП</label>
-<input type="number" id="hp-temp" class="hp-inp" value="0" min="0" onchange="saveTempHP()">
+<input type="number" id="hp-temp" class="hp-inp" value="0" min="0" onchange="saveTempHP(this.value)">
 <label class="hp-sub-lbl" for="hp-max-manual">Максимум</label>
-<input type="number" id="hp-max-manual" class="hp-inp" min="1" onchange="onManualMaxHP()" placeholder="—">
+<input type="number" id="hp-max-manual" class="hp-inp" min="1" onchange="onManualMaxHP(this.value)" placeholder="—">
 <button type="button" class="hp-act" onclick="recalculateHP(true)">Пересчитать</button>
 </div>
 </div>
@@ -1281,7 +1281,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 </div>
 <div class="hp-row-body" id="hp-armor-body">
 <label class="hp-sub-lbl" for="char-armor"><span data-ico="shield" data-ico-size="16">🛡️</span> Доспех</label>
-<select id="char-armor" class="field" onchange="onArmorPick(); updateChar(); onArmorChange()">
+<select id="char-armor" class="field" onchange="onArmorPick(this.value); updateChar(); onArmorChange()">
 <option value="none">👤 Без&nbsp;доспехов</option>
 <optgroup label="Лёгкий доспех">
 <option value="padded">🧥 Стёганый (КД 11)</option>
@@ -1303,10 +1303,10 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 </optgroup>
 <option value="custom">✏️ Вручную</option>
 </select>
-<label class="hp-check"><input type="checkbox" id="char-shield" onchange="onShieldPick(); updateChar(); onArmorChange()"> <span id="char-shield-lbl">Щит (+2)</span></label>
+<label class="hp-check"><input type="checkbox" id="char-shield" onchange="onShieldPick(this.checked); updateChar(); onArmorChange()"> <span id="char-shield-lbl">Щит (+2)</span></label>
 <div class="hp-row-line">
 <label class="hp-sub-lbl" for="combat-ac">КД</label>
-<input type="number" id="combat-ac" class="hp-inp hp-inp--ac" oninput="onManualAC()">
+<input type="number" id="combat-ac" class="hp-inp hp-inp--ac" oninput="onManualAC(this.value)">
 <span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><label class="hp-sub-lbl" for="combat-init">Инициатива</label>
 <input type="text" id="combat-init" class="hp-inp" readonly>
 <button type="button" class="icon-btn name-roll-btn" onclick="rollInitiative()" title="Бросить инициативу (к20 + модификатор)" aria-label="Бросить инициативу"><span data-ico="dice">🎲</span></button></span>

@@ -1182,12 +1182,12 @@ function _crHpNote(char) {
 
 /** После числового поля — без перерисовки шага: иначе она съедает нажатие и фокус, которые это поле и закончили. */
 function _crTuneSync() {
-  var char = _crChar(), src = $("char-armor");
+  var char = _crChar();
   if (!char || !$("cr-hpmax")) return;
   $("cr-hpmax").value = char.combat.hpMax;
   $("cr-speed").value = parseInt(char.combat.speed, 10) || 30;
   $("cr-ac").value = char.combat.ac;
-  if (src) $("cr-armor").value = src.value;
+  $("cr-armor").value = _armorValue(char);
   $("cr-hpmax-reset").disabled = !(parseInt(char.combat.hpMaxManual, 10) > 0);
 }
 
@@ -1225,8 +1225,8 @@ function _crRenderTune(char) {
 
 function _crAfterTune() {
   _crMountStep("tune");
-  var src = $("char-armor"), sel = $("cr-armor");
-  if (src && sel) sel.value = src.value;
+  var char = _crChar(), sel = $("cr-armor");
+  if (char && sel) sel.value = _armorValue(char);
 }
 
 function _crArmorOptions() {
@@ -1249,7 +1249,7 @@ function _crSkillRows(char) {
 }
 
 function creatorSetHpMax(v) {
-  if (parseInt(v, 10) >= 1) { safeSet("hp-max-manual", parseInt(v, 10)); onManualMaxHP(); }
+  if (parseInt(v, 10) >= 1) onManualMaxHP(v);
   _crTuneSync();
 }
 function creatorResetHpMax() { recalculateHP(true); creatorRender(); }
@@ -1261,8 +1261,8 @@ function creatorSetSpeed(v) {
 }
 function creatorSetSize(v) { safeSet("char-size", v); updateChar(); creatorRender(); }
 
-function creatorSetArmor(v) { safeSet("char-armor", v); onArmorPick(); updateChar(); onArmorChange(); creatorRender(); }
-function creatorSetShield(v) { safeSetChecked("char-shield", !!v); onShieldPick(); updateChar(); onArmorChange(); creatorRender(); }
+function creatorSetArmor(v) { onArmorPick(v); updateChar(); onArmorChange(); creatorRender(); }
+function creatorSetShield(v) { onShieldPick(!!v); updateChar(); onArmorChange(); creatorRender(); }
 function creatorSetAc(v) {
   setManualAC(v);
   _crTuneSync();

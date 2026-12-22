@@ -1701,10 +1701,8 @@ function updateHPSummary() {
     } else {
       var parts = [];
       if (hpTemp > 0) parts.push("врем. <b>" + hpTemp + "</b>");
-      var acVal = $("combat-ac") ? $("combat-ac").value : char.combat.ac;
-      parts.push("КД <b>" + (acVal || 10) + "</b>");
-      var initVal = $("combat-init") ? $("combat-init").value : "";
-      if (initVal) parts.push("иниц. <b>" + escapeHtml(initVal) + "</b>");
+      parts.push("КД <b>" + (char.combat.ac || 10) + "</b>");
+      parts.push("иниц. <b>" + escapeHtml(formatMod(getInitiativeMod(char, char.level || 1))) + "</b>");
       var speedTxt = char.combat.speed || "30 фт";
       var speedBase = parseInt(speedTxt, 10);
       var sp = isNaN(speedBase) ? null : rulesEffectiveSpeed(char, speedBase);
@@ -1726,9 +1724,9 @@ function updateHPSummary() {
     var label = armorSel.options[armorSel.selectedIndex] ? armorSel.options[armorSel.selectedIndex].text : "";
     label = label.replace(/^[^\wА-Яа-яЁё]+/, "").replace(/\s*\(.*\)\s*$/, "").trim();
     var bits = [label || "Без доспехов"];
-    if ($("char-shield") && $("char-shield").checked) bits.push("щит");
+    if (char.combat.hasShield) bits.push("щит");
     armorMeta.innerHTML = bits.map(escapeHtml).join("<span class=\"hp-dot\">·</span>") +
-      "<span class=\"hp-dot\">·</span><b>КД " + ($("combat-ac") ? $("combat-ac").value || 10 : 10) + "</b>";
+      "<span class=\"hp-dot\">·</span><b>КД " + (char.combat.ac || 10) + "</b>";
   }
 }
 
@@ -2045,11 +2043,11 @@ if (input) input.value = "";
 // HP2: applyHealInput/setHPInput удалены вместе со второй коробкой «Лечение» —
 // поле изменения ХП теперь одно (#hp-custom-input), режим задаёт кнопка.
 
-function saveTempHP() {
+function saveTempHP(v) {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-char.combat.hpTemp = Math.max(0, parseInt($("hp-temp")?.value, 10) || 0);
+char.combat.hpTemp = Math.max(0, parseInt(v, 10) || 0);
 safeSet("hp-temp", char.combat.hpTemp);
 if (window.AppLog) AppLog.action("hp", "временные ХП: " + char.combat.hpTemp);
 saveToLocal();

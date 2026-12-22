@@ -11707,8 +11707,8 @@
   });
 
   t("[AUD-4 L38] временные ХП не уходят в минус (updateChar и saveTempHP)", function(){
-    var a = String(updateChar).indexOf('Math.max(0, parseInt($("hp-temp")') !== -1;
-    var b = String(saveTempHP).indexOf('Math.max(0, parseInt($("hp-temp")') !== -1;
+    var a = String(updateChar).indexOf('Math.max(0, parseInt(char.combat.hpTemp') !== -1;
+    var b = String(saveTempHP).indexOf('Math.max(0, parseInt(v') !== -1;
     return (a && b) ? true : "нет Math.max(0) в " + (a ? "" : "updateChar ") + (b ? "" : "saveTempHP");
   });
 
@@ -13583,7 +13583,6 @@
         return edit(ed, false, function(c) {
           c.inventory.armor = [{ name: "Кираса +1", armorBase: "breastplate", acBonus: 1, location: "worn" }];
           c.combat.armorId = "breastplate"; c.combat.armorItem = "Кираса +1";
-          safeSet("char-armor", "inv:Кираса +1");
           calculateAC();
           var auto = c.combat.ac;
           sheet2AC("21");
@@ -13604,7 +13603,7 @@
     });
     t("[лист3] «Вернуть расчёт» без прежнего доспеха берёт надетый из инвентаря, иначе — без доспехов", function(){
       return edit("2014", false, function(c) {
-        c.combat.armorId = "custom"; c.combat.ac = 25; safeSet("char-armor", "custom"); safeSet("combat-ac", 25);
+        c.combat.armorId = "custom"; c.combat.ac = 25;
         c.inventory.armor = [{ name: "Кольчуга", armorBase: "chain_mail", location: "worn" }];
         restoreAutoAC();
         if (c.combat.ac !== 16) return "надетая кольчуга: " + c.combat.ac;
@@ -13663,8 +13662,7 @@
         if (!f) return "нет черты с hp_flat";
         c.feats.push({ id: f.id, name: f.name });
         c.sheetLocked = false;
-        safeSet("hp-max-manual", 90);
-        onManualMaxHP();
+        onManualMaxHP(90);
         recalculateHP();
         return c.combat.hpMax === 90 ? true : "стало " + c.combat.hpMax;
       });
@@ -13718,9 +13716,11 @@
     // ────────── БЛОК ЛИСТ-4: модель читает персонажа, а не поля старого листа ──────────
     var FOUR = [["2014", false], ["2014", true], ["2024", false], ["2024", true]];
     // чужие значения в полях старого листа: пересчёт их не должен забрать
-    var DIRTY = { "val-str": "3", "val-dex": "3", "val-con": "3", "val-int": "3", "val-wis": "3", "val-cha": "3", "char-level": "19" };
+    var DIRTY = { "val-str": "3", "val-dex": "3", "val-con": "3", "val-int": "3", "val-wis": "3", "val-cha": "3", "char-level": "19",
+      "hp-current": "1", "hp-temp": "99", "hp-max": "7", "hp-max-manual": "7", "combat-ac": "5", "char-armor": "plate" };
     function dirty() {
       Object.keys(DIRTY).forEach(function(id) { safeSet(id, DIRTY[id]); });
+      safeSetChecked("char-shield", true);
       ["str", "dex", "con", "int", "wis", "cha"].forEach(function(k) { safeSetChecked("save-prof-" + k, true); });
       skills.forEach(function(s, i) { safeSetChecked("skill-prof-" + i, true); });
     }
@@ -13734,6 +13734,35 @@
           calcStats(); calcSpellStats(); updateSkillProfCount(); refreshSaveBonuses();
           return diff(a, dump(c)) || true;
         });
+      });
+    });
+    FOUR.forEach(function(v) {
+      ["none", "custom", "scale", "inv"].forEach(function(arm) {
+        t("[лист4] хиты и КД: чужие значения в полях листа не попадают в персонажа (" + v[0] + (v[1] ? ", мультикласс" : "") + ", " + arm + ")", function(){
+          return edit(v[0], v[1], function(c) {
+            c.inventory.armor = [{ name: "Кираса +1", armorBase: "breastplate", acBonus: 1, location: "worn" }];
+            c.combat.armorId = arm === "inv" ? "breastplate" : arm;
+            c.combat.armorItem = arm === "inv" ? "Кираса +1" : "";
+            if (arm === "custom") { c.combat.ac = 19; c.combat.armorAuto = "leather"; }
+            onArmorChange(); calculateAC(); recalculateHP(); calcStats(); calcSpellStats();
+            var a = dump(c);
+            dirty();
+            recalculateHP(); calculateAC(); onArmorChange(); updateHPDisplay(); updateHPSummary();
+            return diff(a, dump(c)) || true;
+          });
+        });
+      });
+    });
+    t("[лист4] выбор доспеха и щита пишет в персонажа, свой КД помнит прежний доспех", function(){
+      return edit("2014", false, function(c) {
+        c.inventory.armor = [{ name: "Кираса +1", armorBase: "breastplate", acBonus: 1, location: "backpack" }, { name: "Щит стража", armorBase: "shield", acBonus: 2, location: "backpack" }];
+        onArmorPick("inv:Кираса +1"); onShieldPick(true); onArmorChange();
+        if (c.combat.armorId !== "breastplate" || c.combat.armorItem !== "Кираса +1" || c.combat.shieldItem !== "Щит стража" || c.combat.ac !== 21) return JSON.stringify(c.combat);
+        if (c.inventory.armor[0].location !== "worn" || c.inventory.armor[1].location !== "wielded") return "предметы не надеты";
+        onManualAC("23");
+        if (c.combat.armorId !== "custom" || c.combat.ac !== 23 || c.combat.armorAuto !== "inv:Кираса +1") return "свой КД " + JSON.stringify(c.combat);
+        restoreAutoAC();
+        return c.combat.ac === 21 && c.combat.armorItem === "Кираса +1" ? true : "возврат расчёта " + c.combat.ac;
       });
     });
     t("[лист4] запись по id поля: характеристика, спасбросок, навык; умение класса в спасброски не пишется", function(){

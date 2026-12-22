@@ -560,8 +560,8 @@ modifiersContainer.appendChild(modDiv);
 });
 }
 var _statusAcEl = $("status-ac"); if (_statusAcEl) _statusAcEl.textContent = ac;
-if (typeof updateHPSummary === "function") updateHPSummary();
 char.combat.ac = ac;
+if (typeof updateHPSummary === "function") updateHPSummary();
 }
 
 function toggleInspiration() {
@@ -925,18 +925,14 @@ function recalculateHP(resetManual) {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
-const levelEl = $("char-level");
-const conEl = $("val-con");
-const classEl = $("char-class");
 const hpMaxEl = $("hp-max");
 const hpDiceEl = $("hp-dice");
 const hpDiceAvailableEl = $("hp-dice-available");
-if (!levelEl || !conEl || !classEl) return;
-const level = parseInt(levelEl.value, 10) || 1;
-const conMod = getMod(rulesStat(char, "con", parseInt(conEl.value, 10) || 10));
-const className = classEl.value;
+const level = parseInt(char.level, 10) || 1;
+const conMod = getMod(rulesStat(char, "con", parseInt(char.stats.con, 10) || 10));
+const className = char.class || "";
 if (resetManual === true) char.combat.hpMaxManual = null;
-// AUD-4 (R2): одноклассовый — класс и уровень из формы, мультикласс — char.classes
+// AUD-4 (R2): одноклассовый — класс и уровень персонажа, мультикласс — char.classes
 var hpSrc = (char.classes && char.classes.length > 1) ? char : { classes: [{ class: className, level: level, subclass: char.subclass }], race: char.race, edition: char.edition, combat: char.combat };
 // CAST-3: живые бонусы максимума от кастов («Подмога») — поверх авто-расчёта,
 // иначе перезагрузка/переключение персонажа молча съедает бонус, а реверт
@@ -1036,11 +1032,11 @@ char.deity = $("char-deity")?.value || "";
 char.size = $("char-size")?.value || "Средний";
 char.speed = $("char-speed")?.value || "30 фт";
 renderIdentitySummary();
-char.combat.ac = parseInt($("combat-ac")?.value, 10) || 10;
-_armorFromSelect(char);
-char.combat.hasShield = $("char-shield")?.checked || false;
-char.combat.hpCurrent = parseInt($("hp-current")?.value, 10) || 0;
-char.combat.hpTemp = Math.max(0, parseInt($("hp-temp")?.value, 10) || 0);
+char.combat.ac = parseInt(char.combat.ac, 10) || 10;
+_armorSet(char, _armorValue(char));
+char.combat.hasShield = !!char.combat.hasShield;
+char.combat.hpCurrent = parseInt(char.combat.hpCurrent, 10) || 0;
+char.combat.hpTemp = Math.max(0, parseInt(char.combat.hpTemp, 10) || 0);
 char.combat.speed = $("combat-speed")?.value || "30 фт";
 // Языки и инструменты управляются через renderLanguages/renderTools — не переопределяем
 char.coins.cp = parseInt($("coin-cp")?.value, 10) || 0;
@@ -3249,9 +3245,13 @@ function renderBackgroundExtras() {
 // ============================================
 // БРОНЯ: авто-расчёт КД по выбору брони
 // ============================================
-// Значение селекта брони → combat.armorId; «inv:<имя>» — доспех из инвентаря (+ armorItem).
-function _armorFromSelect(char) {
-  var v = $("char-armor")?.value || "none";
+// Значение списка брони ↔ combat.armorId; «inv:<имя>» — доспех из инвентаря (+ armorItem).
+function _armorValue(char) {
+  var c = char.combat || {}, it = rulesArmorItem(char, c.armorItem, c.armorId);
+  return it ? "inv:" + it.name : (c.armorId || "none");
+}
+function _armorSet(char, v) {
+  v = v || "none";
   // ручной КД помнит прежний доспех — для «Вернуть расчёт»
   if (v === "custom" && char.combat.armorId !== "custom") char.combat.armorAuto = char.combat.armorItem ? "inv:" + char.combat.armorItem : (char.combat.armorId || "none");
   if (v.indexOf("inv:") !== 0) { char.combat.armorId = v; char.combat.armorItem = ""; return; }
@@ -3294,17 +3294,17 @@ function renderArmorSelect(char) {
     });
     sel.insertBefore(og, sel.querySelector('option[value="custom"]'));
   }
-  var armItem = rulesArmorItem(char, c.armorItem, c.armorId);
-  sel.value = armItem ? "inv:" + armItem.name : (c.armorId || "none");
+  sel.value = _armorValue(char);
 }
 
 // Выбор брони на листе надевает предмет из инвентаря; прежний надетый доспех — в рюкзак.
-function onArmorPick() {
+function onArmorPick(v) {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
   var prev = rulesArmorItem(char, char.combat.armorItem, char.combat.armorId);
-  _armorFromSelect(char);
+  _armorSet(char, v);
+  safeSet("char-armor", _armorValue(char));
   var cur = rulesArmorItem(char, char.combat.armorItem, char.combat.armorId);
   if (prev === cur) return;
   if (prev && prev.location === "worn") prev.location = "backpack";
@@ -3313,11 +3313,11 @@ function onArmorPick() {
 }
 
 // Щит на листе: включение берёт щит из инвентаря (+N), выключение убирает его в рюкзак.
-function onShieldPick() {
+function onShieldPick(on) {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
-  var on = !!($("char-shield") && $("char-shield").checked);
+  on = !!on;
   var cur = rulesArmorItem(char, char.combat.shieldItem, "shield");
   if (!on) {
     if (cur && (cur.location === "worn" || cur.location === "wielded")) cur.location = "backpack";
@@ -3328,6 +3328,7 @@ function onShieldPick() {
     if (cur) { cur.location = "wielded"; char.combat.shieldItem = cur.name; }
   }
   char.combat.hasShield = on;
+  safeSetChecked("char-shield", on);
   renderArmorSelect(char);
   if (typeof renderInventory === "function") renderInventory();
 }
@@ -3336,10 +3337,9 @@ function onArmorChange() {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
-  _armorFromSelect(char);
+  _armorSet(char, _armorValue(char));
   var armorId = char.combat.armorId;
-  var hasShield = $("char-shield")?.checked || false;
-  char.combat.hasShield = hasShield;
+  var hasShield = char.combat.hasShield = !!char.combat.hasShield;
   if (armorId === "custom") { saveToLocal(); return; } // manual mode - don't recalc
   // FIN-3: единый расчёт КД + бейджи помех делает calculateAC (не дублируем формулу).
   calculateAC();
@@ -3361,10 +3361,12 @@ function onArmorChange() {
   updateStatusBar();
 }
 
-function onManualAC() {
-  // When user types КД manually, switch armor select to "custom"
-  var armorEl = $("char-armor");
-  if (armorEl && armorEl.value !== "custom") armorEl.value = "custom";
+function onManualAC(v) {
+  var char = currentId ? getCurrentChar() : null;
+  if (!char) return;
+  char.combat.ac = parseInt(v, 10) || 10;
+  _armorSet(char, "custom");
+  safeSet("char-armor", "custom");
   updateChar();
 }
 
@@ -3373,7 +3375,7 @@ function setManualAC(v) {
   var n = parseInt(v, 10);
   if (!currentId || !(n >= 1)) return;
   safeSet("combat-ac", n);
-  onManualAC();
+  onManualAC(n);
   calculateAC(); // шапка
   updateStatusBar();
 }
@@ -3393,20 +3395,19 @@ function restoreAutoAC() {
   var char = currentId ? getCurrentChar() : null;
   if (!char || char.combat.armorId !== "custom") return;
   renderArmorSelect(char);
-  safeSet("char-armor", _armorAutoValue(char));
-  onArmorPick();
+  onArmorPick(_armorAutoValue(char));
   updateChar();
   calculateAC();
   saveToLocal();
   updateStatusBar();
 }
 
-function onManualMaxHP() {
+function onManualMaxHP(v) {
   if (!currentId) return;
   if (sheetLockGuard()) return;
   var char = getCurrentChar();
   if (!char) return;
-  var val = parseInt($("hp-max-manual")?.value, 10) || 0;
+  var val = parseInt(v, 10) || 0;
   if (val < 1) return;
   // AUD-4 (R3): ручная база переживает загрузку; бонусы черт и кастов остаются поверх
   var castB = 0;
