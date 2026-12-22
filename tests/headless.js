@@ -13470,6 +13470,32 @@
         return bad.join("; ") || true;
       });
     });
+    t("[лист2] «Числа и владения»: характеристика заклинаний и ячейки — свои значения переживают загрузку, «Вернуть» возвращает по таблице", function(){
+      return edit("2014", true, function(c) {
+        editInCreator();
+        _crGoStep("tune");
+        if (!$("cr-slot-1")) return "полей ячеек в шаге нет";
+        var cap = _crSlotCaps(c).slots[1], bad = [];
+        if (!cap) return "у героя нет ячеек 1 уровня";
+        var other = c.spells.stat === "ХАР" ? "МУД" : "ХАР";
+        creatorSetSpellStat(other);
+        creatorSetSlots(1, String(cap - 1));
+        if (c.spells.stat !== other) bad.push("характеристика " + c.spells.stat);
+        if (c.spells.slots[1] !== cap - 1) bad.push("ячейки " + c.spells.slots[1]);
+        creatorSetSlots(1, String(cap + 5));
+        if (c.spells.slots[1] !== cap) bad.push("сверх таблицы " + c.spells.slots[1]);
+        creatorSetSlots(1, String(cap - 1));
+        creatorExit();
+        var back = migrateCharacter(JSON.parse(JSON.stringify(c)));
+        if (back.spells.stat !== other || back.spells.slots[1] !== cap - 1) bad.push("после загрузки " + back.spells.stat + " " + back.spells.slots[1]);
+        editInCreator();
+        _crGoStep("tune");
+        if (_crSlotsAuto(c)) bad.push("«Вернуть» недоступна при своих ячейках");
+        creatorResetSlots();
+        if (c.spells.slots[1] !== cap || !_crSlotsAuto(c)) bad.push("после «Вернуть» " + c.spells.slots[1]);
+        return bad.join("; ") || true;
+      });
+    });
     t("[лист2] своя скорость и размер переживают загрузку, смена расы ставит скорость новой", function(){
       return edit("2024", false, function(c) {
         safeSet("char-race", c.race);

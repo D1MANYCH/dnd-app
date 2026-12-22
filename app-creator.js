@@ -1256,7 +1256,37 @@ function _crRenderTune(char) {
   });
   html += '</div><div class="cr-group-title">Компетентность — двойной бонус мастерства</div>' +
     (expert ? '<div class="race-extras-row cr-chips">' + expert + '</div>' : '<p class="cr-hint">Сначала отметьте владение навыком.</p>');
-  return html + _crHostSlots("tune") + '<p class="cr-hint">Инструменты и&nbsp;языки — на&nbsp;шаге «Выборы».</p>';
+  return html + _crSpellTune(char) + _crHostSlots("tune") + '<p class="cr-hint">Инструменты и&nbsp;языки — на&nbsp;шаге «Выборы».</p>';
+}
+
+/** Характеристика заклинаний и ячейки: на запертом листе их не изменить, поэтому правятся здесь. */
+function _crSpellTune(char) {
+  if (!char.spells || !charCasterLevel(char).casters.length) return "";
+  var caps = _crSlotCaps(char), sp = char.spells;
+  var html = '<div class="cr-group-title">Заклинания</div>' +
+    _crSeg("Характеристика", [["ИНТ", "ИНТ"], ["МУД", "МУД"], ["ХАР", "ХАР"]], rulesSpellStats(char, char.level || 1).stat, "creatorSetSpellStat");
+  var rows = "";
+  for (var i = 1; i <= 9; i++) if ((caps.slots[i] || 0) || (sp.slots[i] || 0)) rows += _crSlotField(i, i + " уровень", sp.slots[i] || 0, caps.slots[i] || 0);
+  if ((caps.pactSlots || 0) || (sp.pactSlots || 0)) rows += _crSlotField("pact", "Пакт" + (caps.pactLevel ? " " + caps.pactLevel + " ур." : ""), sp.pactSlots || 0, caps.pactSlots || 0);
+  if (!rows) return html;
+  return html + '<div class="cr-group-title">Ячейки заклинаний</div>' + rows +
+    '<div class="cr-field"><div class="cr-note"><button type="button" class="hp-act" id="cr-slots-reset" onclick="creatorResetSlots()"' + (_crSlotsAuto(char) ? " disabled" : "") + '>Вернуть по&nbsp;таблице класса</button></div></div>';
+}
+function _crSlotField(key, label, value, cap) {
+  return '<div class="cr-field"><label for="cr-slot-' + key + '">' + label + '</label>' +
+    '<input type="number" id="cr-slot-' + key + '" class="field cr-level" min="0" max="' + cap + '" inputmode="numeric" value="' + value + '" onchange="creatorSetSlots(\x27' + key + '\x27,this.value)">' +
+    '<div class="cr-note"><div class="cr-hint">По&nbsp;таблице класса — ' + cap + '</div></div></div>';
+}
+/** Ячейки по таблице класса — считаются на копии, как при смене уровня. */
+function _crSlotCaps(char) {
+  var ref = Object.assign({}, char, { spells: {} });
+  rulesApplySpellSlots(ref);
+  return ref.spells;
+}
+function _crSlotsAuto(char) {
+  var caps = _crSlotCaps(char), sp = char.spells;
+  for (var i = 1; i <= 9; i++) if ((sp.slots[i] || 0) !== (caps.slots[i] || 0)) return false;
+  return (sp.pactSlots || 0) === (caps.pactSlots || 0);
 }
 
 function _crAfterTune() {
@@ -1302,6 +1332,37 @@ function creatorSetShield(v) { onShieldPick(!!v); updateChar(); onArmorChange();
 function creatorSetAc(v) {
   setManualAC(v);
   _crTuneSync();
+}
+
+function creatorSetSpellStat(v) {
+  var char = _crChar();
+  if (!char || !char.spells) return;
+  setSpellStat(v);
+  creatorRender();
+}
+function creatorSetSlots(key, v) {
+  var char = _crChar();
+  if (!char || !char.spells) return;
+  var caps = _crSlotCaps(char), n = Math.max(0, parseInt(v, 10) || 0), sp = char.spells;
+  if (key === "pact") {
+    sp.pactSlots = Math.min(n, caps.pactSlots || 0);
+    if ((sp.pactUsed || 0) > sp.pactSlots) sp.pactUsed = sp.pactSlots;
+    saveToLocal();
+  } else {
+    updateSpellSlots(key, Math.min(n, caps.slots[key] || 0));
+  }
+  var inp = $("cr-slot-" + key);
+  if (inp) inp.value = key === "pact" ? sp.pactSlots : sp.slots[key];
+  var rb = $("cr-slots-reset");
+  if (rb) rb.disabled = _crSlotsAuto(char);
+}
+function creatorResetSlots() {
+  var char = _crChar();
+  if (!char || !char.spells) return;
+  rulesApplySpellSlots(char);
+  saveToLocal();
+  renderSpellSlots();
+  creatorRender();
 }
 
 function creatorToggleSave(k) {
