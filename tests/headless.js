@@ -13853,6 +13853,62 @@
         return !("_wizFar" in c) && !("_wizStep" in c) ? true : "следы остались";
       });
     });
+    t("[мастер] книги персонажа: выключенная прячет расу, предысторию, подкласс и класс, выбранное остаётся", function(){
+      return edit("2014", false, function(c) {
+        _crId = c.id; c._wizStep = "base"; c.basicLocked = false; delete c.books;
+        var race = Object.keys(RACE_DATA).filter(function(n) { return RACE_DATA[n].source === "VGtM"; });
+        var has = function(n) { return _crRaceOptions(c).some(function(o) { return o.value === n; }); };
+        if (!has(race[0]) || !has(race[1])) return "расы VGtM нет до выключения";
+        c.race = race[0];
+        creatorToggleBook("VGtM");
+        if (c.books.length !== BOOK_CODES.length - 1 || c.books.indexOf("VGtM") !== -1) return "books " + c.books.join();
+        if (!has(race[0]) || c.race !== race[0]) return "выбранная раса пропала";
+        if (has(race[1])) return "раса выключенной книги видна";
+        c.background = "Придворный"; creatorToggleBook("SCAG");
+        if (c.background !== "Придворный" || _crBgOptions(c).indexOf("Придворный") === -1) return "предыстория пропала";
+        c.background = "Солдат";
+        if (_crBgOptions(c).indexOf("Придворный") !== -1) return "предыстория SCAG видна";
+        var subs = SUBCLASSES["Воин"].filter(function(n) { return SUBCLASS_SOURCE[n] === "XGtE"; });
+        c.class = "Воин"; c.level = 5; c.subclass = subs[0]; c.classes = [{ class: "Воин", level: 5, subclass: subs[0], hitDie: 10 }];
+        creatorToggleBook("XGtE");
+        if (c.subclass !== subs[0] || c.classes[0].subclass !== subs[0] || _crSubclassOptions(c).indexOf(subs[0]) === -1) return "подкласс пропал: " + c.subclass;
+        if (_crSubclassOptions(c).indexOf(subs[1]) !== -1) return "подкласс XGtE виден";
+        creatorToggleBook("TCoE");
+        if (classInBooks("Изобретатель", c)) return "класс TCoE доступен";
+        c.class = "Изобретатель"; c.subclass = ""; c.classes = [{ class: "Изобретатель", level: 5, subclass: "", hitDie: 8 }];
+        if (_crRenderClass(c).indexOf("Изобретатель") === -1) return "выбранный класс пропал из списка";
+        creatorToggleBook("TCoE"); creatorToggleBook("VGtM");
+        return classInBooks("Изобретатель", c) && has(race[1]) ? true : "книга не включилась обратно";
+      });
+    });
+    t("[мастер] книги персонажа: при создании до фиксации основы, в «Изменить» всегда; глобально выключенных и чужой редакции нет", function(){
+      return _hbp2(function() {
+        PACKS = [_normalizePack(_hbpRaw()).pack]; _packsSync();
+        var code = "HB:кампания-север";
+        var r = draft("2014", function(c) {
+          c.books = BOOK_CODES.slice(); c.packsOff = [];
+          if (!c.basicLocked) return "черновик не зафиксирован";
+          var row = _crRenderFrozen(c, CREATOR_STEPS[0]);
+          if (row.indexOf("Книги персонажа") === -1 || row.indexOf("creatorBooks()") !== -1) return "строка на зафиксированной основе";
+          creatorToggleBook("VGtM");
+          if (c.books.indexOf("VGtM") === -1) return "сменилось на зафиксированной основе";
+          c._wizEdit = true;
+          if (_crRenderFrozen(c, CREATOR_STEPS[0]).indexOf("creatorBooks()") === -1) return "в правке не открыть";
+          creatorToggleBook("VGtM"); creatorToggleBook(code);
+          if (c.books.indexOf("VGtM") !== -1 || c.packsOff.join() !== code || c.books.indexOf(code) !== -1) return "правка: " + c.books + " / " + c.packsOff;
+          creatorToggleBook(code);
+          if (c.packsOff.length) return "пакет не включился";
+          setBooksOff(["XGtE"]);
+          var codes = _crBookCodes(c);
+          if (codes.indexOf("XGtE") !== -1 || codes.indexOf("PHB") !== -1 || codes.indexOf(code) === -1) return "список: " + codes.join();
+          return true;
+        });
+        if (r !== true) return r;
+        return draft("2024", function(c) {
+          return !_crBookCodes(c).length && !_crBooksRow(c) ? true : "2024: " + _crBookCodes(c).join();
+        });
+      });
+    });
     t("[лист5] настройки «Замок листа», «Персонаж готов» и ручного листа нет", function(){
       var bad = ["setSheetLock", "lockSheet", "openLockSheet", "creatorManual", "luGoToSpellsTab"].filter(function(n) { return typeof window[n] !== "undefined"; });
       if (bad.length) return "живы: " + bad.join();

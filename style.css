@@ -15156,6 +15156,8 @@ html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)
 .cr-field .cr-hint { padding: 0; }
 .cr-row { flex-wrap: wrap; gap: var(--sp-2); }
 .cr-avatar-row { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3); }
+.cr-books-row { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--sp-3); }
+.cr-books-v { color: var(--text-dim); }
 .cr-avatar { width: 56px; height: 56px; flex: none; border-radius: 4px; overflow: hidden; }
 .cr-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cr-nav { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin-top: var(--sp-5); padding: var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); position: sticky; bottom: 0; z-index: 5; background: var(--bg-0); border-top: 1px solid var(--border); }

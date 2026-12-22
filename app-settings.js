@@ -358,7 +358,7 @@ function _renderBooksScreen() {
     html += '<h3 class="books-group-title">Пакеты хоумбрю</h3>';
     packs.forEach(function (p) { html += _bookRowHtml('HB:' + p.id, p.name + ' · ' + p.edition); });
   }
-  html += '<p class="ag-note">Книги персонажа выбираются в\u00a0листе, ряд «Дополнения». Там показываются только книги, включённые здесь.</p>';
+  html += '<p class="ag-note">Книги персонажа выбираются в\u00a0мастере, шаг «Основа»: при создании или через «Изменить» на\u00a0листе. Там показываются только книги, включённые здесь.</p>';
   body.innerHTML = html;
 }
 function setBookOn(code, on) {

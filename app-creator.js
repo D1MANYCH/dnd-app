@@ -210,7 +210,7 @@ function _crLockIndex() {
 }
 
 function _crRenderFrozen(char, step) {
-  return (step.id === "base" ? _crNameField(char) + _crGenderField(char) + _crAvatarRow(char) : "") +
+  return (step.id === "base" ? _crNameField(char) + _crGenderField(char) + _crAvatarRow(char) + _crBooksRow(char) : "") +
     '<p class="cr-hint">Основа персонажа зафиксирована: ' + (step.id === "base" && !char._wizEdit ? "стартовый уровень, " : "") + 'раса, класс, предыстория и&nbsp;характеристики больше не&nbsp;меняются. Чтобы исправить их, разблокируйте основу.</p>' +
     '<div class="list-row cr-row"><button type="button" class="hp-act" onclick="unlockBasicInfo()">Разблокировать основу →</button></div>';
 }
@@ -294,7 +294,7 @@ function _crRenderBase(char) {
   return '' +
     _crSeg("Редакция правил", [["2014", "2014"], ["2024", "2024"]], ed, "creatorSetEdition",
       function(v) { return busy && v !== ed; }) +
-    _crNameField(char) + _crGenderField(char) + _crAvatarRow(char) +
+    _crNameField(char) + _crGenderField(char) + _crAvatarRow(char) + _crBooksRow(char) +
     (char._wizEdit ? '<p class="cr-hint">Уровень — ' + (char.level || 1) + '-й. Он растёт кнопкой «Повысить» на&nbsp;листе, исправить его можно на&nbsp;шаге «Класс».</p>' :
     '<div class="cr-field"><label for="cr-level">Стартовый уровень</label>' +
       '<input type="number" id="cr-level" class="field cr-level" min="1" max="20" inputmode="numeric" value="' + (char._wizLevel == null ? 1 : char._wizLevel) + '" oninput="creatorSetLevel(this.value)">' +
@@ -316,6 +316,49 @@ function _crAvatarRow(char) {
   var avHtml = av ? '<img src="' + escapeHtml(av) + '" alt="Портрет">' : '<img src="assets/avatar-fallback.webp" alt="">';
   return '<div class="list-row cr-row cr-avatar-row"><span class="cr-avatar">' + avHtml + '</span>' +
     '<button type="button" class="hp-act" onclick="openAvatarModal(event)">' + (av ? "Сменить портрет" : "Выбрать портрет") + ' →</button></div>';
+}
+
+/** Книги, которые есть смысл переключать: с контентом, включённые в настройках, и пакеты своей редакции. */
+function _crBookCodes(char) {
+  var ed = char.edition === "2024" ? "2024" : "2014";
+  // в 2024 всё из одной книги игрока: дополнения ничего не меняют
+  var codes = ed === "2024" ? [] : booksWithContent().filter(bookGloballyOn);
+  packByCode(""); // подписи пакетов в SOURCE_LABELS
+  return codes.concat(PACKS.filter(function(p) { return p.edition === ed; }).map(function(p) { return "HB:" + p.id; }).filter(bookGloballyOn));
+}
+function _crBooksText(char) {
+  var on = _crBookCodes(char).filter(function(c) { return charHasBook(char, c); }).length;
+  return "PHB" + (on ? " + " + on : "");
+}
+/** При создании книги, как и вся основа, меняются до её фиксации; в «Изменить» — всегда. */
+function _crBooksOpen(char) { return !!char._wizEdit || !char.basicLocked; }
+function _crBooksRow(char) {
+  if (!_crBookCodes(char).length) return "";
+  var text = _crBooksText(char);
+  return '<div class="list-row cr-row cr-books-row"><span>Книги персонажа</span>' +
+    (_crBooksOpen(char) ? '<button type="button" class="hp-act" id="cr-books" onclick="creatorBooks()">' + text + ' →</button>' : '<span class="cr-books-v">' + text + '</span>') + '</div>';
+}
+function creatorBooks() {
+  var char = _crChar();
+  if (!char || !_crBooksOpen(char)) return;
+  openMobSheet("Книги персонажа", '<p class="mob-sheet-text">Книга игрока включена всегда. Уже выбранное из&nbsp;выключенной книги остаётся у&nbsp;персонажа.</p>' +
+    _crBookCodes(char).map(function(code) {
+      return '<label class="mob-sheet-row list-row mob-sheet-check"><input type="checkbox"' + (charHasBook(char, code) ? " checked" : "") +
+        ' onchange="creatorToggleBook(\'' + code + '\')"><span>' + escapeHtml((SOURCE_LABELS[code] || { full: code }).full) + '</span></label>';
+    }).join(""));
+}
+function creatorToggleBook(code) {
+  var char = _crChar();
+  if (!char || !_crBooksOpen(char)) return;
+  // пакеты включены по умолчанию — у персонажа хранится список выключенных
+  var key = code.indexOf("HB:") === 0 ? "packsOff" : "books";
+  if (!Array.isArray(char[key])) char[key] = key === "books" ? BOOK_CODES.slice() : [];
+  var i = char[key].indexOf(code);
+  if (i === -1) char[key].push(code); else char[key].splice(i, 1);
+  updateChar();
+  saveToLocal();
+  var btn = $("cr-books");
+  if (btn) btn.textContent = _crBooksText(char) + " →";
 }
 
 function creatorSetEdition(ed) {
