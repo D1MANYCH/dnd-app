@@ -202,7 +202,7 @@
       else s += '<div class="tr-acts"><button type="button" class="tr-go" data-tr="av">Обойти стороной</button>' + (craftGifts(e, ED()).length ? '<button type="button" class="act" data-tr="gift">Попросить дар</button>' : '<button type="button" class="act" data-tr="fight">В бой</button>') + '<button type="button" class="act" data-tr="mc">Пусть решит мастер</button></div>';
     } else if (R.done) {
       s += R.got.length ? '<h4>Добыча уже в Сумке</h4><ul class="tr-herbs">' + gotHtml(R.got) + "</ul>" : '<p class="tr-none">Вернулись с пустыми руками.</p>';
-      s += '<button type="button" class="tr-go" data-tr="trail">На тропу</button>' + (R.got.length ? '<p class="tr-acts"><button type="button" class="act" data-tr="bag">В Сумку</button><button type="button" class="act" data-tr="pot">К котлу</button></p>' : "");
+      s += '<button type="button" class="tr-go" data-tr="trail">На тропу</button>' + (R.got.length ? '<p class="tr-acts"><button type="button" class="act" data-tr="pot">К котлу</button></p>' : "");
     } else {
       var was = R.got.slice(0, R.got.length - R.now.length);
       s += R.now.length ? '<h4>Нашли</h4><ul class="tr-herbs">' + gotHtml(R.now) + "</ul>" : '<p class="tr-none">За это время ничего не нашли.</p>';
@@ -627,12 +627,12 @@
     var f = fr(s), t = frLim(s);
     if (f < 0 || f === 2 || s.dry || !t) return "";
     var n = (f === 0 ? t[0] : t[1]) - s.age + 1 + (s.salt > 0 ? s.salt : 0);
-    return (f === 0 ? "Завянет" : "Испортится") + " через " + rests(n) + ".";
+    return (f === 0 ? "Завянет" : "Испортится") + " через " + dn(n) + " (1 день = 1 долгий отдых).";
   }
   function daysTxt(s) {
     var f = fr(s), t = frLim(s);
     if (f < 0 || f === 2 || s.dry || s.salt > 0 || !t) return "";
-    return (f === 1 ? "вялая, " : "ещё ") + (t[1] - s.age + 1) + " дн.";
+    return (f === 1 ? "вялая, портится через " + (t[1] - s.age + 1) : "вянет через " + (t[0] - s.age + 1)) + " дн.";
   }
   function secOf(s) { var g = craftIngBy(s.nm); return g ? g.s : C.catSec(s.nm); }
   function pass(s) {
@@ -646,7 +646,7 @@
   function tile(s) {
     var g = craftIngBy(s.nm), f = fr(s), d = daysTxt(s),
       mk = s.dry ? "сушёная" : s.salt > 0 ? "засолена" : craftIsSel(s, FT()) ? "отборная" : !g ? "катализатор" : "";
-    return '<button type="button" class="bg-t" data-u="' + s.u + '" data-f="' + f + '" style="--c:var(--s' + secOf(s) + ')" aria-label="' + s.nm + ": " + s.n + " шт., " + stTxt(s) + (d ? ", " + d : "") + '">' +
+    return '<button type="button" class="bg-t" data-u="' + s.u + '" data-f="' + f + '" style="--c:var(--s' + secOf(s) + ')" aria-label="' + s.nm + ": " + s.n + " шт., " + stTxt(s) + (d ? ", " + d.replace(/^вялая, /, "") : "") + '">' +
       '<i class="sg" aria-hidden="true"></i><b class="tn">' + s.n + "</b>" + (g ? C.igImg(g) : C.catImg(s.nm) || '<i class="q c" aria-hidden="true"></i>') +
       '<span class="tnm">' + s.nm + "</span>" + (mk ? '<small class="tm">' + mk + "</small>" : "") + '<small class="td" data-f="' + f + '">' + (d || "&nbsp;") + "</small></button>";
   }
@@ -666,6 +666,7 @@
     var s = C.stOf(BGU);
     if (!s) { closeSheet(); return; }
     var g = craftIngBy(s.nm), f = fr(s), eq = SV().eq || {}, cf = C.catKn(s.nm), herb = g && g.cat === "Т", part = g && g.cat === "С", nx = nextTxt(s);
+    var dryWhy = s.dry ? "Уже сушёная." : f === 2 ? "Испорченную не сушат." : !eq.rack ? "Нужна сушильная рама: «Настройки» → «Оборудование и бонусы»." : "";
     var canDry = herb && !s.dry && f !== 2, canSalt = part && s.salt == null && f !== 2;
     $("bgh").textContent = s.nm;
     var h = (g || C.catImg(s.nm) ? '<span class="bg-pic">' + (g ? C.igImg(g) : C.catImg(s.nm)) + "</span>" : "") + '<dl class="bg-d"><dt>Количество</dt><dd>' + s.n + (g && g.p ? " · " + C.fmt(g.p) + " зм за штуку" : "") + "</dd>";
@@ -674,10 +675,10 @@
     if (!g) h += "<dt>Что это</dt><dd>катализатор: кладётся в котёл при разливе своего зелья и тратится при удаче</dd>";
     if (cf.length) h += "<dt>Катализатор</dt><dd>" + cf.map(function (p) { return p.n; }).join(", ") + "</dd>";
     h += "</dl><div class=\"bg-acts\">" +
-      (herb ? '<button type="button" class="act" data-bga="dry"' + (canDry && eq.rack ? "" : " disabled") + ">Засушить</button>" : "") +
+      (herb ? '<button type="button" class="act" data-bga="dry"' + (canDry && eq.rack ? "" : ' disabled title="' + dryWhy + '"') + ">Засушить</button>" : "") +
       (part ? '<button type="button" class="act" data-bga="salt"' + (canSalt && eq.salt ? "" : " disabled") + ">Засолить</button>" : "") +
       '<button type="button" class="act" data-bga="throw">Выбросить</button></div>';
-    if (herb) h += '<p class="note">' + (s.dry ? "Уже сушёная." : f === 2 ? "Испорченную не сушат." : !eq.rack ? "Нужна сушильная рама: «Настройки» → «Оборудование и бонусы»." :
+    if (herb) h += '<p class="note">' + (dryWhy ? dryWhy :
       "Сушка: трава больше не портится, но отборность теряется" + (f === 1 ? "; вялая так и останется вялой." : ".")) + "</p>";
     if (part) h += '<p class="note">' + (s.salt != null ? "Уже засолена: " + (s.salt > 0 ? "ещё " + dn(s.salt) : "срок вышел, дни снова идут") + "." : f === 2 ? "Испорченную не солят." :
       !eq.salt ? "Нужны соль или спирт: «Настройки» → «Оборудование и бонусы»." : "Засолка: часть существа не портится " + dn(CRAFT_SALT_DAYS) + ", один раз.") + "</p>";
