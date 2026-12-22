@@ -687,7 +687,7 @@ saveToLocal();
 
 function showScreen(screenName) {
 if (screenName !== "creator" && typeof _crUnmountPanels === "function") _crUnmountPanels();
-if (screenName !== "creator" && currentScreenName() === "creator" && typeof creatorEditLeave === "function") creatorEditLeave(screenName);
+if (screenName !== "creator" && typeof creatorEditLeave === "function") creatorEditLeave(screenName);
 // МАСТ-6: возврат в мастер (из поиска заклинаний и т.п.) — шаг перерисовывается по свежим данным
 if (screenName === "creator" && currentScreenName() !== "creator" && typeof creatorRender === "function") setTimeout(creatorRender, 0);
 if (screenName === "home" || screenName === "characters") _purgeDraftChars();

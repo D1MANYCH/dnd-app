@@ -13454,6 +13454,16 @@
         });
       });
     });
+    t("[лист2] уход на лист из поиска заклинаний завершает правку и запирает лист", function(){
+      var real = window.showScreen, cur = window.currentScreenName;
+      return edit("2014", false, function(c) {
+        editInCreator();
+        _crGoStep("spells");
+        window.currentScreenName = function() { return "spell-search"; };
+        try { real("character"); } finally { window.currentScreenName = cur; }
+        return !c._wizEdit && !c._wizStep && c.sheetLocked === true && c.basicLocked === true ? true : JSON.stringify([c._wizEdit, c._wizStep, c.sheetLocked]);
+      });
+    });
     t("[лист2] новая основа характеристики пишется поверх бонусов, остальные не меняются", function(){
       return edit("2014", false, function(c) {
         editInCreator();
