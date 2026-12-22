@@ -25,6 +25,7 @@ const RU_MONTHS = [
 
 function usage() {
   console.log('Usage: node tools/bump-version.js <patch|minor|major> "<changelog text>" [--type chore|feat|fix]');
+  console.log('Несколько пунктов — каждый с новой строки текста.');
   console.log('');
   console.log('Bumps:');
   console.log('  version.js:   APP_VERSION, APP_VERSION_DATE, APP_CHANGELOG_RECENT[0] (prepend new, demote prior to badge:"old")');
@@ -32,6 +33,13 @@ function usage() {
   console.log('  sw.js:        CACHE_NAME (dnd-sheet-vN -> vN+1)');
   console.log('  index.html:   все ?v= токены js/css → vN+1 (TOOL-2)');
   console.log('  CHANGELOG.md: перегенерируется из APP_CHANGELOG (через tools/gen-changelog.js)');
+}
+
+// Каждая непустая строка — отдельный пункт; маркер списка («1.», «-», «•») снимается.
+function splitItems(text) {
+  return text.split(/\r?\n/)
+    .map(function (l) { return l.trim().replace(/^(?:[-–—•*]|\d+[.)])\s+/, ''); })
+    .filter(Boolean);
 }
 
 function parseArgs(argv) {
@@ -55,12 +63,12 @@ function parseArgs(argv) {
     }
     args.splice(ti, 2);
   }
-  const text = args[1];
-  if (!text || typeof text !== 'string') {
+  const items = splitItems(args[1] || '');
+  if (!items.length) {
     console.error('ERROR: второй аргумент — строка changelog в кавычках');
     process.exit(1);
   }
-  return { level, text, type };
+  return { level, items, type };
 }
 
 function bumpSemver(v, level) {
@@ -99,7 +107,7 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function bumpData(src, clogSrc, level, text, type) {
+function bumpData(src, clogSrc, level, items, type) {
   const verRe = /(const\s+APP_VERSION\s*=\s*")([^"]+)(";)/;
   const vm = src.match(verRe);
   if (!vm) throw new Error('не найден APP_VERSION в version.js');
@@ -128,7 +136,7 @@ function bumpData(src, clogSrc, level, text, type) {
     '    date: "' + todayRu() + '",\n' +
     '    badge: "new",\n' +
     '    changes: [\n' +
-    '      { type: "' + type + '", text: ' + JSON.stringify(text) + ' }\n' +
+    items.map(function (t) { return '      { type: "' + type + '", text: ' + JSON.stringify(t) + ' }'; }).join(',\n') + '\n' +
     '    ]\n' +
     '  },';
 
@@ -226,7 +234,7 @@ function checkRemote() {
 }
 
 function main() {
-  const { level, text, type } = parseArgs(process.argv);
+  const { level, items, type } = parseArgs(process.argv);
   checkRemote();
 
   let dataSrc, clogSrc, swSrc, indexSrc;
@@ -242,7 +250,7 @@ function main() {
 
   let dataRes, swRes, indexRes;
   try {
-    dataRes = bumpData(dataSrc, clogSrc, level, text, type);
+    dataRes = bumpData(dataSrc, clogSrc, level, items, type);
     swRes = bumpSw(swSrc);
     indexRes = bumpHtmlTokens(indexSrc, swRes.newN);
   } catch (e) {
@@ -259,7 +267,7 @@ function main() {
   if (dataRes.moved) console.log(`changelog-data.js: ${dataRes.moved} версий перенесено в архив`);
   console.log(`sw.js:      v${swRes.oldN} → v${swRes.newN}`);
   console.log(`index.html: ${indexRes.count} ?v= токенов → v${swRes.newN}`);
-  console.log(`changelog: [${type}] ${text}`);
+  items.forEach(function (t) { console.log(`changelog: [${type}] ${t}`); });
 
   // ОБН-1: хэши файлов прекеша — после записи version.js и index.html, они в списке.
   try {
