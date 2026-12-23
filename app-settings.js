@@ -36,7 +36,7 @@ function _applyTheme(t) {
     : (_isEffectiveLight(t) ? '#e1e4eb' : '#050a14'));
   // Обновить тему кубиков (цвет акцента)
   if (typeof _diceBoxInstance !== 'undefined' && _diceBoxInstance) {
-    try { _diceBoxInstance.updateConfig({ themeColor: _getDiceThemeColor() }); } catch(e) {}
+    try { _diceBoxInstance.updateConfig({ theme: _diceImgSet(_getDiceTheme()), themeColor: _getDiceThemeColor() }); } catch(e) {}
   }
 }
 function setTheme(name) {
@@ -73,7 +73,7 @@ function _applyAccent(name, own) {
   if (name === 'gold') document.documentElement.removeAttribute('data-accent');
   else document.documentElement.setAttribute('data-accent', name);
   if (typeof _diceBoxInstance !== 'undefined' && _diceBoxInstance) {
-    try { _diceBoxInstance.updateConfig({ themeColor: _getDiceThemeColor() }); } catch(e) {}
+    try { _diceBoxInstance.updateConfig({ theme: _diceImgSet(_getDiceTheme()), themeColor: _getDiceThemeColor() }); } catch(e) {}
   }
 }
 function setAccent(name) {

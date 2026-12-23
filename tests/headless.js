@@ -1256,35 +1256,55 @@
       } finally { try { if (saved === null) localStorage.removeItem("dnd_diceTheme"); else localStorage.setItem("dnd_diceTheme", saved); } catch (e) {} }
     });
 
-    t("[кубы1] звуки кубов: выключены по умолчанию, выбор по результату, тихо без файла", function(){
+    t("[кубы1] звуки кубов: выключены по умолчанию, уровни громкости, тихо без Web Audio", function(){
       localStorage.removeItem("dnd_diceSound"); localStorage.removeItem("diceSound");
       if (_getDiceSound() !== false) return "по умолчанию не выключено";
-      var made = 0, oldAudio = window.Audio;
-      window.Audio = function() { made++; this.play = function() { return Promise.reject(new Error("blocked")); }; };
-      playDiceSound("roll");
-      if (made !== 0) return "файл создан при выключенном звуке";
-      localStorage.setItem("dnd_diceSound", "1");
-      if (_getDiceSound() !== true) return "включённый не читается";
-      var ok = true; try { playDiceSound("roll"); playDiceSound(null); playDiceSound("нет"); } catch (e) { ok = false; }
-      window.Audio = oldAudio; localStorage.removeItem("dnd_diceSound");
+      var made = 0, oldAC = window.AudioContext, oldAudio = _diceAudio;
+      _diceAudio = null;
+      window.AudioContext = function() { made++; throw new Error("blocked"); };
+      var ok = true;
+      try {
+        _playDiceHit(1); _playDiceKnocks();
+        if (made !== 0) return "контекст создан при выключенном звуке";
+        var levels = ["low", "1", "high"];
+        for (var i = 0; i < levels.length; i++) {
+          setDiceSound(levels[i]);
+          if (_getDiceSoundLevel() !== levels[i] || _getDiceSound() !== true) return "не сохранился уровень " + levels[i];
+          if (typeof window.__indexHtmlSource === "string" && window.__indexHtmlSource.split("data-dice-sound=\"" + levels[i] + "\"").length !== 3) return "уровень не в обоих местах: " + levels[i];
+        }
+        if (!made) return "при включённом звуке контекст не создаётся";
+        try { _playDiceHit(1); _playDiceKnocks(); } catch (e) { ok = false; }
+      } finally { window.AudioContext = oldAC; _diceAudio = oldAudio; localStorage.removeItem("dnd_diceSound"); }
       if (!ok) return "бросил исключение";
-      if (_diceSoundKind(20, 20) !== "crit" || _diceSoundKind(20, 1) !== "fail") return "нат. 20/1";
-      if (_diceSoundKind(20, 1, 20) !== "crit") return "преимущество 1 и 20 — крит";
-      if (_diceSoundKind(20, 11) !== null || _diceSoundKind(6, 1) !== null || _diceSoundKind(100, 20) !== null) return "лишний звук";
       return true;
     });
 
-    t("[кубы1] звук исхода при преимуществе и помехе — по итоговой кости", function(){
-      var old = _diceSoundKind, got = [], cases = [[1, 15, "adv", null], [20, 5, "dis", null], [20, 1, "adv", "crit"], [20, 1, "dis", "fail"], [20, undefined, "normal", "crit"]];
+    t("[кубы1] стук по физике: полёт молчит, приземление — один удар, борт — удар", function(){
+      var st = {}, hits = [], y = 8, x = 5, now = 1000, i, s;
+      for (i = 0; i < 60; i++) {
+        y = Math.max(1, y - 0.25); x -= 0.1; now += 33;
+        s = _diceImpact(st, now, x, y, 0);
+        if (s) hits.push([i, s]);
+      }
+      if (hits.length !== 1) return "ударов: " + JSON.stringify(hits);
+      if (hits[0][0] < 27 || hits[0][0] > 29) return "не в момент касания: " + hits[0][0];
+      if (!(hits[0][1] > 0.5 && hits[0][1] <= 1)) return "сила: " + hits[0][1];
+      if (!_diceImpact(st, now + 33, x + 0.1, 1, 0)) return "отскок от борта не слышен";
+      return true;
+    });
+
+    t("[кубы1] подсветка исхода при преимуществе и помехе — по итоговой кости", function(){
+      var old = document.getElementById, added, cases = [[1, 15, "adv", null], [20, 5, "dis", null], [20, 1, "adv", "crit-success"], [20, 1, "dis", "crit-fail"], [20, undefined, "normal", "crit-success"]];
+      var el = { offsetWidth: 0, classList: { add: function(c) { added = c; }, remove: function() {} } };
       try {
-        window._diceSoundKind = function(s, a, b) { var k = old(s, a, b); got.push(k); return k; };
+        document.getElementById = function() { return el; };
         for (var i = 0; i < cases.length; i++) {
+          added = null;
           _applyDiceCritGlow(20, cases[i][0], cases[i][1], cases[i][2]);
-          if (got.length !== i + 1) return "звук не запрошен";
-          if (got[i] !== cases[i][3]) return cases[i].join() + " → " + got[i];
+          if (added !== cases[i][3]) return cases[i].join() + " → " + added;
         }
         return true;
-      } finally { window._diceSoundKind = old; }
+      } finally { document.getElementById = old; }
     });
 
     t("[rt] миграция v0→12: легаси-Колдун L5 — языки/инструменты/заметки/пакт-ячейки", function(){
@@ -2728,6 +2748,16 @@
     });
     t("[PLAY2-1] к100: 0…100 допустимо, граней берутся из самой кости", function(){
       return (_diceFaceValue({ value: 0, sides: 100 }, 20) === 0 && _diceFaceValue({ value: 8, sides: 6 }, 20) === undefined && _diceFaceValue({ value: 6, sides: 6 }, 20) === 6) || "fail";
+    });
+    t("[кубы] к3…к99 ложатся на настоящую кость, все грани равновероятны, лишние — переброс", function(){
+      if (_dieProxy(3).sides !== 6 || _dieProxy(5).sides !== 10 || _dieProxy(7).sides !== 8 || _dieProxy(20).sides !== 20 || _dieProxy(200) !== null) return "не та кость";
+      for (var n = 3; n < 100; n++) {
+        var p = _dieProxy(n), cnt = {}, seen = 0;
+        for (var v = 1; v <= p.sides; v++) { var x = _dieProxyValue({ value: v, sides: p.sides }, n); if (x !== undefined) { cnt[x] = (cnt[x] || 0) + 1; seen++; } }
+        for (var f = 1; f <= n; f++) if (cnt[f] !== p.k) return "к" + n + ": грань " + f + " — " + cnt[f];
+        if (seen !== n * p.k || seen * 2 <= p.sides) return "к" + n + ": годных граней " + seen;
+      }
+      return true;
     });
   }
 

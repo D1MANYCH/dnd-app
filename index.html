@@ -31,7 +31,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icons/icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="style.css?v=v678">
+<link rel="stylesheet" href="style.css?v=v680">
 <script>
 if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="manifest";l.href="manifest.json";document.head.appendChild(l);}
 // UI-1: применить тему до отрисовки, чтобы не было вспышки тёмного на светлой теме
@@ -265,6 +265,36 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
     <div class="theme-picker-row list-row">
       <span class="theme-picker-label"><span data-ico="grad" data-ico-size="16">📖</span> Обучение</span>
       <button type="button" class="btn btn-secondary onboarding-restart-btn" onclick="restartOnboarding()" title="Показать приветствие и&nbsp;тур заново">↻ Показать заново</button>
+    </div>
+    <h3 class="books-group-title settings-group-title">Кубы</h3>
+    <div class="theme-picker-row list-row">
+      <span class="theme-picker-label"><span data-ico="target" data-ico-size="16"></span> Стиль кубов</span>
+      <div class="theme-picker-btns seg-group" role="radiogroup" aria-label="Стиль кубов">
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="steel" onclick="setDiceTheme('steel')">Сталь</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="rock" onclick="setDiceTheme('rock')">Камень</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="wooden" onclick="setDiceTheme('wooden')">Дерево</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="smooth" onclick="setDiceTheme('smooth')">Гладкие</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="bone" onclick="setDiceTheme('bone')">Кость</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="obsidian" onclick="setDiceTheme('obsidian')">Обсидиан</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-theme="bronze" onclick="setDiceTheme('bronze')">Старая бронза</button>
+      </div>
+    </div>
+    <div class="theme-picker-row list-row">
+      <span class="theme-picker-label"><span data-ico="target" data-ico-size="16"></span> Звук кубов</span>
+      <div class="theme-picker-btns seg-group" role="radiogroup" aria-label="Звук кубов">
+        <button type="button" class="theme-picker-btn seg" data-dice-sound="0" onclick="setDiceSound('0')">Выкл</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-sound="low" onclick="setDiceSound('low')">Тихо</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-sound="1" onclick="setDiceSound('1')">Обычно</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-sound="high" onclick="setDiceSound('high')">Громко</button>
+      </div>
+    </div>
+    <div class="theme-picker-row list-row got-hide">
+      <span class="theme-picker-label"><span data-ico="target" data-ico-size="16"></span> Фон броска</span>
+      <div class="theme-picker-btns seg-group" role="radiogroup" aria-label="Фон броска">
+        <button type="button" class="theme-picker-btn seg" data-dice-bg="cosmos" onclick="setDiceBg('cosmos')">Космос</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-bg="aurora" onclick="setDiceBg('aurora')">Сияние</button>
+        <button type="button" class="theme-picker-btn seg" data-dice-bg="starfield" onclick="setDiceBg('starfield')">Звёзды</button>
+      </div>
     </div>
     <h3 class="books-group-title settings-group-title">Книги и&nbsp;данные</h3>
     <!-- MENU-10: редакция правил переехала сюда со встречающего экрана —
@@ -2119,32 +2149,22 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <div id="dice-modal" class="modal modal--bottom-sheet">
 <div class="modal-content dice-modal-content">
 
-<!-- v3.19: шапка — круглые tool-кнопки с бейджем + Сброс + uppercase title + × -->
+<!-- КУБЫ-3 «За столом»: окно во весь экран, под ним тот же стол, что и в броске.
+     Заголовок и «Готово» видны только в настройках и истории, ✕ — в самом броске. -->
 <div class="dice-modal-header">
-  <h3>
-    Бросок кубиков
-  </h3>
-  <div class="dice-modal-tools">
-    <button type="button" class="dice-tool-btn" id="dice-history-btn"
-            onclick="toggleDicePopover('history')" aria-label="История бросков" title="История бросков">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path fill="currentColor" d="M13,3A9,9,0,0,0,4,12H1l3.89,3.89.07.14L9,12H6a7,7,0,1,1,2.05,4.95l-1.42,1.42A9,9,0,1,0,13,3Zm-1,5v5l4.28,2.54.72-1.21-3.5-2.08V8Z"/>
-      </svg>
-      <span class="dice-tool-badge" id="dice-history-badge" hidden>0</span>
-    </button>
-    <button type="button" class="dice-tool-btn" id="dice-settings-btn"
-            onclick="toggleDicePopover('settings')" aria-label="Настройки кубиков" title="Настройки кубиков">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path fill="currentColor" d="M19.14,12.94c0.04-0.31,0.06-0.62,0.06-0.94c0-0.32-0.02-0.63-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.4,0.12-0.61l-1.92-3.32c-0.12-0.22-0.38-0.3-0.59-0.22l-2.39,0.96c-0.5-0.38-1.04-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.13,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.37,4.82,11.69,4.82,12s0.02,0.63,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.4-0.12,0.61l1.92,3.32c0.12,0.22,0.38,0.3,0.59,0.22l2.39-0.96c0.5,0.38,1.04,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-      </svg>
-    </button>
-  </div>
+  <h3 id="dice-title">Бросок кубов</h3>
+  <button type="button" class="dice-link dice-view-done" onclick="doneDiceSettings()">Готово</button>
   <button type="button" class="modal-close" onclick="closeDiceModal()" aria-label="Закрыть">✕</button>
 </div>
 
-<!-- v3.18: two-column body — арена слева, контролы справа -->
+<!-- Арена броска — отдельный полноэкранный слой; под ней кость-кнопка и нижняя полоса -->
 <div class="dice-body">
   <div class="dice-arena-col" onclick="hideDiceRollOverlay()">
+    <button type="button" class="dice-tool-btn dice-overlay-settings" onclick="event.stopPropagation();openDiceSettings()" aria-label="Настройки кубов" title="Настройки кубов">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M19.14,12.94c0.04-0.31,0.06-0.62,0.06-0.94c0-0.32-0.02-0.63-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.4,0.12-0.61l-1.92-3.32c-0.12-0.22-0.38-0.3-0.59-0.22l-2.39,0.96c-0.5-0.38-1.04-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.13,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.37,4.82,11.69,4.82,12s0.02,0.63,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.4-0.12,0.61l1.92,3.32c0.12,0.22,0.38,0.3,0.59,0.22l2.39-0.96c0.5,0.38,1.04,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+      </svg>
+    </button>
     <div class="dsvg-container dice-stage">
       <canvas class="dice-arena-bg" id="diceArenaBg" aria-hidden="true"></canvas>
       <div class="dice-arena" id="dsvg-container"></div>
@@ -2166,122 +2186,78 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
   </div>
 
   <div class="dice-controls-col">
-    <!-- DICE-UI «Г+»: выбранная кость крупно — сама кнопка броска, остальные — строкой снизу.
-         Сам бросок по-прежнему уходит в полноэкранную 3D-арену.
-         Строку и кость рисуют renderDiceFan() и _paintSelectedDie() из app-dice.js. -->
+    <!-- Выбранная кость крупно — сама кнопка броска; картинки assets/dice/*.webp.
+         Кость и строку рисуют _paintSelectedDie() и renderDiceFan() из app-dice.js. -->
     <button type="button" class="dice-pick" id="dice-pick" onclick="rollSelectedDie()" aria-label="Бросить к20">
-      <span class="dice-pick-stack" aria-hidden="true">
-        <span class="dice-pick-ghost" id="dice-pick-ghost" hidden></span>
-        <span class="dice-pick-glyph" id="dice-pick-glyph"></span>
-      </span>
-      <span class="dice-pick-label" id="dice-pick-label">к20</span>
+      <span class="dice-img dice-pick-ghost" id="dice-pick-ghost" aria-hidden="true" hidden></span>
+      <span class="dice-img dice-pick-glyph" id="dice-pick-glyph" aria-hidden="true"></span>
     </button>
     <div class="dice-pick-hint" id="dice-pick-hint">Нажмите на&nbsp;кость, чтобы бросить</div>
-    <div class="dice-mode-segment seg-group" id="dice-mode-segment" role="radiogroup" aria-label="Режим броска к20">
-      <button type="button" class="dice-mode-seg-btn active seg" role="radio" aria-checked="true" data-mode="normal" onclick="setDiceMode(this,'normal')">Обычный</button><span class="dice-mode-dot" aria-hidden="true">·</span>
-      <button type="button" class="dice-mode-seg-btn adv seg" role="radio" aria-checked="false" data-mode="adv" onclick="setDiceMode(this,'adv')">Преимущество</button><span class="dice-mode-dot" aria-hidden="true">·</span>
-      <button type="button" class="dice-mode-seg-btn dis seg" role="radio" aria-checked="false" data-mode="dis" onclick="setDiceMode(this,'dis')">Помеха</button>
+    <div class="dice-low">
+    <div class="dice-seg dice-mode-segment" id="dice-mode-segment" role="radiogroup" aria-label="Режим броска к20">
+      <button type="button" class="dice-seg-btn dice-mode-seg-btn active" role="radio" aria-checked="true" data-mode="normal" onclick="setDiceMode(this,'normal')">Обычный</button>
+      <button type="button" class="dice-seg-btn dice-mode-seg-btn" role="radio" aria-checked="false" data-mode="adv" onclick="setDiceMode(this,'adv')">Преимущество</button>
+      <button type="button" class="dice-seg-btn dice-mode-seg-btn" role="radio" aria-checked="false" data-mode="dis" onclick="setDiceMode(this,'dis')">Помеха</button>
     </div>
     <div class="dice-formula-panel" id="dice-formula-panel" hidden>
       <div class="dice-formula-row">
         <input type="text" id="dice-custom-input-main" class="dice-formula-inp" placeholder="2к6+3" onblur="diceFormulaBlur(this,event)" onkeydown="if(event.key==='Enter')rollCustomFormulaFromMain()">
+        <div class="dice-chips" role="group" aria-label="Быстрая вставка в&nbsp;формулу">
+          <button type="button" class="dice-chip dice-chip-op" onclick="diceInsertToken('+')" aria-label="Плюс">+</button>
+          <button type="button" class="dice-chip dice-chip-op" onclick="diceInsertToken('-')" aria-label="Минус">−</button>
+          <button type="button" class="dice-chip dice-chip-op" onclick="diceFormulaBackspace()" aria-label="Удалить символ">⌫</button>
+        </div>
         <button type="button" class="btn btn-primary btn-sm dice-formula-btn" onclick="rollCustomFormulaFromMain()">Бросить</button>
       </div>
-      <button type="button" class="dice-save-roll" onclick="savedRollFromDice()">Сохранить в&nbsp;мои броски</button>
-      <div class="dice-chips" role="group" aria-label="Быстрая вставка в&nbsp;формулу">
-        <button type="button" class="dice-chip" onclick="diceInsertToken('к4')">к4</button>
-        <button type="button" class="dice-chip" onclick="diceInsertToken('к6')">к6</button>
-        <button type="button" class="dice-chip" onclick="diceInsertToken('к8')">к8</button>
-        <button type="button" class="dice-chip" onclick="diceInsertToken('к10')">к10</button>
-        <button type="button" class="dice-chip" onclick="diceInsertToken('к12')">к12</button>
-        <button type="button" class="dice-chip" onclick="diceInsertToken('к20')">к20</button>
-        <button type="button" class="dice-chip dice-chip-op" onclick="diceInsertToken('+')">+</button>
-        <button type="button" class="dice-chip dice-chip-op" onclick="diceInsertToken('-')">−</button>
-        <button type="button" class="dice-chip dice-chip-op" onclick="diceFormulaBackspace()" aria-label="Удалить символ">⌫</button>
-      </div>
+      <button type="button" class="dice-link dice-save-link" onclick="savedRollFromDice()">Сохранить в&nbsp;мои броски</button>
     </div>
     <div class="dice-fan" id="dice-fan" role="radiogroup" aria-label="Выбор кости"></div>
-    <div class="dice-keys-hint">Пробел — бросить · 1–7 — кость</div>
-    <button type="button" class="dice-formula-toggle" id="dice-formula-toggle"
-            aria-controls="dice-formula-panel" aria-expanded="false"
-            onclick="toggleDiceFormulaPanel()">Формула</button>
-  </div>
-</div>
+    <div class="dice-links">
+      <button type="button" class="dice-link" id="dice-formula-toggle"
+              aria-controls="dice-formula-panel" aria-expanded="false"
+              onclick="toggleDiceFormulaPanel()">Формула</button>
+      <button type="button" class="dice-link dice-history-link" onclick="toggleDicePopover('history')">История</button>
+      <button type="button" class="dice-link" onclick="toggleDicePopover('settings')">Материал и&nbsp;звук</button>
+    </div>
+    </div>
 
-<!-- v3.19: Поповеры — overlay, шапка без ×, кнопка «Готово» снизу -->
-<div class="dice-popover" id="dice-popover-settings" hidden role="dialog" aria-label="Настройки кубиков">
-  <div class="dice-popover-header">
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="margin-right:var(--sp-2);color:var(--accent)">
-      <path fill="currentColor" d="M19.14,12.94c0.04-0.31,0.06-0.62,0.06-0.94c0-0.32-0.02-0.63-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.4,0.12-0.61l-1.92-3.32c-0.12-0.22-0.38-0.3-0.59-0.22l-2.39,0.96c-0.5-0.38-1.04-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.13,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.37,4.82,11.69,4.82,12s0.02,0.63,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.4-0.12,0.61l1.92,3.32c0.12,0.22,0.38,0.3,0.59,0.22l2.39-0.96c0.5,0.38,1.04,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-    </svg>
-    <span>Настройки</span>
-  </div>
-  <div class="dice-popover-body">
-    <div class="dice-theme-row">
-      <div class="dice-theme-label">Стиль кубиков</div>
-      <div class="dice-theme-options">
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="steel" onclick="setDiceTheme('steel')">Сталь</button>
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="rock" onclick="setDiceTheme('rock')">Камень</button>
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="wooden" onclick="setDiceTheme('wooden')">Дерево</button>
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="smooth" onclick="setDiceTheme('smooth')">Гладкие</button>
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="bone" onclick="setDiceTheme('bone')">Кость</button>
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="obsidian" onclick="setDiceTheme('obsidian')">Обсидиан</button>
-        <button type="button" class="dice-theme-btn chip" data-dice-theme="bronze" onclick="setDiceTheme('bronze')">Старая бронза</button>
+    <!-- Настройки — витрина: семь кучек костей на столе вместо одной большой -->
+    <div class="dice-panel" id="dice-popover-settings" hidden role="group" aria-label="Настройки кубов">
+      <div class="dice-mats" role="group" aria-label="Материал кубов">
+        <button type="button" class="dice-mat" data-dice-theme="steel" onclick="setDiceTheme('steel')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="steel" style="--i:1;--x:-0.33;--y:0.18;--w:0.5;--r:10deg"></span><span class="dice-img" data-dice-set="steel" style="--i:3;--x:0.32;--y:0.16;--w:0.52;--r:-6deg"></span><span class="dice-img" data-dice-set="steel" style="--i:5;--x:0;--y:-0.03;--w:1;--r:-8deg"></span></span><span class="dice-mat-name">Сталь</span></button>
+        <button type="button" class="dice-mat" data-dice-theme="rock" onclick="setDiceTheme('rock')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="rock" style="--i:2;--x:-0.31;--y:0.17;--w:0.5;--r:-12deg"></span><span class="dice-img" data-dice-set="rock" style="--i:4;--x:-0.02;--y:0;--w:0.98;--r:6deg"></span><span class="dice-img" data-dice-set="rock" style="--i:0;--x:0.3;--y:0.2;--w:0.46;--r:0deg"></span></span><span class="dice-mat-name">Камень</span></button>
+        <button type="button" class="dice-mat" data-dice-theme="wooden" onclick="setDiceTheme('wooden')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="wooden" style="--i:5;--x:-0.07;--y:-0.02;--w:1;--r:14deg"></span><span class="dice-img" data-dice-set="wooden" style="--i:1;--x:0.29;--y:0.17;--w:0.56;--r:-14deg"></span></span><span class="dice-mat-name">Дерево</span></button>
+        <button type="button" class="dice-mat" data-dice-theme="smooth" onclick="setDiceTheme('smooth')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="smooth" style="--i:0;--x:0.33;--y:0.17;--w:0.44;--r:8deg"></span><span class="dice-img" data-dice-set="smooth" style="--i:3;--x:0.05;--y:-0.03;--w:1;--r:-10deg"></span><span class="dice-img" data-dice-set="smooth" style="--i:5;--x:-0.28;--y:0.17;--w:0.58;--r:12deg"></span></span><span class="dice-mat-name">Гладкие</span></button>
+        <button type="button" class="dice-mat" data-dice-theme="bone" onclick="setDiceTheme('bone')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="bone" style="--i:1;--x:-0.33;--y:0.13;--w:0.48;--r:-8deg"></span><span class="dice-img" data-dice-set="bone" style="--i:6;--x:0.33;--y:0.09;--w:0.5;--r:0deg"></span><span class="dice-img" data-dice-set="bone" style="--i:5;--x:0;--y:-0.04;--w:1;--r:-16deg"></span><span class="dice-img" data-dice-set="bone" style="--i:0;--x:0.13;--y:0.27;--w:0.42;--r:10deg"></span></span><span class="dice-mat-name">Кость</span></button>
+        <button type="button" class="dice-mat" data-dice-theme="obsidian" onclick="setDiceTheme('obsidian')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="obsidian" style="--i:0;--x:-0.32;--y:0.18;--w:0.44;--r:-10deg"></span><span class="dice-img" data-dice-set="obsidian" style="--i:2;--x:-0.02;--y:-0.02;--w:1.04;--r:8deg"></span><span class="dice-img" data-dice-set="obsidian" style="--i:5;--x:0.29;--y:0.16;--w:0.58;--r:-12deg"></span></span><span class="dice-mat-name">Обсидиан</span></button>
+        <button type="button" class="dice-mat" data-dice-theme="bronze" onclick="setDiceTheme('bronze')"><span class="dice-heap" aria-hidden="true"><span class="dice-img" data-dice-set="bronze" style="--i:3;--x:0.33;--y:0.14;--w:0.48;--r:14deg"></span><span class="dice-img" data-dice-set="bronze" style="--i:5;--x:0.02;--y:-0.03;--w:1;--r:18deg"></span><span class="dice-img" data-dice-set="bronze" style="--i:4;--x:-0.29;--y:0.18;--w:0.52;--r:-8deg"></span></span><span class="dice-mat-name">Бронза</span></button>
       </div>
-    </div>
-    <!-- КУБЫ-1: звуки кубов -->
-    <div class="dice-theme-row">
-      <div class="dice-theme-label">Звуки кубов</div>
-      <div class="dice-theme-options">
-        <button type="button" class="dice-sound-btn chip" data-dice-sound="0" onclick="setDiceSound(false)">Выкл</button>
-        <button type="button" class="dice-sound-btn chip" data-dice-sound="1" onclick="setDiceSound(true)">Вкл</button>
+      <div class="dice-set-row">
+        <span>Звук</span>
+        <div class="dice-seg" role="group" aria-label="Звук кубов">
+          <button type="button" class="dice-seg-btn" data-dice-sound="0" onclick="setDiceSound('0')">Выкл</button>
+          <button type="button" class="dice-seg-btn" data-dice-sound="low" onclick="setDiceSound('low')">Тихо</button>
+          <button type="button" class="dice-seg-btn" data-dice-sound="1" onclick="setDiceSound('1')">Обычно</button>
+          <button type="button" class="dice-seg-btn" data-dice-sound="high" onclick="setDiceSound('high')">Громко</button>
+        </div>
       </div>
-    </div>
-    <!-- UX-3: вариант фона арены -->
-    <div class="dice-theme-row">
-      <div class="dice-theme-label">Фон арены</div>
-      <div class="dice-theme-options">
-        <button type="button" class="dice-bg-btn chip" data-dice-bg="cosmos" onclick="setDiceBg('cosmos')">Космос</button>
-        <button type="button" class="dice-bg-btn chip" data-dice-bg="aurora" onclick="setDiceBg('aurora')">Сияние</button>
-        <button type="button" class="dice-bg-btn chip" data-dice-bg="starfield" onclick="setDiceBg('starfield')">Звёзды</button>
+      <div class="dice-set-row got-hide">
+        <span>Фон</span>
+        <div class="dice-seg" role="group" aria-label="Фон броска">
+          <button type="button" class="dice-seg-btn" data-dice-bg="cosmos" onclick="setDiceBg('cosmos')">Космос</button>
+          <button type="button" class="dice-seg-btn" data-dice-bg="aurora" onclick="setDiceBg('aurora')">Сияние</button>
+          <button type="button" class="dice-seg-btn" data-dice-bg="starfield" onclick="setDiceBg('starfield')">Звёзды</button>
+        </div>
       </div>
+      <button type="button" class="dice-link dice-help-link" onclick="closeDicePopovers();openHelp('dice')">Справка по&nbsp;кубам</button>
     </div>
-    <div class="dice-custom-label">Своя формула</div>
-    <div class="dice-custom-row">
-      <input type="text" id="dice-custom-input" class="dice-custom-inp" placeholder="2к6+3, 4к4, 1к20-1…" onkeydown="if(event.key==='Enter')rollCustomFormula()">
-      <button class="btn btn-primary btn-sm dice-custom-btn" onclick="rollCustomFormula()">Бросить</button>
-    </div>
-    <!-- UX-2: быстрые вставки токенов (целятся в поповер-инпут) -->
-    <div class="dice-chips" role="group" aria-label="Быстрая вставка в&nbsp;формулу">
-      <button type="button" class="dice-chip" onclick="diceInsertToken('к4','dice-custom-input')">к4</button>
-      <button type="button" class="dice-chip" onclick="diceInsertToken('к6','dice-custom-input')">к6</button>
-      <button type="button" class="dice-chip" onclick="diceInsertToken('к8','dice-custom-input')">к8</button>
-      <button type="button" class="dice-chip" onclick="diceInsertToken('к10','dice-custom-input')">к10</button>
-      <button type="button" class="dice-chip" onclick="diceInsertToken('к12','dice-custom-input')">к12</button>
-      <button type="button" class="dice-chip" onclick="diceInsertToken('к20','dice-custom-input')">к20</button>
-      <button type="button" class="dice-chip dice-chip-op" onclick="diceInsertToken('+','dice-custom-input')">+</button>
-      <button type="button" class="dice-chip dice-chip-op" onclick="diceInsertToken('-','dice-custom-input')">−</button>
-      <button type="button" class="dice-chip dice-chip-op" onclick="diceFormulaBackspace('dice-custom-input')" aria-label="Удалить символ">⌫</button>
-    </div>
-    <button type="button" class="dice-popover-help" onclick="closeDicePopovers();openHelp('dice')">Справка по&nbsp;кубикам</button>
-    <button type="button" class="dice-popover-done" onclick="closeDicePopovers()">Готово</button>
-  </div>
-</div>
 
-<div class="dice-popover" id="dice-popover-history" hidden role="dialog" aria-label="История бросков">
-  <div class="dice-popover-header">
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="margin-right:var(--sp-2);color:var(--accent)">
-      <path fill="currentColor" d="M13,3A9,9,0,0,0,4,12H1l3.89,3.89.07.14L9,12H6a7,7,0,1,1,2.05,4.95l-1.42,1.42A9,9,0,1,0,13,3Zm-1,5v5l4.28,2.54.72-1.21-3.5-2.08V8Z"/>
-    </svg>
-    <span>История</span>
-    <button type="button" class="dice-popover-clear" onclick="clearDiceHistory()" title="Очистить историю">
-      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:var(--sp-1)"><path fill="currentColor" d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z"/></svg>
-      Очистить
-    </button>
-  </div>
-  <div class="dice-popover-body">
-    <div class="dice-history" id="dice-history"></div>
-    <button type="button" class="dice-popover-done" onclick="closeDicePopovers()">Готово</button>
+    <!-- История: на телефоне — вместо нижней полосы, на ПК — всегда справа на столе -->
+    <div class="dice-panel dice-panel-history" id="dice-popover-history" hidden role="group" aria-label="История бросков">
+      <div class="dice-history-head"><span>Последние броски</span>
+        <button type="button" class="dice-link" onclick="clearDiceHistory()">Очистить</button></div>
+      <div class="dice-history" id="dice-history"></div>
+    </div>
   </div>
 </div>
 
@@ -3058,45 +3034,45 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
   <div id="app-log-list" class="app-log-list" role="log" aria-live="polite"></div>
 </div>
 
-<script src="app-log.js?v=v678"></script>
+<script src="app-log.js?v=v680"></script>
 <!-- Дымка v5: SVG-иконки (dndIcon, CONDITION_META/SCHOOL_META) — ДО остальных скриптов -->
 <!-- STYLE-7c: разметка вкладок зовёт dndIcon/dndIcoHtml напрямую. Если icons.js
      не доехал (сеть, битый кеш), без заглушек рендер падал бы с ReferenceError и
      вкладки оставались пустыми; так теряются только иконки. icons.js ниже
      перезаписывает обе функции своими. -->
 <script>window.dndIcon=function(){return '';};window.dndIcoHtml=function(){return '';};</script>
-<script src="icons.js?v=v678"></script>
-<script src="bg-space.js?v=v678"></script>
-<script src="dice-arena-bg.js?v=v678"></script>
-<script src="version.js?v=v678"></script>
-<script src="data.js?v=v678"></script>
+<script src="icons.js?v=v680"></script>
+<script src="bg-space.js?v=v680"></script>
+<script src="dice-arena-bg.js?v=v680"></script>
+<script src="version.js?v=v680"></script>
+<script src="data.js?v=v680"></script>
 <!-- PERF-2/PERF-4: build-notes-data.js (~530 КБ) и character-builds.js (~200 КБ) грузятся лениво — см. ensureBuildNotes/ensureBuilds ниже -->
 <!-- UX-4: глоссарий игровых терминов для тултипов в гайдах билдов -->
-<script src="glossary-data.js?v=v678"></script>
-<script src="spells.js?v=v678"></script>
-<script src="spell-effects.js?v=v678"></script>
+<script src="glossary-data.js?v=v680"></script>
+<script src="spells.js?v=v680"></script>
+<script src="spell-effects.js?v=v680"></script>
 <!-- SETUP-5: чистые расчёты правил (без DOM) — ДО app-core и вкладок -->
-<script src="rules.js?v=v678"></script>
-<script src="app-migrate.js?v=v678"></script>
-<script src="app-builds.js?v=v678"></script>
-<script src="app-core.js?v=v678"></script>
-<script src="app-io.js?v=v678"></script>
-<script src="app-backup.js?v=v678"></script>
-<script src="app-sync.js?v=v678"></script>
-<script src="app-combat.js?v=v678"></script>
-<script src="app-conditions.js?v=v678"></script>
-<script src="app-cast-effects.js?v=v678"></script>
-<script src="app-proficiencies.js?v=v678"></script>
-<script src="app-hp.js?v=v678"></script>
-<script src="app-spells.js?v=v678"></script>
-<script src="app-inventory.js?v=v678"></script>
-<script src="start-equip-2014.js?v=v678"></script>
+<script src="rules.js?v=v680"></script>
+<script src="app-migrate.js?v=v680"></script>
+<script src="app-builds.js?v=v680"></script>
+<script src="app-core.js?v=v680"></script>
+<script src="app-io.js?v=v680"></script>
+<script src="app-backup.js?v=v680"></script>
+<script src="app-sync.js?v=v680"></script>
+<script src="app-combat.js?v=v680"></script>
+<script src="app-conditions.js?v=v680"></script>
+<script src="app-cast-effects.js?v=v680"></script>
+<script src="app-proficiencies.js?v=v680"></script>
+<script src="app-hp.js?v=v680"></script>
+<script src="app-spells.js?v=v680"></script>
+<script src="app-inventory.js?v=v680"></script>
+<script src="start-equip-2014.js?v=v680"></script>
 <!-- FEAT-4: бестиарий SRD 5e + архетипы NPC.
      PERF-3: грузятся лениво — см. ensureBestiary ниже -->
-<script src="app-party.js?v=v678"></script>
-<script src="app-wildshape.js?v=v678"></script>
-<script src="class-choices.js?v=v678"></script>
-<script src="subclass-choices-data.js?v=v678"></script>
+<script src="app-party.js?v=v680"></script>
+<script src="app-wildshape.js?v=v680"></script>
+<script src="class-choices.js?v=v680"></script>
+<script src="subclass-choices-data.js?v=v680"></script>
 <!-- DICE2-1: @3d-dice/dice-box (ES-модуль, экспонируем в window для не-module app-ui.js).
      PERF-5: модуль (~200 КБ) грузится лениво — window.ensureDiceBox() из app-dice.js
      при первом действии пользователя или открытии кубиков; пока не загружен — 2D-бросок. -->
@@ -3104,7 +3080,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
   var diceBoxP = null;
   window.ensureDiceBox = function () {
     if (!diceBoxP) {
-      diceBoxP = import("./vendor/dice-box/dice-box.es.js?v=v678").then(function (m) {
+      diceBoxP = import("./vendor/dice-box/dice-box.es.js?v=v680").then(function (m) {
         window.DiceBox = m.default;
         window.dispatchEvent(new Event("dicebox:ready"));
         return m.default;
@@ -3113,19 +3089,19 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
     return diceBoxP;
   };
 </script>
-<script src="app-dice.js?v=v678"></script>
-<script src="app-settings.js?v=v678"></script>
-<script src="app-ui.js?v=v678"></script>
-<script src="app-home.js?v=v678"></script>
-<script src="app-asi.js?v=v678"></script>
-<script src="app-creator.js?v=v678"></script>
-<script src="app-progress.js?v=v678"></script>
-<script src="app-notes.js?v=v678"></script>
-<script src="app-desktop.js?v=v678"></script>
-<script src="history-stack.js?v=v678"></script>
-<script src="app-help.js?v=v678"></script>
-<script src="app-wiki.js?v=v678"></script>
-<script src="app-sheet2.js?v=v678"></script>
+<script src="app-dice.js?v=v680"></script>
+<script src="app-settings.js?v=v680"></script>
+<script src="app-ui.js?v=v680"></script>
+<script src="app-home.js?v=v680"></script>
+<script src="app-asi.js?v=v680"></script>
+<script src="app-creator.js?v=v680"></script>
+<script src="app-progress.js?v=v680"></script>
+<script src="app-notes.js?v=v680"></script>
+<script src="app-desktop.js?v=v680"></script>
+<script src="history-stack.js?v=v680"></script>
+<script src="app-help.js?v=v680"></script>
+<script src="app-wiki.js?v=v680"></script>
+<script src="app-sheet2.js?v=v680"></script>
 <!-- FEAT-3: PDF-экспорт (jsPDF + Roboto Regular для кириллицы).
      PERF-1: стек (~600 КБ) грузится лениво по первому клику 📄 — заглушка
      window.exportCharacterPDF инжектит 3 скрипта последовательно, app-pdf.js
@@ -3138,9 +3114,9 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
 <script>
 (function () {
   var PDF_STACK = [
-    "vendor/jspdf/jspdf.umd.min.js?v=v678",
-    "vendor/jspdf/roboto-base64.js?v=v678",
-    "app-pdf.js?v=v678"
+    "vendor/jspdf/jspdf.umd.min.js?v=v680",
+    "vendor/jspdf/roboto-base64.js?v=v680",
+    "app-pdf.js?v=v680"
   ];
   var loaded = {}; // src → Promise; успешные не перезагружаются при ретрае
   function loadScript(src) {
@@ -3163,66 +3139,66 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
   // PERF-4: сами билды нужны пикеру, гайду, плану и подсказкам левел-апа — грузим по требованию.
   window.ensureBuilds = function () {
     if (window.CHARACTER_BUILDS) return Promise.resolve();
-    return loadScript("character-builds.js?v=v678");
+    return loadScript("character-builds.js?v=v680");
   };
   // PERF-2: заметки билдов нужны только applyBuild — грузим по требованию.
   // loadScript мемоизирует успех и сбрасывает упавший src → ретрай при след. вызове.
   window.ensureBuildNotes = function () {
     if (window.BUILD_NOTES) return Promise.resolve();
-    return loadScript("build-notes-data.js?v=v678").then(function () {
+    return loadScript("build-notes-data.js?v=v680").then(function () {
       if (window.attachBuildNotes) window.attachBuildNotes();
     });
   };
   // NGEN-2: пулы генератора «Записей» нужны только кнопке «Сгенерировать».
   window.ensureNotesGen = function () {
     if (window.NOTES_GEN) return Promise.resolve();
-    return loadScript("notes-gen-data.js?v=v678");
+    return loadScript("notes-gen-data.js?v=v680");
   };
   // РЕВ-5: история версий нужна только экрану «О приложении» и окну «Что нового».
   window.ensureChangelog = function () {
     if (typeof APP_CHANGELOG !== "undefined") return Promise.resolve();
-    return loadScript("changelog-data.js?v=v678");
+    return loadScript("changelog-data.js?v=v680");
   };
   // PERF-3: бестиарий SRD нужен только пикерам вкладки отряда — грузим по требованию.
   window.ensureBestiary = function () {
     if (window.MONSTERS_SRD && window.NPC_ARCHETYPES) return Promise.resolve();
     return Promise.all([
-      loadScript("monsters-srd.js?v=v678"),
-      loadScript("npc-srd.js?v=v678")
+      loadScript("monsters-srd.js?v=v680"),
+      loadScript("npc-srd.js?v=v680")
     ]);
   };
   // РОСТ-5: звери для Дикого облика и «Превращения» — грузим по требованию.
   window.ensureBeastForms = function () {
     if (window.BEAST_FORMS) return Promise.resolve();
-    return loadScript("beast-forms.js?v=v678");
+    return loadScript("beast-forms.js?v=v680");
   };
   // REQ-4: каталог магических предметов нужен только пикеру инвентаря — грузим по требованию.
   window.ensureMagicItems = function () {
     if (window.MAGIC_ITEMS) return Promise.resolve();
-    return loadScript("magic-items.js?v=v678");
+    return loadScript("magic-items.js?v=v680");
   };
   // FIN-5: каталог обычного снаряжения нужен только пикеру инвентаря — грузим по требованию.
   window.ensureGearCatalog = function () {
     if (window.GEAR_CATALOG) return Promise.resolve();
-    return loadScript("gear-catalog.js?v=v678");
+    return loadScript("gear-catalog.js?v=v680");
   };
   // АЛХ-7: алхимия (данные + чистая логика котла) — грузим по требованию, данные первыми.
   window.ensureCrafting = function () {
     if (typeof craftOutcome === "function") return Promise.resolve();
-    return loadScript("crafting-data.js?v=v678").then(function () {
-      return loadScript("crafting-rules.js?v=v678");
+    return loadScript("crafting-data.js?v=v680").then(function () {
+      return loadScript("crafting-rules.js?v=v680");
     });
   };
   // АЛХ-8а: экран «Алхимия» (котёл) — стили и скрипт грузим по требованию, после данных и правил.
   window.ensureCraftUI = function () {
     if (!document.getElementById("craft-css")) {
       var l = document.createElement("link");
-      l.id = "craft-css"; l.rel = "stylesheet"; l.href = "app-craft.css?v=v678";
+      l.id = "craft-css"; l.rel = "stylesheet"; l.href = "app-craft.css?v=v680";
       document.head.appendChild(l);
     }
     return ensureCrafting().then(function () {
       if (typeof openCraft === "function") return;
-      return loadScript("app-craft-env.js?v=v678").then(function () { return loadScript("app-craft.js?v=v678"); });
+      return loadScript("app-craft-env.js?v=v680").then(function () { return loadScript("app-craft.js?v=v680"); });
     });
   };
   // E24-0: данные редакции 2024 (species/предыстории/черты/состояния/классы) — новый
@@ -3230,7 +3206,7 @@ if(location.protocol!=="file:"){var l=document.createElement("link");l.rel="mani
   // data-2024.js сам зовёт registerEdition2024() → EDITION_DATA['2024'] заполнен.
   window.ensureEdition2024 = function () {
     if (window.__edition2024Loaded) return Promise.resolve();
-    return loadScript("data-2024.js?v=v678").then(function () {
+    return loadScript("data-2024.js?v=v680").then(function () {
       window.__edition2024Loaded = true;
     });
   };

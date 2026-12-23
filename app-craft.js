@@ -683,7 +683,8 @@
     var nw = !kP(g.n);
     igMark("f", g.n); igMark("u", g.n); saveSV();
     var r = craftBrewAdd(B, g, { mortar: mort, sieve: sv, heat: ht });
-    IGMSG = nw ? { n: B.steps.length, h: "Узнали: <b>" + g.n + "</b> — " + ingLine(g) + ". Записано в Книгу" } : null;
+    IGMSG = nw ? { n: B.steps.length, h: "Узнали: <b>" + g.n + "</b> — " + ingLine(g) + ". Записано в Книгу" } :
+      g.tag === "вялая" && r.stopD < 0 && r.cells[r.cells.length - 1] === r.cells[0] ? { n: B.steps.length, h: "<b>" + g.n + "</b> вялая: ход ушёл в увод, метка осталась на месте." } : null;
     ST.used.push(g); ST.cost += g.p; ST.added++;
     var cells = r.cells.map(function (i) { return CELLS[i]; }), gen = GEN;
     BUSY = true; renderShelf(); update();
@@ -973,7 +974,7 @@
       h += '<section class="nb-g" style="--c:var(--s' + s + ')"><h3>' + SECT[s] + '</h3><div class="nb-grid">' + L.map(function (x) {
         var g = craftIngBy(x.nm), e = craftStackEff(x, T), fr = craftFresh(x, T), left = nbLeft(x), k = nbUsed(x.u), off = !e || left < 1, ef = e ? lineEff(e) : "испорчена";
         return '<button type="button" class="nb-i" data-nm="' + x.nm + '" data-u="' + x.u + '" style="--rr:' + (g.r ? "var(--r" + g.r + ")" : "transparent") + '"' + (off ? " disabled" : "") + (k ? ' data-k="1"' : "") +
-          ' aria-label="' + x.nm + ", " + ef + ", осталось " + Math.max(0, left) + (k ? ", в наборе " + k : "") + '">' + igImg(g) + "<b>" + x.nm + "</b><small>" + ef + (e && fr === 1 ? " · <em>вялая</em>" : "") + "</small>" +
+          ' aria-label="' + x.nm + ", " + ef + ", осталось " + Math.max(0, left) + (k ? ", в наборе " + k : "") + '">' + igImg(g) + "<b>" + x.nm + "</b><small>" + ef.replace(/ →/g, " →") + (e && fr === 1 ? " · <em>вялая</em>" : "") + "</small>" +
           '<i class="nb-n">×' + Math.max(0, left) + (k ? " <em>· взято " + k + "</em>" : "") + "</i></button>";
       }).join("") + "</div></section>";
     }
@@ -1497,6 +1498,23 @@
       if (b) { if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     });
     if (pb) pb.textContent = sub ? "← К котлу" : "← Назад";
+    subLayer();
+  }
+  function subBack() { return SCR.querySelector("#kt-nb:not([hidden]) #kt-nbback, #kt-bk:not([hidden]) #kt-bkback, #kt-st:not([hidden]) #kt-stback, #kt-env:not([hidden]) #kt-envback, #kt-bg:not([hidden]) #kt-bgback"); }
+  // системная «Назад» из раздела ведёт к котлу: открытый раздел — слой истории.
+  // Отложено: переход из раздела в раздел закрывает один и сразу открывает другой
+  var LAYT = 0;
+  function subLayer() {
+    clearTimeout(LAYT);
+    LAYT = setTimeout(function () {
+      if (typeof pushHistoryLayer !== "function") return;
+      var L = getHistoryLayers(), top = L.length && L[L.length - 1].name === "craft-sub", sub = subBack();
+      if (sub && !top && !SCR.classList.contains("hidden")) pushHistoryLayer("craft-sub", function () {
+        var b = !SCR.classList.contains("hidden") && subBack();
+        if (b) { b.click(); subLayer(); }
+      });
+      else if (!sub && top) syncCloseLayer("craft-sub");
+    }, 0);
   }
   function subClose(keep) {
     if (NBOPEN) nbClose();
@@ -2443,7 +2461,7 @@
     // ВИЗ-2: внутри вкладки «← Назад» ведёт к котлу — своя кнопка «‹ Котёл» у вкладок скрыта
     var pb = ph && ph.querySelector(".page-back");
     if (pb) pb.addEventListener("click", function (e) {
-      var sub = SCR.querySelector("#kt-nb:not([hidden]) #kt-nbback, #kt-bk:not([hidden]) #kt-bkback, #kt-st:not([hidden]) #kt-stback, #kt-env:not([hidden]) #kt-envback, #kt-bg:not([hidden]) #kt-bgback");
+      var sub = subBack();
       if (!sub) return;
       e.preventDefault(); e.stopImmediatePropagation(); sub.click();
     }, true);
@@ -2494,6 +2512,7 @@
     if (!built) build();
     else { SCR = document.getElementById("screen-craft"); fit(); update(); }
     requestAnimationFrame(fitRc);
+    subLayer();
     startLoop();
     if (typeof window.craftEnvResume === "function") window.craftEnvResume();
   };

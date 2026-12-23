@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v678';
+const CACHE_NAME = 'dnd-sheet-v680';
 
 const FILES_TO_CACHE = [
   './',
@@ -90,9 +90,24 @@ const FILES_TO_CACHE = [
   './assets/conditions/unconscious.webp',
   './assets/d20-fab.webp',
   './assets/textures/dice-tray.jpg',
-  './assets/dice-sounds/roll.ogg',
-  './assets/dice-sounds/crit.ogg',
-  './assets/dice-sounds/fail.ogg',
+  './assets/dice-sounds/hits.wav',
+  './assets/dice/bone.webp',
+  './assets/dice/bronze.webp',
+  './assets/dice/coin-1.webp',
+  './assets/dice/coin-1b.webp',
+  './assets/dice/coin-1c.webp',
+  './assets/dice/coin-2.webp',
+  './assets/dice/coin-2b.webp',
+  './assets/dice/coin-2c.webp',
+  './assets/dice/coin-spin.webp',
+  './assets/dice/coin.webp',
+  './assets/dice/obsidian.webp',
+  './assets/dice/rock-d.webp',
+  './assets/dice/rock-l.webp',
+  './assets/dice/rock.webp',
+  './assets/dice/smooth.webp',
+  './assets/dice/steel.webp',
+  './assets/dice/wooden.webp',
   './app-inventory.js',
   './magic-items.js',
   './gear-catalog.js',
@@ -149,41 +164,49 @@ const FILES_TO_CACHE = [
   './vendor/dice-box/assets/themes/default/diffuse-light.png',
   './vendor/dice-box/assets/themes/default/normal.png',
   './vendor/dice-box/assets/themes/default/specular.jpg',
-  // AUD-2 (W5): выбираемые темы костей (по умолчанию steel)
+  // AUD-2 (W5): выбираемые темы костей (без выбора — steel, в «Готике» rock-d / rock-l)
   './vendor/dice-box/assets/themes/steel/default.json',
-  './vendor/dice-box/assets/themes/steel/diffuse-dark.png',
-  './vendor/dice-box/assets/themes/steel/diffuse-light.png',
-  './vendor/dice-box/assets/themes/steel/normal.png',
-  './vendor/dice-box/assets/themes/steel/specular.jpg',
+  './vendor/dice-box/assets/themes/steel/diffuse.webp',
+  './vendor/dice-box/assets/themes/steel/normal.webp',
+  './vendor/dice-box/assets/themes/steel/specular.webp',
   './vendor/dice-box/assets/themes/steel/theme.config.json',
-  // КУБЫ-2: темы «Кость», «Обсидиан», «Старая бронза»
+  './vendor/dice-box/assets/themes/rock-d/smoothDice.json',
+  './vendor/dice-box/assets/themes/rock-d/diffuse.webp',
+  './vendor/dice-box/assets/themes/rock-d/normal.webp',
+  './vendor/dice-box/assets/themes/rock-d/specular.webp',
+  './vendor/dice-box/assets/themes/rock-d/theme.config.json',
+  './vendor/dice-box/assets/themes/rock-l/smoothDice.json',
+  './vendor/dice-box/assets/themes/rock-l/diffuse.webp',
+  './vendor/dice-box/assets/themes/rock-l/normal.webp',
+  './vendor/dice-box/assets/themes/rock-l/specular.webp',
+  './vendor/dice-box/assets/themes/rock-l/theme.config.json',
   './vendor/dice-box/assets/themes/bone/smoothDice.json',
-  './vendor/dice-box/assets/themes/bone/diffuse.jpg',
-  './vendor/dice-box/assets/themes/bone/normal.jpg',
-  './vendor/dice-box/assets/themes/bone/specularity.jpg',
+  './vendor/dice-box/assets/themes/bone/diffuse.webp',
+  './vendor/dice-box/assets/themes/bone/normal.webp',
+  './vendor/dice-box/assets/themes/bone/specular.webp',
   './vendor/dice-box/assets/themes/bone/theme.config.json',
   './vendor/dice-box/assets/themes/obsidian/smoothDice.json',
-  './vendor/dice-box/assets/themes/obsidian/diffuse.jpg',
-  './vendor/dice-box/assets/themes/obsidian/normal.jpg',
-  './vendor/dice-box/assets/themes/obsidian/specularity.jpg',
+  './vendor/dice-box/assets/themes/obsidian/diffuse.webp',
+  './vendor/dice-box/assets/themes/obsidian/normal.webp',
+  './vendor/dice-box/assets/themes/obsidian/specular.webp',
   './vendor/dice-box/assets/themes/obsidian/theme.config.json',
   './vendor/dice-box/assets/themes/bronze/smoothDice.json',
-  './vendor/dice-box/assets/themes/bronze/diffuse.jpg',
-  './vendor/dice-box/assets/themes/bronze/normal.jpg',
-  './vendor/dice-box/assets/themes/bronze/specularity.jpg',
+  './vendor/dice-box/assets/themes/bronze/diffuse.webp',
+  './vendor/dice-box/assets/themes/bronze/normal.webp',
+  './vendor/dice-box/assets/themes/bronze/specular.webp',
   './vendor/dice-box/assets/themes/bronze/theme.config.json'
 ];
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '8c0fbf080d01d21da778',
-  './index.html': '8c0fbf080d01d21da778',
-  './style.css': 'e25a7b707d1cd28ae996',
+  './': '4917419165412044c27a',
+  './index.html': '4917419165412044c27a',
+  './style.css': '23cec76b5a8af4cf7e48',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '514d3b433db81ef77aea',
+  './version.js': 'b3a35381530a2366ca3b',
   './data.js': '027eeeaa702914b0139f',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -261,23 +284,38 @@ const FILE_HASHES = {
   './assets/conditions/unconscious.webp': '48d48a5d637ee0b3edf0',
   './assets/d20-fab.webp': '16fa31348567bf909cbf',
   './assets/textures/dice-tray.jpg': '92822b7a73279a5fafbe',
-  './assets/dice-sounds/roll.ogg': 'e0b8c370503b2c5c2a72',
-  './assets/dice-sounds/crit.ogg': '589753ea21b1955626e8',
-  './assets/dice-sounds/fail.ogg': '399520d483a1466fcaa8',
+  './assets/dice-sounds/hits.wav': '814d490cd4536d6b4369',
+  './assets/dice/bone.webp': '7c5e3e6855e97cfd99a6',
+  './assets/dice/bronze.webp': '0b13143a8b28a8efa530',
+  './assets/dice/coin-1.webp': '9a4ad04dc8881f6264b2',
+  './assets/dice/coin-1b.webp': 'c83e76c725a88e9094e6',
+  './assets/dice/coin-1c.webp': '8f03da869fb077c1023e',
+  './assets/dice/coin-2.webp': '9ac36b09a6bd47339c30',
+  './assets/dice/coin-2b.webp': 'e713a3c6e8555ebd3a59',
+  './assets/dice/coin-2c.webp': '48f86324e1b5e2b0163b',
+  './assets/dice/coin-spin.webp': '910241b04b7cc46cc54e',
+  './assets/dice/coin.webp': 'c765e633ce0873dd302e',
+  './assets/dice/obsidian.webp': 'd075b92ecac2370e8417',
+  './assets/dice/rock-d.webp': '9a6badc515fef4a04d10',
+  './assets/dice/rock-l.webp': '79d0f50dad47141f5fee',
+  './assets/dice/rock.webp': '2b97e88d20c445d50d43',
+  './assets/dice/smooth.webp': '41f0ddce573acddc8976',
+  './assets/dice/steel.webp': '9e8a530f3c72270dfd3d',
+  './assets/dice/wooden.webp': 'dc30b5e0536283df6479',
   './app-inventory.js': '7487b10d215983412121',
   './magic-items.js': 'e300e84c82746e4356dd',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
   './crafting-rules.js': '7b7806effe84506f91f0',
-  './app-craft.js': '841b58dfdf5e41e66729',
-  './app-craft.css': '3d32d32d88d61a1602d4',
+  './app-craft.js': '77a30ec5933dfc5e31d7',
+  './app-craft.css': '53948de4031e9baa5cdb',
   './app-craft-env.js': '923203530751cc017a31',
   './app-party.js': 'dee764650792728e4923',
   './monsters-srd.js': 'b8abf656f043b05c1413',
   './npc-srd.js': 'a37a24e4b38892ea9e86',
   './beast-forms.js': '5faf66aae2eb4581a3f8',
-  './app-dice.js': 'e89ff660bceeb7f3e259',
-  './app-settings.js': '4dcefe9de4e0f91dd646',
+  './app-dice.js': '7776da99809602d5ac37',
+  './app-settings.js': 'dd70b0c189299fc8ded2',
   './app-ui.js': '1ecc70cb3b04ce6a5244',
   './app-home.js': 'd51f92601ecbe9b36934',
   './app-asi.js': '70f5cd193da1133f746f',
@@ -285,9 +323,9 @@ const FILE_HASHES = {
   './app-progress.js': '4bd53c0b422a184dc793',
   './app-desktop.js': 'ba2a31dbc02c964139b8',
   './history-stack.js': '8f228e63d60acc30ab64',
-  './app-help.js': 'd053b9b48a325fd54175',
+  './app-help.js': 'f22f653b67b6a3881121',
   './app-wiki.js': '5a682d81e72ba002b596',
-  './app-sheet2.js': 'add65da4b05786f3bce5',
+  './app-sheet2.js': 'bafaa2eb171e818a64a2',
   './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',
@@ -308,8 +346,8 @@ const FILE_HASHES = {
   './icons/icon-maskable-512.png': 'c74d6ce2676fbb31fce9',
   './icons/apple-touch-icon.png': 'a558e261920170f10b9a',
   './icons/icon-96.png': '9c877334a8129b12becf',
-  './vendor/dice-box/dice-box.es.js': 'd1caccae54bd074c84ee',
-  './vendor/dice-box/world.onscreen.js': '5ee5637cd51e63f29226',
+  './vendor/dice-box/dice-box.es.js': '526c6759405b263a7822',
+  './vendor/dice-box/world.onscreen.js': 'dc4ecce568087fda812d',
   './vendor/dice-box/world.none.js': 'b5c079e5f7d11c41a3c9',
   './vendor/dice-box/Dice.js': 'f95d913a775cd57f0790',
   './vendor/dice-box/assets/ammo/ammo.wasm.wasm': '007a4e93dce707e222e5',
@@ -320,26 +358,35 @@ const FILE_HASHES = {
   './vendor/dice-box/assets/themes/default/normal.png': '77b7b5102d4190391d11',
   './vendor/dice-box/assets/themes/default/specular.jpg': '2af3b8a5da79f9b7953c',
   './vendor/dice-box/assets/themes/steel/default.json': '26bf6fb1edea72296208',
-  './vendor/dice-box/assets/themes/steel/diffuse-dark.png': 'acf62205d3af96937599',
-  './vendor/dice-box/assets/themes/steel/diffuse-light.png': 'de15a8eed40be8123d30',
-  './vendor/dice-box/assets/themes/steel/normal.png': '8537c1015de5cc33d202',
-  './vendor/dice-box/assets/themes/steel/specular.jpg': '55d3eee2b69008ad3701',
-  './vendor/dice-box/assets/themes/steel/theme.config.json': '6b3ca85984f8dc9c3eb9',
+  './vendor/dice-box/assets/themes/steel/diffuse.webp': '0635d0ec15f0e343e6e8',
+  './vendor/dice-box/assets/themes/steel/normal.webp': '622fb71e765748c5f10b',
+  './vendor/dice-box/assets/themes/steel/specular.webp': 'e25629c5c473d637897b',
+  './vendor/dice-box/assets/themes/steel/theme.config.json': '76ae9371ecd405ec772f',
+  './vendor/dice-box/assets/themes/rock-d/smoothDice.json': '09137cad0f4fc2a6e4ce',
+  './vendor/dice-box/assets/themes/rock-d/diffuse.webp': '026d996e325de8c21466',
+  './vendor/dice-box/assets/themes/rock-d/normal.webp': '19cf390a3e60a26cf0a0',
+  './vendor/dice-box/assets/themes/rock-d/specular.webp': '20a6a5ac666eb44ced3e',
+  './vendor/dice-box/assets/themes/rock-d/theme.config.json': '707564f6e805465b3b57',
+  './vendor/dice-box/assets/themes/rock-l/smoothDice.json': '09137cad0f4fc2a6e4ce',
+  './vendor/dice-box/assets/themes/rock-l/diffuse.webp': '8d762b604b0b8ce4b995',
+  './vendor/dice-box/assets/themes/rock-l/normal.webp': '66c486cbfb918b64e455',
+  './vendor/dice-box/assets/themes/rock-l/specular.webp': '20a6a5ac666eb44ced3e',
+  './vendor/dice-box/assets/themes/rock-l/theme.config.json': '909f2536e735655f503b',
   './vendor/dice-box/assets/themes/bone/smoothDice.json': '09137cad0f4fc2a6e4ce',
-  './vendor/dice-box/assets/themes/bone/diffuse.jpg': 'c3b1b35e4675d020d75c',
-  './vendor/dice-box/assets/themes/bone/normal.jpg': 'dd367e48fdfb6155b960',
-  './vendor/dice-box/assets/themes/bone/specularity.jpg': '79c7b761877e99086cc4',
-  './vendor/dice-box/assets/themes/bone/theme.config.json': 'c641d775df35c04a6ef9',
+  './vendor/dice-box/assets/themes/bone/diffuse.webp': '0eeadd580ebdd96a10c8',
+  './vendor/dice-box/assets/themes/bone/normal.webp': '49f6c42b13ac3950752f',
+  './vendor/dice-box/assets/themes/bone/specular.webp': '816ee66302641d220099',
+  './vendor/dice-box/assets/themes/bone/theme.config.json': '66f22a7992c20d765620',
   './vendor/dice-box/assets/themes/obsidian/smoothDice.json': '09137cad0f4fc2a6e4ce',
-  './vendor/dice-box/assets/themes/obsidian/diffuse.jpg': '60756ed6e4889060c3fa',
-  './vendor/dice-box/assets/themes/obsidian/normal.jpg': '71e853072f20c39296c6',
-  './vendor/dice-box/assets/themes/obsidian/specularity.jpg': 'df95d43e1463ced3e0aa',
-  './vendor/dice-box/assets/themes/obsidian/theme.config.json': 'a255c4072a1d96bf8966',
+  './vendor/dice-box/assets/themes/obsidian/diffuse.webp': '7fb4bdee05a50a441f1c',
+  './vendor/dice-box/assets/themes/obsidian/normal.webp': '5cc310b264f7155f66b3',
+  './vendor/dice-box/assets/themes/obsidian/specular.webp': '941a6d21535583c3a787',
+  './vendor/dice-box/assets/themes/obsidian/theme.config.json': '5a56e18550729223a763',
   './vendor/dice-box/assets/themes/bronze/smoothDice.json': '09137cad0f4fc2a6e4ce',
-  './vendor/dice-box/assets/themes/bronze/diffuse.jpg': 'a96050f327613c403d2b',
-  './vendor/dice-box/assets/themes/bronze/normal.jpg': '51858a75ccecfe1eb24d',
-  './vendor/dice-box/assets/themes/bronze/specularity.jpg': '40abff42d6fdf404b9ad',
-  './vendor/dice-box/assets/themes/bronze/theme.config.json': '34a72fc501160fcb8a30'
+  './vendor/dice-box/assets/themes/bronze/diffuse.webp': '9d113fdfb69a8dcc9fb8',
+  './vendor/dice-box/assets/themes/bronze/normal.webp': 'c8db20a78bbec6d658b9',
+  './vendor/dice-box/assets/themes/bronze/specular.webp': 'b6a6000fe17da08f4f03',
+  './vendor/dice-box/assets/themes/bronze/theme.config.json': '3edbb5912dfc65df5474'
 };
 
 const OPTIONAL_RE = /^\.\/(assets|icons|vendor\/dice-box\/assets\/themes)\//;
@@ -480,9 +527,25 @@ self.addEventListener('install', (event) => {
   // НЕ вызываем skipWaiting() — ждём команды от пользователя через модалку
 });
 
+// Картинки ремесла докачиваются по сети и в прекеш не входят: при обновлении прежние
+// копии уходят в запасной кеш. Он отвечает только без сети — свежая версия важнее.
+const CRAFT_PICS_CACHE = 'dnd-craft-pics';
+function keepCraftPics() {
+  return caches.keys().then((keys) => {
+    const olds = keys.filter((k) => k !== CACHE_NAME && /^dnd-sheet-v\d+$/.test(k))
+      .sort((a, b) => a.slice(11) - b.slice(11));
+    if (!olds.length) return null;
+    return caches.open(CRAFT_PICS_CACHE).then((keep) => olds.reduce((p, k) => p
+      .then(() => caches.open(k))
+      .then((old) => old.keys().then((reqs) => Promise.all(reqs
+        .filter((r) => new URL(r.url).pathname.indexOf('/assets/craft/') >= 0)
+        .map((r) => old.match(r).then((resp) => resp && keep.put(r, resp)))))), Promise.resolve()));
+  }).catch(() => null);
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keyList) => {
+    keepCraftPics().then(() => caches.keys()).then((keyList) => {
       return Promise.all(
         keyList.map((key) => {
           // AUD-2 (W7): только свои кеши — на origin живут и другие PWA
@@ -533,18 +596,22 @@ self.addEventListener('fetch', (event) => {
     // без query. Без этого версионные запросы мимо прекеша → офлайн-cold-start
     // отдавал бы index.html вместо JS/CSS. Свежесть обеспечивает бамп CACHE_NAME
     // (activate чистит старый кеш, install прекеширует свежие копии cache:'reload').
-    caches.match(event.request, { ignoreSearch: true }).then((response) => {
+    caches.match(event.request, { ignoreSearch: true, cacheName: CACHE_NAME }).then((response) => {
       if (response) return response;
       return fetch(event.request).then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseClone = networkResponse.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone)).catch(() => {}));
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone))
+            .then(() => url.indexOf('/assets/craft/') >= 0 && caches.open(CRAFT_PICS_CACHE).then((keep) => keep.delete(event.request)))
+            .catch(() => {}));
         }
         return networkResponse;
       }).catch(() => {
         // AUD-2 (W3): index.html — только для навигации, не вместо JS/картинок
         if (event.request.mode === 'navigate') return caches.match('./index.html');
-        return Response.error();
+        if (url.indexOf('/assets/craft/') < 0) return Response.error();
+        return caches.match(event.request, { ignoreSearch: true, cacheName: CRAFT_PICS_CACHE })
+          .then((old) => old || Response.error());
       });
     })
   );

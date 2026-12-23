@@ -720,6 +720,9 @@
 #screen-craft .kt{grid-template:"shelf head" auto "shelf fig" minmax(220px,1fr) "info status" auto "info ctl" auto/300px minmax(0,1fr)}
 #screen-craft .kt #kt-result{grid-row:1/5;grid-column:1}
 #screen-craft .kt-head{padding-right:0}
+#screen-craft .kt-head #kt-rc{grid-column:1/-1}
+#screen-craft .kt-brew{grid-column:1/-1;grid-row:2;justify-content:flex-start}
+#screen-craft .kt-head .kt-rc{grid-row:3}
 }
 /* круг 4 по отчёту критика: высота без лишних 2 px (полоса прокрутки съедала правое поле), колонки полки и сведений равны, фильтры влево, затухание низа полки, фокус у «Разлить», телефон — ряд действий и полка с полями */
 #screen-craft .page-back{padding:0;flex:none;width:auto;white-space:nowrap;margin-right:8px}
@@ -780,6 +783,7 @@
 #screen-craft #kt-bg .bg-t .sg{position:absolute;top:8px;right:14px;width:8px;height:8px;background:var(--c);rotate:45deg}
 #screen-craft #kt-bg .bg-t .tn{position:absolute;top:4px;left:12px;font-size:16px;font-weight:400;color:var(--mute);text-shadow:0 0 6px var(--bg)}
 #screen-craft #kt-bg .bg-t .tnm{font-size:15px;font-weight:600;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;hyphens:auto}
+@media(max-width:879px){#screen-craft #kt-bg .bg-t .tnm{font-size:14px}}
 #screen-craft #kt-bg .bg-t small{font-size:14px;line-height:1.2;white-space:nowrap}
 #screen-craft #kt-bg .bg-t .td{white-space:normal;grid-row:4;color:var(--ink);opacity:.85;align-self:end}
 #screen-craft #kt-bg .bg-t .td[data-f="1"]{font-style:italic;opacity:1}

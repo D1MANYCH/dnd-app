@@ -10,10 +10,9 @@ if (modal) {
   modal.style.display = "";
   modal.classList.add("active");
 }
-// v3.19: обновить бейдж количества записей в истории
-try { _updateDiceHistoryBadge(); } catch (e) {}
+try { renderDiceHistory(); } catch (e) {}
 // DICE-UI: веер костей — одноразовая сборка при первом открытии модалки.
-try { renderDiceFan(); } catch (e) {}
+try { renderDiceFan(); _paintDiceSet(); } catch (e) {}
 // FB-7: подсказка про file:// — 3D-движок dice-box (ES-модуль) не грузится по файловому протоколу
 try { var _fh = document.getElementById('dice-file-hint'); if (_fh) _fh.hidden = (location.protocol !== 'file:'); } catch (e) {}
 // FIX: DiceBox canvas сохраняет внутренний буфер 300×150 (default) если init
@@ -60,6 +59,7 @@ var _dicePrewarmed = false;
 function _prewarmDiceBox() {
   if (_dicePrewarmed) return;
   _dicePrewarmed = true;
+  _diceAudioOn();
   if (location.protocol === 'file:' || (typeof window.DiceBox !== 'function' && typeof window.ensureDiceBox !== 'function')) return;
   var run = function () { try { _initDiceBox().catch(function() {}); } catch (e) {} };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 4000 });
@@ -86,7 +86,7 @@ try { if (window.DiceArenaBg) window.DiceArenaBg.stop(); } catch (e) {}
 // v3.18: закрываем поповеры если были открыты
 try { closeDicePopovers(); } catch (e) {}
 const modal = $("dice-modal");
-if (modal) modal.classList.remove("active", "dice-rolling", "dice-settled");
+if (modal) modal.classList.remove("active", "dice-rolling", "dice-settled", "dice-coin");
 const display = $("dice-result-display");
 if (display) display.classList.remove("crit-success", "crit-fail", "normal");
 // UX-5: модалка закрыта — показать ленту последних бросков на листе.
@@ -118,43 +118,54 @@ function showDiceRollOverlay() {
 function hideDiceRollOverlay() {
   if (_diceOpenedByRoll && _diceModalActive()) { closeDiceModal(); return; }
   var m = document.getElementById('dice-modal');
-  if (m) m.classList.remove('dice-rolling', 'dice-settled');
+  if (m) m.classList.remove('dice-rolling', 'dice-settled', 'dice-coin');
   try { if (window.DiceArenaBg) window.DiceArenaBg.stop(); } catch (e) {}
 }
 
-// v3.18: поповеры в шапке модалки — настройки и история бросков
+// Настройки и история — виды того же окна: встают на место нижней полосы.
+// На ПК история и так всегда лежит справа на столе, отдельного вида у неё нет.
 function toggleDicePopover(which) {
   var settings = document.getElementById('dice-popover-settings');
   var history = document.getElementById('dice-popover-history');
-  var sBtn = document.getElementById('dice-settings-btn');
-  var hBtn = document.getElementById('dice-history-btn');
   if (!settings || !history) return;
-  if (which === 'settings') {
-    var wasOpen = !settings.hasAttribute('hidden');
-    settings.hidden = wasOpen;
-    history.hidden = true;
-    if (sBtn) sBtn.classList.toggle('is-active', !wasOpen);
-    if (hBtn) hBtn.classList.remove('is-active');
-  } else if (which === 'history') {
-    var wasOpen = !history.hasAttribute('hidden');
-    history.hidden = wasOpen;
-    settings.hidden = true;
-    if (hBtn) hBtn.classList.toggle('is-active', !wasOpen);
-    if (sBtn) sBtn.classList.remove('is-active');
-    if (!wasOpen && typeof renderDiceHistory === 'function') {
-      try { renderDiceHistory(); } catch (e) {}
-    }
-  }
+  if (which === 'history' && window.matchMedia && matchMedia('(min-width: 1024px)').matches) return;
+  settings.hidden = which === 'settings' ? !settings.hidden : true;
+  history.hidden = which === 'history' ? !history.hidden : true;
+  _syncDiceView();
+}
+function _syncDiceView() {
+  var m = document.getElementById('dice-modal');
+  var s = document.getElementById('dice-popover-settings');
+  var h = document.getElementById('dice-popover-history');
+  var title = document.getElementById('dice-title');
+  if (!m || !s || !h) return;
+  m.classList.toggle('dice-view-settings', !s.hidden);
+  m.classList.toggle('dice-view-history', !h.hidden);
+  if (title) title.textContent = !s.hidden ? 'Настройки кубов' : !h.hidden ? 'История бросков' : 'Бросок кубов';
+}
+// Вход в настройки кубов без броска: с листа и из оверлея результата.
+// Если окна кубов до этого не было, «Готово» закрывает его целиком.
+var _diceSettingsOnly = false;
+function openDiceSettings() {
+  var alone = !_diceModalActive() || _diceOpenedByRoll;
+  if (!_diceModalActive()) openDiceModal();
+  _diceOpenedByRoll = false;
+  hideDiceRollOverlay();
+  closeDicePopovers();
+  _diceSettingsOnly = alone;
+  toggleDicePopover('settings');
+}
+function doneDiceSettings() {
+  if (_diceSettingsOnly) closeDiceModal();
+  else closeDicePopovers();
 }
 function closeDicePopovers() {
+  _diceSettingsOnly = false;
   var s = document.getElementById('dice-popover-settings');
   var h = document.getElementById('dice-popover-history');
   if (s) s.hidden = true;
   if (h) h.hidden = true;
-  var sBtn = document.getElementById('dice-settings-btn');
-  var hBtn = document.getElementById('dice-history-btn');
-  if (sBtn) sBtn.classList.remove('is-active');
-  if (hBtn) hBtn.classList.remove('is-active');
+  _syncDiceView();
 }
 function clearDiceHistory() {
   // DS-5б: без подтверждения — очищаем сразу, в тосте «Вернуть»
@@ -174,7 +185,6 @@ function clearDiceHistory() {
 }
 function _diceHistoryRefresh() {
   try { if (typeof renderDiceHistory === 'function') renderDiceHistory(); } catch (e) {}
-  try { _updateDiceHistoryBadge(); } catch (e) {}
   try { updateQuickRollStripVisibility(); } catch (e) {}
 }
 // v3.19: сброс отображённого результата (кнопка «Сброс» в шапке)
@@ -188,19 +198,6 @@ function resetDiceResult() {
   if (resultBox) resultBox.classList.remove('crit-success', 'crit-fail', 'normal', 'pop');
   if (dual) dual.style.display = 'none';
   try { if (window.DiceArenaBg) window.DiceArenaBg.pulse(); } catch (e) {}
-}
-// v3.19: счётчик-бейдж на иконке истории
-function _updateDiceHistoryBadge() {
-  var badge = document.getElementById('dice-history-badge');
-  if (!badge) return;
-  var n = 0;
-  try { n = (Array.isArray(window.diceHistory) ? window.diceHistory : (typeof diceHistory !== 'undefined' ? diceHistory : [])).length; } catch (e) {}
-  if (n > 0) {
-    badge.textContent = n > 99 ? '99+' : String(n);
-    badge.hidden = false;
-  } else {
-    badge.hidden = true;
-  }
 }
 // UX-2: формула из основного input'а под сеткой — тонкая обёртка над общим обработчиком.
 function rollCustomFormulaFromMain() {
@@ -221,17 +218,6 @@ function diceFormulaBackspace(targetId) {
 }
 window.diceInsertToken = diceInsertToken;
 window.diceFormulaBackspace = diceFormulaBackspace;
-// Клик вне поповера закрывает его (кроме клика по tool-кнопкам, которые сами тогглят)
-document.addEventListener('click', function(ev) {
-  var modal = document.getElementById('dice-modal');
-  if (!modal || !modal.classList.contains('active')) return;
-  var popoverOpen = !document.getElementById('dice-popover-settings')?.hasAttribute('hidden')
-                 || !document.getElementById('dice-popover-history')?.hasAttribute('hidden');
-  if (!popoverOpen) return;
-  var t = ev.target;
-  if (t.closest && (t.closest('.dice-popover') || t.closest('.dice-tool-btn'))) return;
-  closeDicePopovers();
-}, true);
 function setDiceMode(btn, mode) {
   window.__diceSelectedMode = mode;
   var seg = btn && btn.parentElement;
@@ -251,7 +237,7 @@ if (window.AppLog) AppLog.action('dice', 'бросок d' + sides + (mode ? ' ('
 var _rbStart = $("dice-result-big");
 if (_rbStart) _rbStart.textContent = "…";
 var _riStart = $("dice-result-info");
-if (_riStart) _riStart.textContent = "Бросок d" + sides + "…";
+if (_riStart) _riStart.textContent = "Бросок к" + sides + "…";
 var _rxStart = $("dice3d-result");
 if (_rxStart) _rxStart.classList.remove("crit-success", "crit-fail");
 let r1 = Math.floor(Math.random() * sides) + 1;
@@ -315,7 +301,7 @@ animateDice3d(sides, result, function(v1, v2) {
         var modeLabel = mode === 'adv' ? ' ▲' : (mode === 'dis' ? ' ▼' : '');
         var coreLabel = mode === 'adv'
           ? 'Преим.: ' + r1 + ' и ' + r2
-          : (mode === 'dis' ? 'Помеха: ' + r1 + ' и ' + r2 : 'Кубик: d' + sides + modeLabel);
+          : (mode === 'dis' ? 'Помеха: ' + r1 + ' и ' + r2 : 'Кубик: к' + sides + modeLabel);
         resultInfo.textContent = coreLabel;
       }
     }
@@ -327,7 +313,6 @@ animateDice3d(sides, result, function(v1, v2) {
   _emitDiceRolled({ sides: sides, result: result, natural: result, mode: mode || 'normal', label: 'd' + sides });
   if (diceHistory.length > 10) diceHistory.pop();
   renderDiceHistory();
-  try { _updateDiceHistoryBadge(); } catch (e) {}
 }, { qty: qty, mode: mode });
 }
 
@@ -486,8 +471,7 @@ function quickRoll(opts) {
     _emitDiceRolled({ sides: sides, result: comp.total, natural: comp.natural, mode: comp.mode, label: label });
     if (diceHistory.length > 10) diceHistory.pop();
     try { renderDiceHistory(); } catch (e) {}
-    try { _updateDiceHistoryBadge(); } catch (e) {}
-    try { renderQuickRollStrip(); } catch (e) {}
+      try { renderQuickRollStrip(); } catch (e) {}
     if (window.AppLog) AppLog.action('dice', label + ' = ' + comp.total + (comp.isCrit ? ' (крит)' : comp.isFail ? ' (провал)' : ''), { total: comp.total, natural: comp.natural }, _logId);
     // FIN-7: колбэк с готовым результатом (после записи в историю). Изолирован
     // в try/catch — ошибка потребителя (напр. спасбросок концентрации) не должна
@@ -543,8 +527,7 @@ function dismissQuickRollStrip() {
 }
 // Тап по чипу ленты — открыть модалку и поповер истории.
 function openDiceRollHistory() {
-  try { openDiceModal(); } catch (e) {}
-  try { toggleDicePopover('history'); } catch (e) {}
+  try { openDiceModal(); closeDicePopovers(); toggleDicePopover('history'); } catch (e) {}
 }
 window.renderQuickRollStrip = renderQuickRollStrip;
 window.updateQuickRollStripVisibility = updateQuickRollStripVisibility;
@@ -615,12 +598,12 @@ function _getAccentColor() {
 }
 
 var DICE_THEMES = ['steel','rock','wooden','smooth','bone','obsidian','bronze'];
+// Все темы — запечённые текстуры (материал «standard»), themeColor движок не применяет
 var DICE_THEME_COLORS = {
   steel: '#c0c5ca',
   rock: '#b7aca1',
   wooden: '#b78a55',
   smooth: '#3a6ea5',
-  // КУБЫ-2: текстурные темы (материал «standard»), themeColor движком не применяется
   bone: '#d8cbb0',
   obsidian: '#2a2a33',
   bronze: '#a07a3c'
@@ -639,63 +622,199 @@ function _diceGotDefault() {
   return !t && document.documentElement.hasAttribute('data-got');
 }
 function _getDiceThemeColor() {
-  if (_diceGotDefault()) return document.documentElement.getAttribute('data-theme') === 'light' ? '#6e5a42' : '#d8cbb0';
+  if (_diceImgSet(_getDiceTheme()) !== _getDiceTheme()) return document.documentElement.getAttribute('data-theme') === 'light' ? '#6e5a42' : '#d8cbb0';
   return DICE_THEME_COLORS[_getDiceTheme()] || '#c0c5ca';
 }
 function setDiceTheme(name) {
   if (DICE_THEMES.indexOf(name) === -1) return;
   try { localStorage.setItem('dnd_diceTheme', name); localStorage.removeItem('diceTheme'); } catch (e) {}
   _syncDiceThemeButtons();
-  if (_diceBoxInstance) _diceBoxInstance.updateConfig({ theme: name, themeColor: DICE_THEME_COLORS[name] });
+  _paintDiceSet(true);
+  if (_diceBoxInstance) _diceBoxInstance.updateConfig({ theme: _diceImgSet(name), themeColor: _getDiceThemeColor() });
 }
 function _syncDiceThemeButtons() {
   var active = _getDiceTheme();
-  document.querySelectorAll('.dice-theme-btn').forEach(function(b) {
+  document.querySelectorAll('[data-dice-theme]').forEach(function(b) {
     b.classList.toggle('is-active', b.getAttribute('data-dice-theme') === active);
+    b.setAttribute('aria-pressed', String(b.getAttribute('data-dice-theme') === active));
   });
 }
 document.addEventListener('DOMContentLoaded', _syncDiceThemeButtons);
 
-// КУБЫ-1: звуки кубов (бросок / крит / провал). По умолчанию выключены; выключено — файлы не грузятся.
-var DICE_SOUND_FILES = {
-  roll: 'assets/dice-sounds/roll.ogg',
-  crit: 'assets/dice-sounds/crit.ogg',
-  fail: 'assets/dice-sounds/fail.ogg'
+// Звуки кубов — нарезка живой записи: кости на деревянном столе (assets/dice-sounds/SOURCES.md).
+// Стук идёт по настоящим ударам кости: vendor/dice-box/world.onscreen.js на каждом кадре
+// физики зовёт _diceTrackImpact. Файл грузится только при включённом звуке.
+// Уровень в dnd_diceSound: '0' выкл (по умолчанию), 'low', '1' — обычно, 'high'.
+var DICE_SOUND_LEVELS = { '0': 0, 'low': 0.35, '1': 0.7, 'high': 1.25 };
+// Куски hits.wav, [начало, длина] в секундах: land — падение с дробью отскоков, hard — одиночный удар, roll — перекат.
+var DICE_SOUND_URL = 'assets/dice-sounds/hits.wav';
+var DICE_SOUND_CLIPS = {
+  hard: [[0, 0.049], [0.059, 0.077], [0.146, 0.065], [0.221, 0.07], [0.301, 0.064], [0.375, 0.06], [0.445, 0.049]],
+  roll: [[0.504, 0.061], [0.575, 0.073], [0.658, 0.109], [0.777, 0.119], [0.906, 0.094], [1.01, 0.129], [1.149, 0.119], [1.278, 0.149], [1.437, 0.059], [1.506, 0.094]],
+  land: [[1.61, 0.299], [1.919, 0.259], [2.188, 0.359], [2.557, 0.309], [2.876, 0.349], [3.235, 0.369], [3.614, 0.399]]
 };
-var _diceSoundCache = {};
-function _getDiceSound() {
-  try { return _diceLsGet('diceSound') === '1'; } catch (e) {}
-  return false;
+// Крупная кость звучит ниже мелкой.
+var DICE_SOUND_PITCH = { 2: 1.3, 4: 1.1, 6: 1.05, 8: 1.03, 10: 1, 12: 0.96, 20: 0.92, 100: 0.92 };
+var _diceSoundSides = 20;
+var _diceSoundLast = {};
+var _diceAudio = null; // { ctx, out, buf, wait: [функции до загрузки файла] }
+function _getDiceSoundLevel() {
+  try {
+    var v = _diceLsGet('diceSound');
+    if (v && DICE_SOUND_LEVELS.hasOwnProperty(v)) return v;
+  } catch (e) {}
+  return '0';
 }
-function setDiceSound(on) {
-  try { localStorage.setItem('dnd_diceSound', on ? '1' : '0'); localStorage.removeItem('diceSound'); } catch (e) {}
+function _getDiceSound() { return _getDiceSoundLevel() !== '0'; }
+function setDiceSound(level) {
+  if (!DICE_SOUND_LEVELS.hasOwnProperty(level)) return;
+  try { localStorage.setItem('dnd_diceSound', level); localStorage.removeItem('diceSound'); } catch (e) {}
   _syncDiceSoundButtons();
-  if (on) playDiceSound('roll');
+  _playDiceKnocks();
 }
 function _syncDiceSoundButtons() {
-  var on = _getDiceSound();
-  document.querySelectorAll('.dice-sound-btn').forEach(function(b) {
-    b.classList.toggle('is-active', (b.getAttribute('data-dice-sound') === '1') === on);
+  var level = _getDiceSoundLevel();
+  document.querySelectorAll('[data-dice-sound]').forEach(function(b) {
+    b.classList.toggle('is-active', b.getAttribute('data-dice-sound') === level);
   });
 }
 document.addEventListener('DOMContentLoaded', _syncDiceSoundButtons);
-// Чистая функция: какой звук играть по результату. Крит важнее провала (преимущество 20 и 1).
-function _diceSoundKind(sides, v1, v2) {
-  if (sides !== 20) return null;
-  if (v1 === 20 || v2 === 20) return 'crit';
-  if (v1 === 1 || v2 === 1) return 'fail';
-  return null;
-}
-function playDiceSound(kind) {
+// Контекст создаётся только при включённом звуке; вызывать из нажатия — иначе браузер держит его на паузе.
+function _diceAudioOn() {
+  if (!_getDiceSound()) return null;
   try {
-    if (!_getDiceSound() || !DICE_SOUND_FILES[kind] || typeof Audio !== 'function') return;
-    var a = _diceSoundCache[kind];
-    if (!a) { a = _diceSoundCache[kind] = new Audio(DICE_SOUND_FILES[kind]); a.preload = 'auto'; }
-    a.currentTime = 0;
-    var p = a.play();
-    if (p && typeof p.catch === 'function') p.catch(function() {});
+    if (!_diceAudio) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      var ctx = new AC();
+      var out = ctx.createGain();
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 4;
+      // тело столешницы: в записи микрофон у костей, низа почти нет
+      var body = ctx.createBiquadFilter();
+      body.type = 'lowshelf';
+      body.frequency.value = 260;
+      body.gain.value = 6;
+      out.connect(body);
+      body.connect(comp);
+      // тихий отзвук комнаты поверх сухой записи
+      var room = ctx.createConvolver(), wet = ctx.createGain();
+      room.buffer = _diceRoomBuffer(ctx);
+      wet.gain.value = 0.3;
+      body.connect(room);
+      room.connect(wet);
+      wet.connect(comp);
+      comp.connect(ctx.destination);
+      _diceAudio = { ctx: ctx, out: out, buf: null, wait: [] };
+      _loadDiceSound(_diceAudio);
+    }
+    _diceAudio.out.gain.value = DICE_SOUND_LEVELS[_getDiceSoundLevel()];
+    if (_diceAudio.ctx.state !== 'running') {
+      var p = _diceAudio.ctx.resume();
+      if (p && typeof p.catch === 'function') p.catch(function() {});
+    }
+    return _diceAudio;
+  } catch (e) { return null; }
+}
+function _diceRoomBuffer(ctx) {
+  var sr = ctx.sampleRate, n = Math.floor(sr * 0.3);
+  var buf = ctx.createBuffer(2, n, sr);
+  for (var ch = 0; ch < 2; ch++) {
+    var d = buf.getChannelData(ch), lp = 0;
+    for (var i = Math.floor(sr * 0.006); i < n; i++) {
+      lp += 0.3 * ((Math.random() * 2 - 1) - lp);
+      d[i] = lp * Math.exp(-i / (sr * 0.055));
+    }
+  }
+  return buf;
+}
+function _loadDiceSound(a) {
+  fetch(DICE_SOUND_URL).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.arrayBuffer();
+  }).then(function(data) {
+    return new Promise(function(ok, fail) { a.ctx.decodeAudioData(data, ok, fail); });
+  }).then(function(buf) {
+    a.buf = buf;
+    a.wait.splice(0).forEach(function(f) { f(); });
+  }).catch(function() { if (_diceAudio === a) _diceAudio = null; }); // следующий бросок попробует снова
+}
+// pan −1…1: где кость на столе
+function _playDiceClip(kind, gain, cutoff, pan) {
+  var a = _diceAudioOn();
+  if (!a || !a.buf) return;
+  try {
+    var set = DICE_SOUND_CLIPS[kind];
+    var n = Math.floor(Math.random() * (set.length - 1));
+    if (n >= _diceSoundLast[kind]) n++; // один и тот же кусок дважды подряд не звучит
+    _diceSoundLast[kind] = n;
+    var clip = set[n];
+    var src = a.ctx.createBufferSource(), lp = a.ctx.createBiquadFilter(), g = a.ctx.createGain();
+    src.buffer = a.buf;
+    src.playbackRate.value = (DICE_SOUND_PITCH[_diceSoundSides] || 1) * (0.96 + Math.random() * 0.08);
+    lp.type = 'lowpass';
+    lp.frequency.value = cutoff;
+    g.gain.value = gain;
+    src.connect(lp);
+    lp.connect(g);
+    var last = g;
+    if (pan && a.ctx.createStereoPanner) {
+      last = a.ctx.createStereoPanner();
+      last.pan.value = Math.max(-0.6, Math.min(0.6, pan));
+      g.connect(last);
+    }
+    last.connect(a.out);
+    src.start(0, clip[0], clip[1]);
   } catch (e) {}
 }
+// strength 0…1: слабый удар тише и глуше
+function _playDiceHit(strength, first, pan) {
+  var s = Math.max(0, Math.min(1, strength));
+  _playDiceClip(first ? 'land' : s > 0.35 ? 'hard' : 'roll', Math.pow(s, 0.45) * (first ? 1 : 0.8), 5000 + 13000 * s, pan);
+}
+// Бросок целиком — там, где физики нет: плоский кубик и проба в настройках.
+function _playDiceKnocks() {
+  var a = _diceAudioOn();
+  if (!a) return;
+  if (a.buf) _playDiceClip('land', 0.9, 18000);
+  else a.wait = [function() { _playDiceClip('land', 0.9, 18000); }];
+}
+// Чистая функция: сила удара (0…1) по двум соседним кадрам физики, 0 — удара нет.
+// st — память одной кости, now — мс, x/y/z — её положение (y — высота).
+function _diceImpact(st, now, x, y, z) {
+  var dt = (now - st.t) / 1000, hit = 0;
+  if (st.t !== undefined && dt <= 0) return 0;
+  if (st.t === undefined || dt > 0.25) {
+    st.fall = st.vx = st.vz = 0;
+  } else {
+    dt = Math.max(dt, 0.008);
+    var vx = (x - st.x) / dt, vy = (y - st.y) / dt, vz = (z - st.z) / dt;
+    var was = Math.sqrt(st.vx * st.vx + st.vz * st.vz), is = Math.sqrt(vx * vx + vz * vz);
+    st.fall = Math.min(st.fall, vy);
+    // падение погашено у стола
+    if (st.fall < -0.2 && vy > st.fall * 0.5 && y < 2) { hit = -st.fall / 12; st.fall = 0; }
+    // резкая смена направления — борт или другая кость
+    else if (was > 1 && is > 0.5 && (st.vx * vx + st.vz * vz) / (was * is) < 0.85) hit = Math.min(0.6, was / 14);
+    st.vx = vx;
+    st.vz = vz;
+  }
+  st.t = now; st.x = x; st.y = y; st.z = z;
+  if (!hit || now - (st.last || -1e9) < 55) return 0;
+  st.last = now;
+  return Math.min(1, hit);
+}
+var _diceTracks = {};
+window._diceTrackImpact = function(id, x, y, z) {
+  if (!_getDiceSound()) return;
+  var st = _diceTracks[id] || (_diceTracks[id] = {}), now = performance.now();
+  var s = _diceImpact(st, now, x, y, z);
+  // дробь падения уже содержит мелкие отскоки — слабые удары под ней не дублируем
+  if (!s || (st.landed && now - st.landed < 200 && s < 0.35)) return;
+  var first = !st.landed && s > 0.35 && y < 2;
+  if (first) st.landed = now;
+  _playDiceHit(s, first, x / 10);
+};
 
 // UX-3: вариант фона арены (cosmos/aurora/starfield), персист рядом с diceTheme.
 var DICE_BGS = ['cosmos', 'aurora', 'starfield'];
@@ -714,7 +833,7 @@ function setDiceBg(name) {
 }
 function _syncDiceBgButtons() {
   var active = _getDiceBg();
-  document.querySelectorAll('.dice-bg-btn').forEach(function(b) {
+  document.querySelectorAll('[data-dice-bg]').forEach(function(b) {
     b.classList.toggle('is-active', b.getAttribute('data-dice-bg') === active);
   });
 }
@@ -767,7 +886,7 @@ function _initDiceBox() {
       container: '#dsvg-container',
       assetPath: basePath + 'vendor/dice-box/assets/',
       origin: location.origin,
-      theme: _getDiceTheme(),
+      theme: _diceImgSet(_getDiceTheme()),
       themeColor: _getDiceThemeColor(),
       // Поле арены расширено до 560px, но при scale 16 кость всё равно занимала
       // полэкрана. Подлёт по готовому результату (.dice-settled) возвращает ей размер.
@@ -831,6 +950,135 @@ function _diceFaceValue(r, sides) {
 }
 window._diceFaceValue = _diceFaceValue;
 
+// Кость, которой нет в dice-box (к3, к7…), катится на настоящей: sides — что лежит на столе,
+// k — сколько её граней приходится на одну нужную (к3 на к6: 1–2 → 1). Грань больше N*k
+// не в счёт (к7 на к8: выпала 8). Больше к100 кости нет — null.
+var DICE_BOX_SIDES = [4, 6, 8, 10, 12, 20, 100];
+function _dieProxy(n) {
+  if (!(n > 1) || n > 100) return null;
+  var i, s;
+  for (i = 0; i < DICE_BOX_SIDES.length; i++) {
+    s = DICE_BOX_SIDES[i];
+    if (s % n === 0) return { sides: s, k: s / n };
+  }
+  for (i = 0; DICE_BOX_SIDES[i] < n; i++) {}
+  s = DICE_BOX_SIDES[i];
+  return { sides: s, k: Math.floor(s / n) };
+}
+// Значение к-n по кости со стола; undefined — грань не распознана или нужен переброс.
+function _dieProxyValue(r, n) {
+  if (DICE_BOX_SIDES.indexOf(n) !== -1) return _diceFaceValue(r, n);
+  var p = _dieProxy(n), v = p ? _diceFaceValue(r, p.sides) : undefined;
+  return (v >= 1 && v <= n * p.k) ? Math.ceil(v / p.k) : undefined;
+}
+
+function _finishActiveRoll() {
+  if (_dice3dActiveRoll && !_dice3dActiveRoll.done) {
+    var prev = _dice3dActiveRoll;
+    prev.done = true;
+    clearTimeout(prev.timer);
+    try { if (_diceDbg()) console.log('[DiceBox] бросок прерван новым (sides=' + prev.sides + ')'); } catch (e) {}
+    _applyDiceCritGlow(prev.sides, prev.result);
+    try { prev.callback(); } catch (e) {}
+  }
+}
+
+// Монета (к2): в dice-box такой кости нет, поэтому полёт — кадры рендера assets/dice/coin-spin.webp
+// (24 штуки через 15°, сетка 6×4; 0 — дракон, «2»; 12 — череп, «1»), в покое — coin-1/coin-2.webp;
+// когда монет несколько — ещё coin-1b…2c.webp, та же монета под другим углом.
+// alone — в броске только монеты; иначе они ложатся сбоку от 3D-костей.
+var COIN_MAX = 10;
+var _coinRun = null;
+function _coinModal(on) {
+  var m = document.getElementById('dice-modal');
+  if (m) m.classList.toggle('dice-coin', !!on);
+}
+// Новый бросок поверх летящей монеты: прежний сразу отдаёт свой результат.
+function _coinClear() {
+  var run = _coinRun;
+  _coinRun = null;
+  _coinModal(false);
+  document.querySelectorAll('.coin-layer').forEach(function(el) { el.remove(); });
+  if (run && !run.done) { run.done = true; try { run.callback(); } catch (e) {} }
+}
+// Подскок, два отскока, покой: [длительность мс, высота, угол в начале, угол в конце]
+var COIN_PHASES = [[1050, 1, -1440, -26], [260, 0.2, -26, 14], [170, 0.06, 14, -7], [130, 0, -7, 0]];
+function _coinPose(t) {
+  for (var i = 0; i < COIN_PHASES.length; i++) {
+    var p = COIN_PHASES[i];
+    if (t < p[0]) {
+      var u = Math.max(0, t / p[0]);
+      return { z: p[1] * 4 * u * (1 - u), a: p[2] + (p[3] - p[2]) * (i ? u : u * (1.35 - 0.35 * u)), phase: i, x: i ? 0 : 1 - u };
+    }
+    t -= p[0];
+  }
+  return { z: 0, a: 0, phase: COIN_PHASES.length, x: 0 };
+}
+function _coinToss(values, alone, callback) {
+  var box = document.getElementById('dsvg-container');
+  var run = { done: false, callback: callback || function() {} };
+  _coinRun = run;
+  var end = function() { if (run.done) return; run.done = true; try { run.callback(); } catch (e) {} };
+  _coinModal(alone);
+  if (!box) { end(); return; }
+  box.querySelectorAll('.dice2d-svg').forEach(function(el) { el.remove(); });
+  var shown = values.slice(0, COIN_MAX);
+  var layer = document.createElement('div');
+  layer.className = 'coin-layer' + (alone ? '' : ' is-side');
+  layer.setAttribute('data-n', shown.length > 3 ? 'many' : shown.length > 1 ? 'few' : 'one');
+  // одиночная — крупный кадр; в россыпи у каждой свой поворот, сдвиг и высота полёта
+  var looks = shown.map(function(v, i) {
+    var k = shown.length > 1 ? (i + Math.floor(Math.random() * 2)) % 3 : 0;
+    var r = function(a) { return shown.length > 1 ? (Math.random() * 2 - 1) * a : 0; };
+    return { src: 'assets/dice/coin-' + (v === 2 ? 2 : 1) + ['', 'b', 'c'][k] + '.webp', yaw: [0, -25, 25][k], x: r(6), y: r(8), h: 1 + r(0.14) };
+  });
+  layer.innerHTML = looks.map(function(l) {
+    return '<span class="coin" style="translate:' + l.x + '% ' + l.y + '%"><i class="coin-shadow"></i><i class="coin-spin"></i><i class="coin-still" style="background-image:url(' + l.src + ')"></i></span>';
+  }).join('');
+  box.appendChild(layer);
+  var coins = Array.prototype.slice.call(layer.children);
+  if (prefersReducedMotion()) {
+    coins.forEach(function(c) { c.classList.add('is-still'); });
+    _playDiceKnocks();
+    setTimeout(end, 30);
+    return;
+  }
+  var started = false;
+  var start = function() {
+    if (started || _coinRun !== run) return;
+    started = true;
+    layer.classList.add('is-on');
+    var t0 = performance.now(), landed = 0;
+    var tick = function(now) {
+      if (_coinRun !== run) return;
+      var left = 0;
+      coins.forEach(function(c, i) {
+        var p = _coinPose(now - t0 - i * 90);
+        var f = ((Math.round((p.a + (shown[i] === 2 ? 0 : 180)) / 15) % 24) + 24) % 24, z = p.z * looks[i].h;
+        c.children[0].style.transform = 'translate(' + (z * 26 - p.x * 40) + '%,' + (z * 18 + p.x * 30) + '%) scale(' + (1 + z * 0.25) + ')';
+        c.children[0].style.opacity = 1 - p.z * 0.7;
+        c.children[1].style.backgroundPosition = (f % 6) * 20 + '% ' + Math.floor(f / 6) * 100 / 3 + '%';
+        c.children[1].style.transform = 'translate(' + (-p.x * 40) + '%,' + (p.x * 30 - z * 46) + '%) scale(' + (1 + z * 0.35) + ') rotate(' + looks[i].yaw + 'deg)';
+        c.children[1].style.opacity = Math.min(1, Math.max(0, (now - t0 - i * 90) / 90));
+        if (p.phase > 0 && landed === i) { landed++; if (i < 3) _playDiceKnocks(); }
+        if (p.phase >= COIN_PHASES.length) c.classList.add('is-still'); else left++;
+      });
+      if (left) requestAnimationFrame(tick); else end();
+    };
+    requestAnimationFrame(tick);
+  };
+  // кадры ещё не в кеше — ждём их, но не дольше полутора секунд
+  var wait = 1 + shown.length, one = function() { if (!--wait) start(); };
+  ['assets/dice/coin-spin.webp'].concat(looks.map(function(l) { return l.src; })).forEach(function(src) {
+    var img = new Image();
+    img.onload = img.onerror = one;
+    img.src = src;
+  });
+  setTimeout(start, 1500);
+  // вкладка в фоне: кадры стоят, а результат нужен
+  setTimeout(end, 5000 + shown.length * 90);
+}
+
 // DICE2-3: callback принимает (actualValue, actualValue2) — второе значение не-undefined
 // только при qty=2 (adv/dis). UI синхронизирует оба числа с физикой.
 // dice-box поддерживает d4/d6/d8/d10/d12/d20/d100. В notation указываем qty×sides.
@@ -847,13 +1095,34 @@ window._diceFaceValue = _diceFaceValue;
 function animateDice3d(sides, result, callback, opts) {
   var qty = (opts && opts.qty) ? opts.qty : 1;
   var reduced = prefersReducedMotion();
+  _coinClear();
   // UX-3: открыть полноэкранный оверлей с броском (телефон и ПК)
   try { _setDiceSettled(false); } catch (e) {}
-  playDiceSound('roll');
+  _diceTracks = {};
+  var proxy = _dieProxy(sides);
+  _diceSoundSides = proxy ? proxy.sides : sides;
+  _diceAudioOn();
   try { showDiceRollOverlay(); } catch (e) {}
   // v3.17: импульс космо-арены (shockwave + ускорение орбит на 1с)
   try { if (window.DiceArenaBg) window.DiceArenaBg.pulse(); } catch (e) {}
+  if (sides === 2) {
+    _finishActiveRoll();
+    if (_diceBoxInstance && typeof _diceBoxInstance.hide === 'function') { try { _diceBoxInstance.hide(); } catch (e) {} }
+    _coinToss((opts && opts.coins) || [result], true, callback);
+    return;
+  }
+  // к200 и подобные: такой кости нет и подменить нечем — сразу результат
+  if (!proxy && !(opts && opts.groups && opts.groups.length)) {
+    _finishActiveRoll();
+    if (_diceBoxInstance && typeof _diceBoxInstance.hide === 'function') { try { _diceBoxInstance.hide(); } catch (e) {} }
+    if (opts && opts.coins && opts.coins.length) { _coinToss(opts.coins, true, callback); return; }
+    _playDiceKnocks();
+    setTimeout(function() { callback(); }, 30);
+    return;
+  }
+  if (opts && opts.coins && opts.coins.length) _coinToss(opts.coins, false);
   if (reduced) {
+    _playDiceKnocks();
     setTimeout(function() { callback(); }, 30);
     return;
   }
@@ -870,14 +1139,7 @@ function animateDice3d(sides, result, callback, opts) {
   // мгновенно финализирует его precomputed-результатом (callback без аргументов —
   // rollDice() оставит свои r1/r2). Ждать смысла нет: roll() библиотеки всё равно
   // сотрёт и кость, и коллекцию предыдущего, результата от физики уже не будет.
-  if (_dice3dActiveRoll && !_dice3dActiveRoll.done) {
-    var prev = _dice3dActiveRoll;
-    prev.done = true;
-    clearTimeout(prev.timer);
-    try { if (_diceDbg()) console.log('[DiceBox] бросок прерван новым (sides=' + prev.sides + ')'); } catch (e) {}
-    _applyDiceCritGlow(prev.sides, prev.result);
-    try { prev.callback(); } catch (e) {}
-  }
+  _finishActiveRoll();
   var roll = { done: false, sides: sides, result: result, callback: callback, timer: null };
   _dice3dActiveRoll = roll;
   // soft-таймаут: физика обычно укладывается в 3-5с, но иногда d20 катится до 9-10с
@@ -965,8 +1227,24 @@ function animateDice3d(sides, result, callback, opts) {
     // Синхронный throw из roll() (тема ещё не загружена) уходит во внешний
     // .catch → animateDice2d.
     // РОСТ-17: формула катит все свои группы разом (opts.groups), остальное — одну
-    var notation = (opts && opts.groups) ? opts.groups : [{ qty: qty, sides: sides }];
-    box.roll(notation, { theme: _getDiceTheme(), themeColor: _getDiceThemeColor() }).then(function(rolls) {
+    var wanted = (opts && opts.groups) ? opts.groups : [{ qty: qty, sides: sides }];
+    var notation = wanted.map(function (g) { return { qty: g.qty, sides: (_dieProxy(g.sides) || g).sides }; });
+    var wantedSides = function (r) { return (r && wanted[r.groupId]) ? wanted[r.groupId].sides : sides; };
+    var faceValue = function (r) { return _dieProxyValue(r, wantedSides(r)); };
+    // К7 на к8 легла восьмёркой: перебросить одну кость dice-box не может (reroll/add поверх
+    // лежащих виснут), поэтому число перевыбираем сами и отдаём грань — её покажут в строке.
+    var extra = [];
+    var faceOrPick = function (r) {
+      var n = wantedSides(r), v = faceValue(r);
+      if (v !== undefined || DICE_BOX_SIDES.indexOf(n) !== -1) return v;
+      extra.push({ sides: n, face: r && r.value });
+      return Math.floor(Math.random() * n) + 1;
+    };
+    // физика не сообщает об ударах (старый world.onscreen.js в кеше браузера) — готовая дробь
+    setTimeout(function() {
+      if (_dice3dActiveRoll === roll && !roll.done && !Object.keys(_diceTracks).length) _playDiceKnocks();
+    }, 700);
+    box.roll(notation, { theme: _diceImgSet(_getDiceTheme()), themeColor: _getDiceThemeColor() }).then(function(rolls) {
       if (roll.done) return;
       roll.done = true;
       clearTimeout(roll.timer);
@@ -976,15 +1254,15 @@ function animateDice3d(sides, result, callback, opts) {
       try {
         // PLAY2-1: грань, которую физика не распознала, библиотека отдаёт как 0 —
         // такое значение не берём, потребитель останется на precomputed.
-        v1 = rolls && rolls[0] ? _diceFaceValue(rolls[0], sides) : undefined;
-        v2 = rolls && rolls[1] ? _diceFaceValue(rolls[1], sides) : undefined;
         // DICE-UI: третьим аргументом отдаём ВСЕ значения физики. Сигнатура
         // callback(v1, v2) сохранена — на неё завязан app-inventory.js.
-        vAll = (rolls || []).map(function (r) { return _diceFaceValue(r, sides); });
+        vAll = (rolls || []).map(faceOrPick);
+        v1 = vAll[0];
+        v2 = vAll[1];
         // по группам броска: groupId после clear() в roll() идёт с нуля по порядку нотации
         if (opts && opts.groups) {
           byGroup = opts.groups.map(function () { return []; });
-          (rolls || []).forEach(function (r) { if (r && byGroup[r.groupId]) byGroup[r.groupId].push(_diceFaceValue(r, sides)); });
+          (rolls || []).forEach(function (r, i) { if (r && byGroup[r.groupId]) byGroup[r.groupId].push(vAll[i]); });
         }
       } catch (e) { v1 = undefined; v2 = undefined; vAll = undefined; byGroup = undefined; }
       // 3D-only: поведение НЕ меняем (никакого 2D-фолбэка) — только диагностика.
@@ -1003,7 +1281,7 @@ function animateDice3d(sides, result, callback, opts) {
       } catch (e) { diag.err = e.message; }
       try { if (_diceDbg()) console.log('[DiceBox] roll resolved', { sides: sides, qty: qty, v1: v1, v2: v2, diag: diag }); } catch (e) {}
       _applyDiceCritGlow(sides, v1, v2, opts && opts.mode);
-      callback(v1, v2, vAll, byGroup);
+      callback(v1, v2, vAll, byGroup, extra);
     }).catch(function(err) {
       // Промис roll() может отвалиться внутри библиотеки (тема не догрузилась,
       // потерянный контекст — в проде видели «Cannot read properties of undefined
@@ -1038,7 +1316,8 @@ function animateDice3d(sides, result, callback, opts) {
 // Кубик представлен как многоугольник: d4=треугольник, d6=квадрат, d8=октагон,
 // d10=декагон, d12=додекагон, d20=шестиугольник (символично), d100=октагон.
 function animateDice2d(sides, result, callback, opts) {
-  var qty = (opts && opts.qty) ? opts.qty : 1;
+  // у формулы result — сумма группы: рисуем её одним кубиком, иначе к сумме прибавится вторая кость
+  var qty = (opts && opts.qty && !opts.groups) ? opts.qty : 1;
   // UX-3: открыть полноэкранный оверлей и для 2D-fallback (телефон и ПК)
   try { showDiceRollOverlay(); } catch (e) {}
   // v3.17: импульс космо-арены и для 2D-fallback — единое UX
@@ -1129,6 +1408,7 @@ function animateDice2d(sides, result, callback, opts) {
 
   // Запускаем анимацию через requestAnimationFrame
   var duration = 900;
+  _playDiceKnocks();
   var t0 = performance.now();
   var gs = container.querySelectorAll('.dice2d-g');
   function tick(now) {
@@ -1161,7 +1441,6 @@ function _applyDiceCritGlow(sides, v1, v2, mode) {
     v1 = mode === 'adv' ? Math.max(v1, v2) : Math.min(v1, v2);
     v2 = undefined;
   }
-  playDiceSound(_diceSoundKind(sides, v1, v2));
   var el = document.getElementById('dsvg-container');
   if (!el) return;
   el.classList.remove('crit-success', 'crit-fail');
@@ -1284,30 +1563,34 @@ function rollFormula(formula, opts) {
     return arr;
   });
   // Основная группа для 3D — с наибольшим числом кубиков (тай-брейк: первая).
+  // Монета — основная, только если других костей в формуле нет.
   var primaryIdx = 0;
   for (var gi = 1; gi < groups.length; gi++) {
-    if (groups[gi].count > groups[primaryIdx].count) primaryIdx = gi;
+    var was2 = groups[primaryIdx].sides === 2, is2 = groups[gi].sides === 2;
+    if (was2 !== is2 ? was2 : groups[gi].count > groups[primaryIdx].count) primaryIdx = gi;
   }
   var primary = groups[primaryIdx];
+  if (opts.openArena) { try { selectDie((_dieProxy(primary.sides) || primary).sides); } catch (e) {} } // в окне — та же кость, что брошена
   var precompPrimarySum = rollsByGroup[primaryIdx].reduce(function(a, b){ return a + b; }, 0);
   var timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   var resultBig = $("dice-result-big");
   var resultInfo = $("dice-result-info");
   if (resultBig) resultBig.textContent = '…';
-  if (resultInfo) resultInfo.textContent = 'Бросок ' + (label ? label + ' · ' : '') + canon + '…';
+  if (resultInfo) resultInfo.textContent = 'Бросок ' + (label && label !== canon ? label + ' · ' : '') + canon + '…';
   var dualEl = $("dice-dual-display");
   if (dualEl) dualEl.style.display = 'none';
   if (window.AppLog) AppLog.action('dice', 'формула ' + canon + (label ? ' (' + label + ')' : '') + ' — старт', { sides: primary.sides });
 
   // РОСТ-17: на стол идут все группы формулы, не больше 20 костей всего
-  var left3d = 20;
-  var groups3d = groups.map(function (g) {
-    var q = Math.max(0, Math.min(g.count, left3d));
+  var left3d = 20, coins = [];
+  var groups3d = groups.map(function (g, i) {
+    if (g.sides === 2) { coins = coins.concat(rollsByGroup[i]); return { qty: 0, sides: 2, idx: i }; }
+    var q = g.sides > 100 ? 0 : Math.max(0, Math.min(g.count, left3d));
     left3d -= q;
-    return { qty: q, sides: g.sides };
-  });
-  animateDice3d(primary.sides, precompPrimarySum, function(v1, v2, vAll, byGroup) {
+    return { qty: q, sides: g.sides, idx: i };
+  }).filter(function (g) { return g.qty > 0; });
+  animateDice3d(primary.sides, precompPrimarySum, function(v1, v2, vAll, byGroup, extra) {
     // Сверка основной группы с физикой. Раньше сверялись только 1 и 2 кубика, а
     // при трёх и больше в разбивке оставались предрасчитанные числа — на столе
     // лежало одно, в тексте стояло другое. Пока кости лежали кучей, этого никто
@@ -1315,8 +1598,8 @@ function rollFormula(formula, opts) {
     var okAll = Array.isArray(vAll) && vAll.length === primary.count &&
       vAll.every(function (n) { return typeof n === 'number' && !isNaN(n); });
     if (Array.isArray(byGroup)) {
-      groups.forEach(function (g, i) {
-        var got = byGroup[i];
+      groups3d.forEach(function (g3, k) {
+        var i = g3.idx, g = groups[i], got = byGroup[k];
         if (Array.isArray(got) && got.length === g.count &&
             got.every(function (n) { return typeof n === 'number' && !isNaN(n); })) rollsByGroup[i] = got.slice();
       });
@@ -1330,25 +1613,33 @@ function rollFormula(formula, opts) {
     var res = _renderFormulaResult(groups, rollsByGroup, mod, !!opts.noMin);
     _setSettledDice(groups.length === 1 ? primary.sides : null, [].concat.apply([], rollsByGroup));
     try { _setDiceSettled(true); } catch (e) {}
-    if (label) {
+    if (label && label !== canon) {
       var ri = $("dice-result-info");
       if (ri) ri.textContent = label + ' · ' + ri.textContent;
     }
-    diceHistory.unshift({ sides: primary.sides, result: res.total, mode: 'custom', formula: canon, label: label || undefined, detail: res.detail || undefined, time: timestamp, src: src || undefined });
+    // на столе к6, а бросали к3 — пишем, как читать грань
+    if (Array.isArray(byGroup)) groups.forEach(function (g, i) {
+      var p = _dieProxy(g.sides), info = $("dice-result-info");
+      if (info && p && p.k > 1 && g.sides > 2 && groups.findIndex(function (x) { return x.sides === g.sides; }) === i)
+        info.textContent += ' · к' + g.sides + ' = к' + p.sides + ' ÷ ' + p.k + ', вверх';
+      var faces = (extra || []).filter(function (x) { return x.sides === g.sides && x.face > 0; }).map(function (x) { return x.face; });
+      if (info && faces.length && groups.findIndex(function (x) { return x.sides === g.sides; }) === i)
+        info.textContent += ' · к' + g.sides + ': на кости ' + faces.join(', ') + ' — переброс';
+    });
+    diceHistory.unshift({ sides: primary.sides, result: res.total, mode: 'custom', formula: canon, label: label || undefined, detail: res.detail || undefined, rolls: [].concat.apply([], rollsByGroup), time: timestamp, src: src || undefined });
     if (diceHistory.length > 10) diceHistory.pop();
     renderDiceHistory();
-    try { _updateDiceHistoryBadge(); } catch (e) {}
-    if (window.AppLog) AppLog.action('dice', 'формула ' + canon + ' = ' + res.total + (label ? ' (' + label + ')' : ''), { total: res.total });
+      if (window.AppLog) AppLog.action('dice', 'формула ' + canon + ' = ' + res.total + (label ? ' (' + label + ')' : ''), { total: res.total });
     if (typeof opts.onResult === 'function') { try { opts.onResult(res); } catch (e) {} }
-  }, { qty: Math.min(primary.count, 10), groups: groups3d.filter(function (g) { return g.qty > 0; }) });
+  }, { qty: Math.min(primary.count, 10), groups: groups3d.map(function (g) { return { qty: g.qty, sides: g.sides }; }), coins: coins });
   return parsed;
 }
 window.rollFormula = rollFormula;
 
-// UX-2: общий обработчик «своей формулы» — оба инпута (main и поповер) зовут его.
+// UX-2: обработчик «своей формулы» окна кубов.
 // CAST-3: стал обёрткой над rollFormula; на себе — только показ ошибки парсинга.
 function _rollFormulaFrom(inputId) {
-  var input = document.getElementById(inputId) || document.getElementById('dice-custom-input');
+  var input = document.getElementById(inputId);
   if (!input) return;
   var parsed = rollFormula(input.value, { noMin: true, src: 'Кубы' });
   if (parsed && !parsed.ok) {
@@ -1370,17 +1661,13 @@ var _dicePtr = { el: null, t: 0 };
 document.addEventListener("pointerdown", function(e) { _dicePtr.el = e.target; _dicePtr.t = Date.now(); }, true);
 function diceFormulaBlur(input, ev) {
   var to = (ev && ev.relatedTarget) || (Date.now() - _dicePtr.t < 500 ? _dicePtr.el : null);
-  if (to && to.closest && to.closest(".dice-formula-panel, .saved-roll-form")) return;
+  if (to && to.closest && to.closest(".dice-formula-panel, .dice-fan, .saved-roll-form")) return;
   var v = (input.value || "").trim();
   if (!v) return;
   var p = parseDiceFormula(input.id === "saved-roll-formula" ? _savedRollFormula(v) : v);
   if (!p.ok) showFieldError(input, p.error, _diceFieldErrOpts(input));
 }
 
-// UX-2: поповер-инпут «своя формула» — тот же общий обработчик.
-function rollCustomFormula() {
-  try { _rollFormulaFrom('dice-custom-input'); } catch (e) {}
-}
 function renderDiceHistory() {
 const container = $("dice-history");
 if (!container) return;
@@ -1393,7 +1680,8 @@ var nat = record.natural != null ? record.natural : record.result;
 if (nat === 20) div.classList.add("crit-success");
 else if (nat === 1) div.classList.add("crit-fail");
 }
-const modeTag = record.mode === 'adv' ? ' ▲' : record.mode === 'dis' ? ' ▼' : '';
+const two = record.mode === 'adv' || record.mode === 'dis';
+const modeTag = record.mode === 'adv' ? ' с преимуществом' : record.mode === 'dis' ? ' с помехой' : '';
 // UX-5: для бросков с листа (quickRoll) показываем подпись («Спас. Ловкость»),
 // иначе — формулу (custom) или «dN».
 var label;
@@ -1402,8 +1690,11 @@ else if (record.mode === 'custom') label = record.formula || "custom";
 else label = "к" + record.sides + modeTag;
 // PLAY5-8 (PT-384/605): разбивка «8 + 5» у бросков с модификатором и формула урона
 var parts = record.detail ? escapeHtml(record.detail) : (record.natural != null && record.mod ? record.natural + (record.mod < 0 ? " − " + (-record.mod) : " + " + record.mod) : "");
-if (parts) label += " · " + parts;
-div.innerHTML = "<span>" + label + " (" + record.time + (record.src ? " · " + escapeHtml(record.src) : "") + ")</span><span>" + record.result + "</span>";
+if (record.mode === 'custom' && !record.label && record.rolls) parts = record.detail ? record.rolls.join(", ") : "";
+else if (two && record.r2 != null) parts = record.r1 + ", " + record.r2 + (record.mod ? (record.mod < 0 ? " − " + (-record.mod) : " + " + record.mod) : "");
+const when = record.time + (record.src && record.src !== "Кубы" ? " · " + escapeHtml(record.src) : "");
+div.title = record.time + (record.src && record.src !== "Кубы" ? " · " + record.src : "");
+div.innerHTML = "<span>" + label + "</span><small>" + parts + "<i>" + (parts ? " · " : "") + when + "</i></small><span>" + record.result + "</span>";
 container.appendChild(div);
 });
 }
@@ -1430,21 +1721,43 @@ setTimeout(() => particle.remove(), 1000);
 
 // Порядок строки — по числу граней.
 var DICE_FAN_ORDER = [4, 6, 8, 10, 12, 20, 100];
-var DICE_FAN_SHAPE = {
-  4:   '<polygon points="12,3 22,20 2,20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3v17" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
-  6:   '<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  8:   '<polygon points="12,2 21,12 12,22 3,12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
-  10:  '<polygon points="12,2 21,10 12,22 3,10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 10l9 4 9-4M12 14v8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>',
-  12:  '<polygon points="12,2 21,8.5 18.5,20 5.5,20 3,8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><polygon points="12,7 16,10 14.5,15 9.5,15 8,10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
-  20:  '<path d="M12 2.2 20.5 7v10L12 21.8 3.5 17V7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6.6 17.4 15.9H6.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
-  100: '<polygon points="12,3 22,12 12,21 2,12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/>'
-};
 var _selectedDie = 20;
 
-function _diceShapeSvg(sides, size) {
-  var d = DICE_FAN_SHAPE[sides] || DICE_FAN_SHAPE[20];
-  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true"' +
-         ' style="display:block">' + d + '</svg>';
+// Картинки костей: assets/dice/<набор>.webp — лента из семи костей в порядке DICE_FAN_ORDER.
+// В «Готике» камень всегда под тему (см. _getDiceThemeColor) — у этого свои ленты.
+function _diceImgSet(theme) {
+  if (theme === 'rock' && document.documentElement.hasAttribute('data-got')) return document.documentElement.getAttribute('data-theme') === 'light' ? 'rock-l' : 'rock-d';
+  return theme;
+}
+function _paintDiceImg(el, sides) {
+  if (!el) return;
+  el.setAttribute('data-dice-set', _diceImgSet(_getDiceTheme()));
+  el.style.setProperty('--i', DICE_FAN_ORDER.indexOf(sides));
+}
+// Большая кость: сразу — из ленты, крупная картинка big/<набор>-<грани>.webp подменяет её после загрузки.
+// Без сети остаётся лента. Крупные в прекеш не входят, sw.js кеширует их по мере показа.
+function _paintDiceBig(el, sides) {
+  if (!el) return;
+  _paintDiceImg(el, sides);
+  var src = 'assets/dice/big/' + el.getAttribute('data-dice-set') + '-' + sides + '.webp';
+  if (el._diceBig === src || typeof Image !== 'function') return;
+  el._diceBig = src;
+  el.style.background = '';
+  var img = new Image();
+  img.onload = function() {
+    if (el._diceBig === src) el.style.background = 'url("' + src + '") center / 100% 100% no-repeat';
+  };
+  img.onerror = function() { if (el._diceBig === src) el._diceBig = ''; };
+  img.src = src;
+}
+// Материал сменился (или тема приложения): перекрасить кость на столе и строку.
+function _paintDiceSet(swap) {
+  var items = document.querySelectorAll('#dice-fan .dice-fan-item');
+  for (var i = 0; i < items.length; i++) _paintDiceImg(items[i].querySelector('.dice-img'), DICE_FAN_ORDER[i]);
+  document.querySelectorAll('.dice-mat[data-dice-theme="rock"] .dice-img').forEach(function(el) {
+    el.setAttribute('data-dice-set', _diceImgSet('rock'));
+  });
+  _paintSelectedDie(!swap);
 }
 
 // Веер собираем один раз при инициализации модалки.
@@ -1456,30 +1769,27 @@ function renderDiceFan() {
     var s = DICE_FAN_ORDER[i];
     html += '<button type="button" class="dice-fan-item' + (s === _selectedDie ? ' is-sel' : '') + '"' +
       ' role="radio" aria-checked="' + (s === _selectedDie) + '" data-sides="' + s + '"' +
-      ' onclick="selectDie(' + s + ')" aria-label="Выбрать к' + s + '">' +
-      '<span class="dice-fan-glyph">' + _diceShapeSvg(s, 28) + '</span>' +
+      ' onclick="pickFanDie(' + s + ')" aria-label="Выбрать к' + s + '" title="Клавиша ' + (i + 1) + '">' +
+      '<span class="dice-img" aria-hidden="true"></span>' +
       '<span class="dice-fan-label">к' + s + '</span>' +
       '</button>';
   }
   fan.innerHTML = html;
-  _paintSelectedDie(true);
 }
 
-// Крупная кость сверху + подпись действия. instant=true — без анимации
+// Крупная кость на столе. instant=true — без анимации
 // (первая отрисовка), иначе проигрываем «представление» новой кости.
 function _paintSelectedDie(instant) {
   var glyph = document.getElementById('dice-pick-glyph');
-  var label = document.getElementById('dice-pick-label');
   var pick = document.getElementById('dice-pick');
   if (glyph) {
-    glyph.innerHTML = _diceHeroSvg(_selectedDie);
+    _paintDiceBig(glyph, _selectedDie);
     if (!instant && !prefersReducedMotion()) {
       glyph.classList.remove('is-swap');
       void glyph.offsetWidth;   // рестарт анимации
       glyph.classList.add('is-swap');
     }
   }
-  if (label) label.textContent = 'к' + _selectedDie;
   if (pick) pick.setAttribute('aria-label', 'Бросить к' + _selectedDie);
   // Преимущество и помеха есть только у d20 — на остальных костях строку режима
   // прячем через visibility, чтобы окно не прыгало. Выбранный режим не сбрасываем:
@@ -1489,53 +1799,55 @@ function _paintSelectedDie(instant) {
   _paintDiceMode();
 }
 
-// Крупная кость: внешний контур дважды залит фоном окна (--bg-0 и поверх
-// --surface-pop, как у .dice-modal-content), чтобы тень второй к20 не просвечивала.
-function _diceHeroSvg(sides) {
-  var d = DICE_FAN_SHAPE[sides] || DICE_FAN_SHAPE[20];
-  var outer = d.match(/^<[^>]*\/>/)[0];
-  return '<svg viewBox="0 0 24 24" aria-hidden="true" style="display:block">' +
-    outer.replace(/^<(\w+)/, '<$1 class="dice-pick-fill"') +
-    outer.replace(/^<(\w+)/, '<$1 class="dice-pick-fill dice-pick-fill-top"') +
-    d + '</svg>';
-}
-
 // Преимущество/помеха у d20: за крупной костью встаёт вторая, подсказка меняется.
 function _paintDiceMode() {
   var mode = window.__diceSelectedMode || 'normal';
   var two = _selectedDie === 20 && mode !== 'normal';
   var ghost = document.getElementById('dice-pick-ghost');
+  var pick = document.getElementById('dice-pick');
+  if (pick) pick.classList.toggle('is-two', two);
   if (ghost) {
-    if (two && !ghost.childElementCount) ghost.innerHTML = _diceShapeSvg(20, 24);
+    if (two) _paintDiceBig(ghost, 20);
     ghost.hidden = !two;
   }
   var hint = document.getElementById('dice-pick-hint');
+  if (hint) hint.classList.toggle('is-two', two);
   if (hint) hint.textContent = two
     ? (mode === 'adv' ? 'Два к20, берётся больший' : 'Два к20, берётся меньший')
-    : 'Нажмите на\u00a0кость, чтобы бросить';
+    : 'Нажмите на\u00a0кость';
 }
 
 // Выбор кости в веере. Бросок не запускает — только меняет выбранную.
 function selectDie(sides) {
-  if (!DICE_FAN_SHAPE[sides] || sides === _selectedDie) return;
+  if (DICE_FAN_ORDER.indexOf(sides) === -1 || sides === _selectedDie) return;
   _selectedDie = sides;
   var items = document.querySelectorAll('#dice-fan .dice-fan-item');
   for (var i = 0; i < items.length; i++) {
     var on = parseInt(items[i].getAttribute('data-sides'), 10) === sides;
     items[i].classList.toggle('is-sel', on);
     items[i].setAttribute('aria-checked', on ? 'true' : 'false');
-    if (on && !prefersReducedMotion()) {
-      items[i].classList.remove('is-pick');
-      void items[i].offsetWidth;
-      items[i].classList.add('is-pick');
-    }
   }
   _paintSelectedDie(false);
 }
 
+// Тап по кости в ряду (и клавиши 1–7): при открытой формуле кость ещё и дописывается в поле.
+function _diceFormulaOpen() {
+  var p = document.getElementById('dice-formula-panel');
+  return !!(p && !p.hidden);
+}
+function pickFanDie(sides) {
+  selectDie(sides);
+  if (!_diceFormulaOpen()) return;
+  var inp = document.getElementById('dice-custom-input-main');
+  diceInsertToken((inp && /[кkd]\d+\s*$/i.test(inp.value) ? '+' : '') + 'к' + sides);
+}
+window.pickFanDie = pickFanDie;
+
 // Главное действие модалки. Для d20 идём через режим (преимущество/помеха),
 // у остальных костей режима нет — обычный бросок.
 function rollSelectedDie() {
+  var inp = document.getElementById('dice-custom-input-main');
+  if (_diceFormulaOpen() && inp && inp.value.trim()) { rollCustomFormulaFromMain(); return; }
   if (_selectedDie === 20 && typeof rollDiceWithSelectedMode === 'function') {
     rollDiceWithSelectedMode(20);
   } else if (typeof rollDice === 'function') {
@@ -1551,8 +1863,8 @@ function toggleDiceFormulaPanel() {
   var open = panel.hasAttribute('hidden');
   panel.hidden = !open;
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  btn.classList.toggle('is-open', open);
-  btn.textContent = open ? 'Скрыть формулу' : 'Формула';
+  var m = document.getElementById('dice-modal');
+  if (m) m.classList.toggle('dice-formula-open', open);
   if (open) {
     var inp = document.getElementById('dice-custom-input-main');
     if (inp) { try { inp.focus(); } catch (e) {} }
@@ -1736,7 +2048,7 @@ function _diceHotkeys(e) {
   }
   if (/^[1-7]$/.test(e.key)) {
     e.preventDefault();
-    selectDie(DICE_FAN_ORDER[parseInt(e.key, 10) - 1]);
+    pickFanDie(DICE_FAN_ORDER[parseInt(e.key, 10) - 1]);
   }
 }
 document.addEventListener('keydown', _diceHotkeys);

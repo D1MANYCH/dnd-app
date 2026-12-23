@@ -96,7 +96,9 @@
     var acHost = act && act.classList.contains("s2-ac") ? act.closest("#rd-rail, #rd-battle, #sheet2") : null;
     nodes.root.innerHTML = build(char);
     if (nodes.battle) nodes.battle.innerHTML = buildBattle(char);
-    if (nodes.rail) nodes.rail.innerHTML = buildRail(char);
+    var fSel = act && act.id === "rl-formula" ? [act.selectionStart, act.selectionEnd] : null;
+    if (nodes.rail) { nodes.rail.innerHTML = buildRail(char); railSync(); }
+    if (fSel) { var fEl = document.getElementById("rl-formula"); fEl.focus({ preventScroll: true }); fEl.setSelectionRange(fSel[0], fSel[1]); }
     if (acHost) acHost.querySelector(".s2-ac").focus({ preventScroll: true });
     // шторка КД на телефоне (тап по щиту в шапке) показывает тот же расчёт
     var acSheet = document.querySelector("#mob-sheet.active .mob-sheet-ac.s2-box");
@@ -291,7 +293,7 @@
   window.sheet2AC = function (v, el) { setManualAC(v); acRender(el); };
   window.sheet2AcAuto = function (btn) { restoreAutoAC(); acRender(btn); };
 
-  function hpBlock(c) {
+  function hpBlock(c, rail) {
     var lvl = c.level || 1, cm = c.combat || {}, h = [];
     var spd = parseInt(cm.speed, 10) || 30;
     if (typeof rulesEffectiveSpeed === "function") spd = rulesEffectiveSpeed(c, spd).speed;
@@ -302,7 +304,10 @@
     if (acOpen) h.push("<div class='s2-acx" + (acFresh ? " s2-fresh" : "") + "'>" + acHtml(c) + "</div>");
     if (c.concentration) h.push("<div class='s2-acts'><span class='s2-kv'>Концентрация: <b>" + esc(c.concentration) + "</b></span><button type='button' class='s2-link' onclick='endConcentration()'>Снять</button></div>");
     h.push("<div class='s2-hp'><span>Хиты" + (cm.hpTemp ? " <small style='color:var(--info)'>+" + cm.hpTemp + " врем.</small>" : "") + "</span><span class='s2-big'>" + hpCur + "<small> / " + hpMax + "</small></span></div>");
-    h.push("<div class='s2-hpbar'><i style='width:" + Math.max(0, Math.min(100, Math.round(100 * hpCur / hpMax))) + "%'></i></div>");
+    if (rail) {
+      var share = hpCur / hpMax, tmp = cm.hpTemp || 0, whole = Math.max(hpMax, hpCur + tmp);
+      h.push("<div class='s2-hpbar" + (share <= 0.25 ? " low" : share <= 0.5 ? " mid" : "") + "'><i style='width:" + Math.max(0, 100 * hpCur / whole) + "%'></i>" + (tmp ? "<i class='tmp' style='width:" + 100 * tmp / whole + "%'></i>" : "") + "</div>");
+    } else h.push("<div class='s2-hpbar'><i style='width:" + Math.max(0, Math.min(100, Math.round(100 * hpCur / hpMax))) + "%'></i></div>");
     if (hpCur <= 0) {
       var ds = c.deathSaves || { successes: [], failures: [] };
       var pips = function (arr, type) {
@@ -314,8 +319,9 @@
       h.push("<div class='s2-acts'>" + (rulesIsDead(c) ? "<span class='s2-state s2-dead'>Персонаж погиб</span>" : rulesIsStable(c) ? "<span class='s2-state'>Стабилизирован</span>"
         : "<button type='button' class='s2-btn' onclick='rollDeathSave()'>Спасбросок от\u00a0смерти</button>") + "</div>");
     }
-    h.push("<div class='s2-dmg'><div class='s2-hpctl'><input type='number' min='0' inputmode='numeric' placeholder='урон (Enter) / лечение' title='Enter — урон; лечение — кнопкой «+»' aria-label='Сколько хитов: Enter — урон, лечение — кнопкой плюс' onkeydown=\"if(event.key==='Enter')sheet2HP(this,-1)\">");
-    h.push("<button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,-1)' title='Урон' aria-label='Урон'>−</button><button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,1)' title='Лечение' aria-label='Лечение'>+</button></div>");
+    if (rail) h.push("<div class='s2-dmg'><div class='s2-hpctl'><button type='button' class='s2-btn' onclick='sheet2HP(this,-1)'>Урон</button><input type='number' min='0' inputmode='numeric' placeholder='0' title='Enter — урон' aria-label='Сколько хитов: Enter — урон' onkeydown=\"if(event.key==='Enter')sheet2HP(this,-1)\"><button type='button' class='s2-btn' onclick='sheet2HP(this,1)'>Лечение</button></div>");
+    else h.push("<div class='s2-dmg'><div class='s2-hpctl'><input type='number' min='0' inputmode='numeric' placeholder='урон (Enter) / лечение' title='Enter — урон; лечение — кнопкой «+»' aria-label='Сколько хитов: Enter — урон, лечение — кнопкой плюс' onkeydown=\"if(event.key==='Enter')sheet2HP(this,-1)\">" +
+      "<button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,-1)' title='Урон' aria-label='Урон'>−</button><button type='button' class='s2-btn s2-glow' onclick='sheet2HP(this,1)' title='Лечение' aria-label='Лечение'>+</button></div>");
     h.push("<div class='s2-res'><span>Тип урона</span><select aria-label='Тип урона'><option value=''>без\u00a0типа</option>" +
       DAMAGE_TYPES.map(function (t) { return "<option>" + t + "</option>"; }).join("") + "</select></div>" +
       (hpCur <= 0 && !rulesIsDead(c) ? "<label class='s2-res'><span>Крит: два провала</span><input type='checkbox'></label>" : "") + "</div>");
@@ -358,7 +364,7 @@
     var h = ["<h3>Кубы</h3><div class='s2-dice'>"];
     DICE.forEach(function (d) { var n = pool[d] || 0; h.push("<button type='button' class='s2-die" + (n ? " on" : "") + "' onclick='sheet2Die(" + d + ")' aria-pressed='" + (n ? "true" : "false") + "'>" + (n > 1 ? n : "") + "к" + d + "</button>"); });
     var poolF = poolFormula();
-    h.push("</div><div class='s2-acts'><button type='button' class='s2-btn s2-glow' onclick='sheet2DiceRoll()'>Бросить " + esc(poolF || "к20") + "</button>" + (poolF ? "<button type='button' class='s2-link' onclick='sheet2DiceClear()'>Сбросить</button>" : "<span class='s2-kv'>нажатия складываются</span>") + "</div>");
+    h.push("</div><div class='s2-acts'><button type='button' class='s2-btn s2-glow' onclick='sheet2DiceRoll()'>Бросить " + esc(poolF || "к20") + "</button>" + (poolF ? "<button type='button' class='s2-link' onclick='sheet2DiceClear()'>Сбросить</button>" : "<span class='s2-kv'>нажатия складываются</span>") + "<button type='button' class='s2-link' onclick='openDiceSettings()'>Настройки кубов</button></div>");
     h.push(rollsHtml());
     return h.join("");
   }
@@ -380,6 +386,13 @@
     return rows.length ? "<h3>Ячейки <small class='s2-kv'>" + free + "/" + all + "</small></h3>" + rows.join("") : "";
   }
 
+  // то же в правой панели: круги в две колонки, номер круга — цифрой
+  function railSlots(c) {
+    var html = slotsBlock(c);
+    return html && html.replace("<h3>Ячейки <small", "<h3><span>Ячейки</span><small").replace("</h3>", "</h3><div class='rl-slots'>")
+      .replace(/<span>(\d) круг <small class='s2-kv'>(\d+\/\d+)<\/small><\/span>/g, "<span title='$1 круг: $2'>$1</span>") + "</div>";
+  }
+
   function condBlock(c) {
     var conds = (c.conditions || []).length + (c.effects || []).length;
     return "<h3>Состояния</h3><div class='s2-acts'><span class='s2-kv'>" + (conds ? "активно: " + conds : "нет") + "</span><button type='button' class='s2-link' onclick='toggleConditionsPopup()'>Изменить</button></div>";
@@ -391,7 +404,127 @@
       "<div class='rd-b-rail'>" + diceBlock() + slotsBlock(c) + condBlock(c) + "</div>";
   }
   function buildRail(c) {
-    return hpBlock(c) + restBlock(c) + diceBlock() + slotsBlock(c) + condBlock(c);
+    return "<section>" + hpBlock(c, true) + "</section><section class='rl-dice'>" + railDice(c) + "</section>" +
+      [railSlots(c), railConds(), railRest(c)].map(function (x) { return x ? "<section>" + x + "</section>" : ""; }).join("");
+  }
+
+  // ── Правая панель ПК: кости картинками, формула полем, «Мои броски»
+  var RAIL_DICE = [4, 6, 8, 10, 12, 20, 100, 2]; // первые семь — порядок ленты assets/dice; у к2 своя картинка — монета
+  var railF = "", railMode = "normal", railErr = "", railDone = false; // railDone — формула брошена, следующая кость начнёт новую
+  function railParse() { return parseDiceFormula((railF.trim() || "к20").replace(/−/g, "-")); }
+  function railD20(p) { return p.ok && p.groups.length === 1 && p.groups[0].sides === 20 && p.groups[0].count === 1 && p.groups[0].sign > 0; }
+  function railDice(c) {
+    var set = _diceImgSet(_getDiceTheme());
+    var h = ["<h3><span>Кубы</span><button type='button' class='s2-link' onclick='openDiceSettings()' title='Материал и\u00a0звук кубов'>Вид</button></h3><div class='s2-dice'>"];
+    RAIL_DICE.forEach(function (d, i) {
+      h.push("<button type='button' class='rl-die' data-d='" + d + "' onclick='sheet2RailDie(" + d + ")' aria-label='Добавить к" + d + "'>" +
+        ("<span class='dice-img' data-dice-set='" + (d === 2 ? "coin" : set) + "' style='--i:" + i + "' aria-hidden='true'></span>") +
+        "<span class='rl-n'>к" + d + "</span><b class='rl-cnt' hidden></b></button>");
+    });
+    h.push("</div><div class='rl-f'><input id='rl-formula' type='text' autocomplete='off' spellcheck='false' maxlength='60' placeholder='Формула: 2к6+3' aria-label='Формула броска' aria-describedby='rl-err' value='" + esc(railF) + "' oninput='sheet2RailInput(this.value)' onkeydown=\"if(event.key==='Enter'){event.preventDefault();sheet2RailRoll()}\">" +
+      "<button type='button' class='rl-x' onclick='sheet2RailClear()' aria-label='Очистить формулу' title='Очистить'>✕</button></div><div class='rl-under'><div class='rl-err' id='rl-err' role='alert'></div>");
+    h.push("<div class='rl-seg' role='group' aria-label='Режим броска к20'>" + [["dis", "Помеха"], ["adv", "Преимущество"]].map(function (m) {
+      return "<button type='button' data-mode='" + m[0] + "' onclick=\"sheet2RailMode('" + m[0] + "')\"" + ">" + m[1] + "</button>";
+    }).join("") + "</div></div>");
+    h.push("<button type='button' class='s2-btn s2-glow rl-go' onclick='sheet2RailRoll()'></button>");
+    h.push(railRolls());
+    var mine = Array.isArray(c.savedRolls) ? c.savedRolls : [];
+    h.push("<div class='rl-mine'>" + mine.slice(0, 5).map(function (r, i) {
+      return "<button type='button' class='rl-row' onclick='savedRollRoll(" + i + ")' title='Бросить'><span>" + esc(r.name) + "</span>" + (r.name === _savedRollLabel(r.formula) ? "" : "<small>" + esc(_savedRollLabel(r.formula)) + "</small>") + "</button>";
+    }).join("") + (mine.length > 5 ? "<div class='s2-kv'>ещё " + (mine.length - 5) + " — на\u00a0вкладке «Бой»</div>" : "") +
+      "<button type='button' class='s2-link rl-save' onclick='sheet2RailSave()'>Сохранить формулу</button></div>");
+    return h.join("");
+  }
+  // последний бросок крупно, два прежних — строками, остальные — по «Ещё броски»; нажатие возвращает формулу в поле
+  var railAll = false;
+  function railRolls() {
+    var hist = typeof diceHistory !== "undefined" && Array.isArray(diceHistory) ? diceHistory : [];
+    return hist.length ? "<div class='s2-rolls'>" + hist.slice(0, railAll ? 10 : 3).map(function (r, i) {
+      var v = rollView(r), f = parseDiceFormula(String(v.lbl).replace(/−/g, "-").replace(/^d/, "к")).ok;
+      var body = "<span>" + esc(v.lbl) + v.tag + "</span><b>" + esc(r.result) + "</b>";
+      return f ? "<button type='button' class='s2-roll" + v.cls + "' data-f='" + esc(String(v.lbl).replace(/^d/, "к")) + "' data-m='" + (v.tag ? r.mode : "normal") + "' onclick='sheet2RailAgain(this)' title='Вернуть формулу в\u00a0поле'>" + body + "</button>" : "<div class='s2-roll" + v.cls + "'>" + body + "</div>";
+    }).join("") + (hist.length > 3 ? "<div class='rl-links'><button type='button' class='s2-link rl-more' aria-expanded='" + railAll + "' onclick='sheet2RailMore()'>" + (railAll ? "Свернуть" : "Ещё броски") + "</button>" +
+      (railAll ? "<button type='button' class='s2-link' onclick='clearDiceHistory()'>Очистить</button>" : "") + "</div>" : "") + "</div>" : "";
+  }
+  window.sheet2RailMore = function () {
+    railAll = !railAll;
+    document.querySelector("#rd-rail .s2-rolls").outerHTML = railRolls();
+    document.querySelector("#rd-rail .rl-more").focus({ preventScroll: true });
+  };
+  // подписи и подсветка по формуле: поле ввода при этом не пересоздаётся
+  function railSync() {
+    var box = document.querySelector("#rd-rail .rl-dice");
+    if (!box) return;
+    var p = railParse(), n = {}, empty = !railF.trim();
+    if (p.ok && !empty) p.groups.forEach(function (g) { if (g.sign > 0) n[g.sides] = (n[g.sides] || 0) + g.count; });
+    box.querySelectorAll(".rl-die").forEach(function (b) {
+      var k = n[b.getAttribute("data-d")] || 0, cnt = b.querySelector(".rl-cnt");
+      b.classList.toggle("on", k > 0);
+      cnt.hidden = k < 2;
+      cnt.textContent = "×" + k;
+    });
+    box.querySelector(".rl-x").hidden = empty;
+    box.querySelector(".rl-seg").hidden = !!railErr;
+    box.querySelectorAll(".rl-seg button").forEach(function (b) {
+      b.disabled = !railD20(p);
+      b.title = b.disabled ? "Только для\u00a0броска одной к20" : "";
+      b.setAttribute("aria-pressed", !b.disabled && b.getAttribute("data-mode") === railMode);
+    });
+    var canon = p.ok ? _formulaCanon(p.groups, p.mod) : "";
+    box.querySelector(".rl-go").textContent = "Бросить" + (canon && canon.length <= 12 ? " " + canon : "");
+    box.querySelector(".rl-save").hidden = empty || !p.ok;
+    box.querySelector(".rl-err").textContent = railErr;
+    document.getElementById("rl-formula").setAttribute("aria-invalid", railErr ? "true" : "false");
+  }
+  function railSet(f) {
+    railF = f; railErr = ""; railDone = false;
+    var el = document.getElementById("rl-formula");
+    if (el && el.value !== f) el.value = f;
+    railSync();
+  }
+  window.sheet2RailInput = function (v) { railF = v; railErr = ""; railDone = false; railSync(); };
+  window.sheet2RailClear = function () { railSet(""); document.getElementById("rl-formula").focus(); };
+  window.sheet2RailMode = function (m) { railMode = railMode === m ? "normal" : m; railSync(); };
+  window.sheet2RailAgain = function (b) { railMode = b.getAttribute("data-m"); railSet(b.getAttribute("data-f")); };
+  window.sheet2RailDie = function (d) {
+    var p = railF.trim() && !railDone ? railParse() : { ok: true, groups: [], mod: 0 };
+    if (!p.ok) { railSet(railF.trim() + "к" + d); return; } // «3» → «3к6», «2к6+» → «2к6+к8»
+    var g = p.groups.filter(function (x) { return x.sides === d && x.sign > 0; })[0];
+    if (g) g.count = Math.min(50, g.count + 1);
+    else p.groups.push({ count: 1, sides: d, sign: 1 });
+    var f = _formulaCanon(p.groups, p.mod);
+    if (f.length <= 60) railSet(f);
+  };
+  window.sheet2RailRoll = function () {
+    var p = railParse();
+    if (!p.ok) { railErr = p.error; railSync(); document.getElementById("rl-formula").focus(); return; }
+    var f = _formulaCanon(p.groups, p.mod), mode = railMode;
+    railMode = "normal"; railErr = ""; railDone = true;
+    railSync();
+    if (railD20(p)) quickRoll({ sides: 20, mod: p.mod, mode: mode, label: f });
+    else rollFormula(f.replace(/−/g, "-"), { label: f, openArena: true, noMin: true });
+  };
+  window.sheet2RailSave = function () {
+    var c = getCurrentChar(), p = railParse();
+    if (!c || !p.ok) return;
+    if (!Array.isArray(c.savedRolls)) c.savedRolls = [];
+    if (c.savedRolls.length >= SAVED_ROLLS_MAX) { showToast("Не\u00a0больше " + SAVED_ROLLS_MAX + " бросков", "info"); return; }
+    var name = _formulaCanon(p.groups, p.mod);
+    c.savedRolls.push({ id: _savedRollNewId(), name: name, formula: name.replace(/−/g, "-") });
+    railSet("");
+    saveToLocal();
+    renderSavedRolls();
+    showToast("«" + name + "» сохранена. Имя можно изменить на\u00a0вкладке «Бой»", "success");
+  };
+  function railConds() {
+    var a = getActiveConditionsForRender(), names = a.baseConditions.concat(a.debuffs, a.buffs).map(function (x) { return stripLeadingEmoji(x.name); });
+    if (a.exhLevel) names.unshift("Истощение " + a.exhLevel);
+    return "<h3><span>Состояния</span>" + (names.length ? "" : "<small class='s2-kv'>нет</small>") + "<button type='button' class='s2-link' onclick='toggleConditionsPopup()'>Изменить</button></h3>" + (names.length ? "<div class='rl-cond'><span>" + names.map(esc).join(", ") + "</span></div>" : "");
+  }
+  function railRest(c) {
+    var lvl = c.level || 1, left = Math.max(0, lvl - ((c.combat && c.combat.hpDiceSpent) || 0)), die = rulesHitDiceLabel(c);
+    return "<h3>Отдых</h3><div class='rl-links rl-rest'><button type='button' class='s2-link' onclick='openRestModal();showShortRestInfo()'>Короткий</button><button type='button' class='s2-link' onclick='openRestModal();showLongRestInfo()'>Продолжительный</button></div>" +
+      "<div class='rl-cond'><span>Кости хитов <b>" + left + "</b>/" + lvl + "</span><button type='button' class='s2-link' title='" + esc(die) + "' onclick='rollHitDieQuick()'" + (left ? "" : " disabled") + ">Бросить</button></div>";
   }
 
   // ── РД-11: «Личность» — раса, предыстория и её умение, мировоззрение, книги
@@ -508,15 +641,19 @@
     var hist = typeof diceHistory !== "undefined" && Array.isArray(diceHistory) ? diceHistory : [];
     if (!hist.length) return "";
     return "<div class='s2-rolls'>" + hist.slice(0, 3).map(function (r) {
-      var lbl = r.label ? r.label : (r.mode === "custom" ? (r.formula || "формула") : ("к" + r.sides));
-      var cls = "";
-      if (r.sides === 20 && r.mode !== "custom") {
-        var nat = typeof r.natural === "number" ? r.natural : (r.result - (r.mod || 0));
-        cls = nat === 20 ? " crit" : nat === 1 ? " fail" : "";
-      }
-      var tag = r.mode === "adv" ? " <small>преим.</small>" : r.mode === "dis" ? " <small>помеха</small>" : "";
-      return "<div class='s2-roll" + cls + "'><span>" + esc(lbl) + tag + "</span><b>" + esc(r.result) + "</b></div>";
+      var v = rollView(r);
+      return "<div class='s2-roll" + v.cls + "'><span>" + esc(v.lbl) + v.tag + "</span><b>" + esc(r.result) + "</b></div>";
     }).join("") + "</div>";
+  }
+  function rollView(r) {
+    var lbl = r.label ? r.label : (r.mode === "custom" ? (r.formula || "формула") : ("к" + r.sides));
+    var cls = "";
+    if (r.sides === 20 && r.mode !== "custom") {
+      var nat = typeof r.natural === "number" ? r.natural : (r.result - (r.mod || 0));
+      cls = nat === 20 ? " crit" : nat === 1 ? " fail" : "";
+    }
+    var tag = r.mode === "adv" ? " <small>преим.</small>" : r.mode === "dis" ? " <small>помеха</small>" : "";
+    return { lbl: lbl, cls: cls, tag: tag };
   }
 
   // Выбор режима броска — рядом со строкой, а не окном посреди экрана
@@ -628,7 +765,7 @@
   }
   ["showScreen", "calcStats", "updateHPDisplay", "loadCharacter", "loadDeathSaves", "toggleInspiration",
    "applySheetLockUI", "switchTab", "recalculateHP", "calculateAC", "saveToLocal",
-   "renderClassResources", "renderDiceHistory", "calcSpellStats", "renderWeapons", "renderQuickRollStrip", "setConcentration", "endConcentration"].forEach(function (name) {
+   "renderClassResources", "renderDiceHistory", "calcSpellStats", "renderWeapons", "renderQuickRollStrip", "setConcentration", "endConcentration", "setDiceTheme", "setTheme", "renderSavedRolls"].forEach(function (name) {
     var orig = window[name];
     if (typeof orig !== "function") return;
     window[name] = function () { var r = orig.apply(this, arguments); schedule(); return r; };

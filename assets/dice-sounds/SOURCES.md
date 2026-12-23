@@ -1,13 +1,9 @@
-# Звуки кубов (КУБЫ-1)
+# Звуки кубов
 
-Источник: Kenney «Casino Audio» v1.1, https://kenney.nl/assets/casino-audio
-Автор: Kenney Vleugels (Kenney.nl). Лицензия: CC0 1.0 (public domain), указана в License.txt набора.
+`hits.wav` — падения с дробью, одиночные удары и перекаты, нарезанные из одной записи.
 
-| Файл | Оригинал |
-|---|---|
-| roll.ogg | Audio/dice-throw-2.ogg |
-| crit.ogg | Audio/chips-handle-5.ogg (звон фишек) |
-| fail.ogg | Audio/card-shove-3.ogg (глухой сдвиг) |
+Источник: «Two dice on wooden table», №0581, https://bigsoundbank.com/two-dice-on-wooden-table-s0581.html
+Автор: Joseph Sardin (BigSoundBank). Лицензия: CC0 (public domain).
 
-Запасные: бросок — dice-throw-1/3, die-throw-1…4; крит — chips-collide-1…4, chips-stack-*; провал — card-shove-1/2/4, card-slide-*.
-Формат ogg (ffmpeg не было). Замена — просто подменить файл с тем же именем.
+Обработка: вырезаны отдельные куски, у каждого короткое затухание и пик 0,9. Моно, 48 кГц, 16 бит.
+Границы кусков — `DICE_SOUND_CLIPS` в `app-dice.js`; при замене файла менять вместе.

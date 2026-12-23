@@ -3,51 +3,126 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v6.2.0**.
+Актуальная версия — **v6.3.0**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
+<a id="v6.3.0"></a>
+## v6.3.0 — 23 декабря 2026
+
+✨ Окно броска кубов — стол во весь экран: выбранная кость лежит на нём и сама служит кнопкой броска, настройки и история открываются в том же окне.
+
+✨ Новые картинки и текстуры у всех семи материалов кубов. Материал выбирается на витрине, где кости лежат кучками.
+
+✨ Звук кубов — запись настоящих костей на деревянном столе, стук совпадает с ударами кости. Громкость: выкл, тихо, обычно, громко; по умолчанию выключен.
+
+✨ к2 — монета: дракон — 2, череп в короне — 1. Раньше при броске к2 стол оставался пустым.
+
+✨ Кости, которых нет в наборе (к3, к5, к7 и другие до к99), катятся на ближайшей подходящей: к3 — на к6, к7 — на к8. Как читать грань, написано в строке результата. Раньше результат появлялся через 10 секунд без кости.
+
+✨ Исправлено: формула с двумя костями, брошенная до загрузки 3D, давала завышенную сумму.
+
+✨ Правая панель на ПК: кости картинками, поле формулы, помеха и преимущество для к20, «Мои броски», «Ещё броски», названия активных состояний, короткий и продолжительный отдых, кости хитов.
+
+✨ Настройки кубов есть и в общих настройках: стиль, звук, фон броска.
+
+✨ Алхимия: системная «Назад» из раздела возвращает к котлу; если вялая трава не сдвинула метку, написано почему; уже загруженные картинки трав остаются без интернета после обновления.
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/a6fc839f...main) · 163 файлов, +3178 −1099
+
+<details><summary>Файлы</summary>
+
+_Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
+
+**Файлы (163):**
+
+- `style.css` +460 −437
+- `vendor/dice-box/assets/themes/rock-d/smoothDice.json` +706 −0
+- `vendor/dice-box/assets/themes/rock-l/smoothDice.json` +706 −0
+- `app-dice.js` +492 −180
+- `index.html` +160 −184
+- `docs/map.md` +110 −110
+- `sw.js` +122 −55
+- `app-sheet2.js` +153 −16
+- `tests/headless.js` +48 −18
+- `vendor/dice-box/assets/themes/steel/theme.config.json` +24 −20
+- `vendor/dice-box/assets/themes/rock/theme.config.json` +17 −14
+- `vendor/dice-box/assets/themes/smooth/theme.config.json` +16 −11
+- `app-craft.js` +22 −3
+- `vendor/dice-box/assets/themes/rock-d/theme.config.json` +24 −0
+- `vendor/dice-box/assets/themes/rock-l/theme.config.json` +24 −0
+- `vendor/dice-box/assets/themes/wooden/theme.config.json` +16 −8
+- `version.js` +18 −2
+- `assets/dice-sounds/SOURCES.md` +6 −10
+- `CHANGELOG.md` +14 −1
+- `vendor/dice-box/assets/themes/bone/theme.config.json` +7 −7
+- `vendor/dice-box/assets/themes/bronze/theme.config.json` +7 −7
+- `vendor/dice-box/assets/themes/obsidian/theme.config.json` +7 −7
+- `app-help.js` +3 −3
+- `assets/dice/NOTICE.txt` +5 −0
+- `app-craft.css` +4 −0
+- `app-settings.js` +2 −2
+- `tools/check-invariant.js` +2 −2
+- `vendor/dice-box/dice-box.es.js` +2 −2
+- `vendor/dice-box/world.onscreen.js` +1 −0
+- `assets/dice-sounds/crit.ogg` +0 −0
+- `assets/dice-sounds/fail.ogg` +0 −0
+- `assets/dice-sounds/hits.wav` +0 −0
+- `assets/dice-sounds/roll.ogg` +0 −0
+- `assets/dice/big/bone-10.webp` +0 −0
+- `assets/dice/big/bone-100.webp` +0 −0
+- `assets/dice/big/bone-12.webp` +0 −0
+- `assets/dice/big/bone-20.webp` +0 −0
+- `assets/dice/big/bone-4.webp` +0 −0
+- `assets/dice/big/bone-6.webp` +0 −0
+- `assets/dice/big/bone-8.webp` +0 −0
+- …и ещё 123 файлов — см. полный патч
+
+</details>
+
 <a id="v6.2.0"></a>
 ## v6.2.0 — 23 декабря 2026
 
 ✨ Кубы: три новые темы — «Кость», «Обсидиан», «Старая бронза»; звуки броска, крита и провала, переключатель «Звуки кубов» в настройках кубов, по умолчанию выключены. Исправлено: куб больше не сплющен, если первый бросок сделан до загрузки 3D; при преимуществе и помехе подсветка крита и провала считается по итоговой кости. Алхимия: до варки и до отдыха показано, какие травы завянут и испортятся; «Набор» предупреждает, на каком шаге метка упрётся в осадок или край котла; удар о препятствие назван в строке состояния; сваренное зелье сразу видно в «Сумке»; после отдыха из алхимии «Готово» возвращает в алхимию; номер дня везде одинаковый; открытый раздел отмечен в шапке; котёл на телефоне боком помещается на экран, кнопки разделов крупнее. Отдых: для персонажа 2024 показано правило его редакции — следующий продолжительный отдых не раньше чем через 16 часов.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/89c67312...main) · 36 файлов, +5304 −423
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/89c67312...a6fc839f) · 37 файлов, +2992 −413
 
 <details><summary>Коммиты и файлы</summary>
 
-**Коммиты (5):**
+**Коммиты (6):**
 
 - [`d2fa0dfa`](https://github.com/D1MANYCH/dnd-app/commit/d2fa0dfa) feat(кубы): звуки броска, крита и провала (CC0 Kenney), переключатель в настройках кубов, по умолчанию выключены
 - [`4573811a`](https://github.com/D1MANYCH/dnd-app/commit/4573811a) feat(кубы): темы кубов «Кость», «Обсидиан», «Старая бронза» (текстуры Gemini, цифры из атласа меша)
 - [`7685edcb`](https://github.com/D1MANYCH/dnd-app/commit/7685edcb) fix(кубы): «Кость» бледнее и матовее — на арене не путается с бронзой
 - [`22b713ce`](https://github.com/D1MANYCH/dnd-app/commit/22b713ce) fix(алхимия): АЛХ-ПТ3 — котёл на телефоне боком, зелье сразу в «Сумке», один счёт дней, подпись «Книги»
 - [`eb80d162`](https://github.com/D1MANYCH/dnd-app/commit/eb80d162) fix(алхимия): кнопка выбора рецепта на телефоне нажимается во всю строку
+- [`a6fc839f`](https://github.com/D1MANYCH/dnd-app/commit/a6fc839f) v6.2.0: feat(кубы, алхимия): темы и звуки кубов, прогноз порчи трав, исправлен сплющенный куб
 
-**Файлы (36):**
+**Файлы (37):**
 
-- `vendor/dice-box/assets/themes/bone/smoothDice.json` +1414 −0
-- `vendor/dice-box/assets/themes/bronze/smoothDice.json` +1414 −0
-- `vendor/dice-box/assets/themes/obsidian/smoothDice.json` +1414 −0
-- `index.html` +263 −241
-- `app-dice.js` +125 −38
-- `sw.js` +108 −34
-- `app-craft.js` +90 −33
-- `docs/map.md` +48 −48
-- `tests/headless.js` +81 −0
-- `app-craft.css` +71 −7
-- `vendor/dice-box/assets/themes/bone/theme.config.json` +50 −0
-- `vendor/dice-box/assets/themes/bronze/theme.config.json` +50 −0
-- `vendor/dice-box/assets/themes/obsidian/theme.config.json` +50 −0
+- `vendor/dice-box/assets/themes/bone/smoothDice.json` +707 −0
+- `vendor/dice-box/assets/themes/bronze/smoothDice.json` +707 −0
+- `vendor/dice-box/assets/themes/obsidian/smoothDice.json` +707 −0
+- `index.html` +252 −241
+- `app-craft.js` +86 −30
+- `app-dice.js` +76 −36
+- `sw.js` +69 −32
+- `docs/RELEASES.md` +69 −8
+- `docs/map.md` +38 −38
+- `app-craft.css` +46 −6
+- `tests/headless.js` +47 −0
 - `app-craft-env.js` +20 −13
-- `assets/dice-sounds/SOURCES.md` +26 −0
+- `vendor/dice-box/assets/themes/bone/theme.config.json` +25 −0
+- `vendor/dice-box/assets/themes/bronze/theme.config.json` +25 −0
+- `vendor/dice-box/assets/themes/obsidian/theme.config.json` +25 −0
 - `tests/craft-cases.js` +17 −0
 - `app-hp.js` +15 −1
 - `crafting-rules.js` +14 −0
 - `version.js` +11 −3
+- `assets/dice-sounds/SOURCES.md` +13 −0
 - `.claude/launch.json` +7 −0
 - `CHANGELOG.md` +6 −1
 - `app-core.js` +3 −2

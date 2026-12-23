@@ -198,7 +198,7 @@ class vl {
   async getThemeConfig(l) {
     let b = `${this.config.origin}${this.config.assetPath}themes/${l}`;
     this.config.externalThemes[l] && (b = this.config.externalThemes[l]);
-    let d = await fetch(`${b}/theme.config.json`).then((m) => {
+    let d = await fetch(`${b}/theme.config.json`, { cache: "no-cache" }).then((m) => {
       if (m.ok) {
         const V = m.headers.get("content-type");
         if (V && V.indexOf("application/json") !== -1)
@@ -380,7 +380,7 @@ f = new WeakMap(), x = new WeakMap(), C = new WeakMap(), B = new WeakMap(), u = 
       }));
     } else {
       this.config.offscreen && (console.warn("This browser does not support OffscreenCanvas. Using standard canvas fallback."), this.config.offscreen = !1);
-      const b = await import("./world.onscreen.js").then((d) => d.default);
+      const b = await import("./world.onscreen.js" + new URL(import.meta.url).search).then((d) => d.default);
       i(this, u, new b({
         canvas: this.canvas,
         options: this.config,

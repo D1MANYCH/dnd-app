@@ -935,7 +935,7 @@ function _buildSheetSteps() {
       requireTarget: true,
       target: function () { return _tourFirstVisible(['.tab-dice-fab', '#rd-rail .s2-dice', '#rr-s-d20-btn']); },
       title: 'Броски кубиков',
-      text: 'Кубы для\u00a0любых бросков: нажатия складываются в\u00a0формулу, «Бросить» катит всё разом. Проверки, спасброски, навыки и\u00a0атаки бросаются нажатием на\u00a0свою строку — бонус подставится сам.',
+      text: 'Кубы для\u00a0любых бросков: нажатия складываются в\u00a0формулу, «Бросить» катит всё разом. На\u00a0ПК формулу можно дописать руками, например «+3». Проверки, спасброски, навыки и\u00a0атаки бросаются нажатием на\u00a0свою строку — бонус подставится сам.',
       novice: 'd20 — двадцатигранный кубик, основной в\u00a0D&D: бросок + модификатор сравнивают со\u00a0сложностью, которую назначает мастер.'
     },
     {
@@ -1189,12 +1189,12 @@ function _buildBattleSteps() {
       target: function () {
         var hs = document.querySelectorAll('#rd-battle h3, #rd-rail h3');
         for (var i = 0; i < hs.length; i++) {
-          if (hs[i].textContent.indexOf('Состояния') === 0 && hs[i].getBoundingClientRect().width > 0) return hs[i].nextElementSibling;
+          if (hs[i].textContent.indexOf('Состояния') === 0 && hs[i].getBoundingClientRect().width > 0) return hs[i].nextElementSibling || hs[i];
         }
         return null;
       },
       title: 'Состояния',
-      text: '«Изменить» открывает состояния, временные эффекты, травмы и сопротивления к урону. Здесь видно, сколько состояний и эффектов активно.'
+      text: '«Изменить» открывает состояния, временные эффекты, травмы и сопротивления к урону. Здесь видно, что действует сейчас.'
     },
     {
       requireTarget: true,

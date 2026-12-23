@@ -1,0 +1,5 @@
+Монета (coin*.webp): модель и рендер сделаны для проекта в Blender.
+Рельеф сторон — по силуэтам с game-icons.net, лицензия CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/):
+- «Spiked dragon head», автор Delapouite;
+- «Crowned skull», автор Lorc.
+Изменения: силуэты переведены в рельеф чеканки.

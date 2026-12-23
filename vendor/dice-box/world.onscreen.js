@@ -13270,6 +13270,7 @@ class da {
       else {
         const n = this.diceBufferView[t + 1], a = this.diceBufferView[t + 2], o = this.diceBufferView[t + 3], l = this.diceBufferView[t + 4], d = this.diceBufferView[t + 5], h = this.diceBufferView[t + 6], c = this.diceBufferView[t + 7];
         s.mesh.position.set(n, a, o), s.mesh.rotationQuaternion.set(l, d, h, c);
+        window._diceTrackImpact && window._diceTrackImpact(this.diceBufferView[t], n, a, o);
       }
       t = t + 8;
     }

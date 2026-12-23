@@ -138,7 +138,7 @@ function checkInvariant(root) {
       problems.push('sw.js: ' + missing.length + ' путь(ей) FILES_TO_CACHE нет на диске: ' + missing.join(', '));
     }
     const ASSETS_NOT_CACHED = ['assets/og-cover.png', 'assets/empty-state.webp'];
-    // АЛХ-8а: картинки алхимии грузятся лениво по сети и в предзагрузку не идут (assets/craft/).
+    // АЛХ-8а: картинки алхимии грузятся лениво по сети и в предзагрузку не идут (assets/craft/); крупные кости assets/dice/big/ — тоже, офлайн их заменяет лента.
     const assetFiles = [];
     (function walk(dir) {
       if (!dir) return;
@@ -149,7 +149,7 @@ function checkInvariant(root) {
       });
     })(fs.existsSync(path.join(root, 'assets')) ? 'assets' : null);
     const assetsOut = assetFiles.filter(function (f) {
-      return f.indexOf('assets/craft/') !== 0 && f.indexOf('assets/got/') !== 0 && ASSETS_NOT_CACHED.indexOf(f) === -1 && cacheList.indexOf(f) === -1;
+      return f.indexOf('assets/craft/') !== 0 && f.indexOf('assets/got/') !== 0 && f.indexOf('assets/dice/big/') !== 0 && ASSETS_NOT_CACHED.indexOf(f) === -1 && cacheList.indexOf(f) === -1;
     });
     if (assetsOut.length) {
       problems.push('sw.js: ' + assetsOut.length + ' картинок assets/ нет в FILES_TO_CACHE — офлайн их не будет: ' + assetsOut.join(', '));

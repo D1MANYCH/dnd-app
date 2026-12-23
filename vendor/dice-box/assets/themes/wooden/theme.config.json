@@ -1,17 +1,25 @@
 {
-  "name": "Wooden",
+  "name": "wooden",
   "systemName": "wooden",
-  "author": "Frank Ali",
+  "author": "custom",
   "version": 0.2,
   "meshName": "smoothDice",
   "meshFile": "smoothDice.json",
   "material": {
     "type": "standard",
-    "diffuseTexture": "diffuse.jpg",
-    "bumpTexture": "normal.png",
-    "specularTexture": "specularity.jpg",
-    "diffuseLevel": 1,
-    "bumpLevel": 0.5
+    "diffuseTexture": "diffuse.webp",
+    "bumpTexture": "normal.webp",
+    "specularTexture": "specular.webp",
+    "diffuseLevel": 1.2,
+    "bumpLevel": 1
   },
-  "diceAvailable": ["d4","d6","d8","d10","d12","d20","d100"]
+  "diceAvailable": [
+    "d4",
+    "d6",
+    "d8",
+    "d10",
+    "d12",
+    "d20",
+    "d100"
+  ]
 }
