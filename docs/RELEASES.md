@@ -3,12 +3,71 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v6.3.0**.
+Актуальная версия — **v6.3.1**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
+
+<a id="v6.3.1"></a>
+## v6.3.1 — 24 декабря 2026
+
+🔧 Картинки стали легче: было 39,9 МБ, стало 32,7 МБ. Первая загрузка для работы без сети — 18,7 МБ вместо 20,3. Иконки состояний, характеристик, школ магии и кнопки кубов уменьшены до 192 px, фоны, места и травы Ремесла пережаты. Старая текстура подноса для кубов больше не скачивается
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/93b0a210...main) · 160 файлов, +132 −111
+
+<details><summary>Коммиты и файлы</summary>
+
+**Коммиты (1):**
+
+- [`aba2aecd`](https://github.com/D1MANYCH/dnd-app/commit/aba2aecd) chore(seo): файл подтверждения Google и карта сайта
+
+**Файлы (160):**
+
+- `index.html` +60 −60
+- `sw.js` +42 −44
+- `version.js` +11 −3
+- `sitemap.xml` +8 −0
+- `CHANGELOG.md` +6 −1
+- `.github/workflows/pages.yml` +2 −2
+- `google30be2e9b8273ddec.html` +2 −0
+- `tests/dice-test.html` +1 −1
+- `assets/abilities/cha.webp` +0 −0
+- `assets/abilities/constitution.webp` +0 −0
+- `assets/abilities/dex.webp` +0 −0
+- `assets/abilities/int.webp` +0 −0
+- `assets/abilities/str.webp` +0 −0
+- `assets/abilities/wis.webp` +0 −0
+- `assets/conditions/blinded.webp` +0 −0
+- `assets/conditions/charmed.webp` +0 −0
+- `assets/conditions/deafened.webp` +0 −0
+- `assets/conditions/exhaustion_1.webp` +0 −0
+- `assets/conditions/exhaustion_2.webp` +0 −0
+- `assets/conditions/exhaustion_3.webp` +0 −0
+- `assets/conditions/exhaustion_4.webp` +0 −0
+- `assets/conditions/exhaustion_5.webp` +0 −0
+- `assets/conditions/exhaustion_6.webp` +0 −0
+- `assets/conditions/frightened.webp` +0 −0
+- `assets/conditions/grappled.webp` +0 −0
+- `assets/conditions/incapacitated.webp` +0 −0
+- `assets/conditions/invisible.webp` +0 −0
+- `assets/conditions/paralyzed.webp` +0 −0
+- `assets/conditions/petrified.webp` +0 −0
+- `assets/conditions/poisoned.webp` +0 −0
+- `assets/conditions/prone.webp` +0 −0
+- `assets/conditions/restrained.webp` +0 −0
+- `assets/conditions/stunned.webp` +0 −0
+- `assets/conditions/unconscious.webp` +0 −0
+- `assets/craft/fon-les-pk.webp` +0 −0
+- `assets/craft/fon-les.webp` +0 −0
+- `assets/craft/fon-pk.webp` +0 −0
+- `assets/craft/fon-sumka-pk.webp` +0 −0
+- `assets/craft/fon-sumka.webp` +0 −0
+- `assets/craft/fon-tel.webp` +0 −0
+- …и ещё 120 файлов — см. полный патч
+
+</details>
 
 <a id="v6.3.0"></a>
 ## v6.3.0 — 23 декабря 2026
@@ -31,29 +90,32 @@
 
 ✨ Алхимия: системная «Назад» из раздела возвращает к котлу; если вялая трава не сдвинула метку, написано почему; уже загруженные картинки трав остаются без интернета после обновления.
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/a6fc839f...main) · 163 файлов, +3178 −1099
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/a6fc839f...93b0a210) · 164 файлов, +3278 −1120
 
-<details><summary>Файлы</summary>
+<details><summary>Коммиты и файлы</summary>
 
-_Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
+**Коммиты (1):**
 
-**Файлы (163):**
+- [`93b0a210`](https://github.com/D1MANYCH/dnd-app/commit/93b0a210) v6.3.0: feat(кубы, алхимия): стол броска во весь экран, живой звук, монета к2, правая панель ПК
+
+**Файлы (164):**
 
 - `style.css` +460 −437
-- `vendor/dice-box/assets/themes/rock-d/smoothDice.json` +706 −0
-- `vendor/dice-box/assets/themes/rock-l/smoothDice.json` +706 −0
+- `vendor/dice-box/assets/themes/rock-d/smoothDice.json` +707 −0
+- `vendor/dice-box/assets/themes/rock-l/smoothDice.json` +707 −0
 - `app-dice.js` +492 −180
 - `index.html` +160 −184
-- `docs/map.md` +110 −110
+- `docs/map.md` +111 −111
 - `sw.js` +122 −55
 - `app-sheet2.js` +153 −16
+- `docs/RELEASES.md` +95 −20
 - `tests/headless.js` +48 −18
 - `vendor/dice-box/assets/themes/steel/theme.config.json` +24 −20
 - `vendor/dice-box/assets/themes/rock/theme.config.json` +17 −14
 - `vendor/dice-box/assets/themes/smooth/theme.config.json` +16 −11
 - `app-craft.js` +22 −3
-- `vendor/dice-box/assets/themes/rock-d/theme.config.json` +24 −0
-- `vendor/dice-box/assets/themes/rock-l/theme.config.json` +24 −0
+- `vendor/dice-box/assets/themes/rock-d/theme.config.json` +25 −0
+- `vendor/dice-box/assets/themes/rock-l/theme.config.json` +25 −0
 - `vendor/dice-box/assets/themes/wooden/theme.config.json` +16 −8
 - `version.js` +18 −2
 - `assets/dice-sounds/SOURCES.md` +6 −10
@@ -78,8 +140,7 @@ _Список собран при подготовке релиза, по раб
 - `assets/dice/big/bone-20.webp` +0 −0
 - `assets/dice/big/bone-4.webp` +0 −0
 - `assets/dice/big/bone-6.webp` +0 −0
-- `assets/dice/big/bone-8.webp` +0 −0
-- …и ещё 123 файлов — см. полный патч
+- …и ещё 124 файлов — см. полный патч
 
 </details>
 
