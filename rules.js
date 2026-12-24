@@ -417,7 +417,8 @@ function rulesSkillBonus(char, skillIndex, level, isProficient) {
   var list = (typeof skills !== "undefined") ? skills : [];
   var skill = list[skillIndex];
   if (!skill) return 0;
-  return _rulesCheckBonus(char, skill.stat, level, isProficient, isProficient && rulesHasExpertise(char, skillIndex)) + rulesOrderSkillBonus(char, skill.name);
+  return _rulesCheckBonus(char, skill.stat, level, isProficient, isProficient && rulesHasExpertise(char, skillIndex)) + rulesOrderSkillBonus(char, skill.name) +
+    (rulesItemEffects(char).skillBy[skill.name] || 0);
 }
 // 2024: Чудотворец (Жрец) / Заклинатель (Друид) — мод.Мудрости (мин +1) к Магии и Религии / Природе
 function rulesOrderSkillBonus(char, skillName) {
@@ -655,6 +656,7 @@ function rulesArmorItem(char, name, base) {
 // "check" +N ко всем проверкам характеристик (Камень удачи, DMG с.205).
 // МОД-1: "saveOne" +N к спасброску одной характеристики (stat), "attack"/"damage" +N к атаке/урону
 // оружием (range: "melee" | "ranged" | нет — любым; Наручи стрельбы, DMG с.152), "speed" +N фт.
+// "skill" +N к проверкам одного навыка (skill — имя из skills).
 // Действуют у настроенного предмета, у предмета без настройки — надетого или в руках
 // (DMG с.136). Одноимённые предметы не складываются. КД доспеха и щита — их acBonus.
 var ITEM_EFFECT_STATS = ["str", "dex", "con", "int", "wis", "cha"];
@@ -665,7 +667,7 @@ function rulesItemEffectActive(item) {
 }
 function rulesItemEffects(char) {
   var out = { ac: 0, save: 0, check: 0, set: {}, add: {}, acParts: [], saveParts: [], statFrom: {},
-    saveBy: {}, hits: [], speed: 0, speedParts: [] };
+    saveBy: {}, skillBy: {}, skillParts: [], hits: [], speed: 0, speedParts: [] };
   var inv = char && char.inventory;
   if (!inv || typeof inv !== "object") return out;
   var seen = {};
@@ -684,6 +686,10 @@ function rulesItemEffects(char) {
         else if (e.kind === "saveOne" && ITEM_EFFECT_STATS.indexOf(e.stat) !== -1) {
           out.saveBy[e.stat] = (out.saveBy[e.stat] || 0) + v;
           out.saveParts.push({ name: it.name, value: v, stat: e.stat });
+        }
+        else if (e.kind === "skill" && e.skill) {
+          out.skillBy[e.skill] = (out.skillBy[e.skill] || 0) + v;
+          out.skillParts.push({ name: it.name, value: v, skill: e.skill });
         }
         else if (e.kind === "attack" || e.kind === "damage") out.hits.push({ kind: e.kind, range: e.range || "", name: it.name, value: v });
         else if (e.kind === "speed") { out.speed += v; out.speedParts.push({ name: it.name, value: v }); }

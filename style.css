@@ -3804,6 +3804,7 @@ animation: rise var(--t3) var(--ez-out) both;
 /* ХБП-6: строки эффектов предмета */
 .item-effect-row { margin-bottom: var(--sp-2); }
 .item-effect-row .ie-stat { flex: 0.8 1 0; }
+.item-effect-row .ie-skill { flex: 2 1 0; min-width: 0; }
 .item-effect-row .btn { flex: 0 0 auto; margin: 0; }
 @media (max-width: 480px) {
   .item-charges-row { flex-wrap: wrap; }

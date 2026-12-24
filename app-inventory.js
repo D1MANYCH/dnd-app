@@ -615,7 +615,7 @@ if (_fxChanged) itemEffectsRefresh();
 }
 
 // ХБП-6: таблица эффектов предмета (rulesItemEffects в rules.js) — строки { kind, value, stat? }.
-var ITEM_EFFECT_KINDS = [["ac", "+N к КД"], ["save", "+N к спасброскам"], ["saveOne", "+N к спасброску"], ["check", "+N к проверкам характеристик"], ["stat", "Характеристика = N"], ["statAdd", "Характеристика +N (до 20)"],
+var ITEM_EFFECT_KINDS = [["ac", "+N к КД"], ["save", "+N к спасброскам"], ["saveOne", "+N к спасброску"], ["check", "+N к проверкам характеристик"], ["skill", "+N к навыку"], ["stat", "Характеристика = N"], ["statAdd", "Характеристика +N (до 20)"],
   ["attack", "+N к атаке оружием"], ["damage", "+N к урону оружием"], ["speed", "+N фт к скорости"]];
 var ITEM_EFFECT_STAT_LABELS = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МУД", cha: "ХАР" };
 // МОД-1: виды со своей характеристикой и с выбором «ближний / дальний бой»
@@ -634,6 +634,10 @@ function itemEffectsClean(list) {
       if (ITEM_EFFECT_STATS.indexOf(e.stat) === -1) return;
       row.stat = e.stat;
       v = kind === "stat" ? Math.max(1, Math.min(30, v)) : kind === "statAdd" ? Math.max(-5, Math.min(10, v)) : Math.max(-5, Math.min(5, v));
+    } else if (kind === "skill") {
+      if (!skills.some(function(s) { return s.name === e.skill; })) return;
+      row.skill = e.skill;
+      v = Math.max(-10, Math.min(10, v));
     } else if (kind === "speed") v = Math.max(-30, Math.min(60, v));
     else v = Math.max(-5, Math.min(5, v));
     if ((kind === "attack" || kind === "damage") && (e.range === "melee" || e.range === "ranged")) row.range = e.range;
@@ -650,6 +654,7 @@ function itemEffectsLabel(list) {
     if (e.kind === "save") return sv + " спасброски";
     if (e.kind === "check") return sv + " проверки";
     if (e.kind === "saveOne") return sv + " спасбросок " + ITEM_EFFECT_STAT_LABELS[e.stat];
+    if (e.kind === "skill") return sv + " " + e.skill;
     if (e.kind === "speed") return sv + " фт скорость";
     if (e.kind === "attack" || e.kind === "damage")
       return sv + (e.kind === "attack" ? " атака" : " урон") + (e.range === "melee" ? " вблизи" : e.range === "ranged" ? " издали" : "");
@@ -665,6 +670,9 @@ function _itemEffectRowHtml(e) {
     }).join("") + "</select>" +
     "<select class=\"ie-stat\" title=\"Характеристика\"" + (isStat ? "" : " style=\"display:none\"") + ">" + ITEM_EFFECT_STATS.map(function(k) {
       return "<option value=\"" + k + "\"" + (k === e.stat ? " selected" : "") + ">" + ITEM_EFFECT_STAT_LABELS[k] + "</option>";
+    }).join("") + "</select>" +
+    "<select class=\"ie-skill\" title=\"Навык\"" + (e.kind === "skill" ? "" : " style=\"display:none\"") + ">" + skills.map(function(s) {
+      return "<option value=\"" + s.name + "\"" + (s.name === e.skill ? " selected" : "") + ">" + s.name + "</option>";
     }).join("") + "</select>" +
     "<select class=\"ie-range\" title=\"Каким оружием\"" + (isHit ? "" : " style=\"display:none\"") + ">" + ITEM_EFFECT_RANGES.map(function(r) {
       return "<option value=\"" + r[0] + "\"" + (r[0] === (e.range || "") ? " selected" : "") + ">" + r[1] + "</option>";
@@ -683,6 +691,8 @@ function itemEffectAddRow() {
 function _itemEffectSync(sel) {
   var st = sel.parentNode.querySelector(".ie-stat");
   if (st) st.style.display = ITEM_EFFECT_STAT_KINDS.indexOf(sel.value) !== -1 ? "" : "none";
+  var sk = sel.parentNode.querySelector(".ie-skill");
+  if (sk) sk.style.display = sel.value === "skill" ? "" : "none";
   var rg = sel.parentNode.querySelector(".ie-range");
   if (rg) rg.style.display = (sel.value === "attack" || sel.value === "damage") ? "" : "none";
 }
@@ -691,6 +701,7 @@ function itemEffectsRead() {
   if (!box) return [];
   return itemEffectsClean(Array.prototype.map.call(box.querySelectorAll(".item-effect-row"), function(row) {
     return { kind: row.querySelector(".ie-kind").value, stat: row.querySelector(".ie-stat").value, value: row.querySelector(".ie-value").value,
+      skill: (row.querySelector(".ie-skill") || {}).value,
       range: (row.querySelector(".ie-range") || {}).value };
   }));
 }

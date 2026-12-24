@@ -3,36 +3,68 @@
 Что именно вошло в каждую версию: коммиты, изменённые файлы со счётчиком строк и ссылка на полный дифф на GitHub.
 Сгенерировано автоматически из `version.js` + `changelog-data.js` + git-истории (`node tools/gen-release-log.js`) — не редактировать вручную.
 
-Актуальная версия — **v6.3.1**.
+Актуальная версия — **v6.4.0**.
 
 📋 [Короткий changelog](../CHANGELOG.md) — то же самое человеческим языком, без технических подробностей.
 🎲 [Открыть приложение](https://d1manych.github.io/dnd-app/)
 
 ---
 
+<a id="v6.4.0"></a>
+## v6.4.0 — 24 декабря 2026
+
+✨ Эффекты предметов: добавлен «+N к навыку» с выбором любого из 18 навыков. Бонус идёт в навык на листе, в бросок и в пассивную Внимательность, пока предмет надет, в руках или настроен. Раньше бонус предмета можно было задать только сразу ко всем проверкам.
+
+✨ Подсказка у навыка показывает, какой предмет дал бонус. Исправлено: бонус предмета ко всем проверкам и бонус от порядка жреца или друида (2024) подписывались как «мастер на все руки».
+
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/5fa799d1...main) · 11 файлов, +375 −322
+
+<details><summary>Файлы</summary>
+
+_Список собран при подготовке релиза, по рабочему дереву. Уточняется при следующей генерации._
+
+**Файлы (11):**
+
+- `version.js` +11 −170
+- `changelog-data.js` +168 −0
+- `docs/map.md` +78 −78
+- `index.html` +60 −60
+- `sw.js` +9 −9
+- `tests/headless.js` +15 −0
+- `app-inventory.js` +12 −1
+- `rules.js` +8 −2
+- `CHANGELOG.md` +7 −1
+- `app-sheet2.js` +6 −1
+- `style.css` +1 −0
+
+</details>
+
 <a id="v6.3.1"></a>
 ## v6.3.1 — 24 декабря 2026
 
 🔧 Картинки стали легче: было 39,9 МБ, стало 32,7 МБ. Первая загрузка для работы без сети — 18,7 МБ вместо 20,3. Иконки состояний, характеристик, школ магии и кнопки кубов уменьшены до 192 px, фоны, места и травы Ремесла пережаты. Старая текстура подноса для кубов больше не скачивается
 
-🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/93b0a210...main) · 160 файлов, +132 −111
+🔍 [Полный патч](https://github.com/D1MANYCH/dnd-app/compare/93b0a210...5fa799d1) · 162 файлов, +200 −123
 
 <details><summary>Коммиты и файлы</summary>
 
-**Коммиты (1):**
+**Коммиты (2):**
 
 - [`aba2aecd`](https://github.com/D1MANYCH/dnd-app/commit/aba2aecd) chore(seo): файл подтверждения Google и карта сайта
+- [`5fa799d1`](https://github.com/D1MANYCH/dnd-app/commit/5fa799d1) v6.3.1: chore(картинки): пережаты иконки и картинки Ремесла, лишняя текстура убрана из кеша
 
-**Файлы (160):**
+**Файлы (162):**
 
 - `index.html` +60 −60
 - `sw.js` +42 −44
+- `docs/RELEASES.md` +73 −12
 - `version.js` +11 −3
-- `sitemap.xml` +8 −0
 - `CHANGELOG.md` +6 −1
-- `.github/workflows/pages.yml` +2 −2
-- `google30be2e9b8273ddec.html` +2 −0
+- `sitemap.xml` +4 −0
+- `.github/workflows/pages.yml` +1 −1
+- `docs/map.md` +1 −1
 - `tests/dice-test.html` +1 −1
+- `google30be2e9b8273ddec.html` +1 −0
 - `assets/abilities/cha.webp` +0 −0
 - `assets/abilities/constitution.webp` +0 −0
 - `assets/abilities/dex.webp` +0 −0
@@ -63,9 +95,7 @@
 - `assets/craft/fon-les.webp` +0 −0
 - `assets/craft/fon-pk.webp` +0 −0
 - `assets/craft/fon-sumka-pk.webp` +0 −0
-- `assets/craft/fon-sumka.webp` +0 −0
-- `assets/craft/fon-tel.webp` +0 −0
-- …и ещё 120 файлов — см. полный патч
+- …и ещё 122 файлов — см. полный патч
 
 </details>
 

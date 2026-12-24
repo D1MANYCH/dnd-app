@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v681';
+const CACHE_NAME = 'dnd-sheet-v682';
 
 const FILES_TO_CACHE = [
   './',
@@ -198,14 +198,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': '04aafbaa9e8f810ba0b8',
-  './index.html': '04aafbaa9e8f810ba0b8',
-  './style.css': '23cec76b5a8af4cf7e48',
+  './': '7930a1a4edfb40fc0081',
+  './index.html': '7930a1a4edfb40fc0081',
+  './style.css': 'e5093ccf1e3cfed6834f',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': 'ece959b45f4bdaeba508',
+  './version.js': '147b6eb882bfef7dbb37',
   './data.js': '027eeeaa702914b0139f',
   './data-2024.js': 'eeb4a312a10265f43c10',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -213,7 +213,7 @@ const FILE_HASHES = {
   './glossary-data.js': '9527a894523806e106db',
   './spells.js': '23cafb7ab6ce05a925bb',
   './spell-effects.js': '0edfb261b98ad2e0556d',
-  './rules.js': '2dc79f0edbfd0b015fc8',
+  './rules.js': 'bf1875c262c6747a4ae4',
   './app-migrate.js': 'ba514a66dd269995a43a',
   './app-builds.js': '2eb37b2eb73c847aa160',
   './app-core.js': 'a70483ef33d160384254',
@@ -232,7 +232,7 @@ const FILE_HASHES = {
   './subclass-choices-data.js': 'ae5fac7812d18a0e5923',
   './app-notes.js': 'f235e2e4b1941a8f02a8',
   './notes-gen-data.js': '4e79af340e55516dd838',
-  './changelog-data.js': '0a91170b83e7382607e2',
+  './changelog-data.js': '09aed55fc1b653b5bb99',
   './assets/schools/abjuration.webp': 'f894ccfc4db158ab729e',
   './assets/schools/conjuration.webp': 'bca9577a3beb582318ef',
   './assets/schools/divination.webp': 'cda0f0a43b1c0264c51e',
@@ -300,7 +300,7 @@ const FILE_HASHES = {
   './assets/dice/smooth.webp': '41f0ddce573acddc8976',
   './assets/dice/steel.webp': '9e8a530f3c72270dfd3d',
   './assets/dice/wooden.webp': 'dc30b5e0536283df6479',
-  './app-inventory.js': '7487b10d215983412121',
+  './app-inventory.js': '136240651c0aa3f25c5a',
   './magic-items.js': 'e300e84c82746e4356dd',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
   './crafting-data.js': 'c4e19b560edc86ad1a20',
@@ -323,7 +323,7 @@ const FILE_HASHES = {
   './history-stack.js': '8f228e63d60acc30ab64',
   './app-help.js': 'f22f653b67b6a3881121',
   './app-wiki.js': '5a682d81e72ba002b596',
-  './app-sheet2.js': 'bafaa2eb171e818a64a2',
+  './app-sheet2.js': '09531c1813f222500feb',
   './app-pdf.js': 'e9d2d7e3eac3a56d6f2f',
   './vendor/jspdf/jspdf.umd.min.js': '85ba2cc3ff858a20fa49',
   './vendor/jspdf/roboto-base64.js': '39d97e962c5848003719',

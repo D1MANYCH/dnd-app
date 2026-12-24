@@ -188,7 +188,12 @@
         var exp = prof && rulesHasExpertise(c, i);
         var b = rulesSkillBonus(c, i, lvl, prof);
         var mod = rulesStatMod(c, k);
-        var tip = fm(mod) + " " + abName(k).s + (prof ? " · " + fm(exp ? pb * 2 : pb) + (exp ? " компетентность" : " мастерство") : (b !== mod ? " · " + fm(b - mod) + " мастер на все руки" : ""));
+        var fx = rulesItemEffects(c), ord = rulesOrderSkillBonus(c, s.name);
+        var itm = fx.skillParts.filter(function (p) { return p.skill === s.name; });
+        var rest = b - mod - fx.check - ord - itm.reduce(function (n, p) { return n + p.value; }, 0);
+        var tip = fm(mod) + " " + abName(k).s + (prof ? " · " + fm(exp ? pb * 2 : pb) + (exp ? " компетентность" : " мастерство") : (rest ? " · " + fm(rest) + " мастер на все руки" : "")) +
+          (ord ? " · " + fm(ord) + " от класса" : "") + (fx.check ? " · " + fm(fx.check) + " предметы" : "") +
+          itm.map(function (p) { return " · " + fm(p.value) + " " + p.name; }).join("");
         rows.push("<div class='s2-sk s2-row' tabindex='0' data-t='" + esc(s.name) + "' data-v='" + fm(b) + "' data-b='" + esc(tip) + "' onclick=\"sheet2Roll(this,'rollSkillCheck'," + i + ")\"><span>" + (prof ? "<span class='s2-prof'>" + (exp ? "◆◆" : "◆") + "</span>" : "<span class='s2-noprof'>◇</span>") + s.name + "</span><span>" + fm(b) + "</span></div>");
       });
       // ХБП-7: свои навыки пакетов (индекс строки — как в _customSkillRows листа)

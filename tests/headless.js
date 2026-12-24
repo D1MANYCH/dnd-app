@@ -8066,6 +8066,21 @@
           { str: 15, dex: 14, con: 13, int: 10, wis: 10, cha: 10 });
         return rulesStat(c, "con") === 19 || "ТЕЛ: " + rulesStat(c, "con");
       });
+      t("[хбп-6] эффект «+N к навыку»: только выбранный навык, пассивная Внимательность, в рюкзаке не действует", function(){
+        var ring = { name: "Кольцо", location: "worn", effects: [{ kind: "skill", skill: "Убеждение", value: 1 }, { kind: "skill", skill: "Внимательность", value: 2 }] };
+        var c = _fxChar({ other: [ring] }), c0 = _fxChar();
+        if (rulesSkillBonus(c, 16, 1, false) !== rulesSkillBonus(c0, 16, 1, false) + 1) return "Убеждение: " + rulesSkillBonus(c, 16, 1, false);
+        if (rulesSkillBonus(c, 10, 1, false) !== rulesSkillBonus(c0, 10, 1, false)) return "Обман получил бонус";
+        if (rulesPassivePerception(c, 1, false) !== rulesPassivePerception(c0, 1, false) + 2) return "пассивная: " + rulesPassivePerception(c, 1, false);
+        ring.location = "backpack";
+        if (rulesSkillBonus(c, 16, 1, false) !== rulesSkillBonus(c0, 16, 1, false)) return "в рюкзаке действует";
+        if (typeof itemEffectsClean === "function") {
+          var cl = itemEffectsClean([{ kind: "skill", skill: "Нет такого", value: 1 }, { kind: "skill", skill: "Убеждение", value: 50 }]);
+          if (JSON.stringify(cl) !== '[{"kind":"skill","skill":"Убеждение","value":10}]') return "clean: " + JSON.stringify(cl);
+          if (itemEffectsLabel(ring.effects) !== "+1 Убеждение · +2 Внимательность") return itemEffectsLabel(ring.effects);
+        }
+        return true;
+      });
       t("[хбп-6] Камень удачи: +1 к навыку, пассивной Внимательности и инициативе; спасброски +1", function(){
         var stone = { name: "Камень удачи", attunable: true, attuned: true, effects: [{ kind: "check", value: 1 }, { kind: "save", value: 1 }] };
         var c = _fxChar({ other: [stone] }), c0 = _fxChar();
