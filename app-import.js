@@ -554,7 +554,7 @@ function impReadFoundry(file) {
   var feats = of("feat"), taken = feats.filter(function(i) { return impObj(sys(i).type).value === "feat"; }).map(function(i) { return impStr(i.name); });
   if (feats.length) {
     o.entries.push({ title: "Умения из\u00a0Foundry", body: feats.map(function(i) {
-      return "**" + impStr(i.name) + "**\n" + impHtmlText(impVal(sys(i).description)).slice(0, 700);
+      return impStr(i.name) + "\n" + impHtmlText(impVal(sys(i).description)).slice(0, 700);
     }).join("\n\n").slice(0, 60000) });
     o.check.push("Умения и\u00a0их описания — в\u00a0записи «Умения из\u00a0Foundry»; умения класса и\u00a0расы лист показывает сам");
   }
@@ -768,8 +768,8 @@ function impBuildChar(o) {
   check = check.concat(o.check);
   var rep = createEntry("free");
   rep.id = "imp" + c.id + "_report"; rep.title = "Импорт из " + o.from; rep.pinned = true; rep.tags = ["импорт"];
-  rep.body = "**Перенесено**\n" + moved.map(function(x) { return "- " + x; }).join("\n") + "\n\n**Проверьте вручную**\n" + check.map(function(x) { return "- " + x; }).join("\n") +
-    (raw.length ? "\n\n**Как было в\u00a0файле**\n" + raw.map(function(x) { return "- " + x; }).join("\n") : "");
+  rep.body = "Перенесено\n" + moved.map(function(x) { return "- " + x; }).join("\n") + "\n\nПроверьте вручную\n" + check.map(function(x) { return "- " + x; }).join("\n") +
+    (raw.length ? "\n\nКак было в\u00a0файле\n" + raw.map(function(x) { return "- " + x; }).join("\n") : "");
   c.notesV2.entries.unshift(rep);
   return { char: c, from: o.from, moved: moved, check: check };
 }

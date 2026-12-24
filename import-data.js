@@ -356,7 +356,7 @@ var IMPORT_SPELLS = [
 "Spider Climb|213|269|744989|d38ed8||Паучьи лапы",
 "Spike Growth|223|280|6a433f|f4930e",
 "Spirit Guardians|302|352|6b4450|db8fdb||Призрачные стражи",
-"Spiritual Weapon|186|243|6b440a|db8fd4||Призрачное оружие",
+"Spiritual Weapon|186|243|6b440a|db8fd4|Духовное оружие|Призрачное оружие",
 "Staggering Smite|407|447",
 "Starry Wisp||33||bf8c23",
 "Steel Wind Strike||764",

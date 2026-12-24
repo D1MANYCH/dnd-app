@@ -14216,6 +14216,8 @@
       if (!it("амулет бабушки") || !it("рюкзак") || !it("факел") || it("факел").qty !== 2) return "вещи: " + all.map(function(x) { return x.name + "×" + x.qty; }).join(", ");
       if (!eq(c.spells.mySpells.map(function(s) { return s.name; }), ["Лечение ран"])) return "заклинания";
       var n = c.notesV2.entries[0];
+      if (c.notesV2.entries.some(function(e) { return e.body.indexOf("**") >= 0; })) return "разметка в записях";
+      if (!impFindSpell("Духовное оружие", 2, "2014")) return "Духовное оружие";
       return has(r.check, "Выдуманные чары") && n.pinned && n.body.indexOf("Выдуманные чары") > 0;
     });
     t("[ИМП-1] LSS: мультикласс одной строкой, подкласс в скобках", function(){
@@ -14240,6 +14242,7 @@
     });
     t("[ИМП-2] Foundry: английские названия, хиты по уровням, доспех и щит", function(){
       var c = importForeignChar(fvtt(fighter), "foundry").char;
+      if (c.notesV2.entries.some(function(e) { return e.body.indexOf("**") >= 0; })) return "разметка в записях";
       return eq([c.classes[0].class, c.classes[0].subclass, c.level, c.race, c.background, c.alignment], ["Воин", "Чемпион", 3, "Горный дварф", "Солдат", "Хаотично-доброе"]) &&
         eq([c.combat.hpMax, c.combat.hpCurrent, c.combat.hpDiceSpent, rulesAC(c).ac], [32, 9, 1, 18]) && c.weapons[0].name === "Длинный меч" && c.weapons[0].damage === "1к8" &&
         eq([c.skills[2], c.skills[15], c.expertiseSkills], [true, false, [3]]) && c.spells.mySpells.length === 1 && c.notesV2.sections.personality === "Смелый";
