@@ -197,6 +197,9 @@ function charClassLevelOr(char, className, level) {
   return level || char.level || 0;
 }
 
+/** Кубы Скрытой атаки по уровню плута: половина уровня вверх (PHB 2014 стр. 96). */
+function rulesSneakDice(level) { return Math.ceil((level || 0) / 2) + "к6"; }
+
 /** Заработанные АСИ по каждому классу: [{cls, level}].
  *  Расписание ASI_LEVELS отсчитывается от уровня КЛАССА (PHB, «Мультиклассирование»). */
 function charAsiSlots(char) {
@@ -274,7 +277,8 @@ function rulesHasFeat(char, featId) {
   return !!(char && Array.isArray(char.feats) && char.feats.some(function(f) { return f && (f.id === featId || f === featId); }));
 }
 
-/** AUD-8: выбран ли боевой стиль у любого класса (classChoices[класс]["fighting-style"]) */
+/** AUD-8: выбран ли боевой стиль у любого класса (classChoices[класс]["fighting-style"]) или вторым стилем
+ *  Чемпиона (PHB 2014 стр. 75 — с 10 ур.; PHB 2024 стр. 71 — с 7 ур.) */
 function rulesHasFightingStyle(char, styleId) {
   if (!char) return false;
   // 2024: боевой стиль — черта «f24-style_<id>» (PHB 2024 гл.5)
@@ -282,8 +286,24 @@ function rulesHasFightingStyle(char, styleId) {
   if (!char.classChoices) return false;
   return Object.keys(char.classChoices).some(function(cls) {
     var cc = char.classChoices[cls];
-    return !!(cc && cc["fighting-style"] === styleId && charHasClass(char, cls));
+    if (!cc || !charHasClass(char, cls)) return false;
+    // PLAY8-1: выбор через класс в 2024 хранит id черты
+    function is(v) { return v === styleId || v === "f24-style_" + styleId; }
+    if (is(cc["fighting-style"])) return true;
+    return cls === "Воин" && is(cc["additional-fighting-style"]) && charClassSubclass(char, cls) === "Чемпион" &&
+      charClassLevel(char, cls) >= (char.edition === "2024" ? 7 : 10);
   });
+}
+
+// PLAY8-1 (PT-894): «Мастер <школы>» волшебника 2024 — бесплатные заклинания своей школы в книгу (PHB 2024 стр. 84–87)
+var WIZARD_SAVANT_SCHOOLS_2024 = { "Оградитель": "ограждение", "Прорицатель": "прорицание", "Воплотитель": "воплощение", "Иллюзионист": "иллюзия" };
+
+/** Книга волшебника: { base — любые заклинания, school — школа подкласса или "", bonus — сверх них, только этой школы } */
+function rulesSpellbookSize(char, level) {
+  var lv = level || charClassLevel(char, "Волшебник") || 1;
+  var school = (char.edition === "2024" && lv >= 3 && WIZARD_SAVANT_SCHOOLS_2024[charClassSubclass(char, "Волшебник")]) || "";
+  // 2 на 3 ур. и по одному с каждым новым кругом ячеек: 5, 7, … 17 ур.
+  return { base: 6 + 2 * (lv - 1), school: school, bonus: school ? 2 + Math.floor((Math.min(lv, 17) - 3) / 2) : 0 };
 }
 
 /** AUD-8 (R10): «Драконья устойчивость» чародея «Драконья кровь» (PHB 2014 стр.102; 2024 стр.166) */
@@ -813,8 +833,8 @@ function rulesAC(char) {
       if (hasShieldSelected) { pAc += shieldAc; pFormula.push("+" + shieldAc + " (щит)"); pMods.push({name:shieldName,value:shieldAc,type:"active"}); }
       // DOP-8: «Встроенная защита» кованого — +1 КД (ERLW)
       if (char.race === "Кованый" && char.edition !== "2024") { pAc += 1; pFormula.push("+1 (Встроенная защита)"); pMods.push({name:"Встроенная защита",value:1,type:"active"}); }
-      // AUD-8 (R9): боевой стиль «Защита» — +1 КД в доспехе (PHB стр.72)
-      if (rulesHasFightingStyle(char, "defense")) { pAc += 1; pFormula.push("+1 (Защита)"); pMods.push({name:"Защита",value:1,type:"active"}); }
+      // AUD-8 (R9): боевой стиль «Оборона» — +1 КД в доспехе (PHB стр.72)
+      if (rulesHasFightingStyle(char, "defense")) { pAc += 1; pFormula.push("+1 (Оборона)"); pMods.push({name:"Оборона",value:1,type:"active"}); }
       // Apply magic effects on top
       if (char.effects) {
         char.effects.forEach(function(effectId) {

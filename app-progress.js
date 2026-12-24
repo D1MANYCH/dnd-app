@@ -62,11 +62,11 @@ function _pgAttn(text, act, onclick) {
     '<button type="button" class="hp-act pg-attn-act" onclick="' + onclick + '">' + act + '</button></div>';
 }
 
-function _pgFeat(cls, sub, level, name, isNew) {
+function _pgFeat(cls, sub, level, name, isNew, note) {
   return '<div class="pg-feat' + (isNew ? " pg-feat--new" : "") + '" onclick="openFeatureInfo(\'' +
     _pgArg(cls) + '\', \'' + _pgArg(sub) + '\', ' + level + ', \'' + _pgArg(name) + '\')">' +
     '<span class="pg-feat-lv">' + level + ' ур.</span>' +
-    '<span class="pg-feat-n">' + escapeHtml(name) + (sub ? ' <u>·\u00a0' + escapeHtml(sub) + '</u>' : "") + '</span></div>';
+    '<span class="pg-feat-n">' + escapeHtml(name) + (sub ? ' <u>·\u00a0' + escapeHtml(sub) + '</u>' : "") + (note ? ' <u>·\u00a0' + escapeHtml(note) + '</u>' : "") + '</span></div>';
 }
 
 function _pgActRow(html) { return '<div class="pg-body-acts">' + html + '</div>'; }
@@ -280,7 +280,7 @@ function _pgClassRow(char, e, open) {
   var sf = e.sub ? edData(char).SUBCLASS_FEATURES[e.sub] : null;
   for (var l = 1; l <= e.level; l++) {
     var isNew = (l === e.level);
-    if (cf && cf[l]) cf[l].forEach(function(f) { body += _pgFeat(e.cls, "", l, f.name, isNew); });
+    if (cf && cf[l]) cf[l].forEach(function(f) { body += _pgFeat(e.cls, "", l, f.name, isNew, e.cls === "Плут" && f.name === "Скрытая атака" ? "сейчас " + rulesSneakDice(e.level) : ""); });
     if (sf && sf[l]) sf[l].forEach(function(f) { body += _pgFeat(e.cls, e.sub, l, f.name, isNew); });
   }
   if (!body) body = '<p class="hp-row-hint">Умений этого класса в\u00a0справочнике пока нет.</p>';
@@ -342,6 +342,10 @@ function _pgNext(char, list) {
     };
     if (cf && cf[nl]) cf[nl].forEach(add);
     if (sf && sf[nl]) sf[nl].forEach(add);
+    if (e.cls === "Плут" && rulesSneakDice(nl) !== rulesSneakDice(e.level)) {
+      names.push("Скрытая атака " + rulesSneakDice(nl));
+      body += "<p><b>Скрытая атака</b> — урон вырастет: " + rulesSneakDice(e.level) + " → " + rulesSneakDice(nl) + ".</p>";
+    }
     // Умение подкласса стоит в таблице класса своим именем («Архетип плута»),
     // поэтому вторым чипом его не дублируем — только поясняем в раскрытии.
     var at = edData(char).SUBCLASS_LEVEL[e.cls] || 0;

@@ -89,13 +89,17 @@ function wikiCrumbs(screen, trail, extra) {
   var hasChar = typeof currentId !== "undefined" && currentId && trail.length > 1;
   // НАВ-4: одно звено дублирует заголовок — не показываем.
   bar.innerHTML = (trail.length > 1 ? '<div class="wiki-crumb-trail">' + html + '</div>' : "") + (extra || "") +
-    (hasChar ? '<button type="button" class="wiki-crumb-exit" onclick="wikiExit()">✕ К персонажу</button>' : "");
+    (hasChar ? '<button type="button" class="wiki-crumb-exit" onclick="wikiExit()">' + (_wikiFromCreator() ? "✕ В мастер" : "✕ К персонажу") + '</button>' : "");
   bar.hidden = !bar.innerHTML;
 }
 function _wikiCrumbGo(i) { var f = _wikiCrumbActs[i]; if (f) f(); }
 
-/** Выход из справочника одним нажатием: на лист персонажа, без него — в меню. */
+/** Справочник или каталог открыт из мастера создания (PT-887). */
+function _wikiFromCreator() { return _screenStack.indexOf("creator") >= 0; }
+
+/** Выход из справочника одним нажатием: в мастер, если пришли из него, иначе на лист персонажа, без него — в меню. */
 function wikiExit() {
+  if (_wikiFromCreator()) { showScreen("creator"); return; }
   showScreen(typeof currentId !== "undefined" && currentId ? "character" : "home");
 }
 

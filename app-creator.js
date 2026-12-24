@@ -199,7 +199,11 @@ function creatorSpellRoom(char, sp) {
   var cap = _charMaxCastableLevel(char);
   if (sp.level > 0 && cap && sp.level > cap) { showToast("Заклинания " + sp.level + "-го круга пока недоступны — до " + cap + "-го", "warn"); return false; }
   var c = _crSpellRow(char, "cantrips");
-  var room = sp.level > 0 ? _crListRoom(char) : !!(c && c.have < c.need);
+  var room = sp.level > 0 ? _crListRoom(char, sp) : !!(c && c.have < c.need);
+  if (!room && sp.level > 0 && _crListRoom(char)) {
+    showToast("Осталось место только под заклинания школы «" + rulesSpellbookSize(char).school + "» — их даёт подкласс", "warn");
+    return false;
+  }
   if (!room) showToast((sp.level > 0 ? "Заклинания" : "Заговоры") + " уже выбраны по лимиту класса — уберите одно, чтобы взять другое", "warn");
   return room;
 }
@@ -1092,8 +1096,18 @@ function _crSpellRows(char) {
   if (kMax) rows.push({ id: "known", label: "Известные заклинания", have: _knownSpellCount(char), need: kMax });
   if (char.class === "Волшебник") {
     var sub = _subclassSpellNames(char);
-    rows.push({ id: "book", label: "Книга заклинаний", need: 6 + 2 * ((char.level || 1) - 1),
-      have: own.filter(function(s) { return s.level > 0 && !sub[s.name]; }).length });
+    var size = rulesSpellbookSize(char);
+    // Мастерство заклинателя и Фирменные заклинания выбирают из самой книги (PHB 2024 стр. 79; 2014 стр. 115)
+    var wp = (char.classChoices && char.classChoices["Волшебник"]) || {};
+    var fromBook = ["spell-mastery-1", "spell-mastery-2", "signature-1", "signature-2"].map(function(k) { return wp[k]; });
+    var book = ((char.spells && char.spells.mySpells) || []).filter(function(s) {
+      if (!s || !(s.level > 0)) return false;
+      return sub[s.name] ? fromBook.indexOf(s.name) !== -1 : !s.grantedBy;
+    });
+    var inSchool = book.filter(function(s) { return size.school && s.school === size.school; }).length;
+    rows.push({ id: "book", label: "Книга заклинаний", need: size.base + size.bonus, have: book.length,
+      otherLeft: size.base - (book.length - inSchool) });
+    if (size.bonus) rows.push({ id: "school", label: "Из них школы «" + size.school + "»", need: size.bonus, have: Math.min(inSchool, size.bonus) });
   }
   var pMax = calcMaxPrepared(char);
   if (pMax) rows.push({ id: "prepared", label: "Подготовленные", have: _preparedCount(char), need: pMax });
@@ -1108,9 +1122,11 @@ function _crValidSpells(char) {
   return _crSpellRows(char).every(function(r) { return char._wizEdit ? r.have >= r.need : r.have === r.need; });
 }
 
-/** Есть ли место ещё для одного заклинания 1+ круга в списке (известные, книга или список подготовки). */
-function _crListRoom(char) {
+/** Есть ли место ещё для одного заклинания 1+ круга в списке (известные, книга или список подготовки).
+ *  sp — какое именно: у школ 2024 часть книги отведена под свою школу. */
+function _crListRoom(char, sp) {
   var r = _crSpellRow(char, "known") || _crSpellRow(char, "book");
+  if (r && sp && r.id === "book" && r.otherLeft <= 0 && sp.school !== rulesSpellbookSize(char).school) return false;
   if (r) return r.have < r.need;
   var p = _crSpellRow(char, "prepared");
   if (!p) return true;
@@ -1150,7 +1166,7 @@ function _crRenderSpells(char) {
     var canPrep = (char.spells.mySpells || []).some(function(s) { return s && !s.grantedBy && spellNeedsPrep(char, s); });
     html += '<div class="pg-grp">' + (_crValidSpells(char) ? "Всё выбрано" : "Осталось выбрать") + '</div><div class="hp-rows">' + rows.map(function(r) {
       var full = r.have >= r.need, over = r.have > r.need;
-      var go = over || (r.id === "prepared" && canPrep) ? "_crGoTo('cr-sp-list')" : "creatorOpenSpells()";
+      var go = over || (r.id === "prepared" && canPrep) ? "_crGoTo('cr-sp-list')" : "creatorOpenSpells('" + (r.id === "cantrips" ? "0" : "1") + "')";
       return _pgAttn(escapeHtml(r.label) + ' <u>·\u00a0' + r.have + '/' + r.need + (over ? (char._wizEdit ? " · сверх лимита " : " · лишних ") + (r.have - r.need) : full ? " ✓" : "") + '</u>', over ? "Убрать ↓" : full ? "Изменить →" : r.id === "prepared" && canPrep ? "Отметить ↓" : "Выбрать →", go);
     }).join("") + '</div>';
   }
@@ -1172,13 +1188,16 @@ function _crRenderMySpells(char) {
   my.forEach(function(s) { var l = s.level || 0; (byLvl[l] = byLvl[l] || []).push(s); });
   var html = '<div id="cr-sp-list"><div class="pg-grp">Вы выбрали</div>', over = _crSpellRows(char).some(function(r) { return r.have > r.need; });
   if (over && !char._wizEdit) html += '<p class="cr-hint">Выбрано больше, чем позволяет класс: уберите лишние.</p>';
+  // PLAY8-4 (PT-898): чужих школ больше, чем даёт подкласс, — пометка, не запрет
+  var sch = _thirdCasterSchools(char), alien = sch && sch.off.length > sch.free ? sch.off : [];
+  if (alien.length) html += '<p class="cr-hint cr-hint--warn">' + escapeHtml(sch.sub) + ' изучает заклинания школ «' + sch.ok[0] + '» и&nbsp;«' + sch.ok[1] + '». Любой другой школы на&nbsp;этом уровне&nbsp;— ' + sch.free + ', выбрано&nbsp;' + alien.length + '. Оставить можно с&nbsp;разрешения мастера игры.</p>';
   Object.keys(byLvl).sort(function(a, b) { return a - b; }).forEach(function(l) {
     html += '<div class="cr-group-title">' + (l === "0" ? "Заговоры" : l + "-й круг") + '</div><div class="hp-rows">';
     byLvl[l].forEach(function(s) {
       var id = escapeHtml(String(s.id)), prep = spellNeedsPrep(char, s), on = prep && isSpellPrepared(char, s.id);
       var meta = [s.school, s.time, s.range].filter(Boolean).map(escapeHtml).join(" · ");
       html += '<div class="list-row cr-sp-row"><div class="cr-sp-main"><span class="cr-sp-name">' + escapeHtml(s.name) + '</span>' +
-        (meta ? '<span class="cr-sp-meta">' + meta + '</span>' : "") + '</div>' +
+        (meta ? '<span class="cr-sp-meta">' + meta + '</span>' : "") + (alien.indexOf(s) !== -1 ? '<span class="cr-sp-alien">чужая школа</span>' : "") + '</div>' +
         (prep ? '<button type="button" class="hp-act' + (on ? " cr-sp-on" : "") + '" data-v="' + id + '" onclick="creatorToggleSpellPrep(this.dataset.v)">' + (on ? "◆ Подготовлено" : "◇ Подготовить") + '</button>' : "") +
         '<button type="button" class="hp-act cr-sp-del" aria-label="Убрать ' + escapeHtml(s.name) + '" data-v="' + id + '" onclick="creatorRemoveSpell(this.dataset.v)">Убрать</button></div>';
     });
@@ -1196,8 +1215,8 @@ function creatorRemoveSpell(id) {
   creatorRender();
 }
 
-function creatorOpenSpells() {
-  if (typeof openSpellSearch === "function") openSpellSearch();
+function creatorOpenSpells(lvl) {
+  if (typeof openSpellSearch === "function") openSpellSearch(lvl);
 }
 
 function creatorToggleSpellPrep(id) {
@@ -1219,7 +1238,7 @@ function creatorAddBuildSpells() {
   _crBuildSpells(char).forEach(function(sp) {
     if (_crHasSpell(char, sp)) return;
     var c = _crSpellRow(char, "cantrips");
-    if (sp.level > 0 ? !_crListRoom(char) : !c || c.have >= c.need) return;
+    if (sp.level > 0 ? !_crListRoom(char, sp) : !c || c.have >= c.need) return;
     char.spells.mySpells.push(sp);
     added.push(sp.name);
     var p = _crSpellRow(char, "prepared");
@@ -1400,7 +1419,7 @@ function creatorSetSpeed(v) {
 function creatorSetSize(v) { _crSetField("char-size", v); creatorRender(); }
 
 function creatorSetArmor(v) { onArmorPick(v); updateChar(); onArmorChange(); creatorRender(); }
-function creatorSetShield(v) { onShieldPick(!!v); updateChar(); onArmorChange(); creatorRender(); }
+function creatorSetShield(v) { onShieldPick(!!v); updateChar(); onArmorChange("shield"); creatorRender(); }
 function creatorSetAc(v) {
   setManualAC(v);
   _crTuneSync();
@@ -1454,7 +1473,7 @@ function creatorToggleExpert(id) {
 }
 
 // ── Шаг 10: личность ────────────────────────────
-// Мировоззрение и божество — поля листа; тексты — notesV2.sections, как во вкладке «Предыстория».
+// Мировоззрение и божество — поля листа; тексты — notesV2.sections, как во вкладке «История».
 // Генератор — notesGenerate (без билда) или варианты билда (notesRegenerateAll).
 
 var _CR_PERSONA = [
@@ -1464,7 +1483,7 @@ var _CR_PERSONA = [
 
 function _crRenderPersona(char) {
   var secs = (char.notesV2 && char.notesV2.sections) || {};
-  var html = '<p class="cr-hint">Шаг необязательный: всё правится позже на&nbsp;листе и&nbsp;во&nbsp;вкладке «Предыстория». Генератор подберёт тексты по&nbsp;расе, классу и&nbsp;предыстории.</p>' +
+  var html = '<p class="cr-hint">Шаг необязательный: всё правится позже на&nbsp;листе и&nbsp;во&nbsp;вкладке «История». Генератор подберёт тексты по&nbsp;расе, классу и&nbsp;предыстории.</p>' +
     '<div class="cr-group-title">Мировоззрение</div><div class="race-extras-row cr-chips">' +
     _CR_ALIGNMENTS.map(function(a) { return _crChip(a, a, char.alignment === a, "creatorSetAlign"); }).join("") + '</div>' +
     '<div class="cr-field"><label for="cr-deity">Божество</label>' +

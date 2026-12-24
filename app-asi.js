@@ -180,7 +180,7 @@ function updateASIPreview() {
   // ── Режим: выбор черты ───────────────────────────────────
   if (mode === "feat") {
     if (statGrid) statGrid.style.display = "none";
-    if (featListEl) { featListEl.style.display = "block"; buildFeatList(); }
+    if (featListEl) { featListEl.style.display = "flex"; buildFeatList(); }
     _asiFeatPreview();
     return;
   }
@@ -405,8 +405,11 @@ function _asiShowStatModes(modal, show) {
     var row = inp && inp.closest(".asi-radio-row");
     if (row) row.style.display = show ? "" : "none";
   });
-  var desc = modal && modal.querySelector(".asi-desc");
-  if (desc) desc.style.display = show ? "" : "none";
+  // остаётся один вариант «Выбрать черту» — переключатель не нужен (PT-891)
+  [".asi-options", ".asi-desc"].forEach(function(sel) {
+    var el = modal && modal.querySelector(sel);
+    if (el) el.style.display = show ? "" : "none";
+  });
 }
 
 // СОЗД-4: учёт фактического прироста (с потолком) для разбивки характеристики

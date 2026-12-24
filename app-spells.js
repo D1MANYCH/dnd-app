@@ -350,7 +350,8 @@ function prepareAllSpells() {
   renderMySpells();
   if (typeof renderPrepCounter === "function") renderPrepCounter();
 }
-function openSpellSearch() {
+// lvl — круг для фильтра («0» — заговоры); без него в мастере круг подбирается по недобранному
+function openSpellSearch(lvl) {
 _featPickIdx = null;
 spellOnlyAdded = false;
 // STYLE-8M-4: поиск — экран. Открывается с вкладки, из мастера и с экрана повышения уровня.
@@ -367,7 +368,7 @@ if (_afBtn) _afBtn.style.display = classInBooks("Изобретатель", _cha
 // PLAY5-7 (PT-653): в мастере — сразу заговоры, а когда они набраны, 1-й круг
 if (_char && _char._wizStep && typeof _crSpellRow === "function" && _charMaxCastableLevel(_char) >= 1) {
   var _cr = _crSpellRow(_char, "cantrips");
-  safeSet("spell-search-level", _cr && _cr.have < _cr.need ? "0" : "1");
+  safeSet("spell-search-level", lvl || (_cr && _cr.have < _cr.need ? "0" : "1"));
 }
 var _ownKey = _charSpellClassKey(_char);
 if (_ownKey) { setSpellClass(_ownKey); }            // setSpellClass уже вызывает renderSpellSearch
@@ -1072,8 +1073,9 @@ function spellCompRu(c) {
 // PLAY7-2 (PT-827): 2014 — мистик берёт заклинания своих двух школ; любой школы — одно с 3 ур.
 // и по одному на 8, 14, 20 ур. (PHB стр. 75, 98). В 2024 школ нет. Предупреждение, не блок.
 var _THIRD_CASTER_SCHOOLS = { "Мистический ловкач": ["иллюзия", "очарование"], "Мистический рыцарь": ["воплощение", "ограждение"] };
-function _thirdCasterSchoolWarn(char, spell) {
-  if (!char || char.edition === "2024" || !spell || !(spell.level > 0) || spell.grantedBy || !spell.school) return null;
+/** Школы мистика 2014: { sub, ok — свои школы, free — сколько можно чужих, off — взятые чужие } или null. */
+function _thirdCasterSchools(char) {
+  if (!char || char.edition === "2024") return null;
   var list = (Array.isArray(char.classes) && char.classes.length) ? char.classes : [{ class: char.class, level: char.level || 0, subclass: char.subclass }];
   var sub = null, lv = 0;
   for (var i = 0; i < list.length; i++) {
@@ -1083,13 +1085,19 @@ function _thirdCasterSchoolWarn(char, spell) {
   }
   if (!sub) return null;
   var ok = _THIRD_CASTER_SCHOOLS[sub];
-  if (ok.indexOf(spell.school) !== -1) return null;
   var free = 1 + (lv >= 8 ? 1 : 0) + (lv >= 14 ? 1 : 0) + (lv >= 20 ? 1 : 0);
-  var off = (char.spells.mySpells || []).filter(function(s) {
-    return s && s.id !== spell.id && s.level > 0 && !s.grantedBy && s.school && ok.indexOf(s.school) === -1;
-  }).length;
+  var off = ((char.spells && char.spells.mySpells) || []).filter(function(s) {
+    return s && s.level > 0 && !s.grantedBy && s.school && ok.indexOf(s.school) === -1;
+  });
+  return { sub: sub, ok: ok, free: free, off: off };
+}
+function _thirdCasterSchoolWarn(char, spell) {
+  if (!spell || !(spell.level > 0) || spell.grantedBy || !spell.school) return null;
+  var t = _thirdCasterSchools(char);
+  if (!t || t.ok.indexOf(spell.school) !== -1) return null;
+  var ok = t.ok, free = t.free, off = t.off.filter(function(s) { return s.id !== spell.id; }).length;
   if (off < free) return null;
-  return "«" + spell.name + "» — школа «" + spell.school + "». " + sub + " изучает заклинания школ «" + ok[0] + "» и «" + ok[1] + "»; любой школы — " + free + " (за 3, 8, 14, 20\u00a0ур.), уже взято " + off;
+  return "«" + spell.name + "» — школа «" + spell.school + "». " + t.sub + " изучает заклинания школ «" + ok[0] + "» и «" + ok[1] + "»; любой школы — " + free + " (за 3, 8, 14, 20\u00a0ур.), уже взято " + off;
 }
 // Жрец, друид, паладин и следопыт готовят из всего списка класса: добавить такое заклинание —
 // это подготовка (игровое), а не новое известное заклинание.

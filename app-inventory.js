@@ -43,9 +43,19 @@ function toggleBackpackOff() {
 }
 // РД-10: экипировано = на теле, в руке, на поясе; статус справа в строке
 var RD_EQUIP_LOC = { worn:1, wielded:1, belt:1 };
+// род по первому слову названия: «Кольчуга — надета», «Латы — надеты»
+function rdWornWord(name) {
+  var w = String(name || "").trim().split(/\s+/)[0].toLowerCase();
+  if (/(ые|ие|ы|и)$/.test(w)) return "Надеты";
+  if (/(ая|яя|а|я)$/.test(w)) return "Надета";
+  if (/(ое|ее|о|е)$/.test(w)) return "Надето";
+  return "Надет";
+}
+// дробь по-русски: 3 фнт, 0,2 фнт
+function fmtDec(x, d) { return String(+(+x).toFixed(d)).replace(".", ","); }
 function rdInvStatus(cat, item) {
   var loc = item && item.location;
-  if (loc === "worn") return cat === "armor" ? "Надет" : "Надето";
+  if (loc === "worn") return rdWornWord(item.name);
   if (loc === "wielded") return "В руках";
   if (loc === "belt") return "На поясе";
   if (loc === "outside") return "Снаружи";
@@ -142,7 +152,7 @@ function renderPouches() {
     (parseInt($("coin-pp")?.value, 10)||0);
   // РД-10: одна строка под монетами — «Вес: 0.20 фнт · 1 мешочек · до 500 монет»
   var _n = POUCH_STR_REQ.filter(function(r){ return str >= r; }).length;
-  var _line = "Вес: " + (totalCoins / 50).toFixed(2) + " фнт · ";
+  var _line = "Вес: " + fmtDec(totalCoins / 50, 2) + " фнт · ";
   _line += _n ? _n + " " + (_n === 1 ? "мешочек" : "мешочка") + " · до " + (_n * POUCH_MAX) + " монет" : "нет мешочков — нужна СИЛ 8+";
   if (totalCoins > _n * POUCH_MAX) _line += " · не унести " + (totalCoins - _n * POUCH_MAX);
   container.innerHTML = '<p class="rd-inv-wt">' + escapeHtml(_line) + '</p>';
@@ -179,7 +189,7 @@ return;
 }
 allItems.forEach(function(data, _idx) {
 const item = data.item;
-const totalWeight = (item.weight * (item.qty || 1)).toFixed(1);
+const totalWeight = fmtDec(item.weight * (item.qty || 1), 1);
 const catName = CATEGORY_NAMES[data.category];
 var _slotsEach = (item.slots !== undefined && item.slots !== null && item.slots !== "")
   ? parseFloat(item.slots)
@@ -330,7 +340,7 @@ const strMod = rulesStat(char, "str");
 const carryCapacity = strMod * 15;
 // Update weight display
 const totalWeightEl = $("total-weight");
-if (totalWeightEl) totalWeightEl.textContent = totalWeight;
+if (totalWeightEl) totalWeightEl.textContent = fmtDec(totalWeight, 1);
 const capNumEl = $("carry-capacity-num");
 if (capNumEl) capNumEl.textContent = carryCapacity;
 // Legacy element for compatibility
@@ -340,7 +350,7 @@ if (carryCapacityEl) carryCapacityEl.textContent = "Грузоподъёмнос
 // иначе две модели перетирали один индикатор
 // Coin weight — подпись «Вес:» обязательна: без неё число читается как сумма
 const cwEl = $("coin-weight");
-if (cwEl) cwEl.textContent = "Вес: " + coinWeight.toFixed(2) + " фнт";
+if (cwEl) cwEl.textContent = "Вес: " + fmtDec(coinWeight, 2) + " фнт";
 }
 // FIN-6: настройка магпредметов (лимит 3). countAttuned — чистая (без DOM/currentId).
 function countAttuned(char) {
@@ -517,6 +527,7 @@ var wasShield = !!(prev && prevCat === "armor" && c.shieldItem && prev.name === 
 var changed = !prev || !item || prevCat !== cat || prev.name !== item.name || prev.location !== loc ||
   prev.armorBase !== item.armorBase || prev.acBonus !== item.acBonus;
 if (!wasArmor && !wasShield && !((wear || hold) && changed)) return;
+var armorWas = c.armorId + "|" + c.armorItem, shieldWas = !!c.hasShield;
 if (wasArmor && !wear) { c.armorId = "none"; c.armorItem = ""; }
 if (wasShield && !hold) { c.hasShield = false; c.shieldItem = ""; }
 if (wear && (wasArmor || changed)) {
@@ -530,6 +541,8 @@ if (wear && (wasArmor || changed)) {
 if (hold && (wasShield || changed)) { c.hasShield = true; c.shieldItem = item.name; }
 if (typeof calculateAC === "function") calculateAC();
 if (typeof updateStatusBar === "function") updateStatusBar();
+if (wear && c.armorId + "|" + c.armorItem !== armorWas && typeof armorWarnToast === "function") armorWarnToast(char);
+if (hold && !shieldWas && typeof shieldHandsToast === "function") shieldHandsToast(char);
 }
 function submitItem() {
 if (!currentId) return;

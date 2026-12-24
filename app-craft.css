@@ -279,6 +279,8 @@
 #screen-craft .nb-top #kt-nbback{justify-self:start}
 #screen-craft .nb-top #kt-nbpast{justify-self:end}
 #screen-craft .kt .nb-top button{color:var(--act);font-size:16px;font-weight:600;padding:6px 0}
+#screen-craft .kt #kt-nbpast{text-align:right;line-height:1.15}
+#screen-craft .kt #kt-nbpast small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 #screen-craft .kt #kt-nbpast[hidden]{display:block;visibility:hidden}
 #screen-craft #kt-nbgrid{overflow:auto;padding:0 12px 40px;overscroll-behavior:contain;-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent)}
 #screen-craft .nb-g h3{font:400 19px/1.2 var(--kt-hf);color:var(--c);margin:14px 0 2px}
@@ -751,6 +753,7 @@
 #screen-craft .kt .kt-go>*{align-self:stretch}
 #screen-craft .kt .kt-go :is(.nb-open,.pour){align-content:start;padding-top:8px}
 }
+@media(max-width:374px){#screen-craft .kt .kt-acts{gap:4px}}
 #screen-craft .kt .kt-brew .zoom{white-space:nowrap}
 #screen-craft .kt .kt-acts #kt-drop:disabled{background:none}
 @media(min-width:880px){#screen-craft .kt .kt-brew .zoom{min-width:136px;justify-content:flex-start}}

@@ -5,6 +5,8 @@
   "use strict";
   var C = null;
   var ATTN = { "враждебно": "враждебное", "насторожено": "настороженное", "дружелюбно": "дружелюбное" };
+  // PLAY8-2 (PT-912): что значит отношение существ
+  var ATTX = { "враждебно": "Скорее всего нападут, если заметят вас.", "насторожено": "Следят за вами, но первыми не нападут.", "дружелюбно": "Не нападут, можно спокойно разойтись." };
   var OPEN = false, VIEW = "trail", RUN = null, KEY = "", LSV = null, TRK = 0;
   var MAPI = "M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13", GEAR = "M4 7h16M4 12h16M4 17h16",
     ROADI = "M12 3v18M9 21h6M12 5h7l2.5 2.5L19 10h-7M12 11.5H5L2.5 14 5 16.5h7", BAGI = "M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2";
@@ -51,11 +53,11 @@
   function dcOf(p) { return craftGatherDc(p, ED()); }
   function dcWhy(p) { return ED() === "24" ? "по местности «" + craftTerBy(p.t).n + "» (DMG 2024 стр. 34)" : "по изобилию «" + CRAFT_AB[p.ab] + "» (DMG 2014 стр. 111)"; }
   function chance(p) { var c = chk(); return craftChance(dcOf(p), c.b, c.adv); }
-  // шанс встречи за ближайшие 2 часа
-  function risk(p, t) {
+  // шанс встречи за ближайшие len часов
+  function risk(p, t, len) {
     if (encOff()) return 0;
     var n = 0, h;
-    for (h = t + 1; h <= t + 2; h++) if (h % CRAFT_DZI[p.dz] === 0) n++;
+    for (h = t + 1; h <= t + len; h++) if (h % CRAFT_DZI[p.dz] === 0) n++;
     return Math.round(100 * (1 - Math.pow(0.85, n)));
   }
   function crn(c) { return c === 0.125 ? "1/8" : c === 0.25 ? "1/4" : c === 0.5 ? "1/2" : String(c); }
@@ -93,7 +95,7 @@
       if (em) sub = "<span>собрано, вырастет через " + rests(restLeft(p)) + "</span>";
       else if (p.dz && !encOff()) sub = '<span class="dz">' + CRAFT_DZ[p.dz] + "</span>";
       h += '<button type="button" class="tr-pt' + (k % 2 ? " r" : "") + (!k && !e.log.length ? " first" : "") + (em ? " em" : "") + '" data-i="' + i + '" style="--y:' + py(k).toFixed(2) + "%;--x:" + qx(k).toFixed(2) + "%;--gy:" + qy(k) + '%">' +
-        img(i, "tr-th") + '<span class="tr-cap"><b>' + p.n + "</b><span>" + T.n + " · " + trH(p.h) + "</span>" + sub + "</span></button>";
+        img(i, "tr-th") + '<span class="tr-cap"><b>' + p.n + "</b><span>" + T.n + " · " + trH(p.h) + " пути</span>" + sub + "</span></button>";
     });
     return h;
   }
@@ -109,11 +111,11 @@
   function place() {
     var e = E(), i = e.sel, p = pt(i), T = craftTerBy(p.t), c = chk(), em = empty(p), off = encOff();
     return head(i, 1) +
-      '<dl class="tr-facts"><div><dt>Найти травы</dt><dd>' + chance(p) + '%</dd><dd class="s">за 2 часа поиска</dd></div>' +
-      "<div><dt>Дорога</dt><dd>" + trH(p.h) + '</dd><dd class="s">' + T.n + "</dd></div>" +
+      '<dl class="tr-facts"><div><dt>Найти травы</dt><dd>' + (em ? "—" : chance(p) + "%") + '</dd><dd class="s">' + (em ? "всё собрано" : "за 2 часа поиска") + "</dd></div>" +
+      "<div><dt>Дорога</dt><dd>" + trH(p.h) + '</dd><dd class="s">от лагеря, ' + T.n + "</dd></div>" +
       '<div class="dz' + p.dz + '"><dt>Опасность</dt><dd>' + (off ? "нет" : CRAFT_DZ[p.dz]) + '</dd><dd class="s">' + (off ? "встречи выключены" : ["встречи редки", "встречи вероятны", "рядом хозяева"][p.dz]) + "</dd></div></dl>" +
       grows(p, p.kn) +
-      (em ? '<p class="tr-empty">Здесь уже всё собрано. Травы вырастут через ' + rests(restLeft(p)) + ".</p>" : '<button type="button" class="tr-go" data-tr="go">Отправиться</button>') +
+      (em ? '<p class="tr-empty">Здесь уже всё собрано, идти сюда пока незачем. Травы вырастут через ' + rests(restLeft(p)) + (off ? "." : p.dz === 2 ? ", тогда же можно снова встретить и хозяев." : ", тогда же возможны и встречи.") + "</p>" : '<button type="button" class="tr-go" data-tr="go">Отправиться</button>') +
       '<details class="tr-more"><summary>Подробнее</summary><dl class="kv"><dt>Сложность</dt><dd>' + dcOf(p) + " — " + dcWhy(p) + "</dd>" +
       "<dt>Бросок</dt><dd>к20 " + sg(c.b) + " · " + c.w + (c.adv ? ", преимущество" : "") + (c.why ? ". " + c.why : "") + "</dd>" +
       "<dt>Добыча</dt><dd>успех — 1к4 трав; на 5 и больше выше сложности — отборные травы и шанс на редкую</dd>" +
@@ -141,43 +143,55 @@
       "Сцена: " + e.scene, "Как может развернуться:"].concat(e.dev.map(function (x, i) { return (i + 1) + ". " + x; })).join("\n");
   }
   function pick(R) {
-    var more = R.t < 8 || R.pend || R.t < R.H, p = pt(R.i), k = risk(p, R.t);
-    return '<div class="tr-acts two">' + (more ? '<button type="button" class="tr-go" data-tr="more">' + (R.enc ? "Продолжить поиск" : "Искать ещё 2 часа") +
-      "<small>найти травы " + chance(p) + "%" + (k && !R.enc ? " · встреча " + k + "%" : "") + "</small></button>" : "") +
+    var more = R.t < 8 || R.pend || R.t < R.H, p = pt(R.i), len = R.enc ? R.H - R.t : 2, k = risk(p, R.t, len);
+    return '<div class="tr-acts two">' + (more ? '<button type="button" class="tr-go" data-tr="more">' + "Искать дальше<small>" + (len ? "ещё " + trH(len) : "закончить начатый поиск") + " · найти травы " + chance(p) + "%" + (encOff() ? "" : k ? " · встреча " + k + "%" : " · без новых встреч") + "</small></button>" : "") +
       '<button type="button" class="tr-home" data-tr="home">Вернуться в лагерь<small>' + (R.got.length ? "с тем, что собрали" : "с пустыми руками") + "</small></button></div>";
   }
+  function xpTxt(e) { return "Опыт за победу: " + (e.n > 1 ? e.xp + " × " + e.n + " = " + e.xp * e.n : e.xp) + " на\u00a0весь отряд."; }
   // ---------- АЛХ-10г: бой → трекер, разделка и дар (craftLoot) ----------
   function known(L) { var k = L.filter(C.kF); return k.length ? ": " + k.join(", ") : ""; }
   function lootHint(e) {
     var a = craftParts(e, ED()), g = craftGifts(e, ED());
+    if (!g.length && e.att === "дружелюбно") return '<p class="mk-h">Дара для котла у них нет.' + (a.length ? " Добыча — только с боя" + known(a) : "") + "</p>";
     return a.length ? '<p class="mk-h">Если победить, есть что взять для котла' + known(a) + "</p>" : g.length ? '<p class="mk-h">Может поделиться чем-то для котла' + known(g) + "</p>" : "";
   }
   function lootCh(e) { var c = chk(), L = craftParts(e, ED()); return L.length ? craftChance(craftLootDc(L[0], ED()), c.b, c.adv) : 0; }
+  function lootWhat(e) { return chk().w + ", Сл " + craftLootDc(craftParts(e, ED())[0], ED()); }
   function fightHtml(R) {
     var a = craftParts(R.enc, ED()).length, tb = R.tb ? '<button type="button" class="act" data-tr="trk">К трекеру боя ›</button>' : "";
     return '<div class="tr-enc"><p class="t">Чем кончился бой?</p><p>' + (R.tb ? "Существа в трекере боя — бой ведёт мастер за столом." : "Его ведёт мастер за столом.") + "</p></div>" +
-      '<div class="tr-acts two">' + (a ? '<button type="button" class="tr-go" data-tr="cut">Победили, берём добычу<small>получится ' + lootCh(R.enc) + "% · займёт час</small></button>" : "") +
+      '<div class="tr-acts two">' + (a ? '<button type="button" class="tr-go" data-tr="cut">Победили, берём добычу<small>' + lootWhat(R.enc) + " · получится " + lootCh(R.enc) + "% · займёт час</small></button>" : "") +
       '<button type="button" class="' + (a ? "tr-home" : "tr-go") + '" data-tr="won">Победили, идём дальше<small>' + (a ? "добычу не трогаем" : "для котла взять нечего") + "</small></button></div>" +
       '<p class="tr-acts">' + tb + '<button type="button" class="act" data-tr="home">Отступили в лагерь</button></p>';
   }
   function cutHtml(R, gm) {
-    if (R.cut) return "<h4>" + (R.cut.got.length ? "Добыча" : R.cut.t) + "</h4>" + (R.cut.got.length ? '<ul class="tr-herbs">' + gotHtml(R.cut.got) + "</ul>" : "");
-    return gm && !R.act && craftParts(R.enc, ED()).length ? '<p class="tr-acts"><button type="button" class="act" data-tr="cut">Победили: взять добычу (' + lootCh(R.enc) + "%)</button></p>" : "";
+    if (R.cut) return R.cut.got.length ? '<h4>Добыча</h4><ul class="tr-herbs">' + gotHtml(R.cut.got) + "</ul>" : gm ? "<h4>" + R.cut.t + "</h4>" : "";
+    return gm && !R.act && craftParts(R.enc, ED()).length ? '<p class="tr-acts"><button type="button" class="act" data-tr="cut">Победили: взять добычу · ' + lootWhat(R.enc) + " · " + lootCh(R.enc) + "%</button></p>" : "";
   }
   function take(R, gift) {
     if (R.cut) return;
     var e = R.enc, c = chk(), r = craftLoot(e, gift, c, ED()), t = r.rolls && r.rolls.length > 1 ? "к20 " + r.rolls[0] + " и " + r.rolls[1] + " → " + r.roll : "к20 " + r.roll;
-    R.lines.push((gift ? "Просьба о даре" : "Добыча") + ": " + t + " " + sg(c.b) + " = " + r.total + " против Сл " + r.dc + " — " + (gotTxt(r.got) || "ничего"));
-    R.cut = { got: r.got, t: gift ? "Вам отказали" : "Добыча испорчена" };
-    R.act = gift ? (r.ok ? "Вас одарили." : "Вам вежливо отказали.") : r.ok ? "Бой позади, добыча взята." : r.got.length ? "Бой позади. Часть добычи испортили." : "Бой позади. Добычу испортили.";
+    R.lines.push((gift ? "Просьба о даре" : "Добыча") + ": " + c.w + " — " + t + " " + sg(c.b) + " = " + r.total + " против Сл " + r.dc + " — " + (gotTxt(r.got) || "ничего"));
+    var n0 = gift ? "" : craftParts(e, ED())[0], lost = C.kF(n0) ? ": " + n0 + "." : ". Что годилось для котла, вы не узнали.";
+    R.cut = { got: r.got, t: gift ? "Вам отказали" : "Добычу испортили" + lost };
+    R.act = gift ? (r.ok ? "Вас одарили." : "Вам вежливо отказали.") : r.ok ? "Бой позади, добыча взята." : r.got.length ? "Бой позади. Часть добычи испортили." : "Бой позади. Добычу испортили" + lost;
+    if (!gift) R.act += " " + xpTxt(e);
     R.fight = 0;
     if (!gift) E().hr = (E().hr || 0) + 1;
     r.got.forEach(function (g) { R.got.push(g); });
   }
   function toBattle(R) {
+    var on = typeof BATTLE_DATA !== "undefined" && BATTLE_DATA && BATTLE_DATA.active;
+    if (!on || typeof showConfirmModal !== "function") { fight(R, ""); return; }
+    showConfirmModal("Начать новый бой или добавить к\u00a0текущему?", "В\u00a0трекере идёт бой, участников: " + BATTLE_DATA.participants.length + ". Новый бой его заменит.",
+      function () { fight(R, "new"); }, "Новый бой", { danger: false, icon: "target", altLabel: "Добавить к\u00a0текущему", onAlt: function () { fight(R, "add"); } });
+  }
+  function fight(R, mode) {
+    if (RUN !== R || !R.enc) return;
     var e = R.enc;
+    R.fight = 1; render();
     if (typeof window.craftEncounterToBattle !== "function") return;
-    window.craftEncounterToBattle(e.nm, e.n, ED(), "Встреча на сборе трав: ПО " + crn(e.cr) + ", " + e.xp + " опыта. Хиты и стат-блок — по книге мастера.").then(function (o) {
+    window.craftEncounterToBattle(e.nm, e.n, ED(), "Встреча на сборе трав: ПО " + crn(e.cr) + ", " + e.xp + " опыта. Хиты и стат-блок — по книге мастера.", mode).then(function (o) {
       if (RUN !== R) return;
       R.tb = 1; C.save(); render();
       if (typeof showToast === "function") showToast(e.nm + (e.n > 1 ? " ×" + e.n : "") + (o.fresh ? " — бой начат в трекере" : " — добавлены в идущий бой"), "success");
@@ -191,15 +205,15 @@
   function runHtml() {
     var R = RUN, e = R.enc, gm = SV().enc === "gm" || R.mc, s = head(R.i);
     s += '<p class="tr-pips" aria-label="Прошло ' + trH(R.t) + ' поиска из 8">' + [2, 4, 6, 8].map(function (h) { return "<i" + (R.t >= h ? ' class="on"' : "") + "></i>"; }).join("") +
-      "<span>" + (R.done ? "Искали " : "Прошло ") + trH(R.t) + "</span></p>";
+      "<span>" + (R.done ? "Искали " : "Ищете уже ") + trH(R.t) + " · дорога " + trH(R.path) + "</span></p>";
     if (e) {
       if (gm) s += '<div class="gmcard">' + cardTxt(R).split("\n").map(function (l, i) { return i ? "<p>" + l.replace(/^([^:.]{2,24}:)/, "<b>$1</b>") + "</p>" : "<h4>" + l + "</h4>"; }).join("") +
         '</div><p class="tr-acts"><button type="button" class="act" data-tr="copy">Скопировать карточку</button></p>';
-      else s += '<div class="tr-enc"><p class="t">Вы не одни</p><p><b>' + e.nm + (e.n > 1 ? " ×" + e.n : "") + "</b> · отношение " + (ATTN[e.att] || e.att) + "</p><p>" + e.scene + "</p>" + (R.act || R.fight ? "" : lootHint(e)) +
+      else s += '<div class="tr-enc"><p class="t">Вы не одни</p><p><b>' + e.nm + (e.n > 1 ? " ×" + e.n : "") + "</b> · отношение " + (ATTN[e.att] || e.att) + "</p><p>" + (ATTX[e.att] || "") + "</p><p>" + e.scene + "</p>" + (R.act || R.fight ? "" : lootHint(e)) +
         (R.act ? '<p class="a">' + R.act + "</p>" : "") + "</div>";
       if (R.fight) s += fightHtml(R);
       else if (R.act || gm) s += cutHtml(R, gm) + pick(R);
-      else s += '<div class="tr-acts"><button type="button" class="tr-go" data-tr="av">Обойти стороной</button>' + (craftGifts(e, ED()).length ? '<button type="button" class="act" data-tr="gift">Попросить дар</button>' : '<button type="button" class="act" data-tr="fight">В бой</button>') + '<button type="button" class="act" data-tr="mc">Пусть решит мастер</button></div>';
+      else s += '<div class="tr-acts"><button type="button" class="tr-go" data-tr="av">' + (e.att === "дружелюбно" ? "Разойтись мирно" : "Обойти стороной") + '</button>' + (craftGifts(e, ED()).length ? '<button type="button" class="act" data-tr="gift">Попросить дар</button>' : '<button type="button" class="act" data-tr="fight">В бой</button>') + '<button type="button" class="act" data-tr="mc">Пусть решит мастер</button></div>';
     } else if (R.done) {
       s += R.got.length ? '<h4>Добыча уже в Сумке</h4><ul class="tr-herbs">' + gotHtml(R.got) + "</ul>" : '<p class="tr-none">Вернулись с пустыми руками.</p>';
       s += '<button type="button" class="tr-go" data-tr="trail">На тропу</button>' + (R.got.length ? '<p class="tr-acts"><button type="button" class="act" data-tr="pot">К котлу</button></p>' : "");
@@ -593,11 +607,11 @@
     if (k === "rest") { longRest(); return; }
     if (k === "gate") { townSet(false); return; }
     if (!R) return;
-    if (k === "av") R.act = "Обходите стороной. Мастер просит группу проверить Ловкость (Скрытность) против пассивной Внимательности существ.";
-    else if (k === "fight") { R.fight = 1; toBattle(R); }
+    if (k === "av") R.act = R.enc && R.enc.att === "дружелюбно" ? "Расходитесь мирно, проверка не нужна." : R.enc && R.enc.att === "насторожено" ? "Обходите стороной. Существа видят вас и не нападают, пока вы не подходите ближе." : "Обходите стороной. Мастер просит группу проверить Ловкость (Скрытность) против пассивной Внимательности существ.";
+    else if (k === "fight") { toBattle(R); return; }
     else if (k === "cut" || k === "gift") { if (R.cut || !R.enc) return; take(R, k === "gift"); C.save(); }
     else if (k === "trk") { toTracker(); return; }
-    else if (k === "won") { R.fight = 0; R.act = "Бой позади."; }
+    else if (k === "won") { R.fight = 0; R.act = "Бой позади. " + xpTxt(R.enc); }
     else if (k === "mc") R.mc = 1;
     else if (k === "copy") {
       var t = cardTxt(R), ok = function () { if (typeof showToast === "function") showToast("Карточка скопирована", "success"); };

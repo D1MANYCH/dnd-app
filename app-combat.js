@@ -1590,7 +1590,7 @@ function openRaceFeatModal() {
   // Расовая черта — только черта: +1 к двум у Человека (вариант) выбирается в панели расы
   _asiShowStatModes(modal, false);
   var title = modal.querySelector("h4");
-  if (title) title.innerHTML = dndIcoHtml("target", 16) + escapeHtml(" Расовая черта · " + (char.race || ""));
+  if (title) title.textContent = "Расовая черта · " + (char.race || "");
   if (typeof buildASIStatGrid === "function") buildASIStatGrid(char);
   if (typeof updateASIPreview === "function") updateASIPreview();
   modal.classList.add("active");
@@ -2476,30 +2476,38 @@ function onShieldPick(on) {
   if (typeof renderInventory === "function") renderInventory();
 }
 
-function onArmorChange() {
+/** Чем мешает надетый доспех — подсказка в момент смены. */
+function armorWarnToast(char) {
+  var preset = (typeof ARMOR_PRESETS !== "undefined") && ARMOR_PRESETS.find(function(a) { return a.id === char.combat.armorId; });
+  if (!preset || typeof armorPenalties !== "function" || typeof showToast !== "function") return;
+  var pen = armorPenalties(char, preset);
+  var warns = [];
+  if (pen.slowed) warns.push("СИЛ < " + preset.strReq + " → скорость −10\u00a0фт");
+  if (pen.stealthDisadv) warns.push("помеха на\u00a0Скрытность");
+  if (warns.length) showToast("⚠️ " + preset.name + ": " + warns.join(", "), "warn");
+}
+
+// AUD-8 (L34): щит занимает руку — двуручное оружие в руках с ним не держится (PHB стр.147)
+function shieldHandsToast(char) {
+  if (!char.combat.hasShield || typeof showToast !== "function") return;
+  var inHand = ((char.inventory && char.inventory.weapon) || []).filter(function(it) { return it && it.location === "wielded"; }).map(function(it) { return it.name; });
+  var twoH = (char.weapons || []).find(function(w) { return w && inHand.indexOf(w.name) !== -1 && String(w.notes || "").toLowerCase().indexOf("двуручн") !== -1; });
+  if (twoH) showToast("⚠️ Щит и\u00a0двуручное оружие (" + twoH.name + ") вместе не\u00a0держатся — уберите одно из\u00a0рук", "warn");
+}
+
+// from: "load" — загрузка листа, без подсказок (PT-879); "shield" — сменили только щит
+function onArmorChange(from) {
   if (!currentId) return;
   var char = getCurrentChar();
   if (!char) return;
   _armorSet(char, _armorValue(char));
   var armorId = char.combat.armorId;
-  var hasShield = char.combat.hasShield = !!char.combat.hasShield;
+  char.combat.hasShield = !!char.combat.hasShield;
   if (armorId === "custom") { saveToLocal(); return; } // manual mode - don't recalc
   // FIN-3: единый расчёт КД + бейджи помех делает calculateAC (не дублируем формулу).
   calculateAC();
-  var preset = (typeof ARMOR_PRESETS !== "undefined") && ARMOR_PRESETS.find(function(a) { return a.id === armorId; });
-  if (preset && typeof armorPenalties === "function" && typeof showToast === "function") {
-    var pen = armorPenalties(char, preset);
-    var warns = [];
-    if (pen.slowed) warns.push("СИЛ < " + preset.strReq + " → скорость −10\u00a0фт");
-    if (pen.stealthDisadv) warns.push("помеха на\u00a0Скрытность");
-    if (warns.length) showToast("⚠️ " + preset.name + ": " + warns.join(", "), "warn");
-  }
-  // AUD-8 (L34): щит занимает руку — двуручное оружие в руках с ним не держится (PHB стр.147)
-  if (hasShield && typeof showToast === "function") {
-    var inHand = ((char.inventory && char.inventory.weapon) || []).filter(function(it) { return it && it.location === "wielded"; }).map(function(it) { return it.name; });
-    var twoH = (char.weapons || []).find(function(w) { return w && inHand.indexOf(w.name) !== -1 && String(w.notes || "").toLowerCase().indexOf("двуручн") !== -1; });
-    if (twoH) showToast("⚠️ Щит и\u00a0двуручное оружие (" + twoH.name + ") вместе не\u00a0держатся — уберите одно из\u00a0рук", "warn");
-  }
+  if (from !== "load" && from !== "shield") armorWarnToast(char);
+  if (from !== "load") shieldHandsToast(char);
   saveToLocal();
   updateStatusBar();
 }

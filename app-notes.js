@@ -14,7 +14,7 @@ var _notesPreviewOpen = {};
 // backstory — единственная секция-редактор с несколькими полями,
 // остальные — списки карточек-entries (наполнение в N4).
 var NOTES_TABS = [
-  { key: 'backstory', icon: '📖', label: 'Предыстория', kind: 'sections' },
+  { key: 'backstory', icon: '📖', label: 'История', kind: 'sections' },
   { key: 'npc',       icon: '🧝', label: 'NPC',         kind: 'entries'  },
   { key: 'quest',     icon: '🎯', label: 'Квесты',      kind: 'entries'  },
   { key: 'location',  icon: '🗺️', label: 'Локации',     kind: 'entries'  },
@@ -23,10 +23,10 @@ var NOTES_TABS = [
   { key: 'free',      icon: '📝', label: 'Свободно',    kind: 'entries'  }
 ];
 
-// Поля секции «Предыстория» — все 8 из notesV2.sections.
+// Поля секции «История» — все 8 из notesV2.sections.
 // FIN-11: legacy shadow-textareas удалены — секции пишутся только в notesV2.
 var NOTES_SECTIONS = [
-  { key: 'backstory',   icon: '📖', label: 'Предыстория',         rows: 10, placeholder: 'Происхождение, семья, важные события прошлого…' },
+  { key: 'backstory',   icon: '📖', label: 'История героя',       rows: 10, placeholder: 'Происхождение, семья, важные события прошлого…' },
   { key: 'appearance',  icon: '👤', label: 'Внешность',            rows: 5,  placeholder: 'Внешность, приметы, манеры…' },
   { key: 'personality', icon: '🎭', label: 'Личность',             rows: 5,  placeholder: 'Характер, привычки, особенности поведения…' },
   { key: 'ideals',      icon: '✨', label: 'Идеалы',               rows: 3,  placeholder: 'Во\u00a0что верит персонаж…' },
@@ -193,7 +193,7 @@ function _renderSectionsView() {
                 // кодируется поворотом и заливкой (CSS по aria-expanded).
                 '<span class="notes-section-toggle home-bullet" aria-hidden="true"></span> ' +
                 escapeHtml(s.label) +
-                '<span class="notes-section-meta">' + (val.trim() ? escapeHtml(val.trim().split('\n')[0].replace(/^[#>*\-\s]+/, '').slice(0, 60)) : 'пусто') + '</span>' +
+                '<span class="notes-section-meta">' + escapeHtml(_notesMetaText(val)) + '</span>' +
               '</h3>' +
               '<div class="notes-section-body"' + (open ? '' : ' style="display:none;"') + '>';
     if (s.showTakenFeats) {
@@ -283,6 +283,12 @@ function _renderMdToolbar(key, previewOn, variantsCount) {
 }
 
 /** BUILD-NOTES-6.6: свернуть/развернуть всю секцию (тело прячется, остаётся только заголовок). */
+/** Подпись свёрнутой секции: первая строка без разметки. */
+function _notesMetaText(val) {
+  var line = val.trim().split('\n')[0].replace(/^[#>*\-\s]+/, '').replace(/\*+/g, '');
+  return line.slice(0, 60) || 'пусто';
+}
+
 function notesToggleSection(secKey) {
   _notesSectionOpen[secKey] = !_notesSectionOpen[secKey];
   var card = document.querySelector('.notes-section-card[data-sec-key="' + secKey + '"]');
@@ -291,6 +297,9 @@ function notesToggleSection(secKey) {
   var head = card.querySelector('.notes-section-head');
   var open = _notesSectionOpen[secKey];
   if (body) body.style.display = open ? '' : 'none';
+  var area = card.querySelector('textarea');
+  var meta = card.querySelector('.notes-section-meta');
+  if (area && meta) meta.textContent = _notesMetaText(area.value);
   // STYLE-8f: ромб-маркер перекрашивается CSS'ом по aria-expanded шапки —
   // текст в .notes-section-toggle больше не пишем.
   if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1227,7 +1236,7 @@ function _renderSearchResults() {
       html += '<div class="notes-entry-card" onclick="notesSwitchTab(\'backstory\')">' +
         '<div class="notes-entry-header">' +
           '<span class="notes-entry-title">' + r.icon + ' ' + escapeHtml(r.label) + '</span>' +
-          '<span style="font-size:var(--fs-12);opacity:0.6">Предыстория</span>' +
+          '<span style="font-size:var(--fs-12);opacity:0.6">История героя</span>' +
         '</div>' +
         '<div class="notes-entry-body">' + _hlText(excerpt, qRaw) + '</div>' +
       '</div>';
@@ -1329,7 +1338,7 @@ function notesExportMd() {
   var lines = ['# Записи: ' + _notesCharName(), ''];
 
   // Секции
-  lines.push('## 📖 Предыстория', '');
+  lines.push('## 📖 История героя', '');
   for (var i = 0; i < NOTES_SECTIONS.length; i++) {
     var s = NOTES_SECTIONS[i];
     var val = sec[s.key] || '';

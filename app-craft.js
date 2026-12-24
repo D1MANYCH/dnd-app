@@ -28,11 +28,11 @@
   var DIRS = CRAFT_DIRS, O = [0, 0], EQK = ["sieve", "heat", "still", "settle"];
   var hd = craftHd, toU = craftToU, ci = craftCi;
   var SECT = CRAFT_SECT, QN = CRAFT_QN, RINGN = CRAFT_RINGN;
-  var LVN = {
-    e: "Лёгкий: карта постоянная, знаки секторов видны; туман — только над неизученными местами; опасные зоны видны все; пунктир на все ингредиенты; травы не портятся.",
-    n: "Обычный: карта постоянная, знаки видны; опасные зоны видны в 2 клетках от метки; пунктир на все ингредиенты.",
-    h: "Трудный: каждая варка — новый осадок и опасные зоны, карта повёрнута или отражена, знаков секторов нет; туман везде, кроме 2 клеток вокруг метки и пройденного пути; известные места не показаны; пунктир на все ингредиенты."
-  };
+  function lvText(d, hz) {
+    if (d === "h") return "Трудный: каждая варка — новый осадок" + (hz ? " и опасные зоны" : ", опасных зон нет") + ", карта повёрнута или отражена, знаков секторов нет; туман везде, кроме 2 клеток вокруг метки и пройденного пути; известные места не показаны; пунктир на все ингредиенты.";
+    if (d === "e") return "Лёгкий: карта постоянная, знаки секторов видны; туман — только над неизученными местами; " + (hz ? "опасные зоны видны все" : "опасных зон нет") + "; пунктир на все ингредиенты; травы не портятся.";
+    return "Обычный: карта постоянная, знаки видны; " + (hz ? "опасные зоны видны в 2 клетках от метки" : "опасных зон нет") + "; пунктир на все ингредиенты.";
+  }
   var ICO = {
     drop: "M12 3v9M8.5 8.5L12 12l3.5-3.5M4 14c0 4 3.6 7 8 7s8-3 8-7",
     mortar: "M3 11h18c0 5-4 8.5-9 8.5S3 16 3 11zM13.5 11l6-7.5M9 21h6",
@@ -74,7 +74,7 @@
 
   // ---------- сохранение: char.craft (АЛХ-9) ----------
   function defaults() {
-    return { ed: "14", day: 0, diff: "n", rc: "", hseed: 0, hz: true, rot: true, all: false, set: { book: false, gm: false, herb: false }, enc: "app", thin: {}, learned: {}, book: {}, bag: [], lastSet: {}, ig: null, inv: null, useq: 0, broken: false,
+    return { ed: "14", day: 0, diff: "n", rc: "", hseed: 0, hused: false, hz: true, rot: true, all: false, set: { book: false, gm: false, herb: false }, enc: "app", thin: {}, learned: {}, book: {}, bag: [], lastSet: {}, ig: null, inv: null, useq: 0, broken: false,
       eq: { sieve: false, heat: false, still: false, settle: false, mask: false, pot: "s", n: 1 }, sb: { l: 2, t: 2 }, pc: { pb: 2, mod: 2, exp: false } };
   }
   function loadSV(o, keep) {
@@ -95,9 +95,9 @@
     if (!d.lastSet || typeof d.lastSet !== "object") d.lastSet = {};
     d.set = { book: !!(d.set && d.set.book), gm: !!(d.set && d.set.gm), herb: !!(d.set && d.set.herb) };
     if (["app", "gm", "off"].indexOf(d.enc) < 0) d.enc = "app";
-    // отложенное «со следующей варки»: прошлая варка при перезагрузке не сохраняется — применяем сразу;
-    // keep — котёл с той же варкой жив, отложенное ждёт её конца (АУД6-3, K6)
-    if (!keep) {
+    // отложенное «со следующей варки»: варки нет — применяем сразу;
+    // keep — котёл с той же варкой жив, d.brew — начатая варка сохранена, отложенное ждёт её конца (АУД6-3, K6)
+    if (!keep && !d.brew) {
       if (["e", "n", "h"].indexOf(d.diffN) >= 0) d.diff = d.diffN;
       if (typeof d.hzN === "boolean") d.hz = d.hzN;
       delete d.diffN; delete d.hzN;
@@ -253,13 +253,15 @@
   function ingLine(g) { return SECT[g.s] + " " + g.k + (g.dv === null ? "" : " → " + (g.dv === "c" ? "центр" : SECT[g.dv])); }
   function lineEff(e) {
     var g = craftIngBy(e.n);
-    if (e.tag === "отборная") return SECT[e.s] + " " + e.k + " · без увода";
+    if (e.tag === "отборная") return SECT[e.s] + " " + e.k + " · отборная · без увода";
     if (e.tag === "вялая") return ingLine(g) + (g.dv === null ? " → центр" : "") + " · увод +1";
     return ingLine(g);
   }
   function qLow(q) { return QN[q].toLowerCase(); }
   function forecast() {
-    if (B.done || isH()) return "";
+    if (B.done) return "";
+    if (!B.steps.length) return "котёл пуст";
+    if (isH()) return "";
     var r = craftOutcome(Z, LIST, B.p, PC.pb, B.herbs, catHas);
     if (r.j < 0) return "сейчас: мутное варево";
     var p = LIST[r.j];
@@ -369,7 +371,7 @@
       // неизвестное свойство не показываем: серый цвет и в конце полки
       if (!kP(g.n)) {
         unk += '<button type="button" class="ing" data-i="' + CRAFT_ING.indexOf(g) + '" data-u="' + s.u + '" data-unk="1" aria-pressed="' + (s.u === PU) + '" style="--c:var(--mute)"' + (off ? " disabled" : "") + ">" +
-          igImg(g) + "<b>" + g.n + "</b><small>свойство неизвестно · ×" + s.n + (off ? f === 2 ? " · испорчена" : " · мало для ×" + b : "") + "</small></button>";
+          igImg(g) + "<b>" + g.n + "</b><small>свойство неизвестно" + (craftIsSel(s, T) ? " · отборная" : "") + " · ×" + s.n + (off ? f === 2 ? " · испорчена" : " · мало для ×" + b : "") + "</small></button>";
         return;
       }
       h += '<button type="button" class="ing" data-i="' + CRAFT_ING.indexOf(g) + '" data-u="' + s.u + '" aria-pressed="' + (s.u === PU) + '" style="--c:var(--s' + g.s + ')"' + (off ? " disabled" : "") + ">" +
@@ -642,20 +644,60 @@
   }
 
   // ---------- сброс и действия ----------
-  function resetAll() {
-    var took = stTake();
+  function brewClear() {
     GEN++; BUSY = false;
     ST = { used: [], cost: 0, added: 0, mult: false };
     EQ = { sv: false, heat: false, pick: false };
     HLOG = []; FX.txt = []; FX.rip = []; FX.pt = []; FX.fall = []; FX.flash = []; FX.sw = []; flask = null; shake = 0;
-    if (isH()) { SV.hseed = (SV.hseed || 0) + 1; saveSV(); }
+    var r = K("result"); r.hidden = true; r.innerHTML = "";
+  }
+  // PLAY8-3 (PT-908): начатая варка лежит в персонаже; false — за время записи котёл начали заново
+  function brewKeep() {
+    var b = B;
+    SV.brew = craftBrewSave(B); SV.brew.ed = ED; SV.brew.k = LVK;
+    if (isH() && B.steps.length) SV.hused = true;
+    saveSV();
+    return B === b;
+  }
+  function brewDrop() { if (SV.brew) { delete SV.brew; saveSV(); } }
+  // продолжить сохранённую варку; false — её нет или она не подходит к карте
+  function brewResume() {
+    var s = SV.brew, b, i;
+    if (!s || SV.set.book || s.ed !== ED) return false;
+    setLevel();
+    b = s.k === LVK ? craftBrewLoad(LV, eqNow(), s) : null;
+    if (!b) return false;
+    brewClear();
+    B = b; TR = B.tr.map(function (c) { return CELLS[c]; }); P = CELLS[B.p]; PV = [P[0], P[1]];
+    SEEN = new Uint8Array(NC); for (i = 0; i < TR.length; i++) markSeen(TR[i]);
+    ST.used = craftStepNames(B.steps).map(craftIngBy); ST.added = ST.used.length;
+    ST.used.forEach(function (g) { ST.cost += g.p; });
+    HLOG = B.hl.map(evText).filter(Boolean);
+    MAPK = ""; FOGK = "";
+    if (B.spoiled) { update(); finishSpoiled(); return true; }
+    IGMSG = { n: B.steps.length, h: "Варка продолжается с того же места." };
+    BUSY = true; update(); afterAct();  // опасная зона под меткой могла не успеть сработать
+    return true;
+  }
+  function brewStart() { if (!brewResume()) resetAll(); }
+  // PLAY8-3 (PT-904): травы из котла не вернуть — сначала вопрос
+  function askReset(fn, back) {
+    if (!B.steps.length || B.done || typeof showConfirmModal !== "function") { fn(); return; }
+    var b = B, L = craftStepNames(B.steps).filter(function (n, i, a) { return a.indexOf(n) === i; });
+    showConfirmModal("Вылить начатое варево?", "Травы из\u00a0котла пропадут: " + L.join(", ") + ". В\u00a0Сумку они не\u00a0вернутся.",
+      function () { if (B === b) fn(); }, "Вылить", { icon: "trash", onCancel: back });
+  }
+  function resetAll() {
+    var took = stTake();
+    brewClear(); brewDrop();
+    // новая карта — только если на прежней начинали варить: перезагрузка с пустым котлом её не меняет
+    if (isH() && SV.hused) { SV.hseed = (SV.hseed || 0) + 1; SV.hused = false; saveSV(); }
     setLevel();
     B = craftBrewNew(LV, eqNow());
     P = O; PV = [0, 0]; TR = [O]; SEEN = new Uint8Array(NC); markSeen(O);
     MAPK = ""; FOGK = "";
-    var r = K("result"); r.hidden = true; r.innerHTML = "";
-    update();
-    if (took) { syncSettings(); renderShelf(); renderProbes(); fillRc(); stRender(); }
+    fillRc(); update();
+    if (took) { syncSettings(); renderShelf(); renderProbes(); stRender(); }
   }
   function eqOk(id) {
     if (B.done) return false;
@@ -668,6 +710,7 @@
     if (BUSY || SV.broken) return false;
     if (id === "stir") return !!B.stirOk;
     if (id === "water") return B.p !== OI;
+    if (id === "pour") return !!SV.set.book || B.steps.length > 0;
     if (EQK.indexOf(id) >= 0) return !!SV.eq[id] && eqOk(id);
     return true;
   }
@@ -686,6 +729,7 @@
     IGMSG = nw ? { n: B.steps.length, h: "Узнали: <b>" + g.n + "</b> — " + ingLine(g) + ". Записано в Книгу" } :
       g.tag === "вялая" && r.stopD < 0 && r.cells[r.cells.length - 1] === r.cells[0] ? { n: B.steps.length, h: "<b>" + g.n + "</b> вялая: ход ушёл в увод, метка осталась на месте." } : null;
     ST.used.push(g); ST.cost += g.p; ST.added++;
+    if (!brewKeep()) return;
     var cells = r.cells.map(function (i) { return CELLS[i]; }), gen = GEN;
     BUSY = true; renderShelf(); update();
     dropIn(g.cat, RARC[g.r || 0], SC[g.s], function (ok) {
@@ -700,7 +744,7 @@
   function doStir() {
     if (B.done || BUSY || !B.stirOk || SV.broken) return;
     var v = B.lastV, a = P, gen = GEN, nx = [a[0] + DIRS[v][0], a[1] + DIRS[v][1]], r = craftBrewStir(B);
-    if (!r) return;
+    if (!r || !brewKeep()) return;
     BUSY = true; update(); swirl(TU(P));
     wait(380, function (ok) {
       if (!ok || gen !== GEN) return;
@@ -711,7 +755,7 @@
   function doWater() {
     if (B.done || BUSY || B.p === OI || SV.broken) return;
     var a = P, gen = GEN, nx = CELLS[TOC[B.p]], r = craftBrewWater(B);
-    if (!r) return;
+    if (!r || !brewKeep()) return;
     BUSY = true; update();
     dropIn("w", "#6cc4ff", "#6cc4ff", function (ok) {
       if (!ok || gen !== GEN) return;
@@ -722,7 +766,7 @@
   function doStill() {
     if (!canUse("still")) return;
     var a = P, gen = GEN, r = craftBrewStill(B);
-    if (!r) return;
+    if (!r || !brewKeep()) return;
     var b = CELLS[r.cell];
     BUSY = true; update(); burst(TU(a), "#bfe6ff", 12, 3);
     tween(420, function (k) { var e = ease(k); PV = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]; }, function (ok) {
@@ -739,7 +783,7 @@
   function settleAt(c) {
     if (B.done || BUSY) return;
     var gen = GEN, r = craftBrewSettle(B, c);
-    if (!r) return;
+    if (!r || !brewKeep()) return;
     EQ.pick = false; BUSY = true; MAPK = ""; update();
     burst(TU(CELLS[c]), "#9a8b78", 20, 3, "dust"); ripple(TU(CELLS[c]), "#cfd6e6", 1.6, 0.6);
     wait(380, function (ok) { if (!ok || gen !== GEN) return; afterAct(); });
@@ -750,27 +794,34 @@
     hazStep(function (ended) { if (ended || gen !== GEN) return; BUSY = false; update(); });
   }
   function hzLog(s) { HLOG.push(s); renderHz(); }
+  // строка журнала по событию опасной зоны
+  function evText(ev) {
+    var t = ev.t, nm = ev.name, r = ev.rolls || [], adv = r.length > 1, s, sum = 0, i;
+    if (t === CRAFT_HZ.mud) return "";
+    if (ev.safe) return "<b>" + nm + "</b>: алхимический котёл не трескается.";
+    if (ev.warn) return "<b>" + nm + "</b> (кольцо " + ev.ring + "): на лёгком — только предупреждение. На обычном здесь " + hzEff(t, "n") + ".";
+    s = "<b>" + nm + "</b> (кольцо " + ev.ring + "): спасбросок " + (ev.save === "l" ? "Лов" : "Тел") + " к20 [" + (adv ? r[0] + ", " + r[1] + " — преимущество" : r[0]) + "] " +
+      (ev.bonus < 0 ? "− " + (-ev.bonus) : "+ " + ev.bonus) + " = <b>" + ev.total + "</b> против Сл " + ev.dc + " — " + (ev.ok ? "успех" : "провал");
+    if (ev.dice) {
+      for (i = 0; i < ev.dice.length; i++) sum += ev.dice[i];
+      s += "; " + HZDT[t] + " " + ev.dice.length + "к6 [" + ev.dice.join(", ") + "] = " + sum + (ev.ok ? ", половина — " : " — ") + "<b>" + ev.dmg + "</b>";
+      if (ev.poisoned) s += "; <b>Отравлен</b> до конца короткого отдыха";
+    }
+    if (ev.broken) s += "; провал на 5+ — <b>набор повреждён</b>";
+    return s + ".";
+  }
   // опасная зона под меткой: правила — craftHazStep, здесь только строки журнала и эффекты
   function hazStep(done) {
     var c = B.p, ev = craftHazStep(B, { diff: SV.diff, save: SV.sb });
     if (!ev) { done(false); return; }
-    var t = ev.t, nm = ev.name, u = TU(CELLS[c]), col = HZC[t], s, fx, i;
+    var t = ev.t, u = TU(CELLS[c]), col = HZC[t], fx;
+    if (ev.broken) SV.broken = true;
+    if (!brewKeep()) { done(true); return; }
     if (ev.spoiled && t === CRAFT_HZ.mud) { finishSpoiled(); done(true); return; }
-    if (ev.safe) { hzLog("<b>" + nm + "</b>: алхимический котёл не трескается."); done(false); return; }
-    if (ev.warn) { hzLog("<b>" + nm + "</b> (кольцо " + ev.ring + "): на лёгком — только предупреждение. На обычном здесь " + hzEff(t, "n") + "."); ripple(u, col, 2, 0.7); done(false); return; }
-    var r = ev.rolls, adv = r.length > 1;
-    s = "<b>" + nm + "</b> (кольцо " + ev.ring + "): спасбросок " + (ev.save === "l" ? "Лов" : "Тел") + " к20 [" + (adv ? r[0] + ", " + r[1] + " — преимущество" : r[0]) + "] " +
-      (ev.bonus < 0 ? "− " + (-ev.bonus) : "+ " + ev.bonus) + " = <b>" + ev.total + "</b> против Сл " + ev.dc + " — " + (ev.ok ? "успех" : "провал");
-    fx = ev.ok ? "успех" : "провал";
-    if (ev.dice) {
-      var sum = 0;
-      for (i = 0; i < ev.dice.length; i++) sum += ev.dice[i];
-      fx = "−" + ev.dmg;
-      s += "; " + HZDT[t] + " " + ev.dice.length + "к6 [" + ev.dice.join(", ") + "] = " + sum + (ev.ok ? ", половина — " : " — ") + "<b>" + ev.dmg + "</b>";
-      if (ev.poisoned) s += "; <b>Отравлен</b> до конца короткого отдыха";
-    }
-    if (ev.broken) { SV.broken = true; saveSV(); s += "; провал на 5+ — <b>набор повреждён</b>"; }
-    hzLog(s + ".");
+    hzLog(evText(ev));
+    if (ev.safe) { done(false); return; }
+    if (ev.warn) { ripple(u, col, 2, 0.7); done(false); return; }
+    fx = ev.dice ? "−" + ev.dmg : ev.ok ? "успех" : "провал";
     hzToSheet(ev);
     FX.txt.push({ u: u, s: fx, col: col, t0: now() }); ripple(u, col, 2.4, 0.8); burst(u, col, 16, 3.4);
     wait(650, function (ok) {
@@ -838,7 +889,7 @@
   }
   function doPour() {
     if (SV.set.book) { bookPour(); return; }
-    if (B.done || BUSY || SV.broken) return;
+    if (B.done || BUSY || SV.broken || !B.steps.length) return;
     if (!isH()) SV.lastSet[ED] = B.steps.slice(); saveSV(); NBRUN = 0; nbBtn();
     var gen = GEN, o = pourCalc();
     BUSY = true; update();
@@ -880,7 +931,7 @@
     return g;
   }
   function showResult(o) {
-    B.done = true;
+    B.done = true; brewDrop();
     if (o.q && o.j >= 0 && o.p && o.p.c) { SV.inv = craftTake(SV.inv, o.p.c, batchN(), FT()).inv; saveSV(); renderShelf(); }
     if (o.q && o.j >= 0) {
       var pid = LIST[o.j].id;
@@ -897,7 +948,7 @@
       if (!trial && o.q > 1) backG = refund(o.q);
     }
     if (!o.q) { backG = refund(0); cons = (o.j >= 0 || SV.rc ? "" : "Пробная варка: только ингредиенты и 1 час (моё). ") + "Ингредиенты испорчены." + (backG ? " Возвращена ½ их стоимости: " + gp(backG) + " — в монеты листа." : ""); }
-    else cons = ix.cons || ["", "Зелье по книге.", "Возврат 10 % сырья: " + gp(backG) + " — в монеты листа.", "Возврат 25 % сырья: " + gp(backG) + " — в монеты листа, и метка «мастерская работа»."][o.q];
+    else cons = ix.cons || ["", "Зелье по книге.", "За качество «" + QN[2] + "» сбережено 10 % трав: " + gp(backG) + " — в монеты листа.", "За качество «" + QN[3] + "» сбережено 25 % трав: " + gp(backG) + " — в монеты листа, и метка «мастерская работа»."][o.q];
     var r = K("result");
     r.setAttribute("data-q", String(o.q));
     r.innerHTML = '<p class="qword">' + QN[o.q] + '</p><p class="pname">' + o.name + "</p>" + o.why.map(function (w) { return "<p>" + w + "</p>"; }).join("") + (ix.html || "") + hzSum(o) +
@@ -934,8 +985,8 @@
   function nbPast() {
     if (isH()) return null;
     var rj = recJ(), e = rj >= 0 ? bookEd()[SV.rc] : null, l = SV.lastSet[ED];
-    if (e && e.best && !e.best.h) return { st: e.best.steps, t: LIST[rj].n };
-    return l && l.length ? { st: l, t: "прошлая варка" } : null;
+    if (e && e.best && !e.best.h) return { st: e.best.steps, t: "Лучший состав из Книги: " + LIST[rj].n, s: "лучший состав" };
+    return l && l.length ? { st: l, t: "Состав прошлой варки", s: "прошлая варка" } : null;
   }
   // горелки или сита нет — снять пометку с трав на нити, вернуть, чего не хватило
   function nbStrip() {
@@ -1038,7 +1089,7 @@
       (NQ.length ? bt("st", "+ помешать") + bt("wa", "+ вода") + (SV.eq.still ? bt("di", "+ перегнать") : "") + bt("cl", "Снять всё") : "");
     if (NBS >= 0) nbTo(R, x0 + NBS * 80 + 40 - R.clientWidth / 2);
     var p = nbPast(), pb = K("nbpast"), go = K("nbgo");
-    pb.hidden = !p; pb.title = p ? p.t : "";
+    pb.hidden = !p; pb.title = p ? p.t : ""; pb.innerHTML = "Повторить" + (p ? "<small>" + p.s + "</small>" : "");
     go.disabled = !NQ.length || BUSY || SV.broken || NBRUN > 0;
     go.querySelector("span").textContent = SV.broken ? "Набор алхимика сломан" : NQ.length ? "В котёл · " + NQ.length : "В котёл";
     if (key) { var el = nb.querySelector(key + ":not(:disabled)"); if (el && el !== document.activeElement) try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
@@ -1370,9 +1421,9 @@
     if (isH()) return '<small class="off">«По записи» на «Трудном» нет: карта каждую варку новая</small>';
     if (!e || !e.best) return '<small class="off">«По записи» пока нельзя: нет состава, его даёт варка по карте' + (SV.set.book ? " — выключите «Варка без мини-игры»" : "") + "</small>";
     if (e.best.h) return '<small class="off">состав с «Трудного»: там карта другая, повторить нельзя</small>';
-    var lock = (p.c && !catHas(p)) || !!lockWhy(p);
+    var miss = craftMissing(SV.inv, craftNeed(e.best.steps, p, batchN()), FT()), lock = miss.length > 0 || SV.broken || !!lockWhy(p);
     return '<button type="button" class="act" data-auto="' + p.id + '"' + (lock ? " disabled" : "") + ">По записи · " + QN[craftAutoQ(SV.diff, e.best.q)].toLowerCase() + "</button>" +
-      (p.c && !catHas(p) ? '<small class="off">нужен катализатор: ' + p.c + "</small>" : "");
+      (SV.broken ? '<small class="off">набор алхимика повреждён</small>' : miss.length ? '<small class="off">не хватает: ' + miss.map(function (m) { return m.nm + " ×" + (m.need - m.have) + (m.nm === p.c ? " (катализатор)" : ""); }).join(", ") + "</small>" : "");
   }
   function bkSay(id, h) { BKSAY = { id: id, h: h }; bkRender(); }
   function brewAuto(id, force) {
@@ -1549,7 +1600,7 @@
       var b = e.target.closest ? e.target.closest("button") : null;
       if (!b || b.disabled) return;
       if (b.hasAttribute("data-auto")) brewAuto(b.getAttribute("data-auto"), b.hasAttribute("data-force"));
-      else if (b.hasAttribute("data-brew")) { SV.rc = b.getAttribute("data-brew"); saveSV(); fillRc(); resetAll(); bkClose(); }
+      else if (b.hasAttribute("data-brew")) askReset(function () { SV.rc = b.getAttribute("data-brew"); saveSV(); fillRc(); resetAll(); bkClose(); });
       else if (b.hasAttribute("data-bk")) {
         var id = b.getAttribute("data-bk");
         SHOWN = SHOWN === id ? "" : id; BKSAY = null; bkRender();
@@ -1602,7 +1653,7 @@
   function fillRc() {
     // без мини-игры (Р-5): по книге варится любое зелье своей редакции, пробы нет
     var bk = SV.set.book, cur = SV.rc, ok = false, h = bk ? '<option value="">Какое зелье варим?</option>' : '<option value="">Проба — без рецепта</option>', s;
-    LIST.forEach(function (p) { if (p.id === cur && (bk || known(p)) && !lockWhy(p)) ok = true; });
+    LIST.forEach(function (p) { if (p.id === cur && (bk || known(p)) && (SV.brew || !lockWhy(p))) ok = true; });
     if (!ok) SV.rc = cur = "";
     for (s = 0; s < 6; s++) {
       var L = LIST.filter(function (p) { return p.s === s && (bk || known(p)); }).sort(function (a, b) { return a.ring - b.ring; });
@@ -1647,9 +1698,8 @@
   }
   function syncSettings() {
     K("stcur").textContent = CRAFT_DIFFN[SV.diff] + (SV.set.book ? ", без мини-игры" : "");
-    K("lvn").textContent = LVN[SV.diff] + (SV.diff === "h" && LV && LV.pi >= 0 ? " Сейчас: раскладка осадка " + (LV.pi + 1) + " из " + CRAFT_HARDB.length + ", вид " + (LV.xk + 1) + " из 12." : "");
     var t = CRAFT_TIERS[craftBmKey(PC.pb)];
-    K("lvn").textContent += " Зона при БМ +" + craftBmKey(PC.pb) + ": «Отличное» — " + (t[0] ? "до " + t[0] + " клетки от цели" : "только сама цель") + ", «Хорошее» — до " + t[1] + ", «Годное» — до " + t[2] + ".";
+    K("lvn").textContent = lvText(stDiffNow(), stHzNow()) + " Зона при БМ +" + craftBmKey(PC.pb) + ": «Отличное» — " + (t[0] ? "до " + t[0] + " клетки от цели" : "только сама цель") + ", «Хорошее» — до " + t[1] + ", «Годное» — до " + t[2] + ".";
   }
   function batchSeg() {
     var m = batchMax(), vals = [], i;
@@ -1658,9 +1708,13 @@
     seg(K("batch"), vals, SV.eq.n, function (v) { return "×" + v; }, function (v) { SV.eq.n = +v; saveSV(); fillRc(); renderShelf(); update(); });
   }
   function sgn(v) { v = +v; return v < 0 ? "−" + (-v) : "+" + v; }
-  function bindSettings() {
+  function pcLine() {
+    var d = stDiffNow();
     K("pcline").textContent = "Из листа: редакция 20" + SV.ed + " · бонус мастерства " + sgn(PC.pb) + " · Инт " + sgn(PC.mod) +
-      " · спасброски Лов " + sgn(SV.sb.l) + ", Тел " + sgn(SV.sb.t) + ". Вышедшие зелья кладутся в инвентарь, долгий отдых старит травы.";
+      " · спасброски Лов " + sgn(SV.sb.l) + ", Тел " + sgn(SV.sb.t) + ". Вышедшие зелья кладутся в инвентарь" + (d === "e" || SV.rot === false ? "." : ", долгий отдых старит травы.");
+  }
+  function bindSettings() {
+    pcLine();
     batchSeg();
     seg(K("pot"), ["s", "b", "a"], SV.eq.pot, function (v) { return CRAFT_POTS[v].n; }, function (v) { SV.eq.pot = v; saveSV(); batchSeg(); renderShelf(); update(); });
     EQK.concat("mask", "rack", "salt").forEach(function (k) {
@@ -1684,7 +1738,7 @@
         showToast("Стартовый набор добавлен в\u00a0Сумку", "success");
       }, "Добавить", { danger: false, icon: "plus" });
     };
-    K("restart").onclick = function () { resetAll(); };
+    K("restart").onclick = function () { askReset(resetAll); };
     syncSettings();
   }
 
@@ -2231,11 +2285,11 @@
 
   // ---------- АЛХ-8г «Настройки алхимии» (перенос kotel/nastroy.js): правила — в SV (до АЛХ-9 персонажа), анимации — на устройстве ----------
   var STOPEN = false, STW = null, STF = 0, STOLD = null, STT = 0;
-  var STD = {
-    e: "Опасные зоны видны все и только предупреждают. Травы не портятся, все ингредиенты известны.",
-    n: "Карта всегда одна, опасные зоны видны рядом с меткой. Травы вянут за несколько дней.",
-    h: "Каждая варка — новая карта в тумане. Травы портятся вдвое быстрее, сварить по записи нельзя."
-  };
+  function stdText(d, hz, rot) {
+    if (d === "e") return (hz ? "Опасные зоны видны все и только предупреждают." : "Опасных зон нет.") + " Травы не портятся, все ингредиенты известны.";
+    if (d === "h") return "Каждая варка — новая карта в тумане" + (hz ? "" : ", опасных зон нет") + ". Травы " + (rot ? "портятся вдвое быстрее" : "не портятся") + ", сварить по записи нельзя.";
+    return "Карта всегда одна, " + (hz ? "опасные зоны видны рядом с меткой" : "опасных зон нет") + ". Травы " + (rot ? "вянут за несколько дней." : "не портятся.");
+  }
   function stDiffNow() { return SV.diffN != null ? SV.diffN : SV.diff; }
   function stHzNow() { return SV.hzN != null ? SV.hzN : SV.hz !== false; }
   // сложность и опасные зоны меняются со следующей варки
@@ -2279,7 +2333,7 @@
     var d = stDiffNow(), hz = stHzNow(), s = SV.set, rot = SV.rot !== false, i, bs;
     bs = K("stdiff").querySelectorAll("button");
     for (i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-v") === d));
-    K("stdt").textContent = STD[d]; K("stnext").hidden = SV.diffN == null && SV.hzN == null;
+    K("stdt").textContent = stdText(d, hz, rot); syncSettings(); pcLine(); K("stnext").hidden = SV.diffN == null && SV.hzN == null;
     var row = function (k, on, t, off) {
       var c = K("st-" + k), x = c.closest(".st-r").querySelector("small");
       c.checked = on; c.disabled = !!off; if (x.textContent !== t) x.textContent = t;
@@ -2436,7 +2490,7 @@
     on("rot", function (v) { SV.rot = v; saveSV(); renderShelf(); update(); stRender(); });
     on("gm", function (v) { SV.set.gm = v; saveSV(); fillRc(); update(); });
     on("cost", function (v) { SV.set.herb = v; saveSV(); fillRc(); update(); stRender(); });
-    on("book", function (v) { SV.set.book = v; saveSV(); NBRUN = 0; fillRc(); resetAll(); STW = null; stRender(); });
+    on("book", function (v) { NBRUN = 0; askReset(function () { SV.set.book = v; saveSV(); fillRc(); resetAll(); STW = null; stRender(); }, stRender); });
     K("stopen").onclick = stOpen;
     K("stback").onclick = stClose;
     if (ANMQ) mqOn(ANMQ, function () { AN = anLoad(); RM = !AN.move; SCR.toggleAttribute("data-still", RM); stRender(); });
@@ -2454,7 +2508,7 @@
     kbInit();
     setEd(SV.ed);
     fillRc(); rcInit(); bindSettings(); bindLayout(); bindActions(); bindCanvas(); nbInit(); identInit(); igScan(); bkInit(); stInit();
-    renderShelf(); resetAll();
+    renderShelf(); brewStart();
     if (typeof window.craftEnvBuild === "function") window.craftEnvBuild();
     var ph = SCR.querySelector(".page-head"), nav = SCR.querySelector(".kt-nav");
     if (ph && nav) ph.appendChild(nav);
@@ -2489,8 +2543,8 @@
     if (SHOPEN) closeSheet();  // лист пробы держит запись прежней Сумки (АУД6-6, N3)
     if (other || ed !== SV.ed) {
       pick = -1; PU = ""; NQ = []; setEd(SV.ed); FOGK = ""; MAPK = "";
-      fillRc(); bindSettings(); igScan(); renderShelf(); renderProbes(); resetAll();
-    } else { bindSettings(); renderShelf(); renderProbes(); }
+      fillRc(); bindSettings(); igScan(); renderShelf(); renderProbes(); brewStart();
+    } else { fillRc(); bindSettings(); renderShelf(); renderProbes(); bkRender(); }
     return true;
   }
   // АЛХ-12: при первом открытии докачать все картинки ремесла — SW кладёт ответы в кэш, дальше работает без сети
@@ -2527,7 +2581,7 @@
     if (!visible || !built) return;
     bindChar(); update();
     if (typeof window.craftEnvRefresh === "function") window.craftEnvRefresh();
-    if (typeof showToast === "function") showToast("Сумка и\u00a0Книга обновлены с\u00a0другого устройства — варка начата заново", "info");
+    if (typeof showToast === "function") showToast("Сумка и\u00a0Книга обновлены с\u00a0другого устройства" + (SV.brew ? "" : " — варка начата заново"), "info");
   };
   // после долгого отдыха (app-hp.js): Сумка того же персонажа уже изменена в char.craft
   window.craftUiRefresh = function () {

@@ -1262,7 +1262,7 @@ function rulesCases(t, group) {
     return rulesAC(c).ac === 18 ? true : "КД " + rulesAC(c).ac;
   });
 
-  t("[R9] стиль «Защита» +1 в доспехе, без доспеха — нет", function() {
+  t("[R9] стиль «Оборона» +1 в доспехе, без доспеха — нет", function() {
     var c = fixture({ class: "Воин", classChoices: { "Воин": { "fighting-style": "defense" } } });
     c.combat.armorId = "chain_mail";
     if (rulesAC(c).ac !== 17) return "в кольчуге " + rulesAC(c).ac;
@@ -1271,6 +1271,32 @@ function rulesCases(t, group) {
     var g = fixture({ edition: "2024", class: "Воин", feats: [{ id: "f24-style_defense" }] });
     g.combat.armorId = "chain_mail";
     return rulesAC(g).ac === 17 ? true : "2024: " + rulesAC(g).ac;
+  });
+
+  t("[PLAY8-1] стиль «Оборона» 2024 через класс: кольчуга 17, «Защита» КД не меняет", function() {
+    var c = fixture({ edition: "2024", class: "Воин", classChoices: { "Воин": { "fighting-style": "f24-style_defense" } } });
+    c.combat.armorId = "chain_mail";
+    if (rulesAC(c).ac !== 17) return "Оборона " + rulesAC(c).ac;
+    c.classChoices["Воин"]["fighting-style"] = "f24-style_protection";
+    return rulesAC(c).ac === 16 ? true : "Защита " + rulesAC(c).ac;
+  });
+
+  t("[PLAY8-1] второй стиль Чемпиона «Оборона»: 2014 с 10 ур., 2024 с 7 ур., без подкласса нет", function() {
+    function ac(ed, lv, sub, id) {
+      var c = fixture({ edition: ed, class: "Воин", level: lv, subclass: sub, classChoices: { "Воин": { "fighting-style": "archery", "additional-fighting-style": id } } });
+      c.combat.armorId = "chain_mail";
+      return rulesAC(c).ac;
+    }
+    var got = [ac("2014", 9, "Чемпион", "defense"), ac("2014", 10, "Чемпион", "defense"), ac("2014", 10, "Мастер боевых искусств", "defense"),
+      ac("2024", 6, "Чемпион", "f24-style_defense"), ac("2024", 7, "Чемпион", "f24-style_defense")].join();
+    return got === "16,17,16,16,17" ? true : got;
+  });
+
+  t("[PLAY8-1] книга волшебника 2024: школа даёт +2 на 3 ур. и +1 на 5…17", function() {
+    function n(ed, lv, sub) { var s = rulesSpellbookSize(fixture({ edition: ed, class: "Волшебник", level: lv, subclass: sub })); return s.base + s.bonus; }
+    var got = [n("2024", 1, ""), n("2024", 2, "Воплотитель"), n("2024", 3, "Воплотитель"), n("2024", 4, "Оградитель"), n("2024", 5, "Прорицатель"),
+      n("2024", 17, "Иллюзионист"), n("2024", 20, "Иллюзионист"), n("2024", 5, ""), n("2014", 5, "Школа воплощения")].join();
+    return got === "6,8,12,14,17,47,53,14,14" ? true : got;
   });
 
   t("[ARM-INV] надетая эльфийская кольчуга и щит +1 из инвентаря: 13+ЛОВ(2)+1, щит +3", function() {

@@ -14221,6 +14221,8 @@ body:not(#_):not(#_) .prof-cat-title {
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-mute) 45%, transparent) transparent; }
 /* PLAY-4 (PT-020/021/024/026): тап-цели не меньше 44 px на сенсорных экранах */
 @media (max-width: 640px), (pointer: coarse) {
+  .jfilter-btn { min-height: 44px; }
+  .journal-del-btn { min-width: 44px; min-height: 44px; }
   .page-back { min-height: 44px; min-width: 44px; padding: 0 var(--sp-3); display: inline-flex; align-items: center; font-size: var(--fs-md); }
   .fs-scale-slider { height: 32px; background: transparent; }
   #sync-status { flex: 1 1 100%; }
@@ -14376,6 +14378,10 @@ body:not(#_):not(#_) .prof-cat-title {
 /* PLAY6-1 (PT-789): у окна выбора прокручивается список, «Применить» всегда видна */
 :root .rd-screen > .cc-modal-box { overflow: hidden; }
 :root .rd-screen > .cc-modal-box > .cc-modal-body { min-height: 0; }
+/* PLAY8-4 (PT-891): список черт занимает всю свободную высоту, кнопки внизу */
+:root .rd-screen > .asi-modal-box { display: flex; flex-direction: column; }
+#asi-feat-list { flex: 1 1 0; min-height: 260px; flex-direction: column; }
+#asi-feat-list > .feat-list { flex: 1 1 0; min-height: 0; max-height: none; }
 
 /* ══ РД-2: демо-лист (app-sheet2.js) — стили перенесены из <style> скрипта ══ */
 /* цвета — наши (П-1): действие = заливка акцентом, переход/справка = --accent-ink текстом без подчёркивания */
@@ -14391,10 +14397,11 @@ body:not(#_):not(#_) .prof-cat-title {
 }
 :root :is(#sheet2, .s2-box) h2, :root :is(#sheet2, .s2-box) h3 { font-family:var(--font-display);font-weight:600;margin:0;color:var(--text) }
 :root :is(#sheet2, .s2-box) h3 { font-size:var(--fs-18);margin:var(--sp-5) 0 var(--sp-2) }
-:root :is(#sheet2, .s2-box) .s2-head { display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp-4) var(--sp-5);align-items:start;padding-bottom:var(--sp-4);border-bottom:1px solid var(--s2-line) }
-:root :is(#sheet2, .s2-box) .s2-ava { width:60px;height:60px;border-radius:50%;background:var(--bg-3) center/cover;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:var(--fs-24);color:var(--accent-ink);overflow:hidden }
+:root :is(#sheet2, .s2-box) .s2-head { display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-5);align-items:start;padding-bottom:var(--sp-4);border-bottom:1px solid var(--s2-line) }
+:root :is(#sheet2, .s2-box) .s2-ava { flex:none;width:60px;height:60px;border-radius:50%;background:var(--bg-3) center/cover;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:var(--fs-24);color:var(--accent-ink);overflow:hidden }
 :root :is(#sheet2, .s2-box) .s2-ava img { width:100%;height:100%;object-fit:cover }
-:root :is(#sheet2, .s2-box) .s2-name { font-size:var(--fs-24);line-height:1.15;overflow-wrap:anywhere }
+:root :is(#sheet2, .s2-box) .s2-ava + div { flex:1 1 12em;min-width:0 }
+:root :is(#sheet2, .s2-box) .s2-name { font-size:var(--fs-24);line-height:1.15;overflow-wrap:break-word }
 :root :is(#sheet2, .s2-box) .s2-facts { margin-top:var(--sp-1);font-size:var(--fs-14) }
 :root :is(#sheet2, .s2-box) .s2-facts b { font-weight:600;color:var(--text-dim) }
 /* РД-5: шапка — класс, строка расы/предыстории, мультикласс и билд текстом */
@@ -14402,7 +14409,7 @@ body:not(#_):not(#_) .prof-cat-title {
 :root :is(#sheet2, .s2-box) .s2-cls .s2-link { padding:0;text-align:left }
 :root :is(#sheet2, .s2-box) .s2-ed { font-size:var(--fs-12);color:var(--text-mute) }
 :root :is(#sheet2, .s2-box) .s2-hacts { display:flex;flex-wrap:wrap;gap:0 var(--sp-4);margin-top:var(--sp-1) }
-:root :is(#sheet2, .s2-box) .s2-lvl { text-align:right;min-width:170px }
+:root :is(#sheet2, .s2-box) .s2-lvl { text-align:right;min-width:170px;margin-left:auto }
 :root :is(#sheet2, .s2-box) .s2-lvl .s2-big { font-family:var(--font-display);font-size:var(--fs-18) }
 :root :is(#sheet2, .s2-box) .s2-xp { height:3px;background:var(--bg-3);margin:var(--sp-2) 0 var(--sp-3);border-radius:2px;overflow:hidden }
 :root :is(#sheet2, .s2-box) .s2-xp i { display:block;height:100%;background:var(--text-dim) }
@@ -14526,8 +14533,7 @@ body:not(#_):not(#_) .prof-cat-title {
 :root :is(#sheet2, .s2-box) .s2-acts { display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);align-items:center;margin:var(--sp-2) 0 }
 :root :is(#sheet2, .s2-box) .s2-acts .s2-kv { margin:0 }
 @media (max-width:760px) {
-  :root #sheet2 .s2-head { grid-template-columns:auto minmax(0,1fr) }
-  :root #sheet2 .s2-lvl { grid-column:1/-1;text-align:left;display:grid;grid-template-columns:1fr auto;gap:var(--sp-1) var(--sp-3);align-items:center }
+  :root #sheet2 .s2-lvl { flex:1 0 100%;text-align:left;display:grid;grid-template-columns:1fr auto;gap:var(--sp-1) var(--sp-3);align-items:center }
   :root #sheet2 .s2-lvl .s2-xp { grid-column:1/-1;margin:0 }
   :root #sheet2 .s2-lvl .s2-btn { grid-column:1/-1;min-height:48px;margin-top:var(--sp-2);font-size:var(--fs-18) }
   :root #sheet2 .s2-facts { grid-template-columns:1fr }
@@ -15131,7 +15137,11 @@ html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)
   .seg-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   /* ВИЗ-1: три варианта и «Лист характеристик» встают под подпись во всю ширину, а не как придётся */
   .theme-picker-row > .seg-group:has(> .seg:nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--r-8); }
+  .theme-picker-row > .seg-group:has(> .seg:nth-child(5)) > .seg:nth-child(odd):last-child { grid-column: 1 / -1; }
   .theme-picker-row > .seg-group:is(:has(> .seg:nth-child(3)), .stats-layout-picker-btns) { flex: 1 0 100%; margin-top: var(--sp-2); }
+}
+@media (min-width: 481px) {
+  .theme-picker-row > .seg-group:has(> .seg:nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 0 100%; border-radius: var(--r-8); }
 }
 /* действия мастера — видимые кнопки, а не подчёркнутый текст */
 #screen-creator :is(.hp-act, .race-extras-btn:not(.done)) { box-sizing: border-box; min-height: 44px; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r-4); background: var(--accent-soft); color: var(--accent-ink); text-decoration: none; text-align: left; }
@@ -15153,6 +15163,8 @@ html[style*="--fs-zoom"] #sw-update-modal { height: calc(100dvh / var(--fs-zoom)
 .cr-sp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cr-sp-name { font-weight: 600; }
 .cr-sp-meta { color: var(--text-dim); font-size: var(--fs-sm); }
+.cr-sp-alien, .cr-hint--warn { color: var(--warn); }
+.cr-sp-alien { font-size: var(--fs-sm); }
 .cr-sp-on { color: var(--accent-ink); }
 .cr-sp-del { color: var(--text-mute); }
 .cr-next { width: auto; min-width: 140px; }
@@ -16035,9 +16047,9 @@ body:not(.screen-home) #gotBg { opacity: 0.16; }
 :root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head { background: none; isolation: isolate; }
 :root[data-got][data-theme="light"] :is(#screen-wiki, [id^="screen-"]) .page-head:not(.party-page-head)::before {
   content: ""; position: absolute; inset: -36px -48px -32px; z-index: -1; pointer-events: none; background: var(--bg-0);
-  -webkit-mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 40px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
+  -webkit-mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 32px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
   -webkit-mask-composite: source-in;
-  mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 40px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
+  mask: linear-gradient(180deg, transparent, var(--bg-0) 32px, var(--bg-0) calc(100% - 32px), transparent), linear-gradient(90deg, transparent, var(--bg-0) 48px, var(--bg-0) calc(100% - 48px), transparent);
   mask-composite: intersect;
 }
 :root[data-got][data-theme="light"] .page-screen { overflow-x: clip; }

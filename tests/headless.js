@@ -1648,7 +1648,7 @@
         if (String(totalEl.textContent) !== "13") return "total-weight: ожидал 13 (12 + 1 фнт за 50 монет), получено " + totalEl.textContent;
         if (String(capEl.textContent) !== "150") return "carry-capacity-num: ожидал 150 (СИЛ 10 × 15), получено " + capEl.textContent;
         // подпись «Вес:» обязательна — без неё число читают как денежную сумму (фидбек с DTF)
-        if (String(coinEl.textContent) !== "Вес: 1.00 фнт") return "coin-weight: ожидал 'Вес: 1.00 фнт', получено '" + coinEl.textContent + "'";
+        if (String(coinEl.textContent) !== "Вес: 1 фнт") return "coin-weight: ожидал 'Вес: 1 фнт', получено '" + coinEl.textContent + "'";
         // AUD-8 (L29): бейдж перегруза принадлежит модели слотов — вес его не трогает
         owAmt.textContent = "x";
         window.characters[0].inventory.weapon[0] = { name: "Наковальня", weight: 170, qty: 1 };
@@ -5073,7 +5073,7 @@
       if (!p || p.type !== "summoned") return "type: " + (p && p.type);
       if (p.name !== m.name) return "name: " + p.name;
       if (p.hp !== m.hp || p.ac !== m.ac) return "hp/ac: " + p.hp + "/" + p.ac;
-      if (!p.desc || p.desc.indexOf("CR") === -1) return "desc без статблока SRD";
+      if (!p.desc || p.desc.indexOf("ПО") === -1) return "desc без статблока SRD";
       if (!p.attack) return "attack не взят из actions";
       return true;
     });
@@ -14013,6 +14013,78 @@
       return typeof __indexHtmlSource === "string" && __indexHtmlSource.indexOf("sheet-unlock-btn") !== -1 ? "кнопка осталась" : true;
     });
   })();
+
+  t("[PLAY8-2] все существа встреч алхимии есть в бестиарии: хиты, КД, ПО, стат-блок", function(){
+    if (typeof CRAFT_TER === "undefined" || !window.MONSTERS_SRD || !window.BEAST_FORMS) return true;
+    if (typeof wsSpeedText === "undefined") window.wsSpeedText = function(sp) { return sp.walk + " фт"; }; // app-wildshape.js в сборку тестов не входит
+    var bad = [], seen = {}, num = { 0.125: "1/8", 0.25: "1/4", 0.5: "1/2" };
+    CRAFT_TER.forEach(function(T) { T.enc.forEach(function(e) { seen[e[0]] = e[1]; }); });
+    seen["Морозный великан"] = 8;
+    Object.keys(seen).forEach(function(nm) {
+      var m = craftFindCreature(nm, "24"), d = m ? srdMonsterToDesc(m) : "";
+      if (!m) { bad.push(nm + ": нет"); return; }
+      if (!(parseInt(m.hp, 10) > 0) || !(m.ac > 0) || !m.actions.length || /undefined|NaN/.test(d)) bad.push(nm + ": неполный");
+      if (String(m.cr) !== (num[seen[nm]] || String(seen[nm])) || m.xp !== CRAFT_XP[seen[nm]]) bad.push(nm + ": ПО " + m.cr + ", опыт " + m.xp);
+    });
+    var f14 = craftFindCreature("Ледяной великан", "14"), f24 = craftFindCreature("Морозный великан", "24");
+    if (!f14 || f14.hp !== 138 || !f24 || f24.hp !== 149 || f24.edition !== "PHB'24") bad.push("великаны 2014 и 2024 перепутаны");
+    if (f24 && getMod(f24.stats.dex) + f24.initBonus !== 2) bad.push("инициатива великана 2024");
+    return bad.length ? bad.join("; ") : true;
+  });
+
+  t("[PLAY8-1] мастер: Мастерство заклинателя и Фирменные заклинания входят в счёт книги", function(){
+    function have(ed, lvl, sub, picks) {
+      var c = { id: "p81m", edition: ed, class: "Волшебник", subclass: sub, level: lvl, classChoices: { "Волшебник": picks }, feats: [],
+        stats: { str: 10, dex: 10, con: 10, int: 20, wis: 10, cha: 10 }, spells: { mySpells: [], prepared: [] } };
+      var src = ed === "2024" ? "PH24" : "PH14";
+      ["Щит", "Невидимость", "Огненный шар", "Полёт", "Волшебная стрела"].forEach(function(n) {
+        var s = SPELL_DATABASE.filter(function(x) { return x.name === n && x.source === src; })[0];
+        if (!s) throw new Error("нет заклинания " + n + " " + src);
+        c.spells.mySpells.push(Object.assign({}, s));
+      });
+      return _crSpellRows(c).filter(function(r) { return r.id === "book"; })[0].have;
+    }
+    var all = { "spell-mastery-1": "Щит", "spell-mastery-2": "Невидимость", "signature-1": "Огненный шар", "signature-2": "Полёт" };
+    var got = [have("2024", 18, "Воплотитель", all), have("2024", 20, "Воплотитель", all), have("2014", 20, "Школа воплощения", all), have("2024", 5, "Воплотитель", {})].join();
+    return got === "5,5,5,5" ? true : got;
+  });
+
+  t("[PLAY8-1] мастер: книга воплотителя 2024 на 5 ур. — 14 любых и 3 своей школы", function(){
+    function sp(i, school) { return { id: "p81-" + i, name: "п81-" + i, level: 1, school: school }; }
+    function row(c, id) { return _crSpellRows(c).filter(function(r) { return r.id === id; })[0]; }
+    var c = { id: "p81", edition: "2024", class: "Волшебник", subclass: "Воплотитель", level: 5, classChoices: {}, feats: [],
+      stats: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }, spells: { mySpells: [], prepared: [] } };
+    for (var i = 0; i < 14; i++) c.spells.mySpells.push(sp(i, "иллюзия"));
+    if (row(c, "book").need !== 17 || row(c, "school").need !== 3) return "лимиты " + row(c, "book").need + "/" + row(c, "school").need;
+    if (_crListRoom(c, sp(90, "вызов"))) return "15-е чужой школы прошло";
+    if (!_crListRoom(c, sp(91, "воплощение"))) return "своя школа не прошла";
+    c.spells.mySpells = [];
+    for (i = 0; i < 16; i++) c.spells.mySpells.push(sp(i, "воплощение"));
+    if (row(c, "school").have !== 3) return "школа сверх 3: " + row(c, "school").have;
+    if (!_crListRoom(c, sp(90, "вызов"))) return "17-е чужой школы не прошло";
+    if (!/ещё [+]1 заклинание школы «воплощение»/.test(_luSpellGainParts(c, "Волшебник", 5).join())) return "сводка: " + _luSpellGainParts(c, "Волшебник", 5).join();
+    c.edition = "2014"; c.subclass = "Школа воплощения";
+    return row(c, "book").need === 14 && !row(c, "school") ? true : "2014: " + row(c, "book").need;
+  });
+
+  t("[PLAY8-4] Скрытая атака: рост кубов в итоге уровня", function(){
+    function d(l) { return _luResMap({ id: "p84", edition: "2014", class: "Плут", level: l, feats: [], stats: { str: 10, dex: 16, con: 10, int: 10, wis: 10, cha: 10 } })["Плут|sneak_attack"]; }
+    var a = d(4), b = d(5);
+    if (!a || !b) return "ресурса нет: " + Object.keys(_luResMap({ id: "p84", class: "Плут", level: 5, feats: [], stats: {} })).join();
+    return a.die + b.die + b.dieLbl === "2к63к6урон " || a.die + " → " + b.die;
+  });
+
+  t("[PLAY8-4] мистический ловкач: чужие школы сверх разрешённого, без запрета", function(){
+    var c = { id: "p84s", edition: "2014", class: "Плут", subclass: "Мистический ловкач", level: 3, spells: { mySpells: [
+      { id: "a", level: 1, school: "иллюзия" }, { id: "b", level: 1, school: "вызов" }, { id: "z", level: 0, school: "вызов" }, { id: "g", level: 1, school: "вызов", grantedBy: "черта" }] } };
+    var x = _thirdCasterSchools(c), add = { id: "d", name: "д", level: 1, school: "некромантия" };
+    if (x.free !== 1 || x.off.length !== 1) return "свободно " + x.free + ", чужих " + x.off.length;
+    if (!_thirdCasterSchoolWarn(c, add) || _thirdCasterSchoolWarn(c, c.spells.mySpells[1])) return "предупреждение считает неверно";
+    c.level = 8;
+    if (_thirdCasterSchoolWarn(c, add)) return "8 ур.: второе чужое разрешено";
+    c.edition = "2024";
+    return _thirdCasterSchools(c) === null || "2024: школ нет";
+  });
 
   // ────────── РЕЗУЛЬТАТЫ ──────────
   window.__testResults = {pass, fail, total: pass+fail, results};

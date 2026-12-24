@@ -454,6 +454,20 @@ function craftCases(t, group) {
     return craftRoadAdv('14', 'f', 0) === null && craftRoadAdv('14', 'n', 1) === 0 && craftRoadAdv('24', 's', 0) === 1 && craftRoadAdv('24', 'f', 0) === -1 && craftRoadAdv('24', 'f', 1) === 0 ? true : "темп";
   });
 
+  t("[PLAY8-3] начатая варка сохраняется и продолжается с того же места", function () {
+    var lv = craftLevel('n', 0, true), eq = { still: true, settle: true }, A = craftBrewNew(lv, eq), herbs = CRAFT_ING.filter(function (g) { return g.cat === 'Т'; }), i, C, k;
+    for (i = 0; i < 5; i++) { craftBrewAdd(A, herbs[i * 3], { mortar: i === 1 }); craftHazStep(A, { diff: 'n', save: { l: 2, t: 2 }, d20: function () { return 19; }, d6: function () { return 3; } }); }
+    var st = craftAdjStones(A); if (st.length) craftBrewSettle(A, st[0]);
+    C = craftBrewLoad(lv, eq, craftClean(JSON.parse(JSON.stringify(craftBrewSave(A)))));
+    if (!C) return "не восстановилась";
+    for (k in A) if (JSON.stringify(A[k]) !== JSON.stringify(C[k])) return k + ": " + JSON.stringify(A[k]).slice(0, 80) + " ≠ " + JSON.stringify(C[k]).slice(0, 80);
+    craftBrewAdd(A, herbs[2], {}); craftBrewAdd(C, herbs[2], {});
+    if (A.p !== C.p || A.steps.join() !== C.steps.join()) return "дальше идёт иначе";
+    var bad = [null, {}, { steps: [], tr: [0], p: 0 }, { steps: ["вода"], tr: [0], p: 99999 }, { steps: ["вода"], tr: ["x"], p: 0 }];
+    for (i = 0; i < bad.length; i++) if (craftBrewLoad(lv, eq, bad[i])) return "негодная запись принята: " + i;
+    return true;
+  });
+
   t("Шанс проверки в процентах (с преимуществом и помехой)", function () {
     return craftChance(10, 0, 0) === 55 && craftChance(10, 0, 1) === 80 && craftChance(10, 0, -1) === 30 && craftChance(30, 0, 0) === 0 ? true : "шанс";
   });

@@ -244,6 +244,7 @@ function _pentSave(type) {
     if (v) data[f.key] = v;
   });
   if (!data.name) data.name = name;
+  if (data.lvl) data.lvl = String(Math.min(20, Math.max(1, parseInt(data.lvl, 10) || 1)));
   if (type === "monster") _monFormApply(data);
   if (idx >= 0) list[idx] = data; else list.push(data);
   if (window.AppLog) AppLog.action("party", ({ ally: "союзник", npc: "NPC", monster: "монстр" }[type] || type) + (idx >= 0 ? " изменён: " : " добавлен: ") + data.name);
@@ -398,7 +399,7 @@ function monsterFormRefresh() {
   var cr = ($("monster-cr-inp").value || "").trim();
   var pb = rulesCrToProf(cr);
   var note = $("monster-cr-note");
-  if (note) note.textContent = cr ? (pb ? "Бонус мастерства +" + pb + " · " + rulesCrToXp(cr) + " XP" : "CR не\u00a0из таблицы — опыт не\u00a0посчитать") : "";
+  if (note) note.textContent = cr ? (pb ? "Бонус мастерства +" + pb + " · " + rulesCrToXp(cr) + " XP" : "ПО не\u00a0из таблицы — опыт не\u00a0посчитать") : "";
   MON_ABILS.forEach(function(a) {
     var m = $("monster-st-" + a[0] + "-mod");
     if (m) m.textContent = _monSigned(getMod(_monFormStat(a[0]) || 10));
@@ -542,7 +543,7 @@ function addMonsterFromCatalog(i, event) {
   if (window.AppLog) AppLog.action("party", "из\u00a0«Мои монстры» добавлен: " + copy.name);
   saveParty();
   renderMonsters();
-  showToast(copy.name + " добавлен(а) в\u00a0монстров", "success");
+  showToast("В\u00a0монстрах: " + copy.name, "success");
 }
 
 
@@ -603,10 +604,10 @@ function renderMonsters() {
   if (PARTY_DATA.monsters.length === 0) { list.innerHTML = emptyStateHtml("skull", "Нет монстров", "Свой противник или\u00a0готовый из\u00a0бестиария.", null, null, "party-empty"); return; }
   list.innerHTML = PARTY_DATA.monsters.map(function(m, i) {
     var typeIcon = getMonsterTypeIcon(m.type);
-    // FEAT-4: бэйджи SRD-карточки (CR / КД / ХП / редакция), показываем только заполненные
+    // FEAT-4: бэйджи SRD-карточки (ПО / КД / ХП / редакция), показываем только заполненные
     var srdBadges = "";
     var parts = [];
-    if (m.cr)      parts.push('<span class="pcard-srd-badge">CR ' + escapeHtml(String(m.cr)) + '</span>');
+    if (m.cr)      parts.push('<span class="pcard-srd-badge">ПО ' + escapeHtml(String(m.cr)) + '</span>');
     if (m.ac)      parts.push('<span class="pcard-srd-badge">' + dndIcoHtml("shield", 13) + ' ' + escapeHtml(String(m.ac)) + '</span>');
     if (m.hp)      parts.push('<span class="pcard-srd-badge">' + dndIcoHtml("heart", 13) + ' ' + escapeHtml(String(m.hp)) + '</span>');
     if (m.attacks && m.attacks.length) parts.push('<span class="pcard-srd-badge">' + dndIcoHtml("sword", 13) + ' ' + m.attacks.length + '</span>');
@@ -682,14 +683,13 @@ function _openSrdMonsterPickerCore() {
       var crs = window.srdAllCRs();
       crs.forEach(function(cr) {
         var opt = document.createElement("option");
-        opt.value = cr; opt.textContent = "CR " + cr;
+        opt.value = cr; opt.textContent = "ПО " + cr;
         sel.appendChild(opt);
       });
     }
     sel.value = "";
   }
-  // Фильтр редакции (один раз на сессию). Включаем PHB'24 даже если пуст —
-  // фильтр покажет «Нет монстров» с подсказкой, что раздел в разработке.
+  // Фильтр редакции (один раз на сессию).
   var edSel = $("srd-monster-edition");
   if (edSel && edSel.options.length <= 2) {
     ["PHB'14", "PHB'24"].forEach(function(ed) {
@@ -700,7 +700,7 @@ function _openSrdMonsterPickerCore() {
     edSel.value = "";
   }
   // ED-2: при разделении редакций у персонажа 2014 — сразу PHB'14
-  // (раздела PHB'24 пока нет, поэтому у 2024 фильтр остаётся «Все редакции»).
+  // (в разделе PHB'24 пока одна запись, поэтому у 2024 фильтр остаётся «Все редакции»).
   var _edChar = typeof getCurrentChar === "function" ? getCurrentChar() : null;
   if (typeof isEditionSplit === "function" && isEditionSplit() && !(_edChar && _edChar.edition === "2024")) {
     _srdPickerState.edition = "PHB'14";
@@ -735,7 +735,7 @@ function renderSrdMonsterPicker() {
       '<div class="srd-mon-body">' +
         '<div class="srd-mon-name">' + escapeHtml(m.name) + ' <span class="srd-mon-en">моё</span></div>' +
         '<div class="srd-mon-meta">' +
-          (m.cr ? '<span class="srd-mon-badge">CR ' + escapeHtml(String(m.cr)) + '</span>' : '') +
+          (m.cr ? '<span class="srd-mon-badge">ПО ' + escapeHtml(String(m.cr)) + '</span>' : '') +
           (m.ac ? '<span class="srd-mon-badge">' + dndIcoHtml("shield", 13) + ' ' + escapeHtml(String(m.ac)) + '</span>' : '') +
           (m.hp ? '<span class="srd-mon-badge">' + dndIcoHtml("heart", 13) + ' ' + escapeHtml(String(m.hp)) + '</span>' : '') +
           (m.type ? '<span class="srd-mon-badge">' + escapeHtml(m.type) + '</span>' : '') +
@@ -768,8 +768,7 @@ function renderSrdMonsterPicker() {
   var countEl = $("srd-monster-count");
   if (countEl) countEl.textContent = "Найдено: " + (list.length + mine.length);
   if (list.length === 0 && !mine.length) {
-    if (ed === "PHB'24") box.innerHTML = emptyStateHtml("hourglass", "Раздел PHB'24 пока пуст", "Будет наполнен в\u00a0следующем релизе.", null, null, "party-empty");
-    else box.innerHTML = '<div class="party-empty">Нет монстров под\u00a0фильтр</div>';
+    box.innerHTML = '<div class="party-empty">Нет монстров под\u00a0фильтр</div>';
     return;
   }
   box.innerHTML = mineHtml + list.map(function(m) {
@@ -777,7 +776,7 @@ function renderSrdMonsterPicker() {
       '<div class="srd-mon-body">' +
         '<div class="srd-mon-name">' + escapeHtml(m.name) + ' <span class="srd-mon-en">' + escapeHtml(m.nameEn || "") + '</span></div>' +
         '<div class="srd-mon-meta">' +
-          '<span class="srd-mon-badge">CR ' + escapeHtml(m.cr) + '</span>' +
+          '<span class="srd-mon-badge">ПО ' + escapeHtml(m.cr) + '</span>' +
           '<span class="srd-mon-badge">' + dndIcoHtml("shield", 13) + ' ' + m.ac + '</span>' +
           '<span class="srd-mon-badge">' + dndIcoHtml("heart", 13) + ' ' + m.hp + '</span>' +
           '<span class="srd-mon-badge">' + escapeHtml(m.size) + '\u00a0·\u00a0' + escapeHtml(m.type) + '</span>' +
@@ -823,7 +822,7 @@ function addMonsterFromSRD(slug, event) {
   if (window.AppLog) AppLog.action("party", "из\u00a0SRD добавлен монстр: " + m.name, { slug: m.slug, cr: m.cr });
   saveParty();
   renderMonsters();
-  showToast(m.name + " добавлен(а) в\u00a0монстров", "success");
+  showToast("В\u00a0монстрах: " + m.name, "success");
 }
 
 // ─── FEAT-4: NPC ARCHETYPE PICKER ────────────────────────────
@@ -1039,7 +1038,7 @@ function renderBattleDifficulty() {
   var d = battleEncounterInput();
   if (!d.levels.length || !d.xps.length || d.noCr === d.xps.length) {
     el.innerHTML = '<div class="bd-sub">' + (d.noCr && d.levels.length
-      ? "У\u00a0отмеченных врагов не\u00a0указан CR — сложность не\u00a0посчитать"
+      ? "У\u00a0отмеченных врагов не\u00a0указан ПО — сложность не\u00a0посчитать"
       : "Отметьте героев и\u00a0врагов — здесь появится сложность встречи") + '</div>';
     return;
   }
@@ -1119,6 +1118,7 @@ function _participantCombatMeta(p) {
       else if (raw.srdSlug && typeof window.srdMonsterBySlug === "function") {
         var srd = window.srdMonsterBySlug(raw.srdSlug);
         if (srd && srd.stats) dexMod = getMod(srd.stats.dex);
+        if (srd) initBonus = srd.initBonus || 0;
       }
     }
   }
@@ -1163,9 +1163,10 @@ function _addSrdMonsterToBattle(m) {
     type: "monster",
     status: "healthy",
     dexMod: dexMod,
+    initBonus: m.initBonus || 0,
     hp: hpMax,
     hpMax: hpMax,
-    initiative: rollInitiativeValue(dexMod),
+    initiative: rollInitiativeValue(dexMod + (m.initBonus || 0)),
     srdSlug: m.slug,
     desc: (typeof window.srdMonsterToDesc === "function") ? window.srdMonsterToDesc(m) : ""
   };
@@ -1176,7 +1177,7 @@ function _addSrdMonsterToBattle(m) {
   if (window.AppLog) AppLog.action("battle", "в\u00a0бой добавлен монстр: " + name + " (иниц. " + part.initiative + ")");
   saveBattle();
   renderBattleTracker();
-  showToast(name + " добавлен(а) в\u00a0бой", "success");
+  showToast("В\u00a0бою: " + name, "success");
 }
 // DM-2: монстр из «Мои монстры» прямо в бой — стат-блок едет на участнике (p.sb).
 function _addCatalogMonsterToBattle(t) {
@@ -1200,18 +1201,36 @@ function _addCatalogMonsterToBattle(t) {
   if (window.AppLog) AppLog.action("battle", "в\u00a0бой добавлен монстр: " + name + " (иниц. " + part.initiative + ")");
   saveBattle();
   renderBattleTracker();
-  showToast(name + " добавлен(а) в\u00a0бой", "success");
+  showToast("В\u00a0бою: " + name, "success");
 }
+// PLAY8-2 (PT-910): имена встреч, которые в бестиарии записаны иначе
+var CRAFT_SRD_NAMES = { "Виверна": "Виверн", "Анхег": "Анкхег", "Воздушный элементаль": "Элементаль воздуха" };
+/** Существо встречи: запись бестиария, иначе зверь из beast-forms.js в том же виде; null — нет нигде. */
+function craftFindCreature(nm, ed) {
+  var want = ed === "24" ? "PHB'24" : "PHB'14", key = CRAFT_SRD_NAMES[nm] || nm;
+  var L = (window.MONSTERS_SRD || []).filter(function (m) { return m.name === key; });
+  if (L.length) return L.filter(function (x) { return x.edition === want; })[0] || L[0];
+  var b = (window.BEAST_FORMS || []).filter(function (x) { return x.name === key; })[0];
+  if (!b) return null;
+  return {
+    name: b.name, type: "Зверь", edition: "PHB'14", cr: b.cr, xp: CRAFT_XP_BY_CR[b.cr] || 0, size: b.size,
+    ac: b.ac, hp: b.hp, hpDice: b.hpDice, speed: wsSpeedText(b.speed), stats: b.stats,
+    skills: Object.keys(b.skills || {}).map(function (k) { return k + " +" + b.skills[k]; }).join(", "),
+    senses: b.senses, traits: b.traits,
+    actions: (b.attacks || []).map(function (a) {
+      return { name: a.name, desc: "+" + a.hit + " к\u00a0попаданию, урон " + a.dmg + " (" + a.dmgType + ")." + (a.desc ? " " + a.desc : "") };
+    })
+  };
+}
+var CRAFT_XP_BY_CR = { "0": 10, "1/8": 25, "1/4": 50, "1/2": 100, "1": 200, "2": 450, "3": 700, "4": 1100, "5": 1800, "6": 2300 };
 // АЛХ-10г: встреча на сборе трав → трекер боя. Боя нет — начинается новый: я и союзники
 // отряда + n существ. Существо из SRD — со стат-блоком, иначе — по имени, хиты задаёт мастер.
-function craftEncounterToBattle(nm, n, ed, note) {
-  var ready = (!window.MONSTERS_SRD && typeof window.ensureBestiary === "function")
-    ? window.ensureBestiary().catch(function () {}) : Promise.resolve();
-  return ready.then(function () {
-    var want = ed === "24" ? "PHB'24" : "PHB'14";
-    var L = (window.MONSTERS_SRD || []).filter(function (m) { return m.name === nm; });
-    var m = L.filter(function (x) { return x.edition === want; })[0] || L[0] || null;
-    var fresh = !BATTLE_DATA.active;
+// mode "new" — начать новый бой вместо идущего, иначе существа добавляются к нему.
+function craftEncounterToBattle(nm, n, ed, note, mode) {
+  function load(have, fn) { return !have && typeof fn === "function" ? fn().catch(function () {}) : null; }
+  return Promise.all([load(window.MONSTERS_SRD, window.ensureBestiary), load(window.BEAST_FORMS, window.ensureBeastForms)]).then(function () {
+    var m = craftFindCreature(nm, ed);
+    var fresh = mode === "new" || !BATTLE_DATA.active;
     if (fresh) {
       buildBattleSetupList();
       var ps = battleSetupList.filter(function (p) { return p.type === "self" || p.type === "ally"; }).map(_makeBattleParticipant), seen = {};
@@ -1220,13 +1239,13 @@ function craftEncounterToBattle(nm, n, ed, note) {
     }
     var currentP = fresh ? null : BATTLE_DATA.participants[BATTLE_DATA.currentTurn], i;
     for (i = 0; i < n; i++) {
-      var dexMod = m && m.stats ? getMod(m.stats.dex) : 0, hpMax = m ? parseInt(m.hp, 10) || 0 : 0;
+      var dexMod = m && m.stats ? getMod(m.stats.dex) : 0, hpMax = m ? parseInt(m.hp, 10) || 0 : 0, ib = m && m.initBonus || 0;
       var dup = BATTLE_DATA.participants.filter(function (p) { return (p.baseName || p.name) === nm; }).length;
       var part = {
         id: "monb_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1000),
         baseName: nm, name: dup > 0 ? nm + " " + (dup + 1) : nm,
         icon: getMonsterTypeIcon(m ? m.type : ""), color: "#c0392b", type: "monster", status: "healthy",
-        dexMod: dexMod, hp: hpMax, hpMax: hpMax, initiative: rollInitiativeValue(dexMod),
+        dexMod: dexMod, initBonus: ib, hp: hpMax, hpMax: hpMax, initiative: rollInitiativeValue(dexMod + ib),
         desc: m && typeof window.srdMonsterToDesc === "function" ? window.srdMonsterToDesc(m) : (note || "")
       };
       if (m) part.srdSlug = m.slug;

@@ -87,7 +87,7 @@ return out;
 function _restResLine(list) {
 var spent = list.filter(function(r) { return !r.full; }).map(function(r) { return escapeHtml(r.text); });
 var full = list.filter(function(r) { return r.full; }).map(function(r) { return escapeHtml(r.text); });
-return spent.join(", ") + (full.length ? (spent.length ? "; уже полные: " : "уже полные: ") + full.join(", ") : "");
+return spent.join(", ") + (full.length ? (spent.length ? "; уже полные — " : "уже полные — ") + full.join(", ") : "");
 }
 // PLAY5-8 (PT-463): сколько ячеек (с пактом) потрачено до отдыха
 function _restSlotsSpent(char) {
@@ -230,7 +230,7 @@ if (availableEl) availableEl.textContent = availableHitDice;
 // PLAY-1 (PT-039): среднее, не выше недостающих хитов
 var hdMissing = Math.max(0, rulesEffectiveHpMax(char) - (char.combat.hpCurrent || 0));
 // PLAY2-7 (PT-145): без выбранных костей «≈0 ХП» читалось как итог
-if (healEl) healEl.textContent = !_chosen.length ? (hdMissing ? "0 ХП — выберите кости" : "0 ХП — хиты уже полные") : "≈" + Math.min(totalHeal, hdMissing) + " ХП" + (totalHeal > hdMissing ? " (до\u00a0максимума, костей больше, чем нужно)" : "");
+if (healEl) healEl.textContent = !_chosen.length ? (hdMissing ? "0 ХП — выберите кости" : "0 ХП — хиты уже полные") : "≈" + Math.min(totalHeal, hdMissing) + " ХП" + (totalHeal > hdMissing ? (_chosen.length > 1 ? " (до\u00a0максимума, костей больше, чем нужно)" : " (до\u00a0максимума)") : "");
 }
 // АЛХ-9: долгий отдых старит травы Сумки алхимии; правила котла ленивые — догружаем и сохраняем отдельно
 function _restCraft(char) {
@@ -657,6 +657,13 @@ function _showLevelUpPreview(char, className, hitDie, isNewClass, classEntry) {
       featuresContainer.appendChild(div);
     });
   }
+  // PLAY8-4 (PT-900): кубы Скрытой атаки растут без отдельного умения в таблице
+  if (className === "Плут" && classLevel > 1 && rulesSneakDice(classLevel) !== rulesSneakDice(classLevel - 1)) {
+    var sneakDiv = document.createElement("div");
+    sneakDiv.className = "lu-feature-item list-row";
+    sneakDiv.innerHTML = "<div class=\"lu-feature-name\">Скрытая атака</div><div class=\"lu-feature-desc\">Урон растёт: " + rulesSneakDice(classLevel - 1) + " → " + rulesSneakDice(classLevel) + ".</div>";
+    featuresContainer.appendChild(sneakDiv);
+  }
   // Фичи подкласса
   var subName = isNewClass ? (_luMulticlassChoice ? _luMulticlassChoice.subclass : "") : (classEntry ? classEntry.subclass : char.subclass);
   if (subName && edData(char).SUBCLASS_FEATURES[subName] && edData(char).SUBCLASS_FEATURES[subName][classLevel]) {
@@ -873,7 +880,7 @@ function _luShowResult() {
       var o = ctx.oldRes && ctx.oldRes[k], n = nowRes[k], p = [];
       if (!o || !o.max) return;
       if (n.max > o.max) p.push(o.max + " → " + (n.max === 99 ? "без ограничений" : n.max));
-      if (n.die && o.die && n.die !== o.die) p.push("кость " + o.die + " → " + n.die);
+      if (n.die && o.die && n.die !== o.die) p.push((n.dieLbl || "кость ") + o.die + " → " + n.die);
       if (p.length) lines.push("" + dndIcoHtml("zap", 13) + " " + escapeHtml(n.name) + ": " + escapeHtml(p.join(", ")));
     });
     var wmLeft = (typeof weaponMasteryPending === "function") ? weaponMasteryPending(char) : 0;
@@ -1189,7 +1196,11 @@ function _luSpellGainParts(char, cn, clvl) {
     var lOld = (clvl < 2 || (half14 && clvl - 1 < 2)) ? 0 : _prepLimit(char, { cls: cn, level: clvl - 1, prep: prep });
     if (lNew > lOld) parts.push("подготовка: до " + lNew + " " + pluralRu(lNew, "заклинания", "заклинаний", "заклинаний") + " (+" + (lNew - lOld) + ")");
   }
-  if (cn === "Волшебник" && clvl > 1) parts.push("+2 заклинания в книгу");
+  if (cn === "Волшебник" && clvl > 1) {
+    parts.push("+2 заклинания в книгу");
+    var bk = rulesSpellbookSize(char, clvl), extra = bk.bonus - rulesSpellbookSize(char, clvl - 1).bonus;
+    if (extra > 0) parts.push("ещё +" + extra + " " + pluralRu(extra, "заклинание", "заклинания", "заклинаний") + " школы «" + bk.school + "» в книгу");
+  }
   return parts;
 }
 
@@ -1198,7 +1209,7 @@ function _luResMap(char) {
   var out = {};
   var defs = (typeof getCharResourceDefs === "function") ? getCharResourceDefs(char) : null;
   ((defs && defs.resources) || []).forEach(function(r) {
-    out[(r._cls || "") + "|" + (r.id || r.name)] = { name: r.name, max: getResourceMax(r, char), die: (typeof currentDieSize === "function") ? currentDieSize(r, r._clsLevel) : "" };
+    out[(r._cls || "") + "|" + (r.id || r.name)] = { name: r.name, max: getResourceMax(r, char), die: r.sneakAttack ? rulesSneakDice(r._clsLevel || char.level) : (typeof currentDieSize === "function") ? currentDieSize(r, r._clsLevel) : "", dieLbl: r.sneakAttack ? "урон " : "кость " };
   });
   var maDie = rulesMartialArtsDie(char, true);
   if (maDie) out["Монах|martial_arts"] = { name: "Боевые искусства", max: 1, die: maDie.replace(/^1/, "") };
@@ -1530,6 +1541,7 @@ if (!char) return;
 if (typeof renderWildShape === "function") renderWildShape();
 updateStatusBar();
 syncSelfBattleStatus();
+if (currentRestType) selectRestType(currentRestType);
 }
 
 // ============================================

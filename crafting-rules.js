@@ -286,6 +286,33 @@ function craftBrewNew(lv, eq) {
   return { lv: lv, blk: lv.blk, eq: eq || {}, p: CRAFT_G.OI, tr: [CRAFT_G.OI], steps: [], herbs: {}, lastV: -1, stirOk: false, acts: 0,
     used: { still: false, settle: false }, hl: [], hf: 0, dmg: 0, poisoned: false, broken: false, hlast: -1, done: false, spoiled: '' };
 }
+// PLAY8-3 (PT-908): начатая варка → простой объект для char.craft.brew
+function craftBrewSave(B) {
+  var rm = [], c;
+  for (c = 0; c < CRAFT_G.NC; c++) if (B.lv.blk[c] && !B.blk[c]) rm.push(c);
+  return { p: B.p, tr: B.tr.slice(), steps: B.steps.slice(), herbs: Object.keys(B.herbs).map(Number), lastV: B.lastV, stirOk: B.stirOk, acts: B.acts,
+    still: B.used.still, settle: B.used.settle, rm: rm, hl: JSON.parse(JSON.stringify(B.hl)), hf: B.hf, dmg: B.dmg, poisoned: B.poisoned, broken: B.broken, hlast: B.hlast, spoiled: B.spoiled };
+}
+// обратно на карту lv; null — запись негодная. Данные могут прийти из файла, поэтому всё проверяется
+function craftBrewLoad(lv, eq, s) {
+  var NC = CRAFT_G.NC, B = craftBrewNew(lv, eq);
+  var cell = function (c) { return typeof c === 'number' && c >= 0 && c < NC && c % 1 === 0; }, num = function (v) { return Math.max(0, Math.round(+v) || 0); }, arr = function (a) { return Array.isArray(a) ? a.map(num) : []; };
+  if (!s || typeof s !== 'object' || !Array.isArray(s.steps) || !s.steps.length || !Array.isArray(s.tr) || !cell(s.p) || !s.tr.every(cell)) return null;
+  if (Array.isArray(s.rm) && s.rm.length) { B.blk = lv.blk.slice(); s.rm.forEach(function (c) { if (cell(c)) B.blk[c] = 0; }); }
+  if (B.blk[s.p]) return null;
+  B.p = s.p; B.tr = s.tr.slice(); B.steps = s.steps.map(String);
+  arr(s.herbs).forEach(function (h) { B.herbs[h] = true; });
+  B.lastV = s.lastV >= 0 && s.lastV < 6 ? num(s.lastV) : -1; B.stirOk = !!s.stirOk && B.lastV >= 0; B.acts = num(s.acts);
+  B.used = { still: !!s.still, settle: !!s.settle };
+  B.hl = (Array.isArray(s.hl) ? s.hl : []).filter(function (e) { return e && CRAFT_HZN[e.t]; }).map(function (e) {
+    e.name = CRAFT_HZN[e.t]; e.ring = num(e.ring); e.rolls = arr(e.rolls); e.bonus = Math.round(+e.bonus) || 0; e.total = Math.round(+e.total) || 0; e.dc = num(e.dc); e.dmg = num(e.dmg);
+    if (e.dice) e.dice = arr(e.dice);
+    return e;
+  });
+  B.hf = num(s.hf); B.dmg = num(s.dmg); B.poisoned = !!s.poisoned; B.broken = !!s.broken; B.hlast = cell(s.hlast) ? s.hlast : -1;
+  if (s.spoiled === 'mud' || s.spoiled === 'save') { B.spoiled = s.spoiled; B.done = true; }
+  return B;
+}
 function craftBrewMove(B, cells) { for (var i = 1; i < cells.length; i++) B.tr.push(cells[i]); B.p = cells[cells.length - 1]; }
 // бросить ингредиент (g — ход с учётом свежести, см. craftStackEff); o = {mortar, sieve, heat}
 function craftBrewAdd(B, g, o) {

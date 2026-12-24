@@ -639,13 +639,13 @@ document.addEventListener("keydown", function (e) {
   if (back) { e.preventDefault(); back.click(); }
 });
 
-// РЕВ-4: Esc закрывает верхнюю модалку — окно подтверждения и «Добавить предмет»
+// РЕВ-4: Esc закрывает верхнюю модалку — окно подтверждения, «Добавить предмет» и шторку коротких меню
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape" || e.defaultPrevented || typeof topLayer !== "function") return;
   var t = topLayer();
   if (!t) return;
   var btn = t.id === "confirm-modal" ? $("confirm-modal-cancel")
-          : t.id === "item-modal" ? t.querySelector(".modal-close") : null;
+          : t.id === "item-modal" || t.id === "mob-sheet" ? t.querySelector(".modal-close") : null;
   if (btn) { e.preventDefault(); btn.click(); }
 });
 
@@ -1745,7 +1745,7 @@ loadEffects();
 updateClassFeatures();
 renderClassResources();
 var armorId = char.combat.armorId || "none";
-if (armorId !== "custom") { setTimeout(onArmorChange, 0); }
+if (armorId !== "custom") { setTimeout(function() { onArmorChange("load"); }, 0); }
 calculateAC();
 // Show race bonuses + расовые доп. выборы
 setTimeout(function() {
