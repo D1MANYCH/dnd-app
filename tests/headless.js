@@ -12526,6 +12526,89 @@
         }).then(function(v){ back(); return v; }, function(e){ back(); throw e; });
       });
 
+      // ── ВХОД: продление ключа через сервер входа, проверка Диска по таймеру ──
+      // reply(url, opts) → { status, body }; calls — журнал запросов
+      function withAuth(auth, reply, body) {
+        var keep = { srv: SYNC_SERVER, fetch: window.fetch, auth: localStorage.getItem(SYNC_AUTH_KEY), down: _syncServerDown, seen: _syncSeen, vis: document.visibilityState };
+        var calls = [];
+        SYNC_SERVER = "https://auth.test";
+        localStorage.setItem(SYNC_AUTH_KEY, JSON.stringify(auth));
+        window.fetch = function(url, o) {
+          calls.push(url.replace(/^https:\/\/[^\/]+/, "") + "|" + ((o && o.headers && o.headers.Authorization) || ""));
+          var r = reply(url, o, calls);
+          return r ? Promise.resolve({ ok: r.status < 300, status: r.status, json: function(){ return Promise.resolve(r.body); } }) : Promise.reject(new Error("сеть"));
+        };
+        function restore() {
+          SYNC_SERVER = keep.srv; window.fetch = keep.fetch; _syncServerDown = keep.down; _syncSeen = keep.seen; document.visibilityState = keep.vis;
+          if (keep.auth == null) localStorage.removeItem(SYNC_AUTH_KEY); else localStorage.setItem(SYNC_AUTH_KEY, keep.auth);
+        }
+        return Promise.resolve().then(function(){ return body(calls); }).then(function(v){ restore(); return v; }, function(e){ restore(); throw e; });
+      }
+      var OLD = { token: "t1", exp: 1, email: "a@b", session: "s1" };
+      function renewed() { return { status: 200, body: { access_token: "t2", expires_in: 3600 } }; }
+
+      ta("[ВХОД] истёкший ключ продлевается одним запросом на два обращения, почта и сессия целы", function(){
+        return withAuth(OLD, function(u){ return /refresh$/.test(u) ? renewed() : { status: 200, body: {} }; }, function(calls){
+          return Promise.all([_driveFetch("https://g.test/a"), _driveFetch("https://g.test/b")]).then(function(){
+            var a = _syncGetAuth();
+            var ok = calls.join() === "/refresh|,/a|Bearer t2,/b|Bearer t2" && a.token === "t2" && a.session === "s1" && a.email === "a@b" && _syncTokenValid(a);
+            return ok ? true : calls.join() + " " + JSON.stringify(a);
+          });
+        });
+      });
+      ta("[ВХОД] 401 от Диска при живом сроке — продление и один повтор", function(){
+        return withAuth(Object.assign({}, OLD, { exp: Date.now() + 1e6 }), function(u, o){
+          return /refresh$/.test(u) ? renewed() : { status: o.headers.Authorization === "Bearer t2" ? 200 : 401, body: {} };
+        }, function(calls){
+          return _driveFetch("https://g.test/a").then(function(){ return calls.join() === "/a|Bearer t1,/refresh|,/a|Bearer t2" ? true : calls.join(); });
+        });
+      });
+      ta("[ВХОД] 401 дважды — выход без бесконечного повтора", function(){
+        return withAuth(OLD, function(u){ return /refresh$/.test(u) ? renewed() : { status: 401, body: {} }; }, function(calls){
+          return _driveFetch("https://g.test/a").then(function(){ return "прошло"; }, function(e){
+            return e.auth && _syncGetAuth() === null && calls.length <= 4 ? true : JSON.stringify(e) + calls.join();
+          });
+        });
+      });
+      ta("[ВХОД] доступ отозван — вход сброшен; сбой сервера или сети — вход цел", function(){
+        var res = null;
+        return withAuth(OLD, function(){ return res; }, function(){
+          function go() { return _driveFetch("https://g.test/a").then(function(){ return "ok"; }, function(e){ return (e.auth ? "auth" : e.server ? "server" : "?") + (_syncGetAuth() ? "+" : "-"); }); }
+          var out = [];
+          return go().then(function(v){ out.push(v); res = { status: 502, body: {} }; return go(); })
+            .then(function(v){ out.push(v); res = { status: 401, body: {} }; return go(); })
+            .then(function(v){ out.push(v); return out.join() === "server+,server+,auth-" ? true : out.join(); });
+        });
+      });
+      ta("[ВХОД] вышли, пока шло продление — вход не воскресает", function(){
+        return withAuth(OLD, function(){ _syncSetAuth(null); return renewed(); }, function(){
+          return _syncEnsureAuth().then(function(){ return "прошло"; }, function(e){ return e.auth && _syncGetAuth() === null ? true : JSON.stringify(e); });
+        });
+      });
+      ta("[ВХОД] без сервера сессия не используется: истёкший ключ — войти снова, без запросов", function(){
+        return withAuth(OLD, function(){ return renewed(); }, function(calls){
+          SYNC_SERVER = "";
+          return _syncEnsureAuth().then(function(){ return "прошло"; }, function(e){ return e.auth && !calls.length ? true : "запросы " + calls.join(); });
+        });
+      });
+      ta("[ВХОД] таймер: та же версия файла — тихо, новая — синхронизация, скрытая вкладка — без запросов", function(){
+        var ver = "5", n = 0, keepNow = window.syncNow;
+        window.syncNow = function(){ n++; };
+        return withAuth(Object.assign({}, OLD, { exp: Date.now() + 1e6 }), function(){ return { status: 200, body: { files: [{ id: "f", version: ver }] } }; }, function(calls){
+          _syncSeen = "f:5";
+          document.visibilityState = "visible";
+          var out = [];
+          return _syncPoll().then(function(v){ out.push(v, n); ver = "6"; return _syncPoll(); })
+            .then(function(v){ out.push(v, n, calls.length); document.visibilityState = "hidden"; return _syncPoll(); })
+            .then(function(v){ out.push(v, calls.length); return out.join() === "false,0,true,1,2,false,2" ? true : out.join(); });
+        }).then(function(v){ window.syncNow = keepNow; return v; }, function(e){ window.syncNow = keepNow; throw e; });
+      });
+      ta("[ВХОД] адрес сервера входа разрешён в CSP", function(){
+        if (!SYNC_SERVER || !window.__indexHtmlSource) return true;
+        var m = window.__indexHtmlSource.match(/connect-src([^;]*)/);
+        return m && m[1].split(" ").indexOf(SYNC_SERVER) >= 0 ? true : "нет в connect-src: " + SYNC_SERVER;
+      });
+
       ta("[АУД4-2 S9] одноимённые персонажи — _syncRun завершается с вопросом, а не висит", function(){
         return withDrive([{ id: "f1", version: "1", doc: doc([C(9,"А")]) }], false, function(log){
           characters = [C(1,"А")];
@@ -14085,6 +14168,108 @@
     c.edition = "2024";
     return _thirdCasterSchools(c) === null || "2024: школ нет";
   });
+
+  // ────────── БЛОК ИМП: импорт из Long Story Short и Foundry ──────────
+  (function(){
+    function lss(over, ed, spells) {
+      var d = { isDefault: true, jsonType: "character", name: { value: "Тест <b>Импорт</b>" },
+        info: { charClass: { value: "Жрец" }, charSubclass: { value: "Домен жизни" }, level: { value: 3 }, background: { value: "Прислужник" }, race: { value: "Человек" }, alignment: { value: "Законно-добрый" }, experience: { value: 900 } },
+        stats: { str: { score: 14 }, dex: { score: 10 }, con: { score: 14 }, int: { score: 10 }, wis: { score: 16 }, cha: { score: 12 } },
+        saves: { wis: { isProf: true }, cha: { isProf: true } }, skills: { medicine: { isProf: 1 }, religion: { isProf: 2 } },
+        vitality: { "hp-max": { value: 24 }, "hp-current": { value: 20 }, "hp-dice-current": { value: 2 }, ac: { value: 16 }, shield: { value: true, mod: "2" }, speed: { value: "30" } },
+        coins: { gp: { value: 15 }, sp: { value: 8 } }, spells: { "slots-1": { value: 4, filled: 1 } }, spellsInfo: { base: { code: "wis" } },
+        weaponsList: [{ name: { value: "Булава" }, dmg: { value: "1к6 дробящий" }, ability: "str", isProf: true }],
+        text: { equipment: { value: { data: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Кольчуга, 2 факела, Рюкзак" }] }, { type: "paragraph", content: [{ type: "text", text: "Амулет бабушки" }] }] } } },
+          "spells-level-1": { value: { data: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Лечение ран [Cure Wounds]" }] }, { type: "paragraph", content: [{ type: "text", text: "Выдуманные чары" }] }] } } } } };
+      Object.keys(over || {}).forEach(function(k) { d[k] = over[k]; });
+      return { jsonType: "character", version: "2", edition: ed || "2014", spells: spells || {}, data: JSON.stringify(d) };
+    }
+    function fvtt(cls, over) {
+      var f = { name: "Фаундри", type: "character", _stats: { systemId: "dnd5e" }, system: {
+        abilities: { str: { value: 16, proficient: 1 }, dex: { value: 14 }, con: { value: 14, proficient: 1 }, int: { value: 10 }, wis: { value: 12 }, cha: { value: 8 } },
+        skills: { ath: { value: 1 }, prc: { value: 2 }, ste: { value: 0.5 } }, attributes: { hp: { value: 9, max: null }, movement: { walk: 30 }, ac: { calc: "default" } },
+        details: { alignment: "Chaotic Good", trait: "<p>Смелый</p>" }, traits: { languages: { value: ["common", "dwarvish"] }, weaponProf: { value: ["sim", "mar"] }, armorProf: { value: ["lgt", "shl"] } }, currency: { gp: 7 }, spells: {} },
+        items: cls.concat([{ type: "race", name: "Mountain Dwarf", system: {} }, { type: "background", name: "Soldier", system: {} },
+          { type: "equipment", name: "Chain Mail", system: { type: { value: "heavy", baseItem: "chainmail" }, armor: { value: 16 }, equipped: true, quantity: 1 } },
+          { type: "equipment", name: "Shield", system: { type: { value: "shield", baseItem: "shield" }, armor: { value: 2 }, equipped: true, quantity: 1 } },
+          { type: "weapon", name: "Longsword", system: { type: { value: "martialM", baseItem: "longsword" }, damage: { parts: [["1d8 + @mod", "slashing"]] }, equipped: true, quantity: 1, proficient: 1 } },
+          { type: "spell", name: "Tiny Hut", system: { level: 3, preparation: { mode: "prepared", prepared: true } } }]) };
+      return Object.assign(f, over || {});
+    }
+    var fighter = [{ _id: "c1", type: "class", name: "Fighter", system: { identifier: "fighter", levels: 3, hitDice: "d10", hitDiceUsed: 1, advancement: [{ type: "HitPoints", value: { "1": "max", "2": 10, "3": "avg" } }] } },
+      { type: "subclass", name: "Champion", system: { identifier: "champion", classIdentifier: "fighter" } }];
+    function has(list, s) { return list.some(function(x) { return x.indexOf(s) >= 0; }); }
+
+    t("[ИМП] формат файла: LSS, Foundry, чужая система, наш экспорт", function(){
+      var pf = fvtt(fighter, { _stats: {}, flags: { exportSource: { system: "pf1" } } }), npc = fvtt(fighter, { type: "npc" });
+      return eq([lss(), fvtt(fighter), pf, npc, { characters: [{}] }, [{}], JSON.parse(JSON.stringify(DEFAULT_CHARACTER)), null].map(_foreignKind), ["lss", "foundry", "other", "other", "", "", "", ""]);
+    });
+    t("[ИМП-1] LSS: класс, хиты, КД, ячейки, деньги, навыки", function(){
+      var c = importForeignChar(lss(), "lss").char;
+      return eq([c.name.indexOf("<"), c.classes[0].class, c.classes[0].subclass, c.level, c.race, c.background, c.alignment, c.exp], [-1, "Жрец", "Домен жизни", 3, "Человек", "Прислужник", "Законно-доброе", 900]) &&
+        eq([c.combat.hpMax, c.combat.hpCurrent, c.combat.hpDiceSpent, c.combat.armorId, c.combat.hasShield, rulesAC(c).ac], [24, 20, 1, "chain_mail", true, 18]) &&
+        eq([c.spells.slotsUsed[1], c.coins.gp, c.coins.sp, c.stats.wis, c.saves.wis, c.skills[9], c.expertiseSkills], [1, 15, 8, 16, true, true, [14]]) && _isValidImportedChar(migrateCharacter(c));
+    });
+    t("[ИМП-1] LSS: вещи по каталогу, чужое — как есть, ненайденное заклинание — в проверку и записи", function(){
+      var r = importForeignChar(lss(), "lss"), c = r.char, all = Object.keys(c.inventory).reduce(function(a, k) { return a.concat(c.inventory[k]); }, []);
+      var it = function(n) { return all.filter(function(x) { return x.name.toLowerCase().indexOf(n) === 0; })[0]; };
+      if (!it("амулет бабушки") || !it("рюкзак") || !it("факел") || it("факел").qty !== 2) return "вещи: " + all.map(function(x) { return x.name + "×" + x.qty; }).join(", ");
+      if (!eq(c.spells.mySpells.map(function(s) { return s.name; }), ["Лечение ран"])) return "заклинания";
+      var n = c.notesV2.entries[0];
+      return has(r.check, "Выдуманные чары") && n.pinned && n.body.indexOf("Выдуманные чары") > 0;
+    });
+    t("[ИМП-1] LSS: мультикласс одной строкой, подкласс в скобках", function(){
+      var c = importForeignChar(lss({ info: { charClass: { value: "Воин 6 / Плут 1 (Мастер боевых искусств)" }, level: { value: 7 }, race: { value: "Человек" } } }, "2024"), "lss").char;
+      return c.edition === "2024" && eq(c.classes.map(function(x) { return [x.class, x.level, x.subclass]; }), [["Воин", 6, "Мастер боевых искусств"], ["Плут", 1, ""]]);
+    });
+    t("[ИМП-1] LSS: КД, которого не выходит из доспеха, — свой; пустой и битый файл", function(){
+      var v = { "hp-max": { value: 24 }, ac: { value: 21 } }, r = importForeignChar(lss({ vitality: v }), "lss");
+      if (r.char.combat.armorId !== "custom" || rulesAC(r.char).ac !== 21 || !has(r.check, "КД 21")) return "КД " + rulesAC(r.char).ac;
+      if (!importForeignChar({ jsonType: "character", data: JSON.stringify({ info: {}, stats: {} }) }, "lss").char.name) return "пустой";
+      try { importForeignChar({ jsonType: "character", data: "{}" }, "lss"); return "битый принят"; } catch (e) { return true; }
+    });
+    t("[ИМП-1] LSS: число с единицей — не количество; скорость «40 фт»; злое мировоззрение", function(){
+      var it = impSplitItems("50 футов верёвки, 10-футовый шест, 2 факела").items.map(function(x) { return x.name + "×" + x.qty; });
+      var c = importForeignChar(lss({ vitality: { "hp-max": { value: 24 }, speed: { value: "40 фт" } } }), "lss").char;
+      return eq(it, ["50 футов верёвки×1", "10-футовый шест×1", "факела×2"]) && c.speed === "40 фт" &&
+        eq(["Законно-злый", "Нейтрально-злой", "Нейтральный"].map(impAlignment), ["Законно-злое", "Нейтрально-злое", "Истинно-нейтральное"]);
+    });
+    t("[ИМП-1] прибавки расы не применяются второй раз", function(){
+      var c = importForeignChar(lss(), "lss").char;
+      return c.stats.str === 14 && c.appliedRace === "Человек" && eq(c.appliedRaceBonus, RACE_DATA["Человек"].stats);
+    });
+    t("[ИМП-2] Foundry: английские названия, хиты по уровням, доспех и щит", function(){
+      var c = importForeignChar(fvtt(fighter), "foundry").char;
+      return eq([c.classes[0].class, c.classes[0].subclass, c.level, c.race, c.background, c.alignment], ["Воин", "Чемпион", 3, "Горный дварф", "Солдат", "Хаотично-доброе"]) &&
+        eq([c.combat.hpMax, c.combat.hpCurrent, c.combat.hpDiceSpent, rulesAC(c).ac], [32, 9, 1, 18]) && c.weapons[0].name === "Длинный меч" && c.weapons[0].damage === "1к8" &&
+        eq([c.skills[2], c.skills[15], c.expertiseSkills], [true, false, [3]]) && c.spells.mySpells.length === 1 && c.notesV2.sections.personality === "Смелый";
+    });
+    t("[ИМП-2] Foundry: старая структура data, скорость монаха без двойной прибавки", function(){
+      var f = fvtt([{ type: "class", name: "Monk", data: { levels: 5, hitDice: "d8", subclass: "Way of the Open Hand" } }]);
+      f.data = f.system; delete f.system; delete f._stats;
+      f.items = f.items.slice(0, 1); f.data.details.race = "Half-Elf"; f.data.attributes.movement.walk = 40;
+      if (_foreignKind(f) !== "foundry") return "формат";
+      var c = importForeignChar(f, "foundry").char;
+      return eq([c.classes[0].class, c.classes[0].subclass, c.race, c.combat.speed, rulesEffectiveSpeed(c, 30).speed], ["Монах", "Путь открытой ладони", "Полуэльф", "30 фт", 40]);
+    });
+    t("[ИМП-2] Foundry: неизвестные раса и класс — в проверку, редакция 2024 по книге класса", function(){
+      var r = importForeignChar(fvtt([{ type: "class", name: "Blood Hunter", system: { identifier: "blood-hunter", levels: 2 } }, { type: "class", name: "Paladin", system: { identifier: "paladin", levels: 1, hd: { denomination: "d10", spent: 0 }, source: { rules: "2024" } } }]), "foundry");
+      return r.char.edition === "2024" && r.char.classes.length === 1 && has(r.check, "Blood Hunter");
+    });
+    t("[ИМП] таблицы ведут на существующие названия", function(){
+      var bad = [], ids = {};
+      SPELLS_BASE.forEach(function(s) { ids[s.id] = 1; });
+      IMPORT_SPELLS.forEach(function(l) { var p = l.split("|"); [p[1], p[2]].forEach(function(i) { if (i && !ids[i]) bad.push(l); }); });
+      function col(rows, n14, n24) { rows.forEach(function(r) { var p = r.split("|"); if (p[1] && n14.indexOf(p[1]) < 0) bad.push("2014 " + p[1]); if (p[2] && n24.indexOf(p[2]) < 0) bad.push("2024 " + p[2]); }); }
+      var A = edData({ edition: "2014" }), B = edData({ edition: "2024" }), subs = function(e) { return Object.keys(e.SUBCLASSES).reduce(function(a, k) { return a.concat(e.SUBCLASSES[k]); }, []); };
+      col(IMPORT_RACES, Object.keys(A.RACE_DATA), Object.keys(B.RACE_DATA)); col(IMPORT_BACKGROUNDS, Object.keys(A.BACKGROUND_SKILLS), Object.keys(B.BACKGROUND_SKILLS)); col(IMPORT_SUBCLASSES, subs(A), subs(B));
+      function vals(o, names) { Object.keys(o).forEach(function(k) { if (names.indexOf(o[k]) < 0) bad.push(o[k]); }); }
+      function cat(o) { return Object.keys(o).reduce(function(a, k) { return a.concat(o[k].map(function(x) { return x.name; })); }, []); }
+      vals(IMPORT_WEAPONS, WEAPON_PRESETS.map(function(w) { return w.name; })); vals(IMPORT_ARMOR, ARMOR_PRESETS.map(function(a) { return a.id; }));
+      vals(IMPORT_GEAR, GEAR_CATALOG.map(function(g) { return g.name; })); vals(IMPORT_LANGS, cat(LANGUAGE_CATALOG)); vals(IMPORT_TOOLS, cat(TOOL_CATALOG));
+      return bad.length ? bad.join("; ").slice(0, 900) : true;
+    });
+  })();
 
   // ────────── РЕЗУЛЬТАТЫ ──────────
   window.__testResults = {pass, fail, total: pass+fail, results};

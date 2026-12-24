@@ -2,7 +2,7 @@
 // sw.js — Service Worker для офлайн-работы D&D Sheet
 // ============================================================
 
-const CACHE_NAME = 'dnd-sheet-v683';
+const CACHE_NAME = 'dnd-sheet-v684';
 
 const FILES_TO_CACHE = [
   './',
@@ -110,6 +110,8 @@ const FILES_TO_CACHE = [
   './app-inventory.js',
   './magic-items.js',
   './gear-catalog.js',
+  './import-data.js',
+  './app-import.js',
   './crafting-data.js',
   './crafting-rules.js',
   './app-craft.js',
@@ -198,14 +200,14 @@ const FILES_TO_CACHE = [
 
 // Хэши файлов прекеша — пишет tools/file-hashes.js (через /bump), руками не править.
 const FILE_HASHES = {
-  './': 'e2591887c2210c9209d1',
-  './index.html': 'e2591887c2210c9209d1',
+  './': '3e954d7520f7738cb82d',
+  './index.html': '3e954d7520f7738cb82d',
   './style.css': '81d35cd6f54d51ed2aa7',
   './app-log.js': '54f5eed79eb54ac7de54',
   './icons.js': 'ffbdf931461e2a4067cd',
   './bg-space.js': '8f5ddcbae1e763435ff8',
   './dice-arena-bg.js': '8c311fce0b0af8d5ef13',
-  './version.js': '731bd002e54336cab90d',
+  './version.js': 'e2822d5834e3d3a61e25',
   './data.js': 'acaa4ad0a1324a6d42c8',
   './data-2024.js': 'e7b72901b2ce07520563',
   './build-notes-data.js': '524f84e9a42ceec92646',
@@ -217,9 +219,9 @@ const FILE_HASHES = {
   './app-migrate.js': 'ba514a66dd269995a43a',
   './app-builds.js': '2eb37b2eb73c847aa160',
   './app-core.js': '06e2006da6e7e06de2e7',
-  './app-io.js': '9992d72bb0f05df42f13',
+  './app-io.js': '0dc6b9a5eb8b3f39a80a',
   './app-backup.js': '51e74a0bafbef1e7e265',
-  './app-sync.js': '86569d3326d36c4f2061',
+  './app-sync.js': '405130cecb2576d45dd0',
   './app-combat.js': '38d2f20cd560809579c6',
   './app-conditions.js': '2585ab759ce6afbed51a',
   './app-cast-effects.js': '1431df4b5df9a39f9f04',
@@ -303,6 +305,8 @@ const FILE_HASHES = {
   './app-inventory.js': 'bbccf3852cb4aaae00b3',
   './magic-items.js': 'e300e84c82746e4356dd',
   './gear-catalog.js': 'bbfe37396d69eb804c6a',
+  './import-data.js': 'd34dc97abe21cb7b2260',
+  './app-import.js': '82097f3df60f0d3a6436',
   './crafting-data.js': '8c60121547ca6e344da6',
   './crafting-rules.js': '259f784cb50e8fc0b564',
   './app-craft.js': 'f2f1fafa0574240e4446',

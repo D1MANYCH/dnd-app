@@ -19,6 +19,7 @@ dnd-app/
 ├── spell-effects.js        — механика кнопки «Использовать»: 164 ключа SPELL_EFFECTS (CAST)
 ├── magic-items.js          — магические предметы — ленивый
 ├── gear-catalog.js         — каталог снаряжения — ленивый
+├── import-data.js          — соответствия названий LSS/Foundry (англ. и id) → наши — ленивый (ИМП-1/2)
 ├── glossary-data.js        — глоссарий терминов для тултипов (UX-4)
 ├── character-builds.js     — 36 готовых билдов PHB (3 на класс): стат-блоки, гайды 1–20 (~1880 строк)
 ├── build-notes-data.js     — автозаметки билдов (~1620 строк) — ленивая, грузится при применении билда (PERF-2)
@@ -34,6 +35,7 @@ dnd-app/
 ├── app-migrate.js          — миграции сохранений (migrateCharacter) — отпочковалась от app-core (SETUP-6)
 ├── app-builds.js           — билды: пикер, applyBuild, гайды 1–20, глоссарий-тултипы (SETUP-6)
 ├── app-io.js               — экспорт/импорт персонажей и конвертов (SETUP-6)
+├── app-import.js           — импорт из Long Story Short и Foundry dnd5e: impReadLss / impReadFoundry → impBuildChar — ленивый, ensureImport() (ИМП-1/2)
 ├── app-backup.js           — авто-бэкапы в IndexedDB: снапшот экспорт-конверта раз в день/перед импортом, ротация 7 шт. (DATA-2)
 ├── app-log.js              — лог сессии: кольцевой буфер + корреляционные ID, панель Ctrl+Shift+L, persist в localStorage (FEAT-LOG)
 ├── app-combat.js           — боевая система: характеристики, спасброски, навыки, КД

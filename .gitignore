@@ -3,6 +3,7 @@
 .idea/
 *.log
 node_modules/
+.wrangler/
 .DS_Store
 Thumbs.db
 .claude/*

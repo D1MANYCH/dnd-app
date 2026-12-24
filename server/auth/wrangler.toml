@@ -1,0 +1,13 @@
+name = "dnd-auth"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+GOOGLE_CLIENT_ID = "756417920081-9s625rqlg5kv9o2rue4q9sp2831koaiu.apps.googleusercontent.com"
+ALLOWED_REDIRECTS = "https://d1manych.github.io/dnd-app/ http://localhost:3017/"
+
+# Секреты сюда не писать: npx wrangler secret put GOOGLE_CLIENT_SECRET / SESSION_KEY

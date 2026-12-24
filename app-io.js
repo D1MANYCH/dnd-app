@@ -534,6 +534,8 @@ try {
   return;
 }
 if (imported && imported.format === PACK_FORMAT) { input.value = ""; _importPackParsed(imported); return; }
+var foreign = _foreignKind(imported);
+if (foreign) { input.value = ""; _importForeign(imported, foreign); return; }
 var importedChars = _extractCharsFromImport(imported);
 if (!importedChars) {
   showToast("Неверный формат: ожидался массив или\u00a0{ characters: [...] }", "error");
@@ -608,6 +610,36 @@ try {
   return;
 }
 if (parsed && parsed.format === PACK_FORMAT) { _importPackParsed(parsed); return; }
+var foreign = _foreignKind(parsed);
+if (foreign) { _importForeign(parsed, foreign); return; }
+_importOneCharParsed(parsed);
+}
+// ИМП-1, ИМП-2: чужие форматы — "lss" (Long Story Short), "foundry" (dnd5e), "other" (узнан, но не подходит)
+function _foreignKind(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p) || Array.isArray(p.characters)) return "";
+  if (p.jsonType === "character" && (p.data || p.info)) return "lss";
+  var s = p.system || p.data;
+  if (typeof p.type !== "string" || !s || typeof s !== "object" || !Array.isArray(p.items)) return "";
+  var st = p._stats || {}, fl = (p.flags && p.flags.exportSource) || {};
+  var sys = st.systemId || fl.system || "";
+  return p.type === "character" && (!sys || sys === "dnd5e") && s.abilities && s.abilities.str ? "foundry" : "other";
+}
+function _importForeign(parsed, kind) {
+  if (kind === "other") { showToast("Это файл Foundry, но\u00a0не\u00a0персонаж игрока D&D\u00a05e", "error"); return; }
+  showToast("Читаю файл…", "info");
+  window.ensureImport().then(function() {
+    return impRead(parsed, kind).edition === "2024" ? window.ensureEdition2024() : null;
+  }).then(function() {
+    var res = importForeignChar(parsed, kind), more = res.check.length - 3;
+    var text = res.moved.join(" · ") + "\n\nПроверьте вручную:\n" + res.check.slice(0, 3).map(function(s) { return "— " + (s.length > 80 ? s.slice(0, 79) + "…" : s); }).join("\n") +
+      (more > 0 ? "\n…и\u00a0ещё " + more : "") + "\n\nВесь список будет в\u00a0«Записях». Текущие персонажи не\u00a0изменятся.";
+    _importOneCharParsed({ characters: [res.char] }, { title: "«" + res.char.name + "» из\u00a0" + res.from, text: text });
+  }).catch(function(e) {
+    window.__catchLog && window.__catchLog("import:foreign", e);
+    showToast("Файл не\u00a0прочитан: формат отличается или\u00a0данные не\u00a0загрузились", "error");
+  });
+}
+function _importOneCharParsed(parsed, ask) {
 var importedChars = _extractCharsFromImport(parsed);
 if (!importedChars) {
   showToast("Неверный формат: ожидался массив или\u00a0{ characters: [...] }", "error");
@@ -630,7 +662,7 @@ var msg = valid.length === 1
   ? "Добавить персонажа «" + (valid[0].name || "без\u00a0имени") + "» в\u00a0список? Текущие не\u00a0будут затронуты."
   : "Добавить " + valid.length + " персонаж(а/ей) в\u00a0список? Текущие не\u00a0будут затронуты.";
 if (skipped > 0) msg += " Пропущено повреждённых: " + skipped + ".";
-showConfirmModal("Импорт персонажа", msg, function() {
+showConfirmModal(ask ? ask.title : "Импорт персонажа", ask ? ask.text : msg, function() {
   var nextId = Date.now();
   var idMap = {};
   var addedChars = [];

@@ -11,56 +11,58 @@
 
 | Раздел / файл | Строки в map.md |
 |---|---|
-| style.css — секции | 66–179 |
-| index.html — блоки верхнего уровня (`#id:строки`) | 180–218 |
-| Функции по файлам (`имя:строка`) | 219–328 |
-|   rules.js | 221–223 |
-|   app-asi.js | 224–226 |
-|   app-backup.js | 227–229 |
-|   app-builds.js | 230–232 |
-|   app-cast-effects.js | 233–235 |
-|   app-combat.js | 236–238 |
-|   app-conditions.js | 239–241 |
-|   app-core.js | 242–244 |
-|   app-craft-env.js | 245–247 |
-|   app-craft.js | 248–250 |
-|   app-creator.js | 251–253 |
-|   app-desktop.js | 254–256 |
-|   app-dice.js | 257–259 |
-|   app-help.js | 260–262 |
-|   app-home.js | 263–265 |
-|   app-hp.js | 266–268 |
-|   app-inventory.js | 269–271 |
-|   app-io.js | 272–274 |
-|   app-log.js | 275–277 |
-|   app-migrate.js | 278–280 |
-|   app-notes.js | 281–283 |
-|   app-party.js | 284–286 |
-|   app-pdf.js | 287–289 |
-|   app-proficiencies.js | 290–292 |
-|   app-progress.js | 293–295 |
-|   app-settings.js | 296–298 |
-|   app-sheet2.js | 299–301 |
-|   app-spells.js | 302–304 |
-|   app-sync.js | 305–307 |
-|   app-ui.js | 308–310 |
-|   app-wiki.js | 311–313 |
-|   app-wildshape.js | 314–316 |
-|   bg-space.js | 317–319 |
-|   dice-arena-bg.js | 320–322 |
-|   history-stack.js | 323–325 |
-|   icons.js | 326–328 |
-| Данные — константы верхнего уровня (`имя:строка`) | 329–360 |
-|   version.js | 331–333 |
-|   data.js | 334–336 |
-|   spells.js | 337–339 |
-|   spell-effects.js | 340–342 |
-|   start-equip-2014.js | 343–345 |
-|   class-choices.js | 346–348 |
-|   subclass-choices-data.js | 349–351 |
-|   changelog-data.js | 352–354 |
-|   crafting-data.js | 355–357 |
-|   crafting-rules.js | 358–360 |
+| style.css — секции | 68–181 |
+| index.html — блоки верхнего уровня (`#id:строки`) | 182–220 |
+| Функции по файлам (`имя:строка`) | 221–333 |
+|   rules.js | 223–225 |
+|   app-asi.js | 226–228 |
+|   app-backup.js | 229–231 |
+|   app-builds.js | 232–234 |
+|   app-cast-effects.js | 235–237 |
+|   app-combat.js | 238–240 |
+|   app-conditions.js | 241–243 |
+|   app-core.js | 244–246 |
+|   app-craft-env.js | 247–249 |
+|   app-craft.js | 250–252 |
+|   app-creator.js | 253–255 |
+|   app-desktop.js | 256–258 |
+|   app-dice.js | 259–261 |
+|   app-help.js | 262–264 |
+|   app-home.js | 265–267 |
+|   app-hp.js | 268–270 |
+|   app-import.js | 271–273 |
+|   app-inventory.js | 274–276 |
+|   app-io.js | 277–279 |
+|   app-log.js | 280–282 |
+|   app-migrate.js | 283–285 |
+|   app-notes.js | 286–288 |
+|   app-party.js | 289–291 |
+|   app-pdf.js | 292–294 |
+|   app-proficiencies.js | 295–297 |
+|   app-progress.js | 298–300 |
+|   app-settings.js | 301–303 |
+|   app-sheet2.js | 304–306 |
+|   app-spells.js | 307–309 |
+|   app-sync.js | 310–312 |
+|   app-ui.js | 313–315 |
+|   app-wiki.js | 316–318 |
+|   app-wildshape.js | 319–321 |
+|   bg-space.js | 322–324 |
+|   dice-arena-bg.js | 325–327 |
+|   history-stack.js | 328–330 |
+|   icons.js | 331–333 |
+| Данные — константы верхнего уровня (`имя:строка`) | 334–368 |
+|   version.js | 336–338 |
+|   data.js | 339–341 |
+|   spells.js | 342–344 |
+|   spell-effects.js | 345–347 |
+|   start-equip-2014.js | 348–350 |
+|   class-choices.js | 351–353 |
+|   subclass-choices-data.js | 354–356 |
+|   changelog-data.js | 357–359 |
+|   import-data.js | 360–362 |
+|   crafting-data.js | 363–365 |
+|   crafting-rules.js | 366–368 |
 
 
 ## style.css — секции
@@ -214,7 +216,7 @@
 #mob-sheet-list:2853-2856 #confirm-modal:2857-2870 #avatar-modal:2871-2874 #avatar-modal-preview:2875-2902 #screen-builds:2903-2930 #bp-list:2931-2935 #screen-buildguide:2936-2938 #bg-body:2939-2943  
 #screen-buildplan:2944-2946 #bp-plan-body:2947-2951 #screen-abilityinfo:2952-2954 #ai-body:2955-2959 #screen-abilgen:2960-2962 #ag-body:2963-2967 #screen-books:2968-2970 #books-body:2971-2975  
 #screen-homebrew:2976-2978 #homebrew-body:2979-2983 #screen-mclayout:2984-2986 #ml-body:2987-2991 #screen-featureinfo:2992-2994 #fi-body:2995-2999 #screen-creator:3000-3002 #cr-progress:3003-3003  
-#cr-body:3004-3013 #app-log-panel:3014-3033 #app-log-list:3034-3241 #notes-entry-modal:3242-3290  
+#cr-body:3004-3013 #app-log-panel:3014-3033 #app-log-list:3034-3246 #notes-entry-modal:3247-3295  
 
 ## Функции по файлам (`имя:строка`)
 
@@ -266,11 +268,14 @@ getLastCharacter:22 _homeCantripCount:34 _homeHeroChips:48 _homePlural:68 _homeH
 **app-hp.js** (1908 строк, 72 функций)  
 openRestModal:8 closeRestModal:16 showRestMain:25 rulesRestNote:43 showShortRestInfo:48 showLongRestInfo:49 selectRestType:51 _restResNames:68 _restResLine:87 _restSlotsSpent:93 _restRecoveries:100 _restRecoveryHtml:113 _restRefreshRecovery:118 _renderRestPreview:122 _restHasSlots:160 showRestResult:166 adjustHitDice:176 _restHitDiceChosen:188 adjustHitDiceSize:195 updateHitDiceInfo:202 _restCraft:236 confirmRest:256 openLevelUpModal:353 _showMulticlassScreen:384 luPickAnotherClass:429 openMulticlassNewClass:436 confirmMulticlassNewClass:495 _showLevelUpPreview:506 closeLevelUpModal:697 confirmLevelUp:705 _luShowResult:837 luFinishChoices:904 luRefreshChoices:916 luSetSubclass:923 luApplyFeatById:943 luApplyAsi:989 _luFeatChoiceAt:1010 _luChoiceOpensAt:1019 _luSub:1025 _ccDefsFor:1029 _luAsiDone:1040 _luBuildFor:1046 luApplyAllRecommendations:1052 _luSpellGainParts:1174 pluralRu:1179 delta:1183 _luResMap:1208 luBuildChoicesScreen:1219 recBadge:1229 luAddRecommendedSpells:1389 luPickSpells:1417 openLevelDownConfirm:1430 confirmLevelDown:1475 loadDeathSaves:1508 toggleDeathSave:1517 updateHPDisplay:1537 hpToggleRow:1554 hpSetRowOpen:1562 quickHP:1572 setHPAbsolute:1682 addHPHistory:1706 _hpUndoPrepare:1723 _hpUndoConcSnap:1743 _hpUndoConcRestore:1760 undoHPChange:1783 showHPToast:1811 saveTempHP:1832 rollHitDieQuick:1845 rollDeathSave:1870 _luSlotPart:1897 _luIsPact:1900 _luPactPart:1901
 
+**app-import.js** (779 строк, 31 функций)  
+impNorm:21 impKey:22 impStr:23 impVal:24 impInt:25 impObj:26 impList:27 impFormula:29 impHtmlText:38 impDocText:44 impTokens:60 impFindIn:61 impSubclass:77 impParseClasses:98 _impSpells:120 impFindSpell:140 impBareName:161 impArmorId:162 impWeaponPreset:170 impPlaceItem:176 impSplitItems:228 impWeaponEntry:246 impDice:256 impDmgType:260 impAlignment:265 _impBlank:276 impReadLss:284 impReadFoundry:445 impBuildChar:567 impRead:777 importForeignChar:778
+
 **app-inventory.js** (2614 строк, 147 функций)  
 filterInventory:6 _isBackpackOff:26 _isItemActive:29 toggleBackpackOff:34 rdWornWord:47 fmtDec:55 rdInvStatus:56 getSlotsTotal:69 calcUsedSlots:79 updateSlotsDisplay:95 renderPouches:141 renderInventory:162 toggleInvItem:294 editItemDirect:299 deleteItemDirect:300 updateInventoryWeight:321 countAttuned:356 _hasAttunable:366 toggleAttuned:373 updateAttuneCount:396 adjustItemCharges:407 openItemModal:423 closeItemModal:500 syncItemArmorFields:505 syncWornArmor:517 submitItem:547 itemEffectsClean:637 itemEffectsLabel:663 _itemEffectRowHtml:677 itemEffectsRender:696 itemEffectAddRow:700 _itemEffectSync:704 itemEffectsRead:712 itemEffectsRefresh:722 openMagicCatalog:737 closeMagicCatalog:754 _magicCatalogAll:760 renderMagicCatalog:764 fillFromMagicItem:798 openGearCatalog:852 closeGearCatalog:868 renderGearPacks:873 renderGearCatalog:883 fillFromGearItem:911 addPackToInventory:934 rollTrinket:956 _weaponPresets2024:992 _weaponMasteryGrant:1013 getWeaponMasteryLimit:1038 weaponMasteryPending:1042 canMasterWeapon:1047 getWeaponMasteryProp:1056 isWeaponMastered:1063 toggleWeaponMastery:1066 toggleWeaponThrown:1085 _weaponCatalog:1093 renderWeaponPresets:1112 filterWeaponPresets:1179 toggleWeaponFilter:1183 fillWeaponPreset:1190 _resetWeaponForm:1208 openWeaponModal:1230 closeWeaponModal:1240 editWeapon:1248 deleteCustomWeapon:1278 _weaponPresetByName:1303 checkWeaponProficiency:1310 submitWeapon:1338 weaponRowTap:1438 renderWeapons:1452 isLightWeapon:1558 toggleTWFStyle:1563 rollTWFAttack:1571 _weaponDamageRoll:1619 _weaponDmgCaption:1641 _weaponFxTag:1650 rollTWFDamage:1655 _unarmedStrike:1670 _weaponAt:1675 rollWeaponAttack:1679 _attackBonusTail:1741 rollWeaponDamage:1745 _canDivineSmite:1778 openDivineSmite:1782 _divineSmite:1806 rollDivineStrike:1840 removeWeapon:1858 _invDndInit:1892 _invClearIndicators:1921 _invSetIndicator:1930 _invCleanup:1935 _invCancelDrag:1942 _invMoveItem:1950 _invCommitDrop:1967 invDragStart:1988 invDragOver:1998 invDragLeave:2015 invDrop:2019 invDragEnd:2025 invTouchStart:2032 invTouchMove:2048 invTouchEnd:2080 quickSlotsClean:2102 quickSlotIconValid:2119 quickSlotAutoIcon:2125 _qsList:2144 _qsFindItem:2148 _qsFindSpell:2158 _qsResolve:2163 _qsItemQid:2166 _qsQty:2170 _qsConsumable:2174 quickSlotIndex:2180 quickSlotAdd:2186 quickSlotRemove:2196 quickSlotPrune:2203 _qsBusy:2210 quickSlotConsume:2216 _qsHealFormula:2227 quickSlotUse:2233 quickSlotToggle:2259 _qsBtnHtml:2293 quickSlotIconPickFor:2300 quickSlotIconPick:2307 quickSlotIconClose:2344 quickSlotIconSet:2349 quickSlotIconUpload:2362 quickSlotIconEncode:2378 quickDockEdit:2397 quickDockCancel:2398 quickDockHint:2399 quickDockRemoveAt:2403 quickDockReplaceAt:2411 _qsRefreshCards:2422 renderQuickDock:2427 _rdNorm:2480 _rdMatch:2481 _rdFindRows:2486 byPrefix:2491 rdFindRender:2535 rdFindFocus:2547 rdFindBlur:2557 rdFindKey:2563 _rdReveal:2571 rdFindPick:2576 rdExchPreview:2592 rdExchange:2607
 
-**app-io.js** (2603 строк, 156 функций)  
-_buildExportPayload:9 exportData:25 _isValidImportedChar:39 _importNum:50 craftClean:53 _sanitizeImportedChar:78 _sanitizeHpEntry:138 _normalizeImportedSpell:147 _isValidImportedSpell:158 _collectCharUserSpells:162 _ingestImportedUserSpells:180 _spellBaseById:226 _unpackSpell:234 _countUnresolvedSpells:256 _unresolvedNote:264 _importTooNew:269 _packSpell:278 _packCharForExport:289 _unpackCharSpells:296 _buildCharEnvelope:302 _buildCharsEnvelope:319 _charExportFileName:345 _downloadText:348 _shareableFile:359 shareOneCharacter:370 copyCharToClipboard:387 pasteCharFromClipboard:400 _extractCharsFromImport:418 _applyRestoreLibs:433 _isLibsOnlyBackup:451 _confirmLibsRestore:455 _applyFullRestore:466 _warnEditionMix:502 run:503 importData:518 importOneCharacter:585 _importOneCharText:602 _consumeLaunchFiles:692 _importLaunchText:725 exportSpells:732 importSpells:741 exportSessionLog:814 _packStr:840 _packSlug:841 customWeaponsClean:845 packItemsClean:869 packSkillsClean:892 _packStatList:911 _packStrList:916 _packLevelInt:921 _packLevelTable:923 _packKnownTable:932 _packResMaxOk:941 _packTools:946 _packArmorList:955 _packWeaponList:956 packClassClean:957 packClassesClean:1052 _packFeet:1064 packRaceClean:1065 packRacesClean:1092 _packRaceToTables:1104 packItemFromInv:1129 packInjuryDie:1139 packInjuriesClean:1140 _packNameList:1158 _normalizePack:1168 _packsClean:1207 _packChars:1216 packsUsage:1218 _packSummary:1229 _packVersionCmp:1244 loadPacks:1252 savePacks:1269 importPackText:1287 _importPackParsed:1292 packCatalogClean:1327 packCatalogState:1341 _packCatalogGet:1346 loadPackCatalog:1353 installCatalogPack:1361 _packsSync:1372 packByCode:1383 _packLabelName:1389 _edWithPacks:1393 _edWithCustomClasses:1450 isCustomClass:1467 packClassFeaturesParse:1471 packClassFeaturesText:1485 packClassNameTaken:1491 charCustomClassSave:1499 charCustomClassDelete:1513 _edWithCustomRaces:1522 isCustomRace:1541 packRaceNameTaken:1545 charCustomRaceSave:1554 charCustomRaceDelete:1572 _packClassToTables:1585 packWeapons:1639 packItems:1662 _packSpellSuffix:1687 _packIdHash:1688 _packSpellsAll:1693 packSpells:1720 charCustomSkillRows:1728 setCustomSkill:1757 packProfNames:1769 _packStrList:1787 _packStatMap:1791 _packStrMap:1800 packBuildClean:1811 _packBuildsAll:1860 packBuilds:1879 packBuildById:1882 charBuildDraft:1888 packBuildPlanText:1925 packBuildPlanParse:1930 packAddBuild:1945 exportPack:1961 _b64urlFromBytes:1975 _bytesFromB64url:1980 _packStreamBytes:1986 packLinkEncode:1990 packLinkDecode:1996 packLinkUrl:2009 _consumeLaunchPack:2013 packEdit:2028 _packClassRenames:2054 _packRaceRenames:2065 _packRaceMoves:2076 _packClassMoves:2092 _packUpsert:2107 packAddEntry:2111 packName:2120 createPack:2124 deletePack:2137 packTargetFill:2156 charHomebrew:2169 extractCharHomebrew:2192 _charSubclassNames:2214 _charRenameSubclass:2222 _packWeaponFor:2227 _packItemFor:2230 _packItemSync:2235 _charPackUse:2253 _charPacksClean:2324 _charPacksStamp:2336 _charPackParts:2347 _mergePackParts:2358 _syncPackCopies:2378 _importCharPackParts:2449 _packFixClassNames:2543 _packFixRaceNames:2560 _charRenameRace:2574 _charRenameClass:2579 _packFixSubclassNames:2589
+**app-io.js** (2635 строк, 159 функций)  
+_buildExportPayload:9 exportData:25 _isValidImportedChar:39 _importNum:50 craftClean:53 _sanitizeImportedChar:78 _sanitizeHpEntry:138 _normalizeImportedSpell:147 _isValidImportedSpell:158 _collectCharUserSpells:162 _ingestImportedUserSpells:180 _spellBaseById:226 _unpackSpell:234 _countUnresolvedSpells:256 _unresolvedNote:264 _importTooNew:269 _packSpell:278 _packCharForExport:289 _unpackCharSpells:296 _buildCharEnvelope:302 _buildCharsEnvelope:319 _charExportFileName:345 _downloadText:348 _shareableFile:359 shareOneCharacter:370 copyCharToClipboard:387 pasteCharFromClipboard:400 _extractCharsFromImport:418 _applyRestoreLibs:433 _isLibsOnlyBackup:451 _confirmLibsRestore:455 _applyFullRestore:466 _warnEditionMix:502 run:503 importData:518 importOneCharacter:587 _importOneCharText:604 _foreignKind:618 _importForeign:627 _importOneCharParsed:642 _consumeLaunchFiles:724 _importLaunchText:757 exportSpells:764 importSpells:773 exportSessionLog:846 _packStr:872 _packSlug:873 customWeaponsClean:877 packItemsClean:901 packSkillsClean:924 _packStatList:943 _packStrList:948 _packLevelInt:953 _packLevelTable:955 _packKnownTable:964 _packResMaxOk:973 _packTools:978 _packArmorList:987 _packWeaponList:988 packClassClean:989 packClassesClean:1084 _packFeet:1096 packRaceClean:1097 packRacesClean:1124 _packRaceToTables:1136 packItemFromInv:1161 packInjuryDie:1171 packInjuriesClean:1172 _packNameList:1190 _normalizePack:1200 _packsClean:1239 _packChars:1248 packsUsage:1250 _packSummary:1261 _packVersionCmp:1276 loadPacks:1284 savePacks:1301 importPackText:1319 _importPackParsed:1324 packCatalogClean:1359 packCatalogState:1373 _packCatalogGet:1378 loadPackCatalog:1385 installCatalogPack:1393 _packsSync:1404 packByCode:1415 _packLabelName:1421 _edWithPacks:1425 _edWithCustomClasses:1482 isCustomClass:1499 packClassFeaturesParse:1503 packClassFeaturesText:1517 packClassNameTaken:1523 charCustomClassSave:1531 charCustomClassDelete:1545 _edWithCustomRaces:1554 isCustomRace:1573 packRaceNameTaken:1577 charCustomRaceSave:1586 charCustomRaceDelete:1604 _packClassToTables:1617 packWeapons:1671 packItems:1694 _packSpellSuffix:1719 _packIdHash:1720 _packSpellsAll:1725 packSpells:1752 charCustomSkillRows:1760 setCustomSkill:1789 packProfNames:1801 _packStrList:1819 _packStatMap:1823 _packStrMap:1832 packBuildClean:1843 _packBuildsAll:1892 packBuilds:1911 packBuildById:1914 charBuildDraft:1920 packBuildPlanText:1957 packBuildPlanParse:1962 packAddBuild:1977 exportPack:1993 _b64urlFromBytes:2007 _bytesFromB64url:2012 _packStreamBytes:2018 packLinkEncode:2022 packLinkDecode:2028 packLinkUrl:2041 _consumeLaunchPack:2045 packEdit:2060 _packClassRenames:2086 _packRaceRenames:2097 _packRaceMoves:2108 _packClassMoves:2124 _packUpsert:2139 packAddEntry:2143 packName:2152 createPack:2156 deletePack:2169 packTargetFill:2188 charHomebrew:2201 extractCharHomebrew:2224 _charSubclassNames:2246 _charRenameSubclass:2254 _packWeaponFor:2259 _packItemFor:2262 _packItemSync:2267 _charPackUse:2285 _charPacksClean:2356 _charPacksStamp:2368 _charPackParts:2379 _mergePackParts:2390 _syncPackCopies:2410 _importCharPackParts:2481 _packFixClassNames:2575 _packFixRaceNames:2592 _charRenameRace:2606 _charRenameClass:2611 _packFixSubclassNames:2621
 
 **app-log.js** (398 строк, 23 функций)  
 now:32 fmtTime:34 safeData:45 push:66 schedulePersist:88 loadPrevious:104 newId:111 lineToText:117 jsonShort:122 appVersion:128 exportText:134 matchFilter:236 rowHtml:245 esc:257 renderAll:262 onNewEntry:274 openPanel:289 closePanel:298 copyAll:304 fallbackCopy:314 downloadAll:324 showPrevious:336 wirePanelButtons:350
@@ -302,8 +307,8 @@ esc:14 fm:19 abName:20 listText:21 ensureNodes:29 render:79 build:111 acHtml:269
 **app-spells.js** (2452 строк, 120 функций)  
 toggleSpellStatRow:9 toggleEmptySlotLevels:20 renderSpellSlots:27 rdSlotStripToggle:108 rdSlotMax:112 renderRdSlotStrip:130 togglePactSlot:165 adjustPactSlots:176 syncSpellSlotsFromClass:188 updateSpellSlots:197 toggleSpellSlot:208 adjustSpellSlots:219 restoreAllSlots:230 setSpellVersion:241 _syncSpellVersionLock:252 setSpellClass:261 _charIsThirdCaster:270 _charSpellClassKey:276 _charMaxCastableLevel:287 _defaultSpellVersion:295 toggleSpellOnlyAdded:301 _renderSpellOnlyAdded:305 _spellPrepRoom:317 _spellPrepPending:323 _renderSpellPrepAll:329 prepareAllSpells:336 openSpellSearch:354 markCharOwnClassFilter:380 closeSpellSearch:409 _featPickCtx:420 featAddFixedSpells:435 openFeatSpellPicker:461 _featPickProgressText:480 _renderFeatPickBar:486 featPickSetClass:507 _featPickCandidates:515 _renderFeatPickList:525 addFeatSpell:556 removeFeatSpell:577 _parseSpellClassList:601 _syncNewSpellClassChips:605 toggleNewSpellClass:612 _fillNewSpellDamageTypes:637 _toggleHidden:644 updateNewSpellMechFields:652 _hbFormulaCheck:667 _collectHbEffect:676 _spellIdArg:714 _findHomebrewSpell:720 openAddSpellForm:728 _syncCustomSpellAcrossChars:810 _purgeCustomSpellFromChars:828 deleteCustomSpell:847 _deleteCustomSpellConfirmed:856 closeAddSpellForm:870 submitNewSpell:874 renderSpellSearch:976 spellCompRu:1068 _thirdCasterSchools:1077 _thirdCasterSchoolWarn:1094 _spellAddIsPrep:1104 addSpell:1112 removeSpell:1151 toggleSpellCard:1166 renderMySpells:1171 _spellActiveBadgeText:1319 _spellActiveBadgeHtml:1323 updateSpellActiveBadges:1326 _prepEntries:1349 _spellPrepEntry:1367 _prepLimit:1372 calcMaxPrepared:1388 _known2014:1395 calcMaxKnownSpells:1411 _knownSpellCount:1417 calcMaxCantrips:1427 isPrepClass:1453 _subclassSpellNames:1459 syncSubclassSpells:1494 spellNeedsPrep:1536 _preparedCount:1552 openSpellCardsMenu:1560 isSpellPrepared:1575 toggleSpellPrepared:1585 renderPrepCounter:1611 _castableSlotOptions:1665 _wizardPick:1690 _spellMasteryFree:1693 _signatureResId:1698 _arcanumResId:1705 castSpell:1715 _castSpellWithSlot:1736 _finishCast:1784 applyCastEffects:1834 _applyCastForm:1871 openCastVariantChooser:1884 pickCastVariant:1923 closeCastVariantChooser:1933 _applyCastSummon:1946 _nextCastInstanceId:1980 _replaceCastInstance:1988 _ensureCastInstance:2018 _applyCastDamage:2038 _rollCastDamage:2065 _startCastRepeat:2135 castRepeatDamage:2149 _applyCastDebuff:2174 castSpellAttackMod:2215 castStatMod:2223 _agonizingBonus:2245 _applyCastHeal:2264 _castHealApply:2288 _applyCastTempHp:2294 applyCastTempHp:2311 _applyCastHpMaxBonus:2325 openCastChooser:2345 closeCastChooser:2366 canCastAsRitual:2379 castRitual:2401 cancelRitual:2440
 
-**app-sync.js** (885 строк, 63 функций)  
-_getSyncNotice:24 _getSyncCopy:25 setSyncNotice:26 setSyncCopy:27 _syncPrefButtons:28 _syncConflictText:35 _syncLog:44 _syncEnabled:48 _syncRedirectUri:52 _syncDevice:56 _syncGetAuth:63 _syncSetAuth:70 _syncTokenValid:77 syncSignIn:81 syncSignOut:98 syncTurnOff:109 _syncConsumeHash:132 _driveFetch:168 _driveList:182 _driveFind:189 _driveRead:193 _syncCheckDoc:202 _driveWrite:214 _syncLoadState:231 _syncSaveState:239 _syncRebase:245 pass:248 syncTombstone:263 _syncExpired:271 syncSchedule:277 _syncUserSpells:284 _syncHashes:289 _syncKeepLive:299 _syncNameDupes:319 _syncAskDupes:326 _syncDestructive:337 lost:338 _syncApply:346 _syncFixChar:389 _syncMergeExtra:394 _syncParts:408 _syncPackKey:411 _syncPackMeta:414 _syncPackEntries:416 _syncPackOverlay:430 _syncPackPart:448 _syncPacks:460 _syncRun:503 syncNow:578 syncOverwrite:633 _syncStable:643 _syncHashStr:651 syncHashChar:660 _syncClone:662 _syncUnpackChar:664 _syncPackChar:670 _syncMergeList:678 syncMerge:713 sameChar:734 sameSpell:735 _syncBtn:828 _syncTimeLabel:837 renderSyncRow:844
+**app-sync.js** (1049 строк, 75 функций)  
+_getSyncNotice:34 _getSyncCopy:35 setSyncNotice:36 setSyncCopy:37 _syncPrefButtons:38 _syncConflictText:45 _syncLog:54 _syncEnabled:58 _syncRedirectUri:62 _syncDevice:66 _syncGetAuth:73 _syncSetAuth:80 _syncTokenValid:87 _syncSignedIn:92 _syncServerCall:97 _syncEnsureAuth:115 same:120 done:135 _syncRandom:140 syncSignIn:146 _syncGoGoogle:161 go:177 syncSignOut:192 syncTurnOff:200 _syncConsumeHash:227 _syncSignedUp:271 _driveFetch:291 _driveList:313 _driveFind:320 _driveRead:324 _syncCheckDoc:333 _driveWrite:345 _syncLoadState:362 _syncSaveState:370 _syncRebase:376 pass:379 syncTombstone:394 _syncExpired:402 syncSchedule:408 _syncFilesMark:415 _syncPoll:421 idle:422 _syncUserSpells:438 _syncHashes:443 _syncKeepLive:453 _syncNameDupes:473 _syncAskDupes:480 _syncDestructive:491 lost:492 _syncApply:500 _syncFixChar:543 _syncMergeExtra:548 _syncParts:562 _syncPackKey:565 _syncPackMeta:568 _syncPackEntries:570 _syncPackOverlay:584 _syncPackPart:602 _syncPacks:614 _syncRun:657 syncNow:734 syncOverwrite:792 _syncStable:802 _syncHashStr:810 syncHashChar:819 _syncClone:821 _syncUnpackChar:823 _syncPackChar:829 _syncMergeList:837 syncMerge:872 sameChar:893 sameSpell:894 _syncBtn:987 _syncTimeLabel:996 renderSyncRow:1003
 
 **app-ui.js** (1586 строк, 98 функций)  
 injectSkeletons:12 firstLoadSkeleton:28 highlightMatch:39 renderDeityDatalist:58 openAvatarModal:81 closeAvatarModal:100 handleAvatarFile:103 applyAvatarFromUrl:129 applyAvatar:138 removeAvatar:155 prefersReducedMotion:175 animateCountUp:181 tick:189 _reportError:212 swProgressToast:243 swProgressToastRemove:256 swInstallFailed:260 swWatchFirstInstall:273 swRegister:305 swTelegramBlock:340 swSupportBlock:351 showUpdateModal:363 later:391 onKey:398 checkWhatsNew:408 showWhatsNewModal:420 toggleAccordion:459 initCharResources:479 getResourceMax:488 getCharResourceDefs:521 currentDieSize:551 crRow:563 crRestoreLabel:576 crResourceRow:592 crRecoveryHint:662 crResName:667 crFlexActs:676 _crFlexContext:695 _crFlexDone:705 flexSlotToPoints:712 flexPointsToSlot:726 crPointRecoveryAmount:745 crPointRecoveryActs:750 recoverPointsByResource:756 crPortentRolls:776 crPortentMeta:780 crPortentActs:786 _crPortentContext:792 crRollPortent:802 usePortent:809 crSlotRecoveryBudget:824 crSlotRecoveryActs:828 recoverSlotByResource:843 crFightingStyleName:869 crPassiveNotes:877 rollSneakAttack:884 rollResourceDie:908 crManeuverRows:927 crRowsHtml:946 crSetRows:983 renderClassResources:998 spendResource:1013 resourceEffectOn:1034 resourceEffectOff:1042 resetResource:1049 toggleResourcePip:1059 resourceRollOnSpend:1084 resetResourcesByRest:1097 getJournal:1147 addJournalEntry:1152 filterJournal:1174 renderJournal:1181 deleteJournalEntry:1217 openAddJournalEntry:1226 closeAddJournalEntry:1231 saveJournalEntry:1234 getCompanions:1254 renderCompanions:1259 companionHP:1304 buildFamiliarFormOptions:1317 onCompanionTypeChange:1329 applyFamiliarForm:1337 openAddCompanionModal:1349 summonFamiliar:1366 openPrefilledCompanionModal:1376 openEditCompanionModal:1387 closeAddCompanionModal:1407 saveCompanion:1410 deleteCompanion:1435 switchProfilesTab:1451 clipChangelogText:1466 expandChangelogItem:1477 clCleanText:1489 renderChangelog:1495 openItemRef:1543 closeItemRef:1549 switchItemRef:1554 _syncHeaderHeight:1572
@@ -328,7 +333,7 @@ dndIcon:152 dndIcoHtml:163 qsIconPreset:233 qsIconHtml:235 _emoBase:279 _isEmoji
 
 ## Данные — константы верхнего уровня (`имя:строка`)
 
-**version.js** (217 строк)  
+**version.js** (227 строк)  
 APP_VERSION:9 APP_VERSION_DATE:10 APP_CHANGELOG_RECENT:12
 
 **data.js** (4032 строк)  
@@ -351,6 +356,9 @@ BATTLE_MASTER_MANEUVERS:6 HUNTER_PREY:26 HUNTER_DEFENSIVE:32 HUNTER_MULTIATTACK:
 
 **changelog-data.js** (5105 строк)  
 APP_CHANGELOG_OLD:5 APP_CHANGELOG:5104
+
+**import-data.js** (505 строк)  
+IMPORT_SPELLS:9 IMPORT_CLASSES:435 IMPORT_SUBCLASSES:438 IMPORT_RACES:467 IMPORT_BACKGROUNDS:477 IMPORT_WEAPONS:486 IMPORT_ARMOR:490 IMPORT_GEAR:492 IMPORT_LANGS:497 IMPORT_TOOLS:499 IMPORT_DMG:504
 
 **crafting-data.js** (243 строк)  
 CRAFT_SECT:6 CRAFT_SDESC:7 CRAFT_QN:8 CRAFT_RINGN:9 CRAFT_DIFFN:10 CRAFT_ING:15 CRAFT_POT:30 CRAFT_KNOWN0:101 CRAFT_BOOKM:104 CRAFT_BOOKP:108 CRAFT_TOOL:110 CRAFT_LAYOUT:113 CRAFT_HARDB:118 CRAFT_HZ0:131 CRAFT_HZN:132 CRAFT_HZ:133 CRAFT_POTS:142 CRAFT_FRESH:145 CRAFT_SALT_DAYS:146 CRAFT_IDENT_DC:149 CRAFT_INVIS:151 CRAFT_EFF24:154 CRAFT_EFF:158 CRAFT_START:168 CRAFT_TER:173 CRAFT_AB:215 CRAFT_DZ:216 CRAFT_DZI:217 CRAFT_XP:218 CRAFT_MED:219 CRAFT_ATT:220 CRAFT_FROM:223 CRAFT_GIFT:229 CRAFT_MARKET:232 CRAFT_HAGGLE:242

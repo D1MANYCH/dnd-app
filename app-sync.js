@@ -8,6 +8,12 @@ var SYNC_DATA_KEY = "dnd_sync_state";
 var SYNC_DELAY = 5000;
 var SYNC_AUTH_KEY = "dnd_sync_auth";
 var SYNC_STATE_KEY = "dnd_sync_oauth_state";
+var SYNC_PKCE_KEY = "dnd_sync_pkce";
+var SYNC_EMAIL_KEY = "dnd_sync_email";
+// Сервер входа (server/auth): продлевает часовой ключ. Пусто — вход на час, как без сервера.
+// Адрес должен быть и в connect-src (CSP, index.html).
+var SYNC_SERVER = "https://dnd-auth.d1manych.workers.dev";
+var SYNC_POLL = 45000;
 var _syncNotice = "";
 var _syncStatus = "";
 var _syncTimer = null;
@@ -18,6 +24,10 @@ var _syncPaused = false;
 var _syncCorrupt = false;
 var _syncExpiredToast = false;
 var _syncDupeChoice;
+var _syncSigning = false;
+var _syncServerDown = false;
+var _syncRenewing = null;
+var _syncSeen = "";
 
 // Персонаж изменён на двух устройствах: сообщать о замене (dnd_sync_notice, по умолчанию вкл.),
 // оставлять вторую версию в списке (dnd_sync_copy, по умолчанию выкл.). Настройки — свои на каждом устройстве.
@@ -78,30 +88,111 @@ function _syncTokenValid(a) {
   return !!(a && a.token && a.exp > Date.now() + 30000);
 }
 
-function syncSignIn() {
-  var rnd = new Uint8Array(16);
+// Вход действует: часовой ключ ещё жив или его можно продлить через сервер.
+function _syncSignedIn(a) {
+  return _syncTokenValid(a) || !!(a && a.session && SYNC_SERVER);
+}
+
+// Ответ сервера входа; ошибки: { auth } — войти заново, { denied } — нет доступа к папке, { server } — сервер недоступен.
+function _syncServerCall(path, body, ms) {
+  var ctl = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = setTimeout(function() { if (ctl) ctl.abort(); }, ms || 15000);
+  // text/plain — без предварительного запроса OPTIONS
+  return fetch(SYNC_SERVER + path, {
+    method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body || {}), signal: ctl ? ctl.signal : undefined
+  }).then(function(r) {
+    if (r.status === 401) throw { auth: true };
+    if (r.status === 403 && path === "/token") throw { denied: true };
+    if (!r.ok) throw { server: true };
+    return r.json();
+  }).then(function(j) { clearTimeout(timer); return j; }, function(e) {
+    clearTimeout(timer);
+    throw e && (e.auth || e.denied) ? e : { server: true };
+  });
+}
+
+// Действующий ключ доступа; истёкший продлевается одним запросом на всех ожидающих.
+function _syncEnsureAuth() {
+  var a = _syncGetAuth();
+  if (_syncTokenValid(a)) return Promise.resolve(a);
+  if (!_syncSignedIn(a)) return Promise.reject({ auth: true });
+  if (_syncRenewing) return _syncRenewing;
+  function same() { var c = _syncGetAuth(); return c && c.session === a.session ? c : null; }
+  _syncRenewing = _syncServerCall("/refresh", { session: a.session }).then(function(j) {
+    if (!j || !j.access_token) throw { server: true };
+    _syncServerDown = false;
+    var c = same();
+    if (!c) throw { auth: true };  // за время запроса вышли из аккаунта
+    c.token = j.access_token;
+    c.exp = Date.now() + (parseInt(j.expires_in, 10) || 3600) * 1000;
+    _syncSetAuth(c);
+    return c;
+  }).catch(function(e) {
+    if (e && e.auth && same()) _syncSetAuth(null);
+    if (e && e.server && navigator.onLine !== false) _syncServerDown = true;
+    throw e;
+  });
+  function done() { _syncRenewing = null; }
+  _syncRenewing.then(done, done);
+  return _syncRenewing;
+}
+
+function _syncRandom(n) {
+  var rnd = new Uint8Array(n);
   crypto.getRandomValues(rnd);
-  var state = Array.prototype.map.call(rnd, function(b) { return ("0" + b.toString(16)).slice(-2); }).join("");
-  try { localStorage.setItem(SYNC_STATE_KEY, state); } catch (e) {}
+  return Array.prototype.map.call(rnd, function(b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+}
+
+function syncSignIn() {
+  if (_syncSigning) return;
+  _syncSigning = true;
+  renderSyncRow();
+  // Сервер недоступен — прежний вход на час, без продления.
+  var viaServer = SYNC_SERVER && !_syncServerDown && window.crypto && crypto.subtle
+    ? _syncServerCall("/ping", null, 5000).then(function() { return true; }, function() { return false; })
+    : Promise.resolve(false);
+  viaServer.then(_syncGoGoogle).catch(function() {
+    _syncSigning = false;
+    _syncNotice = "Вход не\u00a0завершён — попробуйте ещё раз";
+    renderSyncRow();
+  });
+}
+
+function _syncGoGoogle(viaServer) {
+  var state = _syncRandom(16), verifier = _syncRandom(32), email = "";
+  try {
+    localStorage.setItem(SYNC_STATE_KEY, state);
+    if (viaServer) localStorage.setItem(SYNC_PKCE_KEY, verifier); else localStorage.removeItem(SYNC_PKCE_KEY);
+    email = localStorage.getItem(SYNC_EMAIL_KEY) || "";
+  } catch (e) {}
   var params = {
     client_id: SYNC_CLIENT_ID,
     redirect_uri: _syncRedirectUri(),
-    response_type: "token",
+    response_type: viaServer ? "code" : "token",
     scope: SYNC_SCOPE,
     include_granted_scopes: "true",
     state: state
   };
-  var q = Object.keys(params).map(function(k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
-  location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + q;
+  if (email) params.login_hint = email;
+  function go() {
+    location.href = "https://accounts.google.com/o/oauth2/v2/auth?" +
+      Object.keys(params).map(function(k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+  }
+  if (!viaServer) { go(); return; }
+  params.access_type = "offline";
+  params.prompt = "consent";  // иначе Google не отдаёт долгий ключ при повторном входе
+  params.code_challenge_method = "S256";
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function(buf) {
+    params.code_challenge = btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    go();
+  });
 }
 
+// Выход — только на этом устройстве: отзыв ключа у Google отменил бы вход и на остальных.
 function syncSignOut() {
-  var a = _syncGetAuth();
   _syncSetAuth(null);
+  try { localStorage.removeItem(SYNC_EMAIL_KEY); } catch (e) {}
   _syncNotice = "";
-  if (a && a.token) {
-    fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(a.token), { method: "POST" }).catch(function() {});
-  }
   renderSyncRow();
   showToast("Вы вышли из\u00a0Google", "info");
 }
@@ -115,8 +206,11 @@ function syncTurnOff() {
           return _driveFetch("https://www.googleapis.com/drive/v3/files/" + f.id, { method: "DELETE" });
         }));
       }).then(function() {
+        var a = _syncGetAuth();
+        if (a) fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(a.token), { method: "POST" }).catch(function() {});
         clearTimeout(_syncTimer);
         _syncTimer = null;
+        _syncSeen = "";
         _syncStatus = "";
         _syncCorrupt = false;
         _syncSaveState({ base: null, tombstones: _syncLoadState().tombstones, lastAt: 0 });
@@ -129,18 +223,23 @@ function syncTurnOff() {
     }, "Выключить и\u00a0удалить");
 }
 
+// Возврат от Google: ключ — в хэше (вход на час), код для сервера входа — в строке запроса.
 function _syncConsumeHash() {
-  var h = location.hash || "";
-  if (!/[#&](access_token|error)=/.test(h)) return;
+  var h = location.hash || "", s = location.search || "";
+  var fromHash = /[#&](access_token|error)=/.test(h);
+  if (!fromHash && !(/[?&]state=/.test(s) && /[?&](code|error)=/.test(s))) return;
   var p = {};
-  h.slice(1).split("&").forEach(function(kv) {
+  (fromHash ? h : s).slice(1).split("&").forEach(function(kv) {
     var i = kv.indexOf("=");
     if (i <= 0) return;
     try { p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " ")); } catch (e) {}
   });
-  try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
-  var expected = null;
-  try { expected = localStorage.getItem(SYNC_STATE_KEY); localStorage.removeItem(SYNC_STATE_KEY); } catch (e) {}
+  try { history.replaceState(history.state, "", location.pathname + (fromHash ? s : "")); } catch (e) {}
+  var expected = null, verifier = null;
+  try {
+    expected = localStorage.getItem(SYNC_STATE_KEY); localStorage.removeItem(SYNC_STATE_KEY);
+    verifier = localStorage.getItem(SYNC_PKCE_KEY); localStorage.removeItem(SYNC_PKCE_KEY);
+  } catch (e) {}
   if (!expected || p.state !== expected) {
     _syncLog("warn", "oauth: state не\u00a0совпал");
     _syncNotice = "Вход не\u00a0завершён — попробуйте ещё раз";
@@ -151,30 +250,62 @@ function _syncConsumeHash() {
     _syncNotice = p.error === "access_denied" ? "Доступ не\u00a0разрешён" : "Ошибка входа: " + p.error;
     return;
   }
-  var ttl = parseInt(p.expires_in, 10) || 3600;
-  _syncSetAuth({ token: p.access_token, exp: Date.now() + ttl * 1000, email: "" });
+  if (p.access_token) { _syncSignedUp(p.access_token, p.expires_in, ""); return; }
+  if (!p.code || !verifier || !SYNC_SERVER) { _syncNotice = "Вход не\u00a0завершён — попробуйте ещё раз"; return; }
+  _syncSigning = true;
+  _syncServerCall("/token", { code: p.code, verifier: verifier, redirect_uri: _syncRedirectUri() }).then(function(j) {
+    if (!j || !j.access_token || !j.session) throw { server: true };
+    _syncSigning = false;
+    _syncSignedUp(j.access_token, j.expires_in, j.session);
+    renderSyncRow();
+    if (document.readyState === "complete") syncNow(false);
+  }).catch(function(e) {
+    _syncSigning = false;
+    if (e && e.server) _syncServerDown = true;
+    _syncNotice = e && e.denied ? "Доступ не\u00a0разрешён" : e && e.server ? "Сервер входа не\u00a0отвечает — войдите ещё раз" : "Вход не\u00a0завершён — попробуйте ещё раз";
+    _syncLog("warn", "oauth: сервер входа, " + _syncNotice);
+    renderSyncRow();
+  });
+}
+
+function _syncSignedUp(token, expiresIn, session) {
+  _syncSetAuth({ token: token, exp: Date.now() + (parseInt(expiresIn, 10) || 3600) * 1000, email: "", session: session });
   _syncNotice = "";
-  _syncLog("info", "oauth: вход выполнен");
+  _syncStatus = "";
+  _syncLog("info", "oauth: вход выполнен" + (session ? ", с\u00a0продлением" : ""));
   _driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)").then(function(r) {
     return r.json();
   }).then(function(j) {
     var a = _syncGetAuth();
-    if (a && j && j.user && j.user.emailAddress) { a.email = j.user.emailAddress; _syncSetAuth(a); renderSyncRow(); }
+    if (a && j && j.user && j.user.emailAddress) {
+      a.email = j.user.emailAddress;
+      _syncSetAuth(a);
+      try { localStorage.setItem(SYNC_EMAIL_KEY, a.email); } catch (e) {}
+      renderSyncRow();
+    }
   }).catch(function(e) {
     if (e && e.auth) { _syncNotice = "Нужно войти снова"; renderSyncRow(); }
   });
 }
 
-function _driveFetch(url, opts) {
-  var a = _syncGetAuth();
-  if (!_syncTokenValid(a)) return Promise.reject({ auth: true });
+function _driveFetch(url, opts, again) {
   opts = opts || {};
-  opts.headers = opts.headers || {};
-  opts.headers.Authorization = "Bearer " + a.token;
-  return fetch(url, opts).then(function(r) {
-    if (r.status === 401) { _syncSetAuth(null); throw { auth: true }; }
-    if (!r.ok) throw { status: r.status };
-    return r;
+  return _syncEnsureAuth().then(function(a) {
+    opts.headers = opts.headers || {};
+    opts.headers.Authorization = "Bearer " + a.token;
+    return fetch(url, opts).then(function(r) {
+      if (r.status === 401) {
+        var c = _syncGetAuth();
+        if (c && c.token === a.token) {
+          if (c.session && SYNC_SERVER && !again) { c.exp = 0; _syncSetAuth(c); }
+          else _syncSetAuth(null);
+        }
+        if (!again && _syncSignedIn(_syncGetAuth())) return _driveFetch(url, opts, true);
+        throw { auth: true };
+      }
+      if (!r.ok) throw { status: r.status };
+      return r;
+    });
   });
 }
 
@@ -275,10 +406,33 @@ function _syncExpired() {
 }
 
 function syncSchedule() {
-  if (_syncApplying || !_syncEnabled()) return;
-  if (!_syncTokenValid(_syncGetAuth())) { _syncExpired(); return; }
+  if (_syncApplying || _syncSigning || !_syncEnabled()) return;
+  if (!_syncSignedIn(_syncGetAuth())) { _syncExpired(); return; }
   clearTimeout(_syncTimer);
   _syncTimer = setTimeout(function() { _syncTimer = null; syncNow(false); }, SYNC_DELAY);
+}
+
+function _syncFilesMark(files) {
+  return files.map(function(f) { return f.id + ":" + f.version; }).join() || "-";
+}
+
+// Приложение открыто, а файл на Диске сменило другое устройство — подтянуть. Пока игрок печатает
+// или открыто окно, не трогаем: применение перерисовывает лист.
+function _syncPoll() {
+  function idle() {
+    var el = document.activeElement;
+    return document.visibilityState === "visible" && navigator.onLine !== false && !_syncBusy && !_syncPaused && !_syncSigning && !_syncTimer &&
+      !(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) && !document.querySelector(".modal.active, .confirm-modal-overlay.active");
+  }
+  if (!idle() || !_syncSignedIn(_syncGetAuth())) return Promise.resolve(false);
+  return _driveList(SYNC_FILE).then(function(files) {
+    if (_syncFilesMark(files) === _syncSeen || !idle()) return false;
+    syncNow(false);
+    return true;
+  }).catch(function(e) {
+    if (e && e.auth) _syncExpired();
+    return false;
+  });
 }
 
 function _syncUserSpells() {
@@ -505,6 +659,7 @@ function _syncRun(attempt, dropDupes, overwrite) {
   return _driveList(SYNC_FILE).then(function(files) {
     file = files[0] || null;
     extras = files.slice(1);
+    _syncSeen = _syncFilesMark(files);
     return file && !overwrite ? _driveRead(file.id) : null;
   }).then(function(doc) {
     remote = _syncCheckDoc(doc);
@@ -552,7 +707,8 @@ function _syncRun(attempt, dropDupes, overwrite) {
         var same = f2 ? (file && f2.id === file.id && f2.version === file.version) : !file;
         if (!same) throw { retry: true };
         return _driveWrite(SYNC_FILE, file && file.id, res.toUpload);
-      }).then(function() {
+      }).then(function(w) {
+        _syncSeen = w && w.version ? _syncFilesMark([w]) : "";
         extras.forEach(function(f) {
           _driveFetch("https://www.googleapis.com/drive/v3/files/" + f.id, { method: "DELETE" }).catch(function() {});
         });
@@ -576,11 +732,11 @@ function _syncRun(attempt, dropDupes, overwrite) {
 }
 
 function syncNow(manual, overwrite) {
-  if (!_syncEnabled()) return;
+  if (_syncSigning || !_syncEnabled()) return;
   if (manual) _syncPaused = false;
   if (_syncPaused || (typeof _saveBlocked !== "undefined" && _saveBlocked)) return;
   if (_syncBusy) { _syncAgain = true; return; }
-  if (!_syncTokenValid(_syncGetAuth())) {
+  if (!_syncSignedIn(_syncGetAuth())) {
     if (manual) { _syncStatus = "Нужно войти снова"; showToast("Срок входа истёк — войдите в\u00a0Google снова", "warn"); renderSyncRow(); }
     else _syncExpired();
     return;
@@ -613,12 +769,15 @@ function syncNow(manual, overwrite) {
     _syncLog("info", "синхронизация: персонажей " + res.chars.length + ", конфликтов " + res.conflicts.length);
   }).catch(function(e) {
     _syncCorrupt = false;
+    // повреждённый и более новый файл проверка по таймеру не перечитывает, пока он не сменится
+    if (!(e && (e.corrupt || e.newer || e.backup))) _syncSeen = "";
     if (e && e.dupes) { _syncPaused = true; _syncStatus = "Ждёт решения"; _syncAskDupes(e.dupes); return; }
     if (e && e.auth) { if (!manual) { _syncExpired(); return; } _syncStatus = "Нужно войти снова"; }
     else if (e && e.corrupt) { _syncCorrupt = true; _syncStatus = "Файл на\u00a0Диске повреждён — синхронизация остановлена"; }
     else if (e && e.newer) _syncStatus = "Файл на\u00a0Диске записан более новой версией — обновите приложение";
     else if (e && e.backup) _syncStatus = "Не\u00a0удалось сделать резервную копию — синхронизация остановлена";
     else if (navigator.onLine === false) _syncStatus = "Нет сети";
+    else if (e && e.server) _syncStatus = "Сервер входа не\u00a0отвечает";
     else if (e && e.retry) _syncStatus = "Файл на\u00a0Диске менялся одновременно — повторите";
     else _syncStatus = "Не\u00a0удалось связаться с\u00a0Google Диском";
     _syncLog("error", "синхронизация: " + ((e && (e.status || e.message)) || _syncStatus));
@@ -849,13 +1008,16 @@ function renderSyncRow() {
   var actions = $("sync-actions");
   actions.innerHTML = "";
   var a = _syncGetAuth();
-  if (_syncTokenValid(a)) {
+  if (_syncSigning) {
+    status.textContent = "Синхронизация · Вход…";
+  } else if (_syncSignedIn(a)) {
     var st = _syncStatus || _syncTimeLabel(_syncLoadState().lastAt);
     status.textContent = "Синхронизация" + (a.email ? " · " + a.email : "") + (st ? " · " + st : "");
     var now = _syncBtn(_syncBusy ? "Синхронизация…" : "Синхронизировать сейчас", function() { syncNow(true); });
     now.disabled = _syncBusy;
     actions.appendChild(now);
     if (_syncCorrupt && !_syncBusy) actions.appendChild(_syncBtn("Перезаписать файл на\u00a0Диске", syncOverwrite));
+    if (_syncServerDown && !_syncTokenValid(a) && !_syncBusy) actions.appendChild(_syncBtn("Войти снова", syncSignIn));
     actions.appendChild(_syncBtn("Выйти", syncSignOut));
     actions.appendChild(_syncBtn("Выключить и\u00a0удалить с\u00a0Диска", syncTurnOff));
   } else {
@@ -875,6 +1037,8 @@ _syncConsumeHash();
 document.addEventListener("DOMContentLoaded", renderSyncRow);
 window.addEventListener("load", function() { setTimeout(function() { syncNow(false); }, 1000); });
 window.addEventListener("online", function() { syncNow(false); });
+window.addEventListener("pageshow", function(e) { if (e.persisted && _syncSigning) { _syncSigning = false; renderSyncRow(); } });
+setInterval(_syncPoll, SYNC_POLL);
 document.addEventListener("visibilitychange", function() {
   if (document.visibilityState === "hidden") {
     if (_syncTimer) syncNow(false);
