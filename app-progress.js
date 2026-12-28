@@ -486,6 +486,8 @@ function pgSetSubclass(idx, name) {
 /** Из строки «Осталось выбрать» — раскрыть класс и подвести к выбору подкласса.
  *  LVL-3: та же строка есть на листе, поэтому вкладка сначала открывается. */
 function pgFocusSubclass(cls) {
+  var scr = $("screen-character");
+  if (scr && scr.classList.contains("hidden")) showScreen("character");
   if (!pgTabActive()) openProgress();
   var body = $("pg-body");
   if (!body) return;
@@ -725,6 +727,321 @@ function deleteSubclassForm() {
   );
 }
 
+// ── БОЙ-5: своё умение ────────────────────────
+// Запись живёт в char.customAbilities (customAbilitiesClean в app-io.js); строка — в «Моих умениях»,
+// прибавка — в разборе атаки (rulesWeaponExtras).
+function _abilityRecord(char, id) {
+  return (id && rulesOwnAbilities(char).find(function(a) { return a.id === id; })) || null;
+}
+function openAbilityForm(id) {
+  var char = getCurrentChar();
+  if (!char) return;
+  var rec = _abilityRecord(char, id), e = (rec && rec.effect) || {};
+  safeSet("ability-edit-id", rec ? rec.id : "");
+  safeSet("ability-name", rec ? rec.name : "");
+  safeSet("ability-desc", rec ? rec.desc : "");
+  safeSet("ability-use", rec ? rec.use : "act");
+  safeSet("ability-max", rec && rec.max ? rec.max : "");
+  safeSet("ability-restore", rec ? rec.restore : "long");
+  safeSet("ability-attack", e.attack || "");
+  safeSet("ability-damage", e.damage || "");
+  safeSet("ability-range", e.range || "");
+  safeSet("ability-cond", e.cond || "");
+  var sel = $("ability-pack"), list = rec ? [] : packAbilities(char).filter(function(x) {
+    return !rulesOwnAbilities(char).some(function(a) { return a.pack === x.p.id && a.packAb === x.a.id; });
+  });
+  if (sel) {
+    sel.innerHTML = "";
+    sel.appendChild(new Option("не\u00a0выбрано", ""));
+    list.forEach(function(x) { sel.appendChild(new Option(x.a.name + " · " + x.p.name, x.p.id + ":" + x.a.id)); });
+  }
+  $("ability-pack-row").classList.toggle("hidden", !list.length);
+  var hint = $("ability-pack-hint");
+  hint.classList.toggle("hidden", !(rec && rec.pack));
+  if (rec && rec.pack) hint.textContent = "Умение из\u00a0пакета «" + packName(rec.pack) + "». После правки оно станет своим и\u00a0вместе с\u00a0пакетом обновляться не\u00a0будет.";
+  packTargetFill("ability-target", char.edition === "2024" ? "2024" : "2014", !!rec);
+  ["ability-name", "ability-max", "ability-attack", "ability-damage"].forEach(clearFieldError);
+  $("ability-modal-title").textContent = rec ? "Править умение" : "Своё умение";
+  $("ability-delete").classList.toggle("hidden", !rec);
+  abilityFormFx(!!(rec && rec.effect));
+  $("ability-modal").classList.add("active");
+}
+function closeAbilityForm() {
+  var modal = $("ability-modal");
+  if (modal) modal.classList.remove("active");
+}
+function abilityFormFx(on) {
+  $("ability-fx").classList.toggle("hidden", !on);
+  $("ability-fx-add").classList.toggle("hidden", on);
+  abilityFormSync();
+}
+function abilityFormSync() {
+  var use = $("ability-use").value, max = parseInt($("ability-max").value, 10) > 0;
+  $("ability-restore-col").classList.toggle("hidden", !max);
+  var toAtk = parseInt($("ability-attack").value, 10) && !$("ability-damage").value.trim();
+  $("ability-fx-hint").textContent = use === "turn"
+    ? "Отметка в\u00a0разборе атаки снимется после броска " + (toAtk ? "атаки" : "урона") + (max ? " и\u00a0потратит одно использование." : ".")
+    : "Отметка в\u00a0разборе атаки действует, пока вы её не\u00a0снимете." + (use === "always" ? "" : " В\u00a0бою её ставит кнопка «Применить».");
+}
+function _abilityDone(id) {
+  closeAbilityForm();
+  saveToLocal();
+  renderWeapons();
+  if (typeof renderClassResources === "function") renderClassResources();
+  if (typeof sheet2OwnChanged === "function") sheet2OwnChanged(id);
+}
+function abilityFromPack(val) {
+  var char = getCurrentChar(), i = String(val || "").indexOf(":");
+  if (!char || i < 1) return;
+  var a = charAbilityFromPack(char, val.slice(0, i), val.slice(i + 1));
+  if (!a) return;
+  if (window.AppLog) AppLog.action("progress", "умение из\u00a0пакета добавлено: " + a.name);
+  _abilityDone(a.id);
+  showToast("Умение добавлено: " + a.name, "success");
+}
+function submitAbilityForm() {
+  var char = getCurrentChar();
+  if (!char) return;
+  var id = $("ability-edit-id").value, name = $("ability-name").value.trim(), fx = !$("ability-fx").classList.contains("hidden");
+  if (!name) { showFieldError("ability-name", "Введите название умения"); return; }
+  var max = parseInt($("ability-max").value, 10) || 0, atk = parseInt($("ability-attack").value, 10) || 0;
+  if (max < 0 || max > 20) { showFieldError("ability-max", "От\u00a01 до\u00a020 или\u00a0пусто"); return; }
+  if (fx) {
+    var dmg = rulesDamageParts($("ability-damage").value);
+    if (atk < -10 || atk > 10) { showFieldError("ability-attack", "От\u00a0−10 до\u00a010"); return; }
+    if (!dmg) { showFieldError("ability-damage", "Например: 2к6, 3 или\u00a01к8+2"); return; }
+    if (!atk && !dmg.text) { showFieldError("ability-damage", "Укажите прибавку к\u00a0атаке или\u00a0урону"); return; }
+  }
+  if (!id && !$("ability-target").value && rulesOwnAbilities(char).length >= PACK_LIMITS.abilities) { showToast("У\u00a0персонажа уже " + PACK_LIMITS.abilities + " своих умений", "warn"); return; }
+  var entry = { name: name, desc: $("ability-desc").value, use: $("ability-use").value, max: max, restore: $("ability-restore").value };
+  if (fx) entry.effect = { attack: atk, damage: dmg.text, range: $("ability-range").value, cond: $("ability-cond").value };
+  var target = id ? "" : $("ability-target").value;
+  if (target) {
+    var pr = packAddEntry(target, "abilities", customAbilitiesClean([entry], true)[0]);
+    if (!pr.ok) { showToast(pr.error, "error"); return; }
+    _abilityDone();
+    showToast("Умение сохранено в\u00a0пакет «" + packName(target) + "»", "success");
+    return;
+  }
+  var a = charAbilitySave(char, entry, id);
+  if (window.AppLog) AppLog.action("progress", "своё умение сохранено: " + name);
+  _abilityDone(id || undefined);
+  showToast("Умение сохранено: " + a.name, "success");
+}
+function deleteAbility(id) {
+  var a = _abilityRecord(getCurrentChar(), id || $("ability-edit-id").value);
+  if (!a) return;
+  showConfirmModal("Удалить умение?", "«" + a.name + "» исчезнет у\u00a0этого персонажа.", function() {
+    var c = getCurrentChar();
+    if (!_abilityRecord(c, a.id)) return;
+    charAbilityDelete(c, a.id);
+    if (window.AppLog) AppLog.action("progress", "своё умение удалено: " + a.name);
+    _abilityDone();
+  });
+}
+
+// ── БОЙ-3а: умение «про меня» — выбор, мои числа, когда применять, остаток ──
+// Выборы, названные в таблицах не так, как умение: id выбора → имя умения
+var FEATURE_CHOICE_ALIAS = {
+  "infusions": "Инфузирование предмета", "maneuvers": "Боевое превосходство", "elemental-disciplines": "Адепт стихий",
+  "arcane-shots": "Мистический выстрел", "runes": "Резчик рун", "land-type": "Заклинания Круга земли",
+  "signature-1": "Фирменные заклинания", "signature-2": "Фирменные заклинания"
+};
+function _featBase(name) { return String(name || "").replace(/\s*\+1$/, ""); }
+
+/** Выборы персонажа, относящиеся к умению: элементы ccGetAllChoicesFor */
+function featureChoices(char, cls, name) {
+  if (typeof ccGetAllChoicesFor !== "function") return [];
+  var base = _featBase(name);
+  return ccGetAllChoicesFor(char).filter(function(it) {
+    if (it.className !== cls) return false;
+    var n = it.choice.name || "";
+    if (n === base || (n.indexOf(base) === 0 && /^(:|\s\d)/.test(n.slice(base.length)))) return true;
+    return FEATURE_CHOICE_ALIAS[it.choice.id] === base;
+  });
+}
+function _featPicked(it) {
+  var cur = Array.isArray(it.current) ? it.current : (it.current ? [it.current] : []);
+  return cur.map(function(id) {
+    var o = it.choice.optionsDict && it.choice.optionsDict[id];
+    return { id: id, name: o ? ccOptionName(getCurrentChar(), it.choice, id) : String(id), desc: (o && o.desc) || "" };
+  });
+}
+/** Умение, которое и есть выбор подкласса («Архетип следопыта», «Подкласс воина») */
+function _featIsSubclassPick(char, cls, level, name) {
+  var ed = edData(char);
+  if (level !== (ed.SUBCLASS_LEVEL[cls] || 3) || featureChoices(char, cls, name).length) return false;
+  var f = ((ed.CLASS_FEATURES[cls] || {})[level] || []).find(function(x) { return x.name === name; });
+  return !!f && (/^Подкласс /.test(name) || /^Выберите/.test(f.desc || ""));
+}
+/** Подпись выбора для списка умений: «Сокрушитель орд»; "" — выбора нет или он не сделан */
+function featureChoiceLabel(char, cls, sub, level, name) {
+  if (_featBase(name) !== name) return "";
+  if (!sub && _featIsSubclassPick(char, cls, level, name)) return charClassSubclass(char, cls);
+  var names = [];
+  featureChoices(char, cls, name).forEach(function(it) { _featPicked(it).forEach(function(p) { names.push(p.name); }); });
+  return names.length > 3 ? names.slice(0, 2).join(", ") + " и\u00a0ещё " + (names.length - 2) : names.join(", ");
+}
+
+function _featSgn(v) { return (v < 0 ? "−" : "+") + Math.abs(v); }
+function _featWeapons(char, test) {
+  return (char.weapons || []).filter(function(w) { return w && w.name && (!test || test(w)); }).map(function(w) {
+    return w.name + " " + _featSgn(rulesWeaponMods(char, w, char.level || 1).attack);
+  }).join(", ");
+}
+function _featSlotsLeft(char) {
+  var sl = (char.spells && char.spells.slots) || {}, su = (char.spells && char.spells.slotsUsed) || {};
+  var rows = Object.keys(sl).filter(function(k) { return sl[k] > 0; }).map(function(k) {
+    return k + "\u00a0круг: " + Math.max(0, sl[k] - (su[k] || 0)) + " из " + sl[k];
+  });
+  return rows.length ? "Ячейки — " + rows.join(", ") + ". Возвращаются после продолжительного отдыха." : "";
+}
+function _featSkill(char, name, extra) {
+  var i = skills.findIndex(function(s) { return s.name === name; });
+  return name + " " + _featSgn(rulesSkillBonus(char, i, char.level || 1, !!(char.skills && char.skills[i])) + (extra || 0));
+}
+function _featNames(picked) { return picked.map(function(p) { return p.name; }).join(", "); }
+
+function _featStyleNote(char, p) {
+  var id = p.id.replace(/^f24-style_/, "").replace(/_/g, "-"), list = "", mine = [], when = "Всегда, включать не\u00a0нужно.";
+  if (id === "archery") {
+    list = _featWeapons(char, function(w) { return rulesArcheryApplies(char, w); });
+    mine = ["+2 к\u00a0атаке дальнобойным оружием.", list ? "Уже учтено в\u00a0листе: " + list + "." : "Дальнобойного оружия в\u00a0листе сейчас нет."];
+  } else if (id === "dueling") {
+    list = (char.weapons || []).filter(function(w) { return w && rulesDuelingApplies(char, w); }).map(function(w) { return w.name; }).join(", ");
+    mine = ["+2 к\u00a0урону рукопашным оружием в\u00a0одной руке. Щит не\u00a0мешает, второе оружие мешает.", list ? "Уже учтено в\u00a0листе: " + list + "." : "Подходящего оружия в\u00a0листе сейчас нет."];
+  } else if (id === "defense") {
+    mine = ["+1 к\u00a0КД, пока на\u00a0вас доспех. Ваш КД сейчас: " + rulesAC(char).ac + "."];
+  } else if (id === "two-weapon") {
+    mine = ["Урон второй атаки получает модификатор характеристики. Без\u00a0стиля положительный модификатор не\u00a0прибавляется."];
+    when = "Когда атакуете вторым лёгким оружием.";
+  } else if (id === "great-weapon") {
+    list = (char.weapons || []).filter(function(w) { return w && rulesGreatWeaponMode(char, w); }).map(function(w) { return w.name; }).join(", ");
+    mine = [char.edition === "2024" ? "1 и\u00a02 на\u00a0костях урона считаются за\u00a03." : "1 и\u00a02 на\u00a0костях урона перебрасываются один раз.",
+      list ? "Лист делает это сам: " + list + "." : "Нужно рукопашное оружие в\u00a0двух руках, в\u00a0листе такого сейчас нет."];
+  } else return null;
+  return { mine: mine, when: when };
+}
+
+// Личный текст умения: (char, выбранное) → { mine: [строки], when, left }.
+// Ключ — «редакция|источник|умение», «*» — любая редакция или источник.
+var FEATURE_NOTES = {
+  "*|*|Боевой стиль": function(char, picked) { return picked.length ? _featStyleNote(char, picked[0]) : null; },
+  "*|*|Дополнительная атака": function(char) {
+    var list = _featWeapons(char), n = rulesAttacksPerAction(char), slow = "";
+    slow = (char.weapons || []).filter(function(w) { return w && w.name && rulesWeaponLoading(char, w); }).map(function(w) { return w.name; }).join(", ");
+    return { mine: ["Действие «Атака» — это " + (n > 3 ? "четыре атаки" : n > 2 ? "три атаки" : "две атаки") + " вместо одной: по\u00a0одной цели или\u00a0по\u00a0разным.", list ? "Каждая со\u00a0своим броском: " + list + "." : "",
+      slow ? "Перезарядка: один выстрел за\u00a0действие — " + slow + "." : ""]
+      .concat(isMulticlass(char) ? ["Такое же умение другого класса атак не\u00a0добавляет."] : []), when: "В\u00a0свой ход, действием «Атака»." };
+  },
+  "2014|Следопыт|Избранный враг": function(char, picked) {
+    if (!picked.length) return null;
+    var many = charClassLevel(char, "Следопыт") >= 6;
+    return { mine: ["Преимущество, когда выслеживаете их: " + _featSkill(char, "Выживание") + ".",
+      "Преимущество на\u00a0проверки Интеллекта, чтобы вспомнить о\u00a0них сведения.",
+      many ? "Знаете по\u00a0одному языку каждого выбранного врага, если он умеет говорить." : "Знаете один из\u00a0их языков, если они умеют говорить.",
+      charClassLevel(char, "Следопыт") < 20 ? "К\u00a0атаке и\u00a0урону бонуса нет." : ""],
+      when: "Всегда, при\u00a0таких проверках. Тратить ничего не\u00a0нужно." };
+  },
+  "2014|Следопыт|Исследователь природы": function(char, picked) {
+    if (!picked.length) return null;
+    var pb = getProficiencyBonus(char.level || 1);
+    var up = skills.filter(function(s, i) {
+      return (s.stat === "int" || s.stat === "wis") && char.skills && char.skills[i] && !rulesHasExpertise(char, i);
+    }).map(function(s) { return _featSkill(char, s.name, pb) + " вместо " + _featSkill(char, s.name).slice(s.name.length + 1); });
+    return { mine: [up.length ? "Проверки, связанные с\u00a0этой местностью: " + up.join(", ") + "."
+        : "Проверки ИНТ и\u00a0МУД, связанные с\u00a0этой местностью: бонус мастерства вдвое больше, если владеете навыком.",
+      "Группу не\u00a0замедляет труднопроходимая местность, сбить её с\u00a0пути может только магия.",
+      "Вы настороже, даже когда ищете дорогу, еду или\u00a0следы. В\u00a0одиночку крадётесь с\u00a0обычной скоростью.",
+      "Находите вдвое больше еды. По\u00a0следам узнаёте число существ, их\u00a0размеры и\u00a0давность."],
+      when: "Проверки — всегда, остальное — в\u00a0пути по\u00a0этой местности от\u00a0часа." };
+  },
+  "2014|Следопыт|Первозданная осведомлённость": function(char) {
+    var it = featureChoices(char, "Следопыт", "Исследователь природы")[0], ter = it ? _featNames(_featPicked(it)) : "";
+    return { mine: ["Чувствуете, есть ли рядом аберрации, небожители, драконы, элементали, феи, исчадия или\u00a0нежить.",
+      "Дальность 1\u00a0миля (около 1,5\u00a0км), в\u00a0избранной местности" + (ter ? " (" + ter + ")" : "") + " — 6\u00a0миль (около 10\u00a0км).",
+      "Длится 1\u00a0минуту за\u00a0каждый круг потраченной ячейки. Сколько их и\u00a0где они, не\u00a0узнаете."],
+      when: "Действие и\u00a0ячейка заклинания.", left: _featSlotsLeft(char) };
+  },
+  "2014|Охотник|Добыча охотника": function(char, picked) {
+    var id = picked.length ? picked[0].id : "", list = _featWeapons(char);
+    if (id === "horde-breaker") return { mine: ["Атаковали оружием — ещё одна атака тем\u00a0же оружием по\u00a0другому существу в\u00a05\u00a0фт от\u00a0первого. Оно должно быть в\u00a0пределах досягаемости.",
+      list ? "Бонус тот\u00a0же: " + list + "." : ""], when: "Раз в\u00a0каждый свой ход, действий не\u00a0тратит." };
+    if (id === "colossus-slayer") return { mine: ["+1к8 урона, если попали оружием по\u00a0существу, у\u00a0которого не\u00a0все хиты."], when: "Раз в\u00a0ход, действий не\u00a0тратит." };
+    if (id === "giant-killer") return { mine: ["Существо Большого или\u00a0большего размера в\u00a05\u00a0фт от\u00a0вас атаковало вас — отвечаете атакой, даже если оно промахнулось. Нужно его\u00a0видеть.",
+      list ? "Бонус атаки: " + list + "." : ""], when: "Реакция, сразу после его\u00a0атаки." };
+    return null;
+  },
+  "2014|Охотник|Оборонительная тактика": function(char, picked) { return picked.length ? { when: "Всегда, включать не\u00a0нужно." } : null; },
+  "2014|Охотник|Мультиатака": function(char, picked) { return picked.length ? { when: "Действие." } : null; },
+  "2014|Охотник|Улучшенная защита охотника": function(char, picked) {
+    return picked.length ? { when: picked[0].id === "evasion" ? "Всегда, включать не\u00a0нужно." : "Реакция." } : null;
+  },
+  "2014|Следопыт|Исчезновение": function() { return { mine: ["Прячетесь бонусным действием и\u00a0в\u00a0тот\u00a0же ход можете атаковать.", "Без\u00a0магии вас не\u00a0выследить, если сами не\u00a0оставите след."], when: "Засада — бонусное действие, остальное — всегда." }; },
+  "2014|Следопыт|Убийца врагов": function(char) { return { mine: [_featSgn(rulesStatMod(char, "wis")) + " к\u00a0атаке или\u00a0к\u00a0урону по\u00a0избранному врагу."], when: "Раз в\u00a0каждый свой ход, до\u00a0или\u00a0после броска, но\u00a0раньше его последствий." }; }
+};
+
+/** Всё личное об умении: { choice, pending, mine[], when, left } или null, если сказать нечего */
+function featureMine(char, cls, sub, level, name) {
+  if (!char || charClassLevel(char, cls) < level || (sub && charClassSubclass(char, cls) !== sub)) return null;
+  var base = _featBase(name), out = { choice: "", pending: null, mine: [], when: "", left: "" };
+  var picked = [], its = featureChoices(char, cls, name);
+  if (!sub && _featIsSubclassPick(char, cls, level, name)) {
+    var mySub = charClassSubclass(char, cls);
+    out.choice = mySub;
+    if (!mySub) out.pending = { act: "pgFocusSubclass('" + _pgArg(cls) + "')" };
+    else {
+      var tbl = edData(char).SUBCLASS_FEATURES[mySub] || {}, lvl = charClassLevel(char, cls), have = [], next = "";
+      Object.keys(tbl).map(Number).sort(function(a, b) { return a - b; }).forEach(function(l) {
+        var ns = tbl[l].map(function(f) { return f.name; }).join(", ");
+        if (l <= lvl) have.push(ns); else if (!next) next = l + " ур.: " + ns;
+      });
+      if (have.length) out.mine.push("Уже есть: " + have.join(", ") + ".");
+      if (next) out.mine.push("Дальше — " + next + ".");
+    }
+  }
+  its.forEach(function(it) {
+    var p = _featPicked(it);
+    picked = picked.concat(p);
+    if (!it.isComplete && !out.pending) out.pending = { act: "openClassChoiceModal('" + _pgArg(it.className) + "', '" + _pgArg(it.choice.id) + "')", have: p.length, count: it.count };
+  });
+  if (picked.length) out.choice = _featNames(picked);
+  var ed = char.edition === "2024" ? "2024" : "2014", fn = null;
+  [ed + "|" + (sub || cls) + "|" + base, "*|*|" + base].forEach(function(k) { fn = fn || FEATURE_NOTES[k]; });
+  var note = fn ? fn(char, picked) : null;
+  if (!fn && /^Заклинания(\s\(|$)/.test(base)) {
+    var row = rulesSpellStatsByClass(char, char.level || 1).find(function(r) { return r.cls === cls; });
+    if (row) note = { mine: ["Сложность спасброска " + row.dc + ", атака заклинанием " + _featSgn(row.attack) + "."], left: _featSlotsLeft(char) };
+  }
+  if (note) { out.mine = out.mine.concat((note.mine || []).filter(Boolean)); out.when = note.when || ""; out.left = note.left || ""; }
+  if (!note || !note.mine) picked.forEach(function(p) {
+    if (p.desc) out.mine.push(picked.length > 1 ? p.name + ": " + p.desc : p.desc);
+  });
+  if (!out.left) {
+    var defs = getCharResourceDefs(char);
+    var res = defs && defs.resources.find(function(r) { return r._cls === cls && base.indexOf(r.name) === 0 && crRestoreLabel(r); });
+    var max = res ? getResourceMax(res, char) : 0;
+    if (max > 0 && max !== 99) out.left = Math.max(0, max - ((char.resources && char.resources[res.id]) || 0)) + " из " + max + ". Возвращается: " + crRestoreLabel(res) + ".";
+  }
+  return (out.choice || out.pending || out.mine.length || out.when || out.left) ? out : null;
+}
+
+function _fiMineHtml(m) {
+  var sec = function(title, body) { return body ? '<div class="ai-block"><div class="ai-block-title">' + title + "</div>" + body + "</div>" : ""; };
+  var p = function(t) { return "<p>" + escapeHtml(t) + "</p>"; };
+  var pick = m.choice ? "<p><b>" + escapeHtml(m.choice) + "</b></p>" : "";
+  if (m.pending) pick += "<p>" + (m.pending.have ? "Выбрано " + m.pending.have + " из " + m.pending.count + "." : "Выбор ещё не\u00a0сделан.") +
+    ' <button type="button" class="hp-act" onclick="' + m.pending.act + '">Выбрать →</button></p>';
+  return sec("Что выбрано", pick) + sec("Что это даёт мне", m.mine.map(p).join("")) +
+    sec("Когда применять", m.when ? p(m.when) : "") + sec("Сколько осталось", m.left ? p(m.left) : "");
+}
+var _fiArgs = null;
+/** Экран умения открыт, а выбор сделан поверх него — перерисовать содержимое */
+function fiRefresh() {
+  var scr = $("screen-featureinfo");
+  if (_fiArgs && scr && !scr.classList.contains("hidden")) openFeatureInfo.apply(null, _fiArgs);
+}
+
 // ── Экран «Об умении» ───────────────────────────────────────
 function openFeatureInfo(cls, sub, level, name, edOverride) {
   var found = null, src = "";
@@ -759,12 +1076,17 @@ function openFeatureInfo(cls, sub, level, name, edOverride) {
   if (typeof glossarizeHtml === "function") {
     try { descHtml = glossarizeHtml(descEsc, {}, ed); } catch (e) { descHtml = descEsc; }
   }
+  var rule = '<p class="ai-lead' + (sub && isCustomSubclass(sub, char) ? " ai-lead--pre" : "") + '">' + descHtml + "</p>" + _fiRuleNotes(found.desc || "", ed);
+  // БОЙ-3а: сначала «про меня», правило книги свёрнуто; в справочнике — только правило
+  var mine = edOverride ? null : featureMine(char, cls, sub, level, name);
+  _fiArgs = [cls, sub, level, name, edOverride];
   var html = '<p class="ai-mine">' + srcLabel + "</p>" +
-    '<p class="ai-lead' + (sub && isCustomSubclass(sub, char) ? " ai-lead--pre" : "") + '">' + descHtml + "</p>" + _fiRuleNotes(found.desc || "", ed);
+    (mine ? _fiMineHtml(mine) + '<details class="ai-block ai-rule"' + (mine.mine.length || mine.when ? "" : " open") + '><summary class="ai-block-title">Правило книги</summary>' + rule + "</details>" : rule);
   var body = $("fi-body");
   if (body) body.innerHTML = html;
   if (typeof _glossBindOnce === "function") _glossBindOnce();
-  showScreen("featureinfo");
+  var scr = $("screen-featureinfo");
+  if (!scr || scr.classList.contains("hidden")) showScreen("featureinfo");
 }
 
 /** Блок «По правилам»: до трёх терминов глоссария, встреченных в описании

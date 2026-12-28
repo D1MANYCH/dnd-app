@@ -542,6 +542,8 @@ function getCharResourceDefs(char) {
     var ss = (subDef && subDef.passive) ? subDef.passive.subclassSpells : null;
     if (ss) subclassSpells.push({ cls: p.cls, level: lvl, ss: ss });
   });
+  // БОЙ-3: «1 раз до отдыха» у расы и черт — те же отметки и тот же сброс
+  resources = resources.concat(rulesOwnResources(char));
   if (!resources.length && !subclassSpells.length) return null;
   return { resources: resources, passives: passives, subclassSpells: subclassSpells };
 }
@@ -581,6 +583,7 @@ function crRestoreLabel(res) {
   if (res.restoreOn === "long" && res.shortFromLevel) return "продолжительный отдых · короткий с " + res.shortFromLevel + " ур.";
   if (res.restoreOn === "long" || res.restoreOn === "long_once") return "продолжительный отдых";
   if (res.restoreOn === "turn") return "каждый ход";
+  if (res._own && res.restoreOn === "none") return "возврат вручную"; // БОЙ-5: своё умение
   return "";
 }
 
@@ -892,16 +895,19 @@ function rollSneakAttack(id) {
   var used = char.resources[id] || 0;
   if (used >= getResourceMax(res, char)) return;
   char.resources[id] = used + 1;
+  if (char.attackExtras) delete char.attackExtras["sneak-attack"];
   saveToLocal();
   renderClassResources();
   var f = Math.ceil((res._clsLevel || char.level || 1) / 2) + "к6";
-  var r = _weaponDamageRoll(f, 0, false);
-  showToast("🎯 Скрытая атака: " + r.rollStr + " = " + r.total, "info");
   openDiceModalForRoll();
   var resultBig = $("dice-result-big"), resultInfo = $("dice-result-info");
-  if (resultBig) resultBig.textContent = r.total;
-  if (resultInfo) resultInfo.textContent = "Скрытая атака · " + f + " · " + r.rollStr + " = " + r.total;
-  animateDice3d(r.sides, r.total, function() {}, { qty: r.qty });
+  if (resultBig) resultBig.textContent = "…";
+  if (resultInfo) resultInfo.textContent = "Скрытая атака…";
+  _damageOnTable(f, 0, false, "", "", function(r) {
+    showToast("🎯 Скрытая атака: " + r.rollStr + " = " + r.total, "info");
+    if (resultBig) resultBig.textContent = r.total;
+    if (resultInfo) resultInfo.textContent = "Скрытая атака · " + f + " · " + r.rollStr + " = " + r.total;
+  });
 }
 
 // PT-065: трата одной кости ресурса с броском её размера
@@ -1010,6 +1016,14 @@ function renderClassResources() {
   if (battleCard) battleCard.style.display = html ? "" : "none";
 }
 
+// Перерисовка убирает нажатый ромб или «−/+» — фокус клавиатуры вернуть на ту же кнопку
+function _crRenderKeepFocus() {
+  var act = document.activeElement, key = act && act.closest && act.closest(".s2-pips, .s2-cnt") ? act.getAttribute("onclick") : "";
+  renderClassResources();
+  if (key) setTimeout(function() {
+    Array.prototype.some.call(document.querySelectorAll(".s2-pips button, .s2-cnt button"), function(b) { if (b.getAttribute("onclick") !== key || !b.offsetParent) return false; b.focus({ preventScroll: true }); return true; });
+  }, 0);
+}
 function spendResource(id, delta) {
   if (!currentId) return;
   var char = getCurrentChar();
@@ -1026,7 +1040,7 @@ function spendResource(id, delta) {
   char.resources[id] = used;
   if (navigator.vibrate) navigator.vibrate(8);
   saveToLocal();
-  renderClassResources();
+  _crRenderKeepFocus();
   if (spent) resourceEffectOn(res);
 }
 
@@ -1075,7 +1089,7 @@ function toggleResourcePip(id, pipIdx) {
   char.resources[id] = used;
   if (navigator.vibrate) navigator.vibrate(8);
   saveToLocal();
-  renderClassResources();
+  _crRenderKeepFocus();
   if (spent) { resourceRollOnSpend(res); resourceEffectOn(res); }
 }
 

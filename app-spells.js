@@ -1608,6 +1608,9 @@ function toggleSpellPrepared(spellId) {
   renderPrepCounter();
 }
 
+function _prepCls(have, max) { return have > max ? " prep-over" : have >= max ? " prep-full" : ""; }
+function _prepOver(have, max) { return have > max ? '<span class="prep-hint prep-over">лишних: ' + (have - max) + '</span>' : ""; }
+
 function renderPrepCounter() {
   const char = getCurrentChar();
   _renderSpellPrepAll(char, !!_featPickCtx()); // PLAY7-2 (PT-819): подпись кнопки за счётчиком
@@ -1618,7 +1621,7 @@ function renderPrepCounter() {
   var cantripHtml = "";
   if (cantripMax !== null) {
     var cantripHave = (char.spells.mySpells || []).filter(function(s) { return s && s.level === 0 && !s.grantedBy; }).length;
-    cantripHtml = '<span class="prep-label">· Заговоры:</span><span class="prep-frac"><span class="prep-count' + (cantripHave >= cantripMax ? " prep-full" : "") + '">' + cantripHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + cantripMax + '</span></span>';
+    cantripHtml = '<span class="prep-label">· Заговоры:</span><span class="prep-frac"><span class="prep-count' + _prepCls(cantripHave, cantripMax) + '">' + cantripHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + cantripMax + '</span></span>' + _prepOver(cantripHave, cantripMax) + '';
   }
   if (!char || !isPrepClass(char)) {
     // AUD-9 (C38): «знающие» классы 2014 — счётчик известных заклинаний по таблице класса
@@ -1629,7 +1632,7 @@ function renderPrepCounter() {
       return;
     }
     el.style.display = "";
-    el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Известно:</span><span class="prep-frac"><span class="prep-count' + (kHave >= kMax ? " prep-full" : "") + '">' + kHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax + '</span></span>' + cantripHtml;
+    el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Известно:</span><span class="prep-frac"><span class="prep-count' + _prepCls(kHave, kMax) + '">' + kHave + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax + '</span></span>' + _prepOver(kHave, kMax) + '' + cantripHtml;
     return;
   }
   if (!char.spells.prepared) char.spells.prepared = [];
@@ -1654,9 +1657,9 @@ function renderPrepCounter() {
   var kMax2 = calcMaxKnownSpells(char);
   if (kMax2) {
     var kHave2 = Math.max(0, _knownSpellCount(char) - prepCount);
-    knownHtml = '<span class="prep-label">· Известно:</span><span class="prep-frac"><span class="prep-count' + (kHave2 >= kMax2 ? " prep-full" : "") + '">' + kHave2 + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax2 + '</span></span>';
+    knownHtml = '<span class="prep-label">· Известно:</span><span class="prep-frac"><span class="prep-count' + _prepCls(kHave2, kMax2) + '">' + kHave2 + '</span><span class="prep-sep">/</span><span class="prep-max">' + kMax2 + '</span></span>' + _prepOver(kHave2, kMax2) + '';
   }
-  el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Подготовлено:</span><span class="prep-frac"><span class="prep-count' + (prepCount >= max ? " prep-full" : "") + '">' + prepCount + '</span><span class="prep-sep">/</span><span class="prep-max">' + max + '</span></span>' + (hint ? '<span class="prep-hint">' + hint + '</span>' : '') + knownHtml + cantripHtml;
+  el.innerHTML = '<span class="prep-icon">' + dndIcoHtml("sheet", 13) + '</span><span class="prep-label">Подготовлено:</span><span class="prep-frac"><span class="prep-count' + _prepCls(prepCount, max) + '">' + prepCount + '</span><span class="prep-sep">/</span><span class="prep-max">' + max + '</span></span>' + _prepOver(prepCount, max) + '' + (hint ? '<span class="prep-hint">' + hint + '</span>' : '') + knownHtml + cantripHtml;
 }
 
 // ── Использование заклинания (трата ячейки из карточки) ─────
@@ -1712,28 +1715,39 @@ function _arcanumResId(char, spell) {
   return "mystic_arcanum_" + lv;
 }
 
-function castSpell(spellId) {
+// turn — наложение с экрана «Мой ход»: { quick, noSlots, slot, choose, before } (БОЙ-7б)
+function castSpell(spellId, turn) {
   const char = getCurrentChar();
   if (!char) return;
   var spell = (char.spells.mySpells || []).find(function(s){ return s.id === spellId; });
   if (!spell) return;
   // Заговоры кастуются без ячеек
-  if ((spell.level || 0) === 0) { _finishCast(char, spell, null); return; }
+  // ХОД-1: наложение не с экрана хода — сначала спросить сторожа
+  var allowed = function(free) {
+    return turn || typeof sheet2TurnAllow !== "function" || sheet2TurnAllow(char, { kind: "cast", spell: spell, free: free, title: spell.name }, function(p) { castSpell(spellId, p === "react" ? { react: true } : { force: true }); });
+  };
+  if ((spell.level || 0) === 0) { if (allowed(true)) _finishCast(char, spell, null, turn); return; }
   if (isPrepClass(char) && !isSpellPrepared(char, spell.id)) {
     showToast("«" + spell.name + "» не\u00a0подготовлено — сначала нажмите «Подготовить»", "warn");
     return;
   }
   var opts = _castableSlotOptions(char, spell);
+  if (turn && turn.noSlots) opts = opts.filter(function(o) { return o.type !== "slot" && o.type !== "pact"; });
+  if (turn && turn.slot) opts = opts.filter(function(o) { return o.type === turn.slot.type && o.level === turn.slot.level; });
   if (opts.length === 0) {
     showToast("Нет свободных ячеек " + spell.level + " уровня и\u00a0выше", "warn");
     return;
   }
+  if (!allowed(opts.some(function(o) { return o.type !== "slot" && o.type !== "pact"; }))) return;
+  // 2024: ячейка в этот ход уже ушла — остаётся наложение без ячейки
+  if (!turn && typeof sheet2CastNoSlots === "function" && sheet2CastNoSlots(char, spell)) opts = opts.filter(function(o) { return o.type !== "slot" && o.type !== "pact"; });
   // Единственный вариант — тратим сразу; несколько (апкаст/пакт) — выбор уровня
-  if (opts.length === 1) { _castSpellWithSlot(spellId, opts[0].type, opts[0].level); return; }
-  openCastChooser(spell, opts);
+  if (opts.length === 1) { _castSpellWithSlot(spellId, opts[0].type, opts[0].level, turn); return; }
+  if (turn && turn.choose) { turn.choose(); return; } // выбор раскрывается в самой строке
+  openCastChooser(spell, opts, turn);
 }
 
-function _castSpellWithSlot(spellId, slotType, level) {
+function _castSpellWithSlot(spellId, slotType, level, turn) {
   const char = getCurrentChar();
   if (!char) return;
   var spell = (char.spells.mySpells || []).find(function(s){ return s.id === spellId; });
@@ -1778,10 +1792,10 @@ function _castSpellWithSlot(spellId, slotType, level) {
   if ((slotType === "arcanum" || slotType === "signature") && typeof renderClassResources === "function") renderClassResources();
   if (slotType === "signature") renderMySpells();
   if (slotType === "featfree") renderMySpells(); // FSP-2: мета «потрачено»
-  _finishCast(char, spell, { type: slotType, level: level });
+  _finishCast(char, spell, { type: slotType, level: level }, turn);
 }
 
-function _finishCast(char, spell, slot) {
+function _finishCast(char, spell, slot, turn) {
   var note;
   if (slot && slot.type === "arcanum") {
     note = " — таинственный арканум " + slot.level + " ур.";
@@ -1810,7 +1824,9 @@ function _finishCast(char, spell, slot) {
       typeof setConcentration === "function" && char.concentration !== spell.name) {
     setConcentration(spell.name);
   }
+  if (turn && turn.before) turn.before();
   applyCastEffects(char, spell, slot);
+  if (typeof sheet2SpellDone === "function" && !(slot && slot.type === "ritual")) sheet2SpellDone(char, spell, slot, turn);
 }
 
 // CAST-1: мост от каста к механике — дескриптор из SPELL_EFFECTS (spell-effects.js).
@@ -2107,10 +2123,13 @@ function _rollCastDamage(char, o) {
   };
   if (dmg.attack && typeof quickRoll === "function") {
     if (dmg.volley) showToast("🏹 Мультилучевое: один бросок атаки на\u00a0весь залп (упрощение)", "info");
-    quickRoll({
+    var own = ((char.spells && char.spells.mySpells) || []).find(function(s) { return s.name === o.spellName; });
+    var hint = rulesConditionRollMods(char, "attack", null, { ranged: !(own && /^касание/i.test(own.range || "")) });
+    var attack = function(mode) { quickRoll({
       label: "🎯 Атака: " + o.spellName,
       sides: 20,
-      mod: castSpellAttackMod(char, o.spellName),
+      mod: castSpellAttackMod(char, o.spellName) + hint.penalty,
+      mode: mode,
       onResult: function(comp) {
         if (comp.isFail) {
           showToast("💨 Натуральная 1 — промах, урон не\u00a0бросается", "warn");
@@ -2121,7 +2140,9 @@ function _rollCastDamage(char, o) {
         // (interrupt-семантика animateDice3d мгновенно затёрла бы его).
         setTimeout(function() { rollDamage(comp.isCrit); }, 1100);
       }
-    });
+    }); };
+    // ячейка уже потрачена: закрыли окно без выбора — обычный бросок
+    showRollModePopup(attack, hint, function() { attack("normal"); });
     return;
   }
   rollDamage(false);
@@ -2146,13 +2167,18 @@ function _startCastRepeat(char, spell, d, slot, variant) {
 // CAST-9a: повторный тик по кнопке в шапке трекера боя. Формула — из экземпляра
 // (repeatFormula); у экземпляров, созданных до CAST-9, её нет — падаем на базовую
 // формулу дескриптора без апкаста.
-function castRepeatDamage(instId) {
+function castRepeatDamage(instId, pass) {
   var char = getCurrentChar();
   if (!char) return;
   var inst = (char.activeSpellEffects || []).find(function(i) { return String(i.id) === String(instId); });
   if (!inst || !inst.repeat) return;
   var d = (typeof getSpellEffect === "function") ? getSpellEffect(inst.spellName, inst.source) : null;
   if (!d || !d.repeat) return;
+  if (typeof sheet2TurnAllow === "function") {
+    var what = { kind: "repeat", key: rulesRepeatTurnKey(d.repeat), name: inst.spellName, later: d.repeat.later, title: inst.spellName };
+    if (!sheet2TurnAllow(char, what, function(p) { castRepeatDamage(instId, p); }, pass)) return;
+    sheet2TurnMark(char, what, pass);
+  }
   if (window.AppLog) AppLog.action("spells", "повторный урон: " + inst.spellName);
   _rollCastDamage(char, {
     spellName: inst.spellName, dmg: d.repeat,
@@ -2342,7 +2368,7 @@ function _applyCastHpMaxBonus(char, spell, d, slot) {
   saveToLocal();
 }
 
-function openCastChooser(spell, opts) {
+function openCastChooser(spell, opts, turn) {
   var modal = $("cast-spell-modal");
   var box = $("cast-spell-options");
   if (!modal || !box) return;
@@ -2357,7 +2383,7 @@ function openCastChooser(spell, opts) {
     b.className = "cast-slot-option";
     b.innerHTML = '<span class="cso-lvl">' + o.level + ' ур.' + (o.type === "pact" ? ' · ПАКТ' : (o.type === "arcanum" ? ' · АРКАНУМ' : (o.type === "featfree" || o.type === "mastery" || o.type === "signature" ? ' · БЕЗ\u00a0ЯЧЕЙКИ' : ''))) + '</span>' +
       '<span class="cso-free">свободно: ' + o.free + '</span>';
-    b.onclick = function(){ _castSpellWithSlot(spell.id, o.type, o.level); };
+    b.onclick = function(){ _castSpellWithSlot(spell.id, o.type, o.level, turn); };
     box.appendChild(b);
   });
   modal.classList.add("active");

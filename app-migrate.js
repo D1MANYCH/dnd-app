@@ -1109,6 +1109,11 @@ function migrateCharacter(char) {
     if (!char._wizStep) { char.basicLocked = true; char.sheetLocked = true; }
     char.schemaVersion = 59;
   }
+  if (v < 60) {
+    // БОЙ-5: свои умения персонажа — новое поле; битые записи отбрасываем
+    char.customAbilities = (typeof customAbilitiesClean === "function") ? customAbilitiesClean(char.customAbilities) : (Array.isArray(char.customAbilities) ? char.customAbilities : []);
+    char.schemaVersion = 60;
+  }
   // Импорт-устойчивость: _isValidImportedChar проверяет только class+level,
   // поэтому валидный для импорта JSON может не содержать обязательных объектов
   // (combat, stats, …) — рендер падал на char.combat.hpCurrent. Достраиваем

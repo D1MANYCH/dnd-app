@@ -6,7 +6,7 @@
 function openDiceModal() {
 const modal = $("dice-modal");
 if (modal) {
-  modal.classList.remove("hidden");
+  modal.classList.remove("hidden", "dice-direct");
   modal.style.display = "";
   modal.classList.add("active");
 }
@@ -75,7 +75,10 @@ var _diceOpenedByRoll = false;
 function openDiceModalForRoll() {
   var was = _diceModalActive();
   openDiceModal();
-  if (!was) _diceOpenedByRoll = true;
+  if (was) return;
+  _diceOpenedByRoll = true;
+  var m = $("dice-modal");
+  if (m) m.classList.add("dice-direct"); // бросок не с этой кости — она в него не улетает
 }
 window.openDiceModalForRoll = openDiceModalForRoll;
 
@@ -1127,11 +1130,9 @@ function animateDice3d(sides, result, callback, opts) {
     return;
   }
   // Если 3D-модуль вообще не загружен (file:// без HTTP-сервера) — сразу 2D-fallback
-  // PERF-5: модуль ленивый — пока грузится, бросок 2D, а загрузка стартует сейчас
-  if (typeof window.DiceBox !== 'function') {
-    if (typeof window.ensureDiceBox === 'function' && location.protocol !== 'file:') {
-      window.ensureDiceBox().catch(function() {});
-    }
+  // PERF-5: модуль ленивый — первый бросок ждёт его (_initDiceBox), но не дольше 4 с
+  var lateBox = typeof window.DiceBox !== 'function';
+  if (lateBox && (typeof window.ensureDiceBox !== 'function' || location.protocol === 'file:')) {
     animateDice2d(sides, result, callback, opts);
     return;
   }
@@ -1198,6 +1199,13 @@ function animateDice3d(sides, result, callback, opts) {
     _applyDiceCritGlow(sides, result);
     try { callback(); } catch (e) {}
   }, 10000);
+  if (lateBox) setTimeout(function() {
+    if (roll.done || typeof window.DiceBox === 'function') return;
+    roll.done = true;
+    clearTimeout(roll.timer);
+    if (_dice3dActiveRoll === roll) _dice3dActiveRoll = null;
+    animateDice2d(sides, result, callback, opts);
+  }, 4000);
   _initDiceBox().then(function(box) {
     // Бросок прервали, пока DiceBox инициализировался — кость не спавним вообще.
     // Раньше тут была гонка «два куба»: clear() нового броска успевал отработать

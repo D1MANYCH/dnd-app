@@ -281,14 +281,15 @@ function rulesHasFeat(char, featId) {
  *  Чемпиона (PHB 2014 стр. 75 — с 10 ур.; PHB 2024 стр. 71 — с 7 ур.) */
 function rulesHasFightingStyle(char, styleId) {
   if (!char) return false;
-  // 2024: боевой стиль — черта «f24-style_<id>» (PHB 2024 гл.5)
-  if (rulesHasFeat(char, "f24-style_" + styleId)) return true;
+  // 2024: боевой стиль — черта «f24-style_<id>» (PHB 2024 гл.5); id 2014 — через дефис
+  var featId = "f24-style_" + styleId.replace(/-/g, "_");
+  if (rulesHasFeat(char, featId)) return true;
   if (!char.classChoices) return false;
   return Object.keys(char.classChoices).some(function(cls) {
     var cc = char.classChoices[cls];
     if (!cc || !charHasClass(char, cls)) return false;
     // PLAY8-1: выбор через класс в 2024 хранит id черты
-    function is(v) { return v === styleId || v === "f24-style_" + styleId; }
+    function is(v) { return v === styleId || v === featId; }
     if (is(cc["fighting-style"])) return true;
     return cls === "Воин" && is(cc["additional-fighting-style"]) && charClassSubclass(char, cls) === "Чемпион" &&
       charClassLevel(char, cls) >= (char.edition === "2024" ? 7 : 10);
@@ -543,7 +544,9 @@ function rulesSpellStatsByClass(char, level, spell) {
 // ── Оружие ──────────────────────────────────────────────────
 // AUD-8 (L10, L21): модификаторы атаки и урона оружия. Фехтовальное — лучшая из
 // СИЛ и ЛОВ (PHB стр.147), магический бонус (+1…+3) — и к атаке, и к урону (DMG).
-function rulesWeaponMods(char, weapon, level) {
+// offhand — атака второй рукой: в другой руке оружие, «Дуэлянт» не действует.
+// attackParts — слагаемые attack: [{ name, value }].
+function rulesWeaponMods(char, weapon, level, offhand) {
   var stats = {};
   ITEM_EFFECT_STATS.forEach(function(k) { stats[k] = rulesStat(char, k); });
   var statKey = (weapon && weapon.stat) || "str";
@@ -557,14 +560,188 @@ function rulesWeaponMods(char, weapon, level) {
   // МОД-1: атака и урон от эффектов предметов; урон — в effectParts рядом с Яростью.
   // Безоружный удар — не оружие (PHB 2014 с.195), бонусы «оружием» к нему не идут.
   var ranged = rulesWeaponIsRanged(weapon), itemAtk = 0;
+  var parts = [{ name: RULES_STAT_SHORT[statKey] || statKey, value: statMod }];
+  if (weapon && weapon.proficient) parts.push({ name: "Мастерство", value: pb });
+  if (magic) parts.push({ name: "Магическое оружие", value: magic });
   if (!(weapon && weapon.unarmed)) rulesItemEffects(char).hits.forEach(function(h) {
     if (h.range && (h.range === "ranged") !== ranged) return;
-    if (h.kind === "attack") itemAtk += h.value;
-    else { fx.total += h.value; fx.parts.push({ id: "item:" + h.name, name: h.name, value: h.value }); }
+    if (h.kind === "attack") { itemAtk += h.value; parts.push({ name: h.name, value: h.value, item: true }); }
+    else { fx.total += h.value; fx.parts.push({ id: "item:" + h.name, name: h.name, value: h.value, item: true }); }
+  });
+  if (rulesArcheryApplies(char, weapon)) parts.push({ name: "Стрельба", value: 2 });
+  if (!offhand && rulesDuelingApplies(char, weapon)) { fx.total += 2; fx.parts.push({ id: "style:dueling", name: "Дуэлянт", value: 2 }); }
+  rulesWeaponExtras(char, weapon).forEach(function(x) {
+    if (!x.on) return;
+    if (x.attack) parts.push({ name: x.name, value: x.attack });
+    if (x.damage) { fx.total += x.damage; fx.parts.push({ id: "extra:" + x.id, name: x.name, value: x.damage }); }
   });
   return { statKey: statKey, statMod: statMod, magic: magic, itemAttack: itemAtk,
-    attack: statMod + (weapon && weapon.proficient ? pb : 0) + magic + itemAtk,
+    attack: parts.reduce(function(a, p) { return a + p.value; }, 0), attackParts: parts,
     damageMod: statMod + magic + fx.total, effectDamage: fx.total, effectParts: fx.parts };
+}
+
+// БОЙ-2: атак за действие «Атака» — наибольшее из классов и подклассов, не складывается
+// (PHB 2014 стр. 164). Воин — 2/3/4 с 5/11/20 ур., остальные — по умению «Дополнительная атака».
+function rulesAttacksPerAction(char) {
+  var n = 1, ed = edData(char);
+  getCharClassPairs(char).forEach(function(p) {
+    var lvl = charClassLevel(char, p.cls);
+    [ed.CLASS_FEATURES[p.cls], ed.SUBCLASS_FEATURES[charClassSubclass(char, p.cls)]].forEach(function(tbl) {
+      Object.keys(tbl || {}).forEach(function(l) {
+        if (+l <= lvl && (tbl[l] || []).some(function(f) { return f && f.name === "Дополнительная атака"; })) n = Math.max(n, 2);
+      });
+    });
+    if (p.cls === "Воин") n = Math.max(n, lvl >= 20 ? 4 : lvl >= 11 ? 3 : 1);
+  });
+  return n;
+}
+
+// Воззвания колдуна: атак за действие оружием договора (2014 стр. 110, 2024 стр. 113), 0 — воззвания нет
+function rulesPactWeaponAttacks(char) {
+  var inv = (char && char.classChoices && char.classChoices["Колдун"] && char.classChoices["Колдун"].invocations) || [];
+  if (inv.indexOf("thirsting-blade") === -1) return 0;
+  return char.edition === "2024" && inv.indexOf("devouring-blade") !== -1 ? 3 : 2;
+}
+// Черта «Эксперт в арбалетах» снимает перезарядку только с арбалетов
+function rulesWeaponLoading(char, weapon) {
+  if (_weaponNotes(weapon).indexOf("перезарядк") === -1) return false;
+  return !(/арбалет/i.test(weapon.name || "") && (rulesHasFeat(char, "crossbow_expert") || rulesHasFeat(char, "f24-crossbow_expert")));
+}
+
+// БОЙ-2: прибавки к атаке этим оружием: [{ id, name, group, on, dice, attack, damage, effect, spell, note, second }].
+// group "add" — действует, пока включена; "turn" — раз в ход, снимается после броска урона.
+// Заклинания живут в char.effects (их включает и каст), остальное — в char.attackExtras.
+var RULES_SPELL_EXTRAS = [
+  ["hunters_mark", "Метка охотника", "Бонусное действие, концентрация."],
+  ["hex", "Сглаз", "Бонусное действие, концентрация."],
+  ["divine_favor", "Божественное благоволение", "Бонусное действие."]
+];
+function rulesWeaponExtras(char, weapon) {
+  var out = [];
+  if (!char || !weapon) return out;
+  var is24 = char.edition === "2024", fx = char.effects || [], st = char.attackExtras || {}, un = !!weapon.unarmed;
+  var notes = _weaponNotes(weapon), ranged = rulesWeaponIsRanged(weapon), trueRanged = ranged && !(weapon.thrownMode && rulesWeaponIsThrowable(weapon));
+  var add = function(x) { if (!x.effect) x.on = !!st[x.id]; out.push(x); };
+  RULES_SPELL_EXTRAS.forEach(function(s) {
+    var on = fx.indexOf(s[0]) !== -1;
+    if (!on && !((char.spells && char.spells.mySpells) || []).some(function(m) { return m && m.name === s[1]; })) return;
+    if (s[0] === "divine_favor" && is24 && un) return;
+    // PHB 2024: «Убийца врагов» следопыта 20 ур. — кость Метки к10
+    var dice = s[0] === "divine_favor" ? "1к4" : s[0] === "hunters_mark" && is24 && charClassLevel(char, "Следопыт") >= 20 ? "1к10" : "1к6";
+    add({ id: s[0], name: s[1], group: "add", effect: true, spell: true, on: on, dice: dice,
+      note: s[0] === "divine_favor" && !is24 ? "Бонусное действие, концентрация." : s[2] });
+  });
+  if (!is24 && weapon.proficient && !un) {
+    if (trueRanged && rulesHasFeat(char, "sharpshooter")) add({ id: "sharpshooter", name: "Меткий стрелок", group: "add", attack: -5, damage: 10, note: "Решаете до\u00a0броска атаки." });
+    if (!ranged && /тяж[её]л/.test(notes) && rulesHasFeat(char, "great_weapon_master")) add({ id: "great-weapon-master", name: "Мастер большого оружия", group: "add", attack: -5, damage: 10, note: "Решаете до\u00a0броска атаки." });
+  }
+  if (charClassSubclass(char, "Следопыт") === "Охотник" && charClassLevel(char, "Следопыт") >= 3) {
+    var prey = (char.classChoices && char.classChoices["Следопыт"] && char.classChoices["Следопыт"]["hunters-prey"]) || "";
+    if (prey === (is24 ? "giant_killer" : "colossus-slayer") && !(is24 && un)) add({ id: "colossus-slayer", name: "Убийца колоссов", group: "turn", dice: "1к8", note: "Если у\u00a0цели не\u00a0все хиты." });
+    if (prey === (is24 ? "horde_breaker" : "horde-breaker") && !un) add({ id: "horde-breaker", name: "Сокрушитель орд", group: "turn", second: true, note: "Ещё одна атака этим оружием по\u00a0другой цели в\u00a05\u00a0фт от\u00a0первой, если до\u00a0неё достаёте" + (is24 ? " и\u00a0ещё не\u00a0атаковали её в\u00a0этот ход" : "") + ". Только в\u00a0свой ход." });
+  }
+  var rogue = charClassLevel(char, "Плут");
+  if (rogue >= 1 && !un && (trueRanged || notes.indexOf("фехтовальн") !== -1)) add({ id: "sneak-attack", name: "Скрытая атака", group: "turn", dice: rulesSneakDice(rogue),
+    note: "С\u00a0преимуществом либо если рядом с\u00a0целью ваш союзник и\u00a0у\u00a0вас нет помехи." });
+  var strike = un ? "" : rulesDivineStrikeDice(char);
+  if (strike) add({ id: "divine-strike", name: "Божественный удар", group: "turn", dice: strike, note: "При попадании оружием, только в\u00a0свой ход." });
+  // БОЙ-5: прибавки своих умений; «раз в ход» с кончившимися использованиями не включить (empty)
+  rulesOwnAbilities(char).forEach(function(a) {
+    var e = a.effect, p = e && rulesDamageParts(e.damage);
+    if (!e || (e.range && (e.range === "ranged") !== ranged)) return;
+    var left = a.max ? Math.max(0, a.max - ((char.resources && char.resources["own_" + a.id]) || 0)) : 1;
+    var x = { id: "own:" + a.id, own: a, name: a.name, group: a.use === "turn" ? "turn" : "add", attack: e.attack || 0,
+      dice: p ? p.dice : "", damage: p ? p.flat : 0, note: e.cond || "" };
+    add(x);
+    if (x.group === "turn" && !left) { x.empty = true; x.on = false; }
+  });
+  return out;
+}
+
+// БОЙ-5: формула урона своей прибавки — «2к6», «3», «2к6+1». null — не формула; кости только с плюсом
+function rulesDamageParts(raw) {
+  var s = String(raw == null ? "" : raw).toLowerCase().replace(/\s+/g, "").replace(/[дdk]/g, "к").replace(/[−–]/g, "-"), dice = [], flat = 0;
+  if (!s) return { dice: "", flat: 0, text: "" };
+  if (!/^[+-]?(\d{0,2}к\d{1,3}|\d{1,3})([+-](\d{0,2}к\d{1,3}|\d{1,3})){0,5}$/.test(s)) return null;
+  var ok = s.match(/[+-]?[^+-]+/g).every(function(p) {
+    var neg = p[0] === "-", m = p.replace(/^[+-]/, "").split("к"), n = m[0] === "" ? 1 : +m[0];
+    if (m.length === 1) { flat += neg ? -n : n; return true; }
+    if (neg || n < 1 || n > 25 || +m[1] < 2) return false; // на крите костей вдвое больше, предел броска — 50
+    dice.push(n + "к" + (+m[1]));
+    return true;
+  });
+  if (!ok || Math.abs(flat) > 99) return null;
+  var d = dice.join("+");
+  return { dice: d, flat: flat, text: d + (flat ? (flat > 0 && d ? "+" : "") + flat : "") };
+}
+function rulesOwnAbilities(char) {
+  return char && Array.isArray(char.customAbilities) ? char.customAbilities.filter(function(a) { return a && a.id && a.name; }) : [];
+}
+/** Прибавка словами: «+2к6 к урону рукопашным: цель в 5 фт от союзника.» */
+function rulesOwnEffectText(e) {
+  if (!e) return "";
+  var sg = function(v) { return String(v).charAt(0) === "-" ? "−" + String(v).slice(1) : "+" + v; }, cond = String(e.cond || "").trim().replace(/[.;]$/, "");
+  return [e.attack ? sg(e.attack) + " к\u00a0атаке" : "", e.damage ? sg(e.damage) + " к\u00a0урону" : ""].filter(Boolean).join(", ") +
+    (e.range ? " " + (e.range === "melee" ? "рукопашным" : "дальнобойным") : "") + (cond ? ": " + cond.charAt(0).toLowerCase() + cond.slice(1) : "") + ".";
+}
+
+// БОЙ-1: боевые стили в атаке и уроне (PHB 2014 стр. 72, 84, 91; PHB 2024 стр. 201)
+var RULES_STAT_SHORT = { str: "СИЛ", dex: "ЛОВ", con: "ТЕЛ", int: "ИНТ", wis: "МУД", cha: "ХАР" };
+function _weaponNotes(weapon) { return String((weapon && weapon.notes) || "").toLowerCase(); }
+// Стрельба — только дальнобойное оружие: брошенное рукопашное (thrownMode) не подходит
+function rulesArcheryApplies(char, weapon) {
+  if (!weapon || weapon.unarmed || (weapon.thrownMode && rulesWeaponIsThrowable(weapon))) return false;
+  return rulesWeaponIsRanged(weapon) && rulesHasFightingStyle(char, "archery");
+}
+// Кость урона универсального оружия в двух руках («Универсальное (1к10)»), иначе ""
+function rulesVersatileDie(weapon) {
+  var m = _weaponNotes(weapon).match(/универсальн[а-яё]*\s*\(\s*(\d+к\d+)/);
+  return m ? m[1] : "";
+}
+// Оружие держат двумя руками: двуручное либо универсальное с отметкой twoHanded.
+// Без отметки — по вписанной кости (урон 1к10 у «Универсальное (1к10)»). Щит занимает вторую руку.
+function rulesWeaponTwoHanded(char, weapon) {
+  if (!weapon || weapon.unarmed) return false;
+  if (_weaponNotes(weapon).indexOf("двуручн") !== -1) return true;
+  var die = rulesVersatileDie(weapon);
+  if (!die || (weapon.thrownMode && rulesWeaponIsThrowable(weapon)) || (char && char.combat && char.combat.hasShield)) return false;
+  if (weapon.twoHanded !== undefined) return !!weapon.twoHanded;
+  return String(weapon.damage || "").replace(/\s/g, "").toLowerCase().indexOf(die) === 0;
+}
+// Формула урона с учётом хвата: у универсального в двух руках первая кость — из свойства
+function rulesWeaponDamage(char, weapon) {
+  var f = String((weapon && weapon.damage) || "");
+  var die = rulesVersatileDie(weapon);
+  return die && rulesWeaponTwoHanded(char, weapon) ? f.replace(/^\s*\d+\s*[кdд]\s*\d+/i, die) : f;
+}
+// Дуэлянт: рукопашное в одной руке, в другой нет оружия (щит можно). Другая рука — по «В руках»
+// в Сумке; оружие не в руках считается взятым вместо того, что в них лежит.
+function rulesDuelingApplies(char, weapon) {
+  if (!weapon || weapon.unarmed || !rulesHasFightingStyle(char, "dueling")) return false;
+  if (rulesWeaponIsRanged(weapon) && !(weapon.thrownMode && rulesWeaponIsThrowable(weapon))) return false;
+  if (rulesWeaponTwoHanded(char, weapon)) return false;
+  // Длинное копьё 2014: пешком — двумя руками (стр. 148), верховой езды в листе нет
+  if (_weaponNotes(weapon).indexOf("для конного") !== -1) return false;
+  var inHand = ((char.inventory && char.inventory.weapon) || []).filter(function(it) { return it && it.location === "wielded"; });
+  var own = inHand.filter(function(it) { return it.name === weapon.name; });
+  if (!own.length) return true;
+  if (inHand.length > 1) return false;
+  return !(/л[её]гк/.test(_weaponNotes(weapon)) && (parseInt(own[0].qty, 10) || 1) > 1);
+}
+// Сражение большим оружием: "reroll" — 1 и 2 на костях урона перебросить один раз (2014),
+// "min3" — считать за 3 (2024), "" — стиль не действует
+function rulesGreatWeaponMode(char, weapon) {
+  if (!rulesWeaponTwoHanded(char, weapon) || rulesWeaponIsRanged(weapon) || !rulesHasFightingStyle(char, "great-weapon")) return "";
+  return char.edition === "2024" ? "min3" : "reroll";
+}
+// Сражение двумя оружиями: выбранный стиль либо отметка, если стиля в листе нет
+function rulesTwoWeaponStyle(char) {
+  return rulesHasFightingStyle(char, "two-weapon") || !!(char && char.twoWeaponFighting);
+}
+
+// Модификатор к урону второй руки: стиль либо «Эксперт в арбалетах» 2024 для лёгкого арбалета (стр. 201)
+function rulesOffhandStyle(char, weapon) {
+  return rulesTwoWeaponStyle(char) || (rulesHasFeat(char, "f24-crossbow_expert") && /арбалет/i.test((weapon && weapon.name) || "") && /л[её]гкое/.test(_weaponNotes(weapon)));
 }
 
 // PLAY5-1а (PT-711, 696): Боевые искусства монаха — кость безоружного удара по уровню
@@ -591,6 +768,8 @@ function rulesActiveEffects(char) {
 // Рукопашное оружие со свойством «метательное» — можно бросить (режим weapon.thrownMode)
 function rulesWeaponIsThrowable(weapon) {
   if (!weapon || weapon.kind === "ranged") return false;
+  // Дротик без kind (готовые сборки): дистанция без «Ближний» — оружие дальнобойное
+  if (!weapon.kind && /[0-9]/.test(String(weapon.range || "")) && String(weapon.range).toLowerCase().indexOf("ближн") === -1) return false;
   var n = String(weapon.notes || "").toLowerCase();
   return n.indexOf("метательн") !== -1 && n.indexOf("боеприпас") === -1;
 }
@@ -601,6 +780,63 @@ function rulesWeaponIsRanged(weapon) {
   if (String(weapon.notes || "").toLowerCase().indexOf("боеприпас") !== -1) return true;
   var r = String(weapon.range || "");
   return /[0-9]/.test(r) && r.toLowerCase().indexOf("ближн") === -1;
+}
+// БОЙ-2а: боеприпасы. Вид — по названию оружия, у оружия с чужим именем подходит любой.
+// weapon.ammo: qid предмета Сумки, "none" — не считать, пусто — подобрать самому.
+var RULES_AMMO_KINDS = [
+  [/(^|[^а-яё])лук(а|и|ом)?(?![а-яё])/i, /(^|[^а-яё])стрел(а|ы|у|ой)?(?![а-яё])/i],
+  [/арбалет/i, /(^|[^а-яё])болт(ы|а|ов)?(?![а-яё])/i],
+  [/пращ|мушкет|пистол|ружь|револьвер/i, /(^|[^а-яё])(пул[ьияюе]|пулек|пулями|патрон(ы|а|ов)?)(?![а-яё])/i],
+  [/духов(ая|ой) трубк/i, /(^|[^а-яё])(игл[аыу]?|иголк[аиу]?|иголок)(?![а-яё])/i]
+];
+function rulesUsesAmmo(weapon) {
+  if (!weapon || weapon.unarmed) return false;
+  if (String(weapon.notes || "").toLowerCase().indexOf("боеприпас") !== -1) return true;
+  return !weapon.notes && weapon.kind !== "melee" && RULES_AMMO_KINDS.some(function(k) { return k[0].test(weapon.name || ""); });
+}
+// Запись «Стрелы (20)» — пачка: размер берётся из названия
+function rulesAmmoPack(item) {
+  var m = String(item.name || "").match(/\((\d{1,3})(?:\s*шт\.?)?\)\s*$/);
+  return m ? Math.max(1, parseInt(m[1], 10)) : 1;
+}
+function rulesAmmoLeft(item) {
+  var q = item.qty == null || item.qty === "" ? 1 : parseInt(item.qty, 10) || 0;
+  return Math.max(0, q) * rulesAmmoPack(item);
+}
+function rulesAmmoItems(char, weapon) {
+  if (!rulesUsesAmmo(weapon)) return [];
+  var kind = RULES_AMMO_KINDS.filter(function(k) { return k[0].test(weapon.name || ""); })[0], inv = (char && char.inventory) || {}, out = [];
+  ["other", "weapon", "material", "tool"].forEach(function(cat) {
+    (Array.isArray(inv[cat]) ? inv[cat] : []).forEach(function(it) {
+      var n = String((it && it.name) || "");
+      if (!n || /колчан|наконечник|арбалет|пращ|древк/i.test(n)) return;
+      if (kind ? kind[1].test(n) : RULES_AMMO_KINDS.some(function(k) { return k[1].test(n); })) out.push(it);
+    });
+  });
+  return out;
+}
+// Чем стреляет оружие: выбранное, иначе обычные с остатком, иначе с остатком, иначе первые из списка
+function rulesAmmoItem(char, weapon) {
+  if (!weapon || weapon.ammo === "none") return null;
+  var list = rulesAmmoItems(char, weapon);
+  var own = weapon.ammo && list.find(function(it) { return it.qid === weapon.ammo; });
+  if (own) return own;
+  var near = list.filter(function(it) { return it.location !== "stored"; }), full = near.filter(function(it) { return rulesAmmoLeft(it) > 0; });
+  return full.find(function(it) { return !/\+\s*\d|убийств|серебр|адамант/i.test(it.name); }) || full[0] || near[0] || null;
+}
+// Списать один: { item, left } | { item, empty } | null — расход не считается. Пачка раскладывается на штуки.
+function rulesAmmoSpend(char, weapon) {
+  var it = rulesAmmoItem(char, weapon);
+  if (!it) return null;
+  var left = rulesAmmoLeft(it), pack = rulesAmmoPack(it);
+  if (!left) return { item: it, left: 0, empty: true };
+  if (pack > 1) {
+    it.name = it.name.replace(/\s*\(\d{1,3}(?:\s*шт\.?)?\)\s*$/, "");
+    if (it.weight) it.weight = it.weight / pack;
+    if (it.slots) it.slots = 0;
+  }
+  it.qty = left - 1;
+  return { item: it, left: it.qty };
 }
 // Бонус урона от эффектов (поле damageBonus). Ярость: +2/+3/+4 по уровню варвара к атаке
 // Силой — рукопашной в PHB 2014 стр.48, любой оружием или безоружным в PHB 2024 стр.51.
@@ -735,6 +971,568 @@ function rulesStat(char, key, base) {
 }
 function rulesStatMod(char, key) { return getMod(rulesStat(char, key)); }
 
+// ── БОЙ-3: «Мои умения» — тип действия, лимит, раса строкой → списком ──
+// use: act | bonus | react | turn (раз в ход); нет в таблице — «Всегда работает».
+// Размечены классы и подклассы PHB до 5 ур.; отличия 2024 — ключом «2024|имя».
+var RULES_ABILITY_GROUPS = {
+  act: "Дополнительная атака|Наложение рук|Божественное чувство|Божественный канал|Изгнание нежити|Божественный канал: Сохранение жизни|Сохранение жизни|Божественный канал: Сияние рассвета|Сияние рассвета|Божественный канал: Знания веков|Божественный канал: Очарование животных и растений|Божественный канал: Двуличность|Благословение обманщика|Фейское присутствие|Первозданная осведомлённость|Божественный канал: Священное оружие|Священное оружие|Божественный канал: Изгнать нечистого|Божественный канал: Очищение отступника|Божественный канал: Гнев природы|Гнев природы|Божественный канал: Изгнать неверного|Дикий облик|Дикий спутник|Спутник следопыта|Техника тени|Искусства тени|Адепт стихий|Родство со стихией|Манипуляция стихией|Исцеляющая рука|Малый вызов|Гипнотический взгляд|Помощь земли|Верный скакун|Психические клинки|Канал: Путь к могиле|Канал: Контроль нежити|Канал: Жуткое присутствие|Воля смотрителей|Изгнание экстрапланара|Божественный канал: Чтение мыслей|Божественный канал: Плащ теней|Божественный канал: Подавляющее присутствие|Божественный канал: Требование порядка|Божественный канал: Бальзам мира|Божественный канал: Сумеречное святилище|Божественный канал: Ограждение магией",
+  bonus: "Ярость|Вдохновение барда|Второе дыхание|Бешенство|Боевой дикий облик|Хитрое действие|Быстрые руки|Точное прицеливание|Улучшенная волшебная рука|Ловкая Волшебная рука|Ци|Сосредоточенность монаха|Боевые искусства|Источник магии|Врождённое чародейство|Боевой священник|Божественный канал: Обет вражды|Возложение рук|Удар паладина|Призыв дубликата|Шаги фей|Лечащий свет|Несравненный атлет|Мантия вдохновения|Божественный канал: Несравненный спортсмен|Божественный канал: Впечатляющий удар|Божественный канал: Посланник мира|Божественный канал: Вызов чемпиона|Божественный канал: Повернуть вспять|Связь с оружием|Военная связь|Звёздная форма|Гнев моря|Первобытный спутник|Телепатическая речь",
+  react: "Острое словцо|Медленное падение|Отражение снарядов|Отражение атак|Невероятное уклонение|Защищающая вспышка|Гнев бури|Восстановление баланса|Божественный канал: Благословение бога войны|Божественный канал: Укор насилию",
+  turn: "Скрытая атака|Безрассудная атака|Всплеск действий|Хитрый удар|Добыча охотника|Божественный гнев|Ужасающие удары|Повреждающая рука|Знамение|Дикое возрождение|Мрачная жатва"
+};
+var RULES_ABILITY_USE = { "2024|Бешенство": "turn", "2024|Дикий облик": "bonus", "2024|Обет вражды": "turn", "2024|Священное оружие": "turn", "2024|Ошеломляющий удар": "turn", "2024|Волна дикой магии": "turn", "2024|Пробуждённый разум": "bonus",
+  "2014|Боевая магия": "bonus", "2014|Улучшенная боевая магия": "bonus", "2024|Бард|Боевая магия": "bonus",
+  "2024|Угроза из засады": "turn", "2024|Воин богов": "bonus", "2024|Улучшенные иллюзии": "bonus", "2024|Избранный враг": "bonus",
+  // Одно имя у разных классов — ключ с классом
+  "2024|Паладин|Божественный канал": "bonus", "Бард|Психические клинки": "turn", "Чародей|Родство со стихией": "always" };
+Object.keys(RULES_ABILITY_GROUPS).forEach(function(g) {
+  RULES_ABILITY_GROUPS[g].split("|").forEach(function(n) { RULES_ABILITY_USE[n] = g; });
+});
+// Умение и его собственный ресурс под другим именем
+var RULES_ABILITY_RES = { "Возложение рук": "lay_on_hands", "Угроза из засады": "dread_ambusher" };
+// Умения, тратящие ресурс с другим именем
+var RULES_ABILITY_COST = {};
+["Изгнание нежити", "Сохранение жизни", "Сияние рассвета", "Призыв дубликата", "Направленный удар", "Священное оружие", "Гнев природы", "Обет вражды",
+  "Вдохновляющий удар", "Несравненный атлет", "Канал: Путь к могиле", "Канал: Контроль нежити", "Канал: Жуткое присутствие", "Воля смотрителей",
+  "Изгнание экстрапланара"].forEach(function(n) { RULES_ABILITY_COST[n] = ["Божественный канал"]; });
+["Помощь земли", "Гнев моря", "Звёздная форма"].forEach(function(n) { RULES_ABILITY_COST[n] = ["Дикий облик"]; });
+["Острое словцо", "Мантия вдохновения", "Психические клинки", "Слова ужаса"].forEach(function(n) { RULES_ABILITY_COST[n] = ["Вдохновение барда"]; });
+["Ошеломляющий удар", "Техника тени", "Искусства тени", "Исцеляющая рука", "Повреждающая рука"].forEach(function(n) { RULES_ABILITY_COST[n] = ["Очки ци", "Очки сосредоточенности"]; });
+RULES_ABILITY_COST["Ци"] = ["Очки ци"];
+RULES_ABILITY_COST["Псионическая сила"] = ["Кости психической энергии"];
+function rulesAbilityUse(char, name, cls) {
+  var is24 = char && char.edition === "2024", byCls = cls + "|" + name;
+  return (is24 && RULES_ABILITY_USE["2024|" + byCls]) || RULES_ABILITY_USE[(is24 ? "2024|" : "2014|") + name] || RULES_ABILITY_USE[byCls] || RULES_ABILITY_USE[name] || "always";
+}
+// Строка «что делает» там, где первое предложение описания этого не говорит; ключ «2024|имя» или «2024|класс|имя» точнее общего
+var RULES_ABILITY_NOTE = {
+  "Адское возмездие": "Ранившее вас существо горит: 3к10 урона огнём, успешный спасбросок Ловкости вдвое снижает урон.",
+  "Тьма": "Магическая темнота радиусом 15 фт, тёмное зрение в ней не помогает.",
+  "Сохранение жизни": "Делите 5 × уровень жреца хитов между существами в 30 фт, каждому не выше половины максимума.",
+  "Божественный канал: Сохранение жизни": "Делите 5 × уровень жреца хитов между существами в 30 фт, каждому не выше половины максимума.",
+  "Изгнание нежити": "Нежить в 30 фт проходит спасбросок Мудрости или минуту бежит от вас.",
+  "Божественный канал: Изгнать нечистого": "Исчадия и нежить в 30 фт проходят спасбросок Мудрости или минуту бегут от вас.",
+  "Дикий атакующий": "Дважды бросаете кости урона оружия и берёте любой результат.",
+  "Ярость": "Преимущество на проверки и спасброски Силы, бонус к урону, сопротивление дробящему, колющему и рубящему урону.",
+  "Бешенство": "В ярости каждый ход бонусным действием ещё одна рукопашная атака. После ярости получаете истощение.",
+  "2024|Бешенство": "В ярости после Безрассудной атаки первое попадание наносит дополнительные к6 урона.",
+  "Божественный канал": "Силы хватает на один из вариантов канала на выбор.",
+  "2024|Божественный канал": "Божественная искра лечит или ранит, Изгнание нежити отпугивает мертвецов. Или умение домена.",
+  "2024|Паладин|Божественный канал": "Божественное чувство: 10 минут чувствуете небожителей, исчадий и нежить в 60 фт. Или умение клятвы.",
+  "Уничтожение нежити": "Слабая нежить, провалившая спасбросок от Изгнания нежити, сразу уничтожается.",
+  "Наложение рук": "Касанием возвращаете хиты из запаса. 5 хитов запаса снимают болезнь или яд.",
+  "Возложение рук": "Касанием возвращаете хиты из запаса. 5 хитов запаса снимают отравление.",
+  "Божественный канал: Священное оружие": "Минуту прибавляете модификатор Харизмы к атакам оружием, оно ярко светится.",
+  "Удар паладина": "Божественная кара: после попадания дополнительный урон излучением.",
+  "Верный скакун": "Призываете скакуна заклинанием Поиск скакуна без ячейки.",
+  "Спутник следопыта": "Приказываете зверю-спутнику: Атака, Рывок, Отход, Уклонение или Помощь.",
+  "2024|Избранный враг": "Метка охотника без ячейки: каждое попадание по цели наносит ещё 1к6 урона силовым полем.",
+  "Угроза из засады": "При попадании оружием ещё 2к6 урона психической энергией. В первый ход боя скорость +10 фт.",
+  "Боевые искусства": "После действия Атака ещё один безоружный удар.",
+  "2024|Боевые искусства": "Безоружный удар, его атака и урон могут идти от Ловкости.",
+  "Ци": "Шквал ударов, Поступь ветра или Терпеливая оборона за очко ци.",
+  "Сосредоточенность монаха": "Шквал ударов, Поступь ветра или Терпеливая оборона за очки сосредоточенности.",
+  "Улучшенная волшебная рука": "Волшебная рука невидима: ею можно обчистить карман, вскрыть замок или снять ловушку.",
+  "Связь с оружием": "Призываете в руку привязанное оружие.",
+  "Военная связь": "Призываете в руку привязанное оружие.",
+  "Источник магии": "Меняете единицы чародейства на ячейки заклинаний и ячейки на единицы.",
+  "2024|Источник магии": "Меняете очки чародейства на ячейки заклинаний. Ячейки в очки переводите без действия.",
+  "Знамение": "Заменяете бросок к20 одним из чисел, записанных после отдыха.",
+  "Боевой дикий облик": "Принимаете облик бонусным действием. В облике тратите ячейку и лечитесь на 1к8 за её круг.",
+  "Улучшенные иллюзии": "Накладываете Малую иллюзию, сразу со звуком и изображением.",
+  "Лечащий свет": "Лечите себя или существо в 60 фт костями к6 из запаса.",
+  "Воин богов": "Тратите кости к12 из запаса и лечитесь на их сумму.",
+  "Псионическая сила": "Кости психической энергии усиливают особые приёмы, они перечислены в описании.",
+  "Сохранить лицо": "Провалили бросок: +1 за каждого видимого союзника в 30 фт, не больше +5.",
+  "Каменная стойкость": "Уменьшаете полученный урон на 1к12 + модификатор Телосложения.",
+  "Везунчик": "Бросаете ещё один к20 и сами выбираете кость. Можно и против атаки по вам.",
+  "2024|Везунчик": "Преимущество на свой бросок к20 или помеха на атаку по вам."
+};
+RULES_ABILITY_NOTE["2024|Воин|Псионическая сила"] = "Реакцией уменьшаете урон, раз в ход добавляете урон к попаданию или двигаете предметы и существ.";
+/** Строка умения: своя фраза или первое предложение описания */
+function rulesAbilityNote(char, name, cls, desc) {
+  var is24 = char && char.edition === "2024", T = RULES_ABILITY_NOTE;
+  return ((is24 && (T["2024|" + cls + "|" + name] || T["2024|" + name])) || (name === "Воин богов" && !is24 ? "" : T[name]) || rulesShortNote(desc)).replace(/(\d) (фт|м)(?![а-яё])/g, "$1\u00a0$2");
+}
+// Черты PHB: [тип, максимум, отдых]; заклинания черт «без ячейки» считает список заклинаний (featFree)
+var RULES_FEAT_USE = {
+  "lucky": ["always", 3, "long"], "martial_adept": ["always", 1, "short"], "inspiring_leader": ["always", 1, "short"], "healer": ["act"],
+  "savage_attacker": ["turn"], "tavern_brawler": ["bonus"], "great_weapon_master": ["bonus"], "shield_master": ["bonus"], "charger": ["bonus"],
+  "polearm_master": ["bonus"], "crossbow_expert": ["bonus"], "defensive_duelist": ["react"], "sentinel": ["react"], "mage_slayer": ["react"],
+  "war_caster": ["react"], "grappler": ["act"],
+  "f24-lucky": ["always", "pb", "long"], "f24-savage_attacker": ["turn"], "f24-tavern_brawler": ["turn"], "f24-healer": ["act"], "f24-war_caster": ["react"],
+  "f24-grappler": ["turn"], "f24-dual_wielder": ["bonus"], "f24-crusher": ["turn"], "f24-piercer": ["turn"], "f24-slasher": ["turn"],
+  "f24-great_weapon_master": ["bonus"], "f24-polearm_master": ["bonus"], "f24-shield_master": ["turn"], "f24-observant": ["bonus"], "f24-charger": ["turn"],
+  "f24-defensive_duelist": ["react"], "f24-keen_mind": ["bonus"], "f24-durable": ["bonus"], "f24-telekinetic": ["bonus"], "f24-sentinel": ["react"],
+  "f24-mage_slayer": ["always", 1, "short"], "f24-style_protection": ["react"], "f24-style_interception": ["react"],
+  "f24-boon_recovery": ["always", 1, "long"], "f24-boon_fate": ["always", 1, "short"], "f24-boon_night_spirit": ["bonus"], "f24-boon_speed": ["bonus"],
+  "f24-poisoner": ["bonus"], "f24-boon_energy_resistance": ["react"], "f24-boon_combat_prowess": ["turn"]
+};
+/** Черты расы: строка «…. Имя: описание. …» или готовый список → [{ name, desc, level }] */
+function rulesParseTraits(traits) {
+  var out = [], add = function(name, desc) {
+    var lv = name.match(/\s*\(с (\d+) ур\.\)/) || desc.match(/^С (\d+) уровня/);
+    out.push({ name: name.replace(/\s*\(с \d+ ур\.\)/, ""), desc: desc.trim(), level: lv ? parseInt(lv[1], 10) : 1 });
+  };
+  if (Array.isArray(traits)) {
+    traits.forEach(function(t) { if (t && typeof t === "object" && t.name) add(String(t.name), String(t.desc || "").replace(/\u00a0/g, " ")); });
+    return out;
+  }
+  var text = String(traits || "").replace(/\u00a0/g, " "), re = /(^|[.!»)] )([А-ЯЁA-Z](?:[^.:;!(]|\([^.)]*\)|\(с \d+ ур\.\)){2,70}): /g, m, heads = [];
+  while ((m = re.exec(text))) { heads.push({ name: m[2], at: m.index + m[1].length, from: re.lastIndex }); re.lastIndex--; }
+  heads.forEach(function(h, i) { add(h.name, text.slice(h.from, i + 1 < heads.length ? heads[i + 1].at : text.length)); });
+  return out;
+}
+/** Тип действия и лимит по тексту черты расы: { use, max: 0 | число | "pb", restore: "" | "short" | "long" } */
+function rulesTraitUse(desc) {
+  var d = String(desc || "").replace(/\u00a0/g, " ").toLowerCase();
+  var at = function(re) { var i = d.search(re); return i < 0 ? 1e6 : i; };
+  var bonus = at(/бонусн\S* действи/), plain = d.replace(/бонусн\S* действи\S*/g, function(s) { return s.replace(/[^\s]/g, "_"); });
+  var act = plain.search(/(^|[^а-яё])действием|вместо одной (из )?атак/);
+  var best = [["bonus", bonus], ["react", at(/реакци/)], ["act", act < 0 ? 1e6 : act], ["turn", at(/раз (в|за) (каждый |свой )?ход/)]].sort(function(a, b) { return a[1] - b[1]; })[0];
+  var max = 0, rest = /отдых/.test(d);
+  if (rest && /раз\S* (в количестве|равн)|раз до [^.;]*отдыха равно бонусу мастерства|раз, равное/.test(d)) max = "pb";
+  else if (/(^|[^а-яё\d])(1|один) раз (до|между) [^.;]*отдых|1 раз в день|восст[^;]*отдых/.test(d)) max = 1;
+  return { use: best[1] < 1e6 ? best[0] : "always", max: max, restore: max ? (/коротк/.test(d) ? "short" : "long") : "" };
+}
+// Заклинания расы 2014: «с 3 ур. — щит», «Тьма 5 ур», «маскировка и сглаз — каждое 1 раз» → [{ name, level }]
+function rulesTraitSpells(desc) {
+  var d = String(desc || "").replace(/\u00a0/g, " "), out = [], m;
+  if (!/заговор|каждое|как заклинание|заклинательн/i.test(d)) return out;
+  var re = /с (\d+) ур\. — ([^,;.(]+?)(?= 1 раз|,|;| \(|$)/g;
+  while ((m = re.exec(d))) out.push({ name: m[2], level: parseInt(m[1], 10) });
+  re = /(?:^|, )([А-ЯЁ][а-яё]+(?: [а-яё]+)*) (\d+) ур(?!\.(?!$))/g;
+  while ((m = re.exec(d))) out.push({ name: m[1], level: parseInt(m[2], 10) });
+  if ((m = d.match(/^([а-яё ]+?) и ([а-яё ]+?) — каждое/i))) out.push({ name: m[1], level: 1 }, { name: m[2], level: 1 });
+  else if ((m = d.match(/^([а-яё ]+?)(?:; с \d+ ур\. .*каждое| 1 раз до)/i)) && !/^заговор/i.test(m[1])) out.unshift({ name: m[1], level: 1 });
+  return out;
+}
+function _rulesSpellUse(name) {
+  var low = name.toLowerCase(), s = (typeof SPELL_DATABASE !== "undefined" ? SPELL_DATABASE : []).find(function(x) { return String(x.name).toLowerCase() === low; });
+  var t = s ? String(s.time || "").toLowerCase() : "";
+  return { desc: s ? String(s.desc || "") : "", use: /бонусн/.test(t) ? "bonus" : /реакци/.test(t) ? "react" : "act", name: s ? s.name : name.charAt(0).toUpperCase() + name.slice(1) };
+}
+/** Умения расы (вида) персонажа: [{ id, name, label, desc, note, use, max, restore }] — уже открытые на его уровне */
+function rulesRaceAbilities(char) {
+  var rd = char && char.race && edData(char).RACE_DATA[char.race];
+  if (!rd) return [];
+  var lvl = char.level || 1, pb = getProficiencyBonus(lvl), out = [], picks = char.speciesChoices || {};
+  var id = function(n) { return "race_" + n.toLowerCase().replace(/[^а-яёa-z0-9]+/g, "_"); };
+  rulesParseTraits(rd.traits).forEach(function(t) {
+    if (t.level > lvl || /^(Языки|Размер|Подтип|Скорость)$/.test(t.name)) return;
+    var opt = null, pending = false;
+    (rd.choices || []).forEach(function(ch) {
+      if (ch.name === t.name) opt = (ch.options || []).find(function(o) { return o.id === picks[ch.id]; }) || null;
+      if (ch.name === t.name) pending = !opt;
+    });
+    var spells = Array.isArray(rd.traits) ? [] : rulesTraitSpells(t.desc);
+    var u = rulesTraitUse(opt ? opt.desc + " " + t.desc : t.desc), num = u.max === "pb" ? pb : u.max;
+    var rest = { restore: u.restore || "long" };
+    var cantrip = spells.length ? t.desc.match(/([А-ЯЁ][а-яё]+(?: [а-яё]+)*) \(заговор\)|заговор ([А-ЯЁ][а-яё]+(?: [а-яё]+)*)/) : null;
+    if (!spells.length || /заговор/i.test(t.desc)) out.push({ id: id(t.name), name: t.name, label: t.name + (opt ? ": " + opt.name : ""), desc: opt ? opt.desc + "\n" + t.desc : t.desc,
+      note: pending ? "Выбор ещё не\u00a0сделан." : opt ? opt.desc : cantrip ? "Заговор " + (cantrip[1] || cantrip[2]) + "." : t.desc, use: spells.length ? "always" : u.use, max: spells.length ? 0 : num, restore: spells.length ? "" : u.restore });
+    spells.forEach(function(s) {
+      if (s.level > lvl) return;
+      var sp = _rulesSpellUse(/^фей огонь$/i.test(s.name) ? "Огонь фей" : s.name);
+      out.push({ id: id(t.name + "_" + s.name), name: sp.name, label: sp.name, desc: (sp.desc ? sp.desc + "\n" : "") + "Без\u00a0ячейки. " + t.name + ": " + t.desc, note: sp.desc || "Заклинание без\u00a0ячейки.", use: sp.use, max: 1, restore: rest.restore });
+    });
+  });
+  return out;
+}
+/** Лимиты расы и черт в виде ресурсов: отметки, сброс отдыхом и сводка отдыха работают как у ресурсов класса */
+function rulesOwnResources(char) {
+  if (!char || typeof edData !== "function") return [];
+  var lvl = char.level || 1, out = [];
+  var add = function(id, name, max, restore, src) {
+    var by = {}; by[lvl] = max;
+    out.push({ id: id, name: name, maxByLevel: by, restoreOn: restore, _own: true, _cls: src, _clsLevel: lvl });
+  };
+  rulesRaceAbilities(char).forEach(function(a) { if (a.max) add(a.id, a.name, a.max, a.restore, char.race); });
+  rulesOwnAbilities(char).forEach(function(a) { if (a.max) add("own_" + a.id, a.name, a.max, a.restore, "Своё умение"); });
+  (Array.isArray(char.feats) ? char.feats : []).forEach(function(f) {
+    var fid = f && (f.id || f), u = RULES_FEAT_USE[fid];
+    if (u && u[1]) add("feat_" + fid, f.name || (typeof getFeatDef === "function" && (getFeatDef(char, fid) || {}).name) || fid, u[1] === "pb" ? getProficiencyBonus(lvl) : u[1], u[2], "Черта");
+  });
+  return out;
+}
+/** Одно предложение «что делает»: без слов о типе действия (их говорит группа) и без сокращений на конце */
+function rulesShortNote(desc) {
+  var s = String(desc || "").replace(/^(Черта боевого стиля: |\+1 к [^.]*?\(макс \d+\)\.\s*)/, "").replace(/^С \d+ уровня\s+/, "")
+    .replace(/^(бонусным действием|бонусное действие|действием магия|действием|действие|реакцией|реакция)(\s*[—–:;-]\s*|,?\s+(?!и |«|Магия и ))/i, "").trim(), re = /[.;](?=\s|$)/g, m;
+  while ((m = re.exec(s))) {
+    if (m.index < 20 || /(^|[^а-яё])(ур|фт|мод|макс|мин|доп|др|напр|восст|перс|см|т|п|д|Сл)$/i.test(s.slice(0, m.index))) continue;
+    var head = s.slice(0, m.index);
+    if (head.split("(").length > head.split(")").length) continue; // точка внутри скобок
+    s = s.slice(0, m.index); break;
+  }
+  s = s.replace(/[.;]$/, "").replace(/(\d)\s?(м|фт)(?![а-яё])/g, "$1\u00a0$2").replace(/спасбросок (СИЛ|ЛОВ|ТЕЛ|ИНТ|МУД|МДР|ХАР)(?![А-ЯЁ])/g, function(all, k) {
+    return "спасбросок " + { "СИЛ": "Силы", "ЛОВ": "Ловкости", "ТЕЛ": "Телосложения", "ИНТ": "Интеллекта", "МУД": "Мудрости", "МДР": "Мудрости", "ХАР": "Харизмы" }[k];
+  });
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) + "." : "";
+}
+
+// БОЙ-7: «Мой ход». Отметки eco (BATTLE_DATA.economy, null — ход только начался): action / bonus / reaction — потрачено;
+// hits — ударов в текущем действии «Атака»; shots — чем уже стреляли с перезарядкой; extra — запас действий от «Всплеска»;
+// once — применённое «раз в ход»; last — оружие последнего удара; attacked — было действие «Атака», struck — чем в нём били;
+// pend — последний удар { i: оружие, off: второй рукой, d: урон брошен, s: Кара добавлена, r: добавки по попаданию };
+// dash — был Рывок; free — удары, открытые умением { n, un }; ready — действие подготовлено;
+// moved — пройдено футов, dashes — Рывков любой свечой, dashBy — какой именно, dashAsk — умение могло быть Рывком
+var RULES_NO_ACTIONS = ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"];
+/** Почему персонаж не может действовать вовсе, "" — может */
+function rulesTurnBlock(char) {
+  if (!char) return "";
+  if (rulesIsDead(char)) return "Персонаж мёртв";
+  if (!rulesFormOwnHp(char) && char.combat && char.combat.hpMax > 0 && !(char.combat.hpCurrent > 0)) return "0\u00a0хитов: действовать нельзя";
+  var id = RULES_NO_ACTIONS.find(function(k) { return (char.conditions || []).indexOf(k) !== -1; });
+  if (!id) return "";
+  var def = edData(char).CONDITIONS.find(function(x) { return x.id === id; });
+  return "Действовать нельзя: " + String(def ? def.name : id).replace(/^[^А-Яа-яЁё]+/, "").toLowerCase();
+}
+/** Ударов за действие «Атака» этим оружием; без оружия в аргументе — лучшее для персонажа */
+function rulesTurnHitLimit(char, weapon) {
+  var n = rulesAttacksPerAction(char);
+  if (weapon) return weapon.unarmed ? n : Math.max(n, rulesPactWeaponAttacks(char));
+  return (char.weapons || []).some(function(w) { return w && w.name; }) ? Math.max(n, rulesPactWeaponAttacks(char)) : n;
+}
+/** Движение в ход: [осталось, всего]; каждый Рывок добавляет скорость ещё раз */
+function rulesTurnMove(speed, eco) {
+  var all = Math.max(0, speed) * (1 + (eco.dashes || 0));
+  return [Math.max(0, all - (eco.moved || 0)), all];
+}
+function rulesTurnDash(eco, key) {
+  eco.dashes = (eco.dashes || 0) + 1;
+  if (!eco.dashBy) eco.dashBy = {};
+  eco.dashBy[key] = 1;
+  delete eco.dashAsk;
+  if (key === "action") eco.dash = 1;
+  return eco;
+}
+/** Свечу зажгли снова — Рывок, на который она ушла, тоже отменяется */
+function rulesTurnUndash(eco, key) {
+  if (key === "bonus") delete eco.dashAsk;
+  if (!eco.dashBy || !eco.dashBy[key]) return eco;
+  delete eco.dashBy[key];
+  eco.dashes--;
+  if (key === "action") delete eco.dash;
+  return eco;
+}
+/** Умение позволяет своему персонажу Рывок (а не требует его и не командует зверем) */
+function rulesDashText(text) {
+  text = String(text || "").replace(/\u00a0/g, " ");
+  return /Рывок/.test(text) && !/после (действия )?«?Рывок|спутник|звер/i.test(text);
+}
+function rulesTurnSpend(eco, key) {
+  if (eco.dashBy) delete eco.dashBy[key];
+  if (key === "bonus") delete eco.dashAsk;
+  if (key === "action") {
+    eco.hits = 0; eco.shots = {}; delete eco.swap; delete eco.byCast;
+    if (eco.extra > 0) { eco.extra--; eco.action = false; return eco; }
+  }
+  eco[key] = true;
+  return eco;
+}
+/** Вернуть потраченное: и по ошибке, и «Всплеском действий» */
+function rulesTurnRestore(eco, key) {
+  if (key === "action") { eco.hits = 0; eco.shots = {}; delete eco.swap; }
+  eco[key] = false;
+  return eco;
+}
+/** «Всплеск действий»: потраченное действие возвращается, непотраченное — ложится в запас */
+function rulesTurnSurge(eco) {
+  eco.surged = 1;
+  if (eco.action || eco.hits) eco.noMagic = 1; // PHB 2024: добавленное действие — не «Магия», а своё уже занято
+  if (eco.action) return rulesTurnRestore(eco, "action");
+  eco.extra = (eco.extra || 0) + 1;
+  return eco;
+}
+/** Удар действием «Атака»; когда удары этим оружием кончились — действие потрачено */
+function rulesTurnHit(char, eco, weapon, index) {
+  eco.hits = (eco.hits || 0) + 1;
+  eco.last = index;
+  eco.attacked = 1;
+  if (index != null) { eco.struck = eco.struck || {}; eco.struck[index] = 1; }
+  if (rulesWeaponLoading(char, weapon)) { eco.shots = eco.shots || {}; eco.shots[index] = 1; }
+  if (eco.hits >= rulesTurnHitLimit(char, weapon)) rulesTurnSpend(eco, "action");
+  return eco;
+}
+// Вторая рука (PHB 2014 стр. 195, PHB 2024 стр. 205–206). opener — удар, который её открывает; иначе — сам второй удар
+function rulesOffhandFits(char, weapon, opener) {
+  if (!weapon || weapon.unarmed) return false;
+  var is24 = char.edition === "2024", n = _weaponNotes(weapon), light = /л[её]гкое/.test(n), melee = !rulesWeaponIsRanged(weapon) || rulesWeaponIsThrowable(weapon);
+  if (light && (is24 || melee)) return true;
+  // «Использование двух оружий»: 2014 — любое одноручное рукопашное, 2024 — только для второго удара
+  return melee && n.indexOf("двуручн") === -1 && (is24 ? !opener && rulesHasFeat(char, "f24-dual_wielder") : rulesHasFeat(char, "dual_wielder"));
+}
+/** Второй удар оружием index: { why, free }; twin — таких оружий два, nick — освоен приём «Выпад» (удар без бонусного действия) */
+function rulesOffhandState(char, eco, index, twin, nick) {
+  var is24 = char.edition === "2024", once = (eco.once && eco.once.offhand) || 0;
+  var by = Object.keys(eco.struck || {}).filter(function(k) { return rulesOffhandFits(char, (char.weapons || [])[k], true); });
+  if (!by.length) return { why: "Сначала ударьте " + (!is24 && rulesHasFeat(char, "dual_wielder") ? "одноручным" : "лёгким") + " оружием.", free: false };
+  if (!twin && !by.some(function(k) { return +k !== +index; })) return { why: "Нужно другое оружие.", free: false };
+  var free = !!nick && !once;
+  if (once && !(is24 && rulesHasFeat(char, "f24-dual_wielder"))) return { why: "Уже применено в\u00a0этот ход.", free: false };
+  return { why: !free && eco.bonus ? "Бонусное действие потрачено." : "", free: free };
+}
+/** Монашеское оружие PHB 2014 (стр. 78): короткий меч и простое рукопашное без «двуручное» и «тяжёлое»; безоружный удар тоже годится */
+function rulesIsMonkWeapon(char, weapon) {
+  if (!weapon) return false;
+  if (weapon.unarmed) return true;
+  var p = typeof _weaponPresetByName === "function" ? _weaponPresetByName(weapon.name, char) : null;
+  if (rulesWeaponIsRanged(weapon) && !rulesWeaponIsThrowable(weapon) || /двуручн|тяж[её]л/.test(_weaponNotes(weapon))) return false;
+  return !p || p.category === "simple" || p.name === "Короткий меч";
+}
+/** Чего не хватает бонусному умению: сначала Атака, Рывок и т. п.; "" — можно. weaponAt(номер) — оружие, безоружный удар тоже */
+function rulesTurnNeed(char, eco, name, featId, weaponAt) {
+  var is24 = char.edition === "2024", did = !!eco.attacked, first = "Сначала действие Атака";
+  var hit = function(fn) { return Object.keys(eco.struck || {}).some(function(k) { var w = weaponAt(+k); return !!w && fn(w, _weaponNotes(w)); }); };
+  if (name === "Боевые искусства") {
+    if (!rulesMartialArtsDie(char)) return "Только без\u00a0доспеха и\u00a0щита.";
+    return is24 || hit(function(w) { return rulesIsMonkWeapon(char, w); }) ? "" : first + " безоружным ударом или монашеским оружием.";
+  }
+  if (!is24 && (name === "Шквал ударов" || name === "Боевой священник" || featId === "shield_master")) return did ? "" : first + ".";
+  if (featId === "polearm_master") return hit(function(w) { return rulesFeatStrikeFits(featId, w); }) ? "" : first + " алебардой, глефой или посохом.";
+  if (featId === "f24-polearm_master") return hit(function(w) { return rulesFeatStrikeFits(featId, w); }) ? "" : first + " посохом, копьём или тяжёлым оружием с\u00a0досягаемостью.";
+  if (featId === "crossbow_expert") return hit(function(w, n) { return !w.unarmed && n.indexOf("двуручн") === -1; }) ? "" : first + " одноручным оружием.";
+  // «Боевая магия»: Мистический рыцарь 2014 (стр. 75) — после заговора действием, 18 ур. и бард — после любого заклинания действием
+  if (/^(Улучшенная б|Б)оевая магия$/.test(name)) {
+    var any = name !== "Боевая магия" || (is24 ? charClassLevel(char, "Бард") >= 14 : (char.classes && char.classes.length ? char.classes : [char]).some(function(e) { return e.class === "Бард" && /^коллегия доблести$/i.test(e.subclass || "") && e.level >= 14; }));
+    return ((eco.once && eco.once.casts) || []).some(function(x) { return x.k === "action" && (any || x.c); }) ? "" : "Сначала " + (any ? "заклинание" : "заговор") + " действием.";
+  }
+  if (featId === "charger") return eco.dash ? "" : "Сначала действие Рывок.";
+  return "";
+}
+// «Раз в ход», которые действуют только в свой ход; прочие годятся и при ударе реакцией
+function rulesTurnOwnOnly(name, featId) {
+  return /^(Всплеск действий|Безрассудная атака|Бешенство|Божественный гнев|Священное оружие|Обет вражды|Дикое возрождение)/.test(name) ||
+    ["f24-charger", "f24-shield_master", "f24-grappler", "f24-tavern_brawler"].indexOf(featId) !== -1;
+}
+/** Варианты Ци / Сосредоточенности: [имя, цена в очках, что делает, ударов] */
+function rulesMonkFocus(char) {
+  if (char.edition !== "2024") return [["Шквал ударов", 1, "Два безоружных удара.", 2], ["Терпеливая оборона", 1, "Уклонение.", 0], ["Поступь ветра", 1, "Отход или Рывок, дальность прыжка вдвое больше.", 0]];
+  var n = charClassLevel(char, "Монах") >= 10 ? 3 : 2;
+  return [["Шквал ударов", 1, (n === 3 ? "Три" : "Два") + " безоружных удара.", n], ["Терпеливая оборона", 0, "Отход.", 0], ["Терпеливая оборона с\u00a0очком", 1, "Отход и\u00a0Уклонение.", 0],
+    ["Поступь ветра", 0, "Рывок.", 0], ["Поступь ветра с\u00a0очком", 1, "Отход и\u00a0Рывок, дальность прыжка вдвое больше.", 0]];
+}
+/** Почему этим оружием сейчас не ударить (действие ещё не потрачено), "" — можно */
+function rulesTurnHitReason(char, eco, weapon, index) {
+  if (eco.shots && eco.shots[index]) return "Перезарядка: один выстрел за\u00a0действие";
+  return (eco.hits || 0) >= rulesTurnHitLimit(char, weapon) ? "Больше ударов этим не\u00a0осталось" : "";
+}
+/** Почему закрыта вся группа: action | bonus | reaction; mine — идёт свой ход */
+function rulesTurnReason(char, eco, key, mine) {
+  var block = rulesTurnBlock(char);
+  if (block) return block + ".";
+  if (key !== "reaction" && !mine) return "Сейчас не\u00a0ваш ход.";
+  if (!eco[key]) return "";
+  return key === "action" ? "Действие потрачено." : key === "bonus" ? "Бонусное действие потрачено." : "Реакция потрачена, вернётся в\u00a0начале вашего хода.";
+}
+/** Черта, которая бонусным действием даёт один удар: каким оружием. null — не такая */
+function rulesFeatStrike(featId) {
+  return /^(f24-)?(polearm_master|great_weapon_master)$|^crossbow_expert$/.test(featId || "") ? { n: 1, feat: featId } : null;
+}
+/** Урон удара с учётом того, чем он оплачен: удар древком — к4 дробящего (PHB 2014 стр. 168, PHB 2024 стр. 197), «Прорубание» — без положительного модификатора (PHB 2024 стр. 206) */
+function rulesStrikeDamage(by, damage, type, m) {
+  var pole = /polearm_master$/.test(by || "");
+  return { damage: pole ? String(damage || "").replace(/^\s*\d+\s*[кdд]\s*\d+/i, "1к4") : damage, type: pole ? "Дробящий" : type,
+    mod: by === "cleave" ? m.damageMod - Math.max(0, m.statMod) : m.damageMod };
+}
+function rulesFeatStrikeFits(featId, w) {
+  var n = _weaponNotes(w);
+  if (featId === "polearm_master") return /алебард|посох|глеф/i.test(w.name);
+  if (featId === "f24-polearm_master") return /посох|копь[её]/i.test(w.name) && !/метательное копь/i.test(w.name) || /тяж[её]л/.test(n) && /досягаем/.test(n);
+  if (featId === "crossbow_expert") return /арбалет/i.test(w.name) && n.indexOf("двуручн") === -1;
+  return !rulesWeaponIsRanged(w);
+}
+/** Удар, открытый умением (eco.free), годится для этого оружия */
+function rulesTurnFreeFits(eco, weapon) {
+  var f = eco.free;
+  return !!f && f.n > 0 && !!weapon && (f.un ? !!weapon.unarmed : !weapon.unarmed && (f.feat ? rulesFeatStrikeFits(f.feat, weapon) : !f.melee || !rulesWeaponIsRanged(weapon)));
+}
+/** Чем платит повторный урон заклинания: action | bonus | reaction | hit — по попаданию; "" — случается сам */
+function rulesRepeatTurnKey(rep) {
+  if (rep && /по\s+попаданию/.test(rep.label || "")) return /союзник/.test(rep.hint || "") ? "" : "hit"; // аура: попасть мог и союзник
+  var m = /^(бонусн|реакци|действие)/.exec((rep && rep.hint) || "");
+  return !m ? "" : m[1] === "бонусн" ? "bonus" : m[1] === "реакци" ? "reaction" : "action";
+}
+/** «Быстрые руки» Вора 3: предмет бонусным действием — 2014 только немагический (стр. 97), 2024 и магический, то есть свиток (стр. 143) */
+function rulesItemFast(char, category, name) {
+  var list = char.classes && char.classes.length ? char.classes : [char];
+  var scroll = category === "scroll" || /свит/i.test(name || "");
+  return category !== "potion" && (scroll ? char.edition === "2024" : /набор целителя|калтроп|шарик|кислот|алхимич|святая вода|масл/i.test(name || "")) &&
+    list.some(function(e) { return e.class === "Плут" && e.subclass === "Вор" && e.level >= 3; });
+}
+/** Чем платит предмет в бою: action | bonus | reaction | hit — вместо удара (2024); "" — ничем (стрелы, факел, еда). spell — заклинание свитка, если известно */
+function rulesItemTurnKey(char, category, name, spell) {
+  var is24 = char.edition === "2024", n = String(name || "").toLowerCase();
+  if (/кислот|алхимич|святая вода|масл/.test(n) && category !== "potion") return is24 ? "hit" : "action";
+  if (category === "potion" || /зель|эликсир|противояд|(^|\s)яд(\s|$)/.test(n)) return is24 ? "bonus" : "action";
+  if (spell && (category === "scroll" || /свит/.test(n))) return rulesSpellTurnKey(spell) || "action";
+  return category === "scroll" || /свит|набор целителя|калтроп|шарик/.test(n) ? "action" : "";
+}
+/** Удар сверх действия «Атака», на который персонаж имеет право: once-метка или bonus; "" — нет. what.cleave — освоено «Прорубание» */
+function rulesTurnSpareHit(char, eco, what) {
+  var w = what.weapon, once = eco.once || {}, again = !!(eco.struck && eco.struck[what.index]);
+  if (!w) return "";
+  if (w.unarmed && !eco.bonus && rulesMartialArtsDie(char) && !rulesTurnNeed(char, eco, "Боевые искусства", "", function(k) { return k === what.index ? w : (char.weapons || [])[k]; })) return "bonus";
+  if (again && what.cleave && !once.cleave && !rulesWeaponIsRanged(w)) return "cleave";
+  if (again && !once["horde-breaker"] && rulesWeaponExtras(char, w).some(function(x) { return x.id === "horde-breaker"; })) return "horde-breaker";
+  return (char.effects || []).indexOf("haste") !== -1 && !once.haste ? "haste" : "";
+}
+/** ХОД-1: можно ли это сейчас. what.kind: attack | offhand | damage | smite | strike | cast | repeat | item; mine — ход свой, who — чей.
+    Ответ: why — нельзя, ask — сначала спросить (hit — удара лист не видел, react — удар в чужой ход, own — реакция в свой), by — чем платится удар */
+function rulesTurnGate(char, eco, what) {
+  var block = rulesTurnBlock(char), mine = !!what.mine, kind = what.kind, no = function(t) { return { why: t }; }, p = eco.pend;
+  if (block) return no(block + ".");
+  var pay = function(key) { return rulesTurnReason(char, eco, key, mine) || (key === "action" && eco.hits ? "Действие занято Атакой." : ""); };
+  if (kind === "attack") {
+    var by = what.by || (!mine ? "reaction" : rulesTurnFreeFits(eco, what.weapon) ? "free" : "action");
+    if (by === "free") return rulesTurnFreeFits(eco, what.weapon) ? { by: by } : no("Удары умением кончились.");
+    if (by === "action") { var r = rulesTurnReason(char, eco, by, mine) || rulesTurnHitReason(char, eco, what.weapon, what.index), more = r ? rulesTurnSpareHit(char, eco, what) : ""; return more ? { by: more } : r ? no(r.replace(/([^.])$/, "$1.")) : { by: by }; }
+    if (by === "bonus" || by === "reaction") {
+      var shut = rulesTurnReason(char, eco, by, mine);
+      return shut ? no(shut) : { by: by, ask: by !== "reaction" ? "" : mine ? "own" : what.by ? "" : "react" };
+    }
+    return eco.once && eco.once[by] ? no("Уже применено в\u00a0этот ход.") : { by: by };
+  }
+  if (kind === "offhand") return !mine ? no("Сейчас не\u00a0ваш ход.") : what.state && what.state.why ? no(what.state.why) : { by: "offhand" };
+  if (kind === "cast") {
+    var key = what.quick ? "bonus" : rulesSpellTurnKey(what.spell);
+    // подготовленное заклинание и «Боевой заклинатель»: действием в чужой ход — реакцией
+    if (key === "action" && !mine && (eco.ready || rulesHasFeat(char, "war_caster") || rulesHasFeat(char, "f24-war_caster"))) {
+      var stop = rulesCastBlock(char, what.spell) || rulesTurnReason(char, eco, "reaction", mine);
+      return stop ? no(stop) : { ask: "react" };
+    }
+    return no(key ? rulesTurnReason(char, eco, key, mine) || rulesTurnCastReason(char, eco, what.spell, what) : "");
+  }
+  if (kind === "item" && what.key && what.key !== "hit") {
+    // свиток — тоже наложение заклинания, только без ячейки (PHB 2014 стр. 201, PHB 2024 стр. 218)
+    var read = function(k) { return what.spell ? rulesTurnCastReason(char, eco, what.spell, { free: true, scroll: true, key: k, own: what.own }) : ""; }, shutItem = pay(what.key) || read(what.key);
+    return shutItem && what.fast && what.key === "action" && mine && !eco.bonus && !read("bonus") ? { key: "bonus" } : no(shutItem);
+  }
+  if (kind === "repeat" && what.later && ((eco.once && eco.once.casts) || []).some(function(x) { return x.n === what.name; })) return no("Повтор\u00a0— со\u00a0следующего вашего хода.");
+  if (kind === "item" || (kind === "repeat" && what.key !== "hit")) return no(!what.key ? "" : what.key === "hit" ? rulesTurnReason(char, eco, "action", mine) : pay(what.key));
+  // дальше — то, что бывает только после удара
+  var same = !!p && (kind === "repeat" || (p.i === what.index && (kind !== "damage" || !p.off === !what.off))); // Кара и Божественный удар годятся и ко второй руке
+  if (kind === "strike" && eco.once && eco.once["divine-strike"]) return no("Уже применено в\u00a0этот ход.");
+  if (kind === "strike" && !mine) return no("Только в\u00a0свой ход.");
+  if (what.why) return no(what.why);
+  if (kind === "smite" && same && p.s) return no("К\u00a0этому удару Кара уже добавлена.");
+  if (kind === "repeat" && same && p.r && p.r[what.name]) return no("К\u00a0этому удару урон уже добавлен.");
+  if (same && !(kind === "damage" && p.d)) return {};
+  var used = same && kind === "damage" ? "Урон этого удара уже брошен." : "";
+  if (kind === "repeat") return no("Сначала попадите оружием.");
+  if (!mine) return no(used || "Сейчас не\u00a0ваш ход, удара ещё не\u00a0было.");
+  var g = rulesTurnGate(char, eco, what.off ? { kind: "offhand", mine: mine, state: what.state } : { kind: "attack", mine: mine, weapon: what.weapon, index: what.index, cleave: what.cleave });
+  return g.why ? no((used ? used + " " : "") + g.why) : { ask: "hit", used: !!used, by: g.by };
+}
+/** Стадия свечи: 1 — целая, 2–4 — часть ударов сделана, 6 — погасла */
+function rulesTurnCandle(char, eco, key, mine) {
+  if (rulesTurnReason(char, eco, key, mine)) return 6;
+  if (key !== "action" || !eco.hits) return 1;
+  var left = Math.max(1, rulesTurnHitLimit(char) - eco.hits);
+  return left === 1 ? (rulesTurnHitLimit(char) > 2 ? 4 : 3) : left === 2 ? (rulesTurnHitLimit(char) > 3 ? 3 : 2) : 2;
+}
+
+// БОЙ-7б: заклинания в свой ход. eco.once.casts — наложенное в этот ход { k: свеча, l: круг, c: заговор за действие, s: потрачена ячейка, q: ускорено, n: название };
+// eco.noMagic — действием «Магия» больше нельзя (2024: Всплеск действий), eco.swap — удар уже заменён заговором
+/** Свеча заклинания по времени накладывания; "" — дольше одного хода */
+function rulesSpellTurnKey(spell) {
+  var t = String((spell && spell.time) || "").toLowerCase();
+  return /бонусн/.test(t) ? "bonus" : /реакци/.test(t) ? "reaction" : /^\s*(1\s+)?действи/.test(t) ? "action" : "";
+}
+/** Почему персонаж не может накладывать заклинания вовсе (со spell — это заклинание), "" — может */
+function rulesCastBlock(char, spell) {
+  if ((char.effects || []).indexOf("barbarian_rage") !== -1) return "В\u00a0ярости заклинания не\u00a0накладываются.";
+  if (!char.form || !char.form.kind) return "";
+  var no = "В\u00a0облике зверя заклинания не\u00a0накладываются.", is24 = char.edition === "2024", lvl = charClassLevel(char, "Друид");
+  if (char.form.kind !== "wild") return no;
+  // Круг луны 2024 (стр. 96): свои заклинания круга доступны и в облике
+  var moon = is24 && lvl >= 3 && (char.classes && char.classes.length ? char.classes : [char]).some(function(e) { return e.subclass === "Круг луны"; });
+  if (!spell) return lvl >= 18 || moon ? "" : no;
+  var res = moon && edData(char).SUBCLASS_RESOURCES["Круг луны"], own = res && res.passive && res.passive.subclassSpells;
+  if (own && Object.keys(own.byLevel || {}).some(function(k) { return lvl >= +k && own.byLevel[k].some(function(n) { return String(n).replace(/\s*\([^)]*\)\s*$/, "") === spell.name; }); })) return "";
+  if (lvl < 18) return "В\u00a0облике зверя это заклинание не\u00a0накладывается.";
+  // «Звериные заклинания»: 2014 (стр. 67) — только друида и без материальных компонентов, с 20 ур. — кроме ценных; 2024 (стр. 91) — кроме ценных
+  var mat = (String(spell.components || "").match(/[MМ]\s*(\(.*)?$/) || [])[0], costly = !!mat && /\d\s*(зм|см|мм|эм|пм)|стоим|расход|поглощ|потребл/i.test(mat);
+  if (!is24 && Array.isArray(spell.classes) && spell.classes.indexOf("druid") === -1) return "В\u00a0облике зверя доступны только заклинания друида.";
+  return costly || (mat && !is24 && lvl < 20) ? "В\u00a0облике зверя нет материальных компонентов." : "";
+}
+/** Сколько ударов действия «Атака» заменяет заклинание, 0 — нисколько: заговор — один (Певец меча 6, 2024 — Мистический рыцарь 7 и Коллегия доблести 6),
+    заклинание волшебника 1–2 круга — два (2024, Мистический рыцарь 18, стр. 73). eco.swap — что уже заменяли: 1, 2 или сумма */
+function rulesCantripSwap(char, eco, spell) {
+  var need = !spell ? 0 : spell.level ? 2 : 1, hits = (eco && eco.hits) || 0;
+  if (!need || spell.level > 2 || rulesSpellTurnKey(spell) !== "action" || (((eco && eco.swap) || 0) & need) || (need === 2 && rulesTurnHitLimit(char) - hits < 2)) return 0;
+  var is24 = char.edition === "2024", from = Array.isArray(spell.classes) ? spell.classes : [];
+  var list = char.classes && char.classes.length ? char.classes : [{ class: char.class, level: char.level, subclass: char.subclass }];
+  return list.some(function(e) {
+    if (need === 2) return is24 && e.class === "Воин" && e.subclass === "Мистический рыцарь" && e.level >= 18 && from.indexOf("wizard") !== -1;
+    if (e.class === "Волшебник") return e.subclass === "Певец меча" && e.level >= 6;
+    if (!is24) return false;
+    return e.class === "Воин" ? e.subclass === "Мистический рыцарь" && e.level >= 7 && from.indexOf("wizard") !== -1 : e.class === "Бард" && /^коллегия доблести$/i.test(e.subclass || "") && e.level >= 6;
+  }) ? need : 0;
+}
+/** Почему заклинание нельзя наложить сейчас (сама свеча цела), "" — можно. o: scroll — со свитка, key — свеча вместо обычной, quick — ускоренное, free — есть чем без ячейки, own — идёт свой ход, а не чужой или безымянный */
+function rulesTurnCastReason(char, eco, spell, o) {
+  var block = rulesCastBlock(char, spell), key = o.key || (o.quick ? "bonus" : rulesSpellTurnKey(spell)), lvl = spell.level || 0, is24 = char.edition === "2024";
+  if (block) return block;
+  var swap = key === "action" && !o.scroll && rulesCantripSwap(char, eco, spell);
+  if (key === "action" && !swap) {
+    if (eco.hits) return "Действие занято Атакой.";
+    if (is24 && eco.noMagic) return "«Всплеск действий» не\u00a0даёт действие Магия.";
+  }
+  if (key === "reaction" && !o.own) return "";
+  var casts = (eco.once && eco.once.casts) || [], any = function(f) { return casts.some(function(x) { return x[f]; }); };
+  if (is24) {
+    if (any("q") && lvl) return "После ускоренного в\u00a0этот ход остались заговоры.";
+    if (o.quick && any("l")) return "В\u00a0этот ход уже было заклинание 1+\u00a0уровня.";
+    return lvl && !o.free && any("s") ? "Ячейка в\u00a0этот ход уже потрачена." : "";
+  }
+  if (casts.some(function(x) { return x.k === "bonus"; }) && (lvl || key !== "action")) return "После заклинания бонусным действием остались заговоры за\u00a0действие.";
+  return key === "bonus" && casts.some(function(x) { return !x.c; }) ? "В\u00a0этот ход уже было другое заклинание." : "";
+}
+/** Заклинание наложено: погасить свечу и запомнить. slotType — чем оплачено. own — как в rulesTurnCastReason; mine — ход свой */
+function rulesTurnCast(char, eco, spell, slotType, o) {
+  var key = o.key || (o.quick ? "bonus" : rulesSpellTurnKey(spell)), lvl = spell.level || 0;
+  if (!key || (key !== "reaction" && !o.mine)) return eco; // чужой ход: заклинание было подготовлено заранее
+  var swap = key === "action" && !eco.action && !o.scroll ? rulesCantripSwap(char, eco, spell) : 0;
+  if (swap) {
+    for (var h = 0; h < swap; h++) rulesTurnHit(char, eco, { unarmed: true }, null);
+    if (!eco.action && eco.hits) eco.swap = (eco.swap || 0) | swap;
+  } else if (!eco[key]) {
+    rulesTurnSpend(eco, key);
+    if (key === "action") eco.noMagic = eco.byCast = 1;
+  }
+  if (key === "reaction" && !o.own) return eco;
+  if (!eco.once) eco.once = {};
+  (eco.once.casts = eco.once.casts || []).push({ k: key, l: lvl, c: !lvl && key === "action" ? 1 : 0, s: slotType === "slot" || slotType === "pact" ? 1 : 0, q: o.quick ? 1 : 0, n: spell.name });
+  return eco;
+}
+/** Свечу зажгли снова: последнее заклинание этой свечи больше не в счёт */
+function rulesTurnUncast(eco, key) {
+  var casts = (eco.once && eco.once.casts) || [];
+  if (key === "action" && !eco.byCast) return eco; // действие ушло не на заклинание
+  for (var i = casts.length - 1; i >= 0; i--) if (casts[i].k === key) {
+    casts.splice(i, 1);
+    if (key === "action" && !eco.surged) delete eco.noMagic;
+    break;
+  }
+  return eco;
+}
+
+// БОЙ-4: прыжок в футах (PHB 2014 стр. 182, PHB 2024 прил. C): длина — значение Силы, высота — 3 + мод. Силы,
+// с места вдвое меньше, дробь вниз. Чемпион 7 и Вор 3 (2014, стр. 97: «расстояние» прыжка, берём длину) — прибавка с разбега,
+// Вор 3 (2024) — Ловкость вместо Силы, Атлетичный — разбег 5 фт.
+function rulesJump(char) {
+  var is24 = char.edition === "2024", str = rulesStat(char, "str"), dex = rulesStat(char, "dex"), bonus = 0;
+  if (charClassSubclass(char, "Плут") === "Вор" && charClassLevel(char, "Плут") >= 3) {
+    if (is24) str = Math.max(str, dex); else bonus += getMod(dex);
+  }
+  if (!is24 && charClassSubclass(char, "Воин") === "Чемпион" && charClassLevel(char, "Воин") >= 7) bonus += getMod(str);
+  var high = Math.max(0, 3 + getMod(str));
+  return { longRun: Math.max(0, str + bonus), longStand: Math.floor(str / 2), highRun: high, highStand: Math.floor(high / 2),
+    runUp: rulesHasFeat(char, is24 ? "f24-athlete" : "athlete") ? 5 : 10 };
+}
+
 // ХБП-12а: травмы персонажа (char.injuries) — { id, name, desc, effects, daily?, days? }.
 // Эффекты: checkDis/checkAdv { skill | stat } — помеха/преимущество на проверку навыка или характеристики;
 // attackDis { range: all|melee|ranged }; speed { value } — футы к скорости; speedHalf; hpMax { value } — к максимуму хитов.
@@ -812,6 +1610,11 @@ function rulesAC(char) {
       var pFormula = [(armItem ? armItem.name : preset.name) + " (" + preset.baseAC + ")"];
       if (dexBonus !== 0) pFormula.push((dexBonus > 0 ? "+" : "") + dexBonus + " (ЛОВ)");
       var pMods = [];
+      // на листе один доспех, а в сумке только другие — предупредить
+      var bag = ((char.inventory && char.inventory.armor) || []).filter(function(it) { var b = it && rulesItemArmor(it).base; return b && b !== "shield"; });
+      var missing = bag.length && !bag.some(function(it) { return rulesItemArmor(it).base === armorId; })
+        ? { name: "На листе «" + preset.name + "», а в сумке его нет: " + bag.map(function(it) { return it.name; }).join(", ") + ".", value: 0, type: "note" } : null;
+      if (missing) pMods.push(missing);
       if (armBonus) { pFormula.push((armBonus > 0 ? "+" : "") + armBonus + " (магия)"); pMods.push({name:armItem.name,value:armBonus,type:armBonus > 0 ? "active" : "negative"}); }
       // DOP-5: людоящер берёт природный доспех, если надетый даёт меньше (VGtM стр.113)
       if (char.race === "Людоящер" && char.edition !== "2024" && 13 + dexMod > pAc) {
@@ -1512,6 +2315,16 @@ function rulesEffectiveSpeed(char, base) {
   return { speed: Math.max(0, base), reasons: pre };
 }
 
+// Скорость в облике зверя: самая быстрая из скоростей зверя; доспех слит с телом.
+// «Превращение» заменяет и бонусы класса, черт и предметов.
+function rulesFormSpeed(char, sp) {
+  sp = sp || {};
+  var best = Math.max(sp.walk || 0, sp.climb || 0, sp.swim || 0, sp.fly || 0);
+  var c = Object.assign({}, char, { combat: Object.assign({}, char.combat, { armorId: "none" }) });
+  if (char.form && char.form.kind === "poly") best -= rulesSpeedBonus(c).total;
+  return rulesEffectiveSpeed(c, best);
+}
+
 // AUD-8 (L34): помеха на Скрытность от доспеха (PHB стр.144)
 function rulesArmorStealthDisadv(char) {
   var armorId = char && char.combat && char.combat.armorId;
@@ -1831,7 +2644,14 @@ function rulesEncounterDifficulty(levels, monsterXps) {
 // Возвращает массив [{cls, sub}] для всех классов персонажа (с учётом мультикласса)
 // PLAY5-4 (PT-582): языки на выбор от умения класса — «Искусный исследователь» следопыта 2024 (2 ур., 2 языка)
 var CLASS_LANG_CHOICES_2024 = { "Следопыт": { minLevel: 2, choice: 2, label: "Искусный исследователь" } };
+// 2014: избранный враг даёт по языку за каждый выбранный тип, кроме тех, что не говорят
+var MUTE_ENEMIES_2014 = ["beasts", "oozes", "plants"];
 function rulesClassLangChoice(char, cls) {
+  if (cls === "Следопыт" && char && char.edition !== "2024") {
+    var fe = char.classChoices && char.classChoices[cls] && char.classChoices[cls]["favored-enemy"];
+    var n = Array.isArray(fe) ? fe.filter(function(id) { return MUTE_ENEMIES_2014.indexOf(id) === -1; }).length : 0;
+    return n ? { choice: n, label: "Избранный враг" } : null;
+  }
   var d = char && char.edition === "2024" && CLASS_LANG_CHOICES_2024[cls];
   if (!d) return null;
   return charClassLevel(char, cls) >= d.minLevel ? d : null;

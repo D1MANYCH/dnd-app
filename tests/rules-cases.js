@@ -1239,6 +1239,19 @@ function rulesCases(t, group) {
     return true;
   });
 
+  t("[БОЙ-7] движение в облике: скорость зверя, а не листа", function() {
+    var wolf = { walk: 40 }, eagle = { walk: 10, fly: 60 };
+    var f = function(o) { return fixture(Object.assign({ form: { kind: "wild", slug: "x" } }, o)); };
+    if (rulesFormSpeed(f(), wolf).speed !== 40) return "волк";
+    if (rulesFormSpeed(f(), eagle).speed !== 60) return "орёл";
+    if (rulesFormSpeed(f({ conditions: ["grappled"] }), wolf).speed !== 0) return "схвачен";
+    if (rulesFormSpeed(f({ conditions: ["exhaustion_2"] }), wolf).speed !== 20) return "истощение 2";
+    var m = { classes: [{ class: "Монах", level: 2 }], class: "Монах", level: 2 };
+    if (rulesFormSpeed(f(m), wolf).speed !== 50) return "монах: бонус остаётся";
+    m.form = { kind: "poly", slug: "x" };
+    return rulesFormSpeed(f(m), wolf).speed === 40 ? true : "«Превращение»: бонус класса прошёл";
+  });
+
   t("[L16] скорость: схвачен — 0, истощение 2 — ½, 5 — 0, 2024 — −5 фт за степень", function() {
     if (rulesEffectiveSpeed(fixture({ conditions: ["grappled"] }), 30).speed !== 0) return "схвачен";
     if (rulesEffectiveSpeed(fixture({ conditions: ["exhaustion_2"] }), 30).speed !== 15) return "истощение 2";
@@ -1646,6 +1659,155 @@ function rulesCases(t, group) {
     if (s.stat !== "ХАР" || s.dc !== 13) return "Паладин/Чародей: " + s.stat + " СЛ " + s.dc;
     var mx = mcFixture([{class:"Паладин", level:2}, {class:"Волшебник", level:1}], { stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 } });
     return rulesSpellStats(mx, 3).stat === "" || "Паладин/Волшебник: разные характеристики, ожидал пусто";
+  });
+
+  group("БОЙ-1: боевые стили");
+  var bow1 = { name: "Длинный лук", stat: "dex", damage: "1к8", range: "150/600 фт", notes: "Боеприпас, двуручное, тяжёлое", proficient: true };
+  var ssw1 = { name: "Короткий меч", stat: "dex", damage: "1к6", range: "Ближний", notes: "Лёгкое, фехтовальное", proficient: true };
+  var lsw1 = { name: "Длинный меч", stat: "str", damage: "1к8", range: "Ближний", notes: "Универсальное (1к10)", kind: "melee", proficient: true };
+  var gsw1 = { name: "Двуручный меч", stat: "str", damage: "2к6", range: "Ближний", notes: "Двуручное, тяжёлое", kind: "melee", proficient: true };
+  function with1(w, over) { var o = {}; Object.keys(w).forEach(function(k) { o[k] = w[k]; }); Object.keys(over).forEach(function(k) { o[k] = over[k]; }); return o; }
+  // style — id 2014; в 2024 хранится черта f24-style_<id через подчёркивание>
+  function styled1(style, edition, over) {
+    var c = fixture({ class: "Воин", level: 3, stats: { str: 16, dex: 15, con: 10, int: 10, wis: 10, cha: 10 },
+      classChoices: { "Воин": { "fighting-style": edition === "2024" ? "f24-style_" + style.replace(/-/g, "_") : style } } });
+    if (edition) c.edition = edition;
+    if (over) Object.keys(over).forEach(function(k) { c[k] = over[k]; });
+    return c;
+  }
+  function inv1(list) { return { weapon: list.map(function(x) { return { name: x[0], location: x[1], qty: x[2] || 1 }; }) }; }
+
+  t("Следопыт 3 ур., ЛОВ 15, Стрельба: длинный лук +6, короткий меч +4, слагаемые сходятся", function() {
+    var c = fixture({ class: "Следопыт", level: 3, stats: { str: 8, dex: 15, con: 14, int: 14, wis: 14, cha: 10 }, classChoices: { "Следопыт": { "fighting-style": "archery" } } });
+    var b = rulesWeaponMods(c, bow1, 3), s = rulesWeaponMods(c, ssw1, 3);
+    if (b.attack !== 6 || s.attack !== 4) return "лук " + b.attack + ", меч " + s.attack;
+    if (b.damageMod !== 2) return "урон лука " + b.damageMod;
+    var str = b.attackParts.map(function(p) { return p.name + p.value; }).join(",");
+    return str === "ЛОВ2,Мастерство2,Стрельба2" || str;
+  });
+  t("Стрельба: брошенный кинжал без бонуса, дротик с бонусом, 2014 и 2024", function() {
+    var dg = { name: "Кинжал", stat: "dex", damage: "1к4", range: "Ближний/20/60 фт", notes: "Лёгкое, метательное, фехтовальное", kind: "melee", proficient: true, thrownMode: true };
+    var dart = { name: "Дротик", stat: "dex", damage: "1к4", range: "20/60 фт", notes: "Метательное, фехтовальное", kind: "ranged", proficient: true };
+    var eds = ["2014", "2024"];
+    for (var i = 0; i < eds.length; i++) {
+      var c = styled1("archery", eds[i]);
+      if (rulesWeaponMods(c, dg, 3).attack !== 5) return eds[i] + " кинжал " + rulesWeaponMods(c, dg, 3).attack;
+      if (rulesWeaponMods(c, dart, 3).attack !== 7) return eds[i] + " дротик " + rulesWeaponMods(c, dart, 3).attack;
+      if (rulesWeaponMods(c, with1(dart, { kind: undefined, thrownMode: true }), 3).attack !== 7) return eds[i] + " дротик без kind";
+    }
+    return true;
+  });
+  t("Дуэлянт: одна рука и щит — +2 урона; двуручное, два оружия, вторая и безоружная атака — нет", function() {
+    var eds = ["2014", "2024"];
+    for (var i = 0; i < eds.length; i++) {
+      var c = styled1("dueling", eds[i], { inventory: inv1([["Длинный меч", "wielded"], ["Короткий меч", "belt"]]) });
+      var dmg = function(w, off) { return rulesWeaponMods(c, w, 3, off).damageMod; };
+      if (dmg(lsw1) !== 5) return "одна рука " + dmg(lsw1);
+      c.combat.hasShield = true;
+      if (dmg(lsw1) !== 5) return "со щитом " + dmg(lsw1);
+      c.combat.hasShield = false;
+      if (dmg(with1(lsw1, { twoHanded: true })) !== 3) return "двумя руками";
+      if (dmg(gsw1) !== 3) return "двуручное";
+      if (dmg(lsw1, true) !== 3) return "вторая рука";
+      if (dmg({ name: "Безоружный удар", stat: "str", damage: "1", kind: "melee", unarmed: true, proficient: true }) !== 3) return "безоружный";
+      if (dmg(bow1) !== 2) return "лук " + dmg(bow1);
+      if (dmg({ name: "Длинное копьё", stat: "str", damage: "1к12", range: "Ближний", notes: "Досягаемость, особое (для конного)", kind: "melee", proficient: true }) !== 3) return "длинное копьё пешком";
+      c.inventory = inv1([["Длинный меч", "wielded"], ["Короткий меч", "wielded"]]);
+      if (dmg(lsw1) !== 3) return "два оружия в руках";
+      c.inventory = inv1([["Короткий меч", "wielded", 2]]);
+      if (dmg(ssw1) !== 3) return "короткий меч ×2: " + dmg(ssw1);
+    }
+    return true;
+  });
+  t("Хват универсального: кость 1к10 в двух руках, щит мешает, вписанная 1к10 — две руки", function() {
+    var c = fixture({}), two = with1(lsw1, { twoHanded: true });
+    if (rulesWeaponDamage(c, lsw1) !== "1к8" || rulesWeaponDamage(c, two) !== "1к10") return rulesWeaponDamage(c, lsw1) + "/" + rulesWeaponDamage(c, two);
+    if (!rulesWeaponTwoHanded(c, with1(lsw1, { damage: "1к10" }))) return "вписанная 1к10";
+    if (rulesWeaponTwoHanded(c, with1(lsw1, { damage: "1к10", twoHanded: false }))) return "отметка снята";
+    c.combat.hasShield = true;
+    return rulesWeaponDamage(c, two) === "1к8" || "со щитом " + rulesWeaponDamage(c, two);
+  });
+  t("Сражение большим оружием: 2014 — переброс, 2024 — за 3; лук и одна рука — нет", function() {
+    var a = styled1("great-weapon", "2014"), b = styled1("great-weapon", "2024");
+    if (rulesGreatWeaponMode(a, gsw1) !== "reroll" || rulesGreatWeaponMode(b, gsw1) !== "min3") return "двуручный меч";
+    if (rulesGreatWeaponMode(a, with1(lsw1, { twoHanded: true })) !== "reroll") return "универсальное в двух руках";
+    if (rulesGreatWeaponMode(a, lsw1) || rulesGreatWeaponMode(a, bow1)) return "одна рука или лук";
+    return rulesGreatWeaponMode(styled1("defense", "2014"), gsw1) === "" || "без стиля";
+  });
+  t("Сражение двумя оружиями: из стиля в обеих редакциях, без стиля — отметка", function() {
+    if (!rulesTwoWeaponStyle(styled1("two-weapon", "2014")) || !rulesTwoWeaponStyle(styled1("two-weapon", "2024"))) return "стиль не найден";
+    if (rulesTwoWeaponStyle(styled1("archery", "2014"))) return "лишний стиль";
+    return rulesTwoWeaponStyle(fixture({ twoWeaponFighting: true })) || "отметка";
+  });
+  t("Прыжок: Сила 15 и 6, Чемпион, Вор 2014 и 2024, Атлетичный", function() {
+    var j = function(str, dex, over) {
+      var o = rulesJump(fixture(Object.assign({ stats: { str: str, dex: dex, con: 10, int: 10, wis: 10, cha: 10 } }, over || {})));
+      return [o.longRun, o.longStand, o.highRun, o.highStand, o.runUp].join();
+    };
+    var bad = [[j(15, 10), "15,7,5,2,10"], [j(6, 10), "6,3,1,0,10"],
+      [j(16, 10, { class: "Воин", subclass: "Чемпион", level: 7 }), "19,8,6,3,10"], [j(16, 10, { class: "Воин", subclass: "Чемпион", level: 7, edition: "2024" }), "16,8,6,3,10"],
+      [j(10, 18, { class: "Плут", subclass: "Вор", level: 3 }), "14,5,3,1,10"], [j(10, 18, { class: "Плут", subclass: "Вор", level: 3, edition: "2024" }), "18,9,7,3,10"],
+      [j(12, 10, { feats: ["athlete"] }), "12,6,4,2,5"]].filter(function(p) { return p[0] !== p[1]; });
+    return !bad.length || JSON.stringify(bad);
+  });
+  t("Ход: вторая рука и предусловия бонусных действий, 2014 и 2024", function() {
+    var A = { name: "Кинжал", notes: "Лёгкое, метательное", kind: "melee" }, B = { name: "Скимитар", notes: "Лёгкое", kind: "melee" }, X = { name: "Ручной арбалет", notes: "Боеприпас, лёгкое, перезарядка", kind: "ranged" }, L = { name: "Длинный меч", notes: "Универсальное (1к10)", kind: "melee" };
+    var f = function(over) { return fixture(Object.assign({ class: "Воин", level: 5, classes: [{ class: "Воин", level: 5 }], weapons: [A, B, X, L] }, over || {})); };
+    var c = f(), n = f({ edition: "2024" }), e = {};
+    if (rulesOffhandFits(c, X) || !rulesOffhandFits(n, X) || rulesOffhandFits(c, L)) return "лёгкое дальнобойное";
+    if (!rulesOffhandFits(f({ feats: ["dual_wielder"] }), L, true)) return "черта 2014";
+    var d = f({ edition: "2024", feats: ["f24-dual_wielder"] });
+    if (rulesOffhandFits(d, L, true) || !rulesOffhandFits(d, L)) return "черта 2024";
+    if (!rulesOffhandState(c, e, 1).why) return "без Атаки";
+    rulesTurnHit(c, e, A, 0);
+    if (!rulesOffhandState(c, e, 0).why || rulesOffhandState(c, e, 0, true).why || rulesOffhandState(c, e, 1).why) return "другое оружие";
+    rulesTurnHit(c, e, B, 1);
+    if (rulesOffhandState(c, e, 1).why || rulesOffhandState(c, e, 0).why) return "били обоими";
+    e.bonus = true;
+    if (!rulesOffhandState(c, e, 1).why || rulesOffhandState(n, e, 1, false, true).why) return "Выпад без бонусного";
+    e.once = { offhand: 1 };
+    if (!rulesOffhandState(n, e, 1, false, true).why) return "Выпад дважды";
+    e.bonus = false;
+    if (rulesOffhandState(d, e, 1, false, true).why || rulesOffhandState(d, e, 1, false, true).free) return "Выпад и черта";
+    var m = { class: "Монах", level: 5, classes: [{ class: "Монах", level: 5 }], weapons: [], combat: { hpCurrent: 9, hpMax: 9 } }, at = function() { return { unarmed: true }; }, need = function(ch, ec, nm, ft) { return rulesTurnNeed(ch, ec, nm, ft || "", at); };
+    var m4 = fixture(m), m24 = fixture(Object.assign({ edition: "2024" }, m)), g = {};
+    if (!need(m4, g, "Боевые искусства") || need(m24, g, "Боевые искусства") || !need(m4, g, "Шквал ударов") || need(m24, g, "Шквал ударов")) return "монах до Атаки";
+    rulesTurnHit(m4, g, { unarmed: true }, null);
+    if (!need(m4, g, "Боевые искусства") || need(m4, g, "Шквал ударов")) return "захват открывает только Шквал";
+    rulesTurnHit(m4, g, { unarmed: true }, -2);
+    if (need(m4, g, "Боевые искусства")) return "монах после Атаки";
+    if (!need(fixture(Object.assign({}, m, { edition: "2024", combat: { hasShield: true } })), g, "Боевые искусства")) return "щит";
+    if (need(m4, {}, "Терпеливая оборона") || !need(m4, {}, "x", "charger") || need(m4, { dash: 1 }, "x", "charger")) return "Рывок и оборона";
+    return rulesMonkFocus(m4).length === 3 && rulesMonkFocus(m24).filter(function(o) { return !o[1]; }).length === 2 || "варианты Ци";
+  });
+  t("Ход: движение, Рывки и их отмена", function() {
+    var e = {}, mv = function() { return rulesTurnMove(30, e).join("/"); }, got = [mv()];
+    e.moved = 20; got.push(mv());
+    rulesTurnSpend(e, "action"); rulesTurnDash(e, "action"); got.push(mv());
+    rulesTurnSpend(e, "bonus"); rulesTurnDash(e, "bonus"); got.push(mv());
+    rulesTurnUndash(e, "bonus"); rulesTurnUndash(e, "bonus"); got.push(mv());
+    // Рывок, Всплеск, другое действие: отмена второго Рывок не снимает
+    rulesTurnSurge(e); rulesTurnSpend(e, "action"); rulesTurnUndash(e, "action"); got.push(mv());
+    if (got.join(" ") !== "30/30 10/30 40/60 70/90 40/60 40/60") return got.join(" ");
+    if (rulesTurnMove(0, e)[0] !== 0) return "скорость 0";
+    return rulesDashText("Бонусным действием: Рывок, Отход или Засада.") && !rulesDashText("После действия Рывок — бонусным действием удар") && !rulesDashText("зверю-спутнику: Рывок") || "текст умения";
+  });
+  t("Ход: перезарядка, удары договором, запас действия, запрет по состоянию", function() {
+    var w5 = { class: "Воин", level: 5, classes: [{ class: "Воин", level: 5 }], combat: { hpCurrent: 9, hpMax: 9 } };
+    var bow = { name: "Арбалет, тяжёлый", notes: "Боеприпас, перезарядка", kind: "ranged" }, sword = { name: "Меч", notes: "" }, c = fixture(w5), e = {};
+    rulesTurnHit(c, e, bow, 0);
+    if (!rulesTurnHitReason(c, e, bow, 0) || rulesTurnHitReason(c, e, sword, 1)) return "перезарядка";
+    rulesTurnHit(c, e, sword, 1);
+    if (!e.action || e.hits) return "два удара — действие потрачено";
+    e = {}; rulesTurnSurge(e); rulesTurnSpend(e, "action");
+    if (e.action || e.extra) return "запас действия";
+    rulesTurnSpend(e, "action");
+    if (!e.action) return "запас кончился";
+    var lock = fixture({ class: "Колдун", level: 5, classes: [{ class: "Колдун", level: 5 }], weapons: [sword], classChoices: { "Колдун": { invocations: ["thirsting-blade"] } }, combat: { hpCurrent: 9, hpMax: 9 } });
+    if (rulesTurnHitLimit(lock) !== 2 || rulesTurnHitLimit(lock, { unarmed: true }) !== 1) return "договор";
+    if (!/парализован/.test(rulesTurnReason(fixture(Object.assign({ conditions: ["paralyzed"] }, w5)), {}, "reaction", true))) return "состояние";
+    if (!rulesTurnReason(fixture(Object.assign({}, w5, { combat: { hpCurrent: 0, hpMax: 9 } })), {}, "action", true)) return "0 хитов";
+    return !rulesTurnReason(c, {}, "action", true) && !!rulesTurnReason(c, {}, "action", false) || "чей ход";
   });
 }
 

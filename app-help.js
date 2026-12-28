@@ -972,38 +972,56 @@ function _buildSheetSteps() {
 /** РД-Ф: тур по «Характ.» (телефон). Цели — новый лист, фолбэк — форма
  *  незафиксированного листа; на ПК эти блоки показывает тур «Главной». */
 function _buildStatsSteps() {
+  // цель может лежать на другом табе «Характ.» — открываем его; без селекторов — просто вернуть таб
+  var on = function (tab, sels) {
+    return function () { sheet2StatTab(tab); return sels ? _tourFirstVisible(sels) : null; };
+  };
   return [
     {
+      target: on('abil'),
       title: 'Характеристики',
       text: 'Всё, что бросается от\u00a0характеристик: проверки, спасброски и\u00a0навыки. Листать — «Назад»/«Далее» или\u00a0стрелками ←/→, закрыть — крестиком или\u00a0Esc.'
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(1)']); },
+      target: on('abil', ['#sheet2 .s2-stabs']),
+      title: 'Три раздела',
+      text: 'Характеристики и\u00a0спасброски, навыки, умения и\u00a0владения. Нажмите название — откроется нужная часть.'
+    },
+    {
+      requireTarget: true,
+      target: on('abil', ['#sheet2 .s2-two > div:nth-child(1)']),
       title: 'Характеристики',
       text: 'Значение и\u00a0модификатор каждой характеристики. Нажмите строку — бросок проверки, рядом всплывёт разбор бонуса.',
       novice: 'Модификатор — то, что прибавляется к\u00a0броску d20: (значение − 10) ÷ 2 с\u00a0округлением вниз.'
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(2)']); },
+      target: on('abil', ['#sheet2 .s2-two > div:nth-child(2)']),
       title: 'Спасброски',
       text: '◆ — владение спасброском, к\u00a0нему прибавляется бонус мастерства; ◇ — нет. Нажатие на\u00a0строку бросает спасбросок.',
       novice: 'Спасбросок — попытка избежать опасности: яда, заклинания, ловушки. Сложность называет мастер.'
     },
     {
       requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-two > div:nth-child(3)']); },
-      title: 'Владения',
-      text: 'Доспехи, оружие, инструменты и\u00a0языки, которыми владеет персонаж. Меняются при\u00a0создании и\u00a0повышении уровня.'
-    },
-    {
-      requireTarget: true,
-      target: function () { return _tourFirstVisible(['#sheet2 .s2-skills']); },
+      target: on('skills', ['#sheet2 .s2-skills']),
       title: 'Навыки',
       text: 'Навыки сгруппированы по\u00a0характеристикам. ◆ — владение, ◆◆ — компетентность (двойной бонус мастерства). Нажатие на\u00a0навык бросает проверку.'
     },
     {
+      requireTarget: true,
+      target: on('feats', ['#sheet2 .s2-side > .s2-feats']),
+      title: 'Умения',
+      text: 'Что умеет класс и\u00a0подкласс, ниже — черты. Нажмите название — откроется описание.'
+    },
+    {
+      requireTarget: true,
+      target: on('feats', ['#sheet2 .s2-profs']),
+      title: 'Владения',
+      text: 'Доспехи, оружие, инструменты и\u00a0языки, которыми владеет персонаж. Меняются при\u00a0создании и\u00a0повышении уровня.'
+    },
+    {
+      target: on('abil'),
       title: 'Готово',
       text: 'Это раздел «Характеристики». Повторить обучение — «Настройки → Показать обучение заново».'
     }
@@ -1212,11 +1230,11 @@ function _buildBattleSteps() {
       requireTarget: true,
       target: function () { var c = document.querySelector('#battle-setup-screen .card'); return (c && c.offsetParent) ? c : (document.getElementById('battle-setup-open') || c); },
       title: 'Выбор участников',
-      text: 'Отметьте, кто участвует в\u00a0бою: ваш персонаж, соратники, NPC и\u00a0монстры из\u00a0раздела «Мир». Поиск по\u00a0имени вверху помогает быстро найти нужного в\u00a0длинном списке.'
+      text: 'Ваш персонаж отмечен сразу. По\u00a0желанию добавьте соратников, NPC и\u00a0монстров из\u00a0раздела «Мир», это можно сделать и\u00a0во\u00a0время боя. Поиск по\u00a0имени вверху помогает быстро найти нужного в\u00a0длинном списке.'
     },
     {
       requireTarget: true,
-      target: function () { return document.querySelector('#battle-setup-screen .battle-start-btn'); },
+      target: function () { return _tourFirstVisible(['#rd-battle .tr-start .s2-btn']); },
       title: 'Начать бой',
       text: 'Запускает бой: приложение бросит инициативу за\u00a0всех участников и\u00a0выстроит очередь ходов.',
       novice: 'Инициатива — бросок d20 + ловкость в\u00a0начале боя: определяет, кто ходит первым. Чем выше результат, тем раньше очередь.'

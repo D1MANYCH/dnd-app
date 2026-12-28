@@ -586,7 +586,7 @@ document.addEventListener("keydown", function (e) {
 // жмёт крестик окна — тот уже зовёт нужную close-функцию.
 var RD_SCREEN_MODALS = ["add-spell-modal", "item-modal", "weapon-modal", "add-npc-modal",
                         "add-ally-modal", "add-companion-modal", "srd-npc-modal",
-                        "class-choice-modal", "notes-entry-modal", "asi-modal", "subclass-modal"];
+                        "class-choice-modal", "notes-entry-modal", "asi-modal", "subclass-modal", "ability-modal"];
 function _rdScreenOpen(m) {
   return m.classList.contains("active") || m.classList.contains("open");
 }
@@ -1627,6 +1627,7 @@ newConfirm.textContent = confirmLabel || "Удалить";
 newConfirm.classList.toggle("confirm-btn-ok--danger", !(opts && opts.danger === false));
 confirmBtn.parentNode.replaceChild(newConfirm, confirmBtn);
 var newCancel = cancelBtn.cloneNode(true);
+newCancel.textContent = (opts && opts.cancelLabel) || "Отменить";
 cancelBtn.parentNode.replaceChild(newCancel, cancelBtn);
 // AUD-2 (S8): необязательная третья кнопка (opts.altLabel + opts.onAlt)
 var oldAlt = modal.querySelector(".confirm-modal-alt");

@@ -1963,7 +1963,8 @@
         if (battleSetupList.length !== 4) return "ожидал 4 участника, получено " + battleSetupList.length;
         var ids = battleSetupList.map(function(p){ return p.id; }).join(",");
         if (ids !== "self_tp1,ally_1,npc_2,mon_3") return "id/порядок: " + ids;
-        if (battleSetupList.some(function(p){ return p.checked; })) return "по умолчанию никто не отмечен";
+        if (battleSetupList.filter(function(p){ return p.checked; }).map(function(p){ return p.id; }).join() !== "self_tp1") return "по умолчанию отмечен только свой";
+        battleSetupList[0].checked = false; // снятая отметка тоже переживает пересборку
         battleSetupList[1].checked = true; // союзник
         buildBattleSetupList(); // пересборка (повторное открытие вкладки)
         var ally = battleSetupList.filter(function(p){ return p.id === "ally_1"; })[0];
@@ -2246,8 +2247,9 @@
           { id: "a", name: "A", type: "ally", status: "healthy", initiative: 10 },
           { id: "b", name: "B", type: "monster", status: "healthy", initiative: 5 }
         ]; };
-        BATTLE_DATA = { active: true, currentTurn: 2, round: 1, participants: mk() };
+        BATTLE_DATA = { active: true, currentTurn: 2, round: 1, participants: mk(), economy: { action: true, reaction: true } };
         removeBattleParticipant(2);
+        if (BATTLE_DATA.economy) return "ход перешёл к герою, а свечи не вернулись";
         if (BATTLE_DATA.currentTurn !== 0 || BATTLE_DATA.round !== 2 || ticks !== 1) return "H2: ход " + BATTLE_DATA.currentTurn + ", раунд " + BATTLE_DATA.round + ", тиков " + ticks;
         ticks = 0;
         BATTLE_DATA = { active: true, currentTurn: 2, round: 1, participants: mk() };
@@ -2741,6 +2743,17 @@
     });
   }
   if (typeof _diceFaceValue === "function") {
+    t("[кубы] урон берётся с граней на столе, а не из предрасчёта", function(){
+      var orig = animateDice3d, res = [];
+      try {
+        animateDice3d = function(sides, pre, cb, o){ res.push(o.groups.map(function(g){ return g.qty + "x" + g.sides; }).join()); cb(6, undefined, [6], o.groups.map(function(g){ var a = []; while (a.length < g.qty) a.push(g.sides); return a; })); };
+        _damageOnTable("1к6", 0, false, "", "", function(r){ res.push(r.total); });
+        _damageOnTable("1к8", 2, true, "", "1к6", function(r){ res.push(r.total); });
+        animateDice3d = function(sides, pre, cb){ res.push(sides); cb(); };
+        _damageOnTable("1", 3, false, "", "", function(r){ res.push(r.total); });
+      } finally { animateDice3d = orig; }
+      return res.join("|") === "1x6|6|2x8,2x6|30|1|4" || res.join("|");
+    });
     t("[PLAY2-1] к20=0 от dice-box отбрасывается, 1…20 принимается", function(){
       var bad = [0, -1, 21, 7.5, undefined, "5"].map(function(v){ return _diceFaceValue({ value: v, sides: 20 }, 20); });
       var ok = _diceFaceValue({ value: 1, sides: 20 }, 20) === 1 && _diceFaceValue({ value: 20 }, 20) === 20;
@@ -9644,6 +9657,632 @@
       return true;
     });
 
+    var fm3 = function(over) {
+      var c = { id: "fm3", name: "Т", class: "Следопыт", subclass: "Охотник", level: 3, classes: [{ class: "Следопыт", level: 3, subclass: "Охотник" }],
+        stats: { str: 8, dex: 15, con: 14, int: 14, wis: 14, cha: 10 }, skills: { 4: true, 11: true }, expertiseSkills: [], feats: [], effects: [], conditions: [], proficiencies: {},
+        combat: { armorId: "none" }, inventory: {}, resources: {}, spells: { stat: "МУД", slots: { 1: 3 }, slotsUsed: { 1: 1 } },
+        weapons: [{ name: "Длинный лук", stat: "dex", damage: "1к8", range: "150/600 фт", notes: "Боеприпас, двуручное", proficient: true }],
+        classChoices: { "Следопыт": { "favored-enemy": ["humanoids-2"], "natural-explorer": ["forest"], "fighting-style": "archery", "hunters-prey": "horde-breaker" } } };
+      Object.keys(over || {}).forEach(function(k) { c[k] = over[k]; });
+      return c;
+    };
+    t("[БОЙ-3а] все 7 умений следопыта-охотника 3 ур. отвечают «что это даёт мне»", function(){
+      var c = fm3(), want = [["", 1, "Избранный враг", "Гуманоиды", "Выживание +4"], ["", 1, "Исследователь природы", "Лес", "Выживание +6 вместо +4, Природа +6 вместо +4"],
+        ["", 2, "Боевой стиль", "Стрельба", "Длинный лук +6"], ["", 2, "Заклинания (Мудрость)", "", "спасброска 12, атака заклинанием +4"],
+        ["", 3, "Архетип следопыта", "Охотник", "7 ур.: Оборонительная тактика"], ["", 3, "Первозданная осведомлённость", "", "избранной местности (Лес)"],
+        ["Охотник", 3, "Добыча охотника", "Сокрушитель орд", "Длинный лук +6"]];
+      for (var i = 0; i < want.length; i++) {
+        var w = want[i], m = featureMine(c, "Следопыт", w[0], w[1], w[2]), txt = m ? m.mine.join(" ").replace(/\u00a0/g, " ") : "";
+        if (!m || m.choice.indexOf(w[3]) !== 0 || txt.indexOf(w[4]) === -1) return w[2] + ": " + (m && m.choice) + " / " + txt;
+        if (m.pending) return w[2] + ": просит выбор";
+      }
+      var aw = featureMine(c, "Следопыт", "", 3, "Первозданная осведомлённость");
+      if (aw.left.replace(/\u00a0/g, " ").indexOf("1 круг: 2 из 3") === -1) return "ячейки: " + aw.left;
+      return featureChoiceLabel(c, "Следопыт", "Охотник", 3, "Добыча охотника") === "Сокрушитель орд" || "подпись";
+    });
+    t("[БОЙ-3а] выбор не сделан или сделан не весь; чужое и будущее умение — без личного текста", function(){
+      var c = fm3({ classChoices: {} }), m = featureMine(c, "Следопыт", "Охотник", 3, "Добыча охотника");
+      if (!m || !m.pending || m.pending.act.indexOf("hunters-prey") === -1 || m.mine.length) return "пустой выбор";
+      var c6 = fm3({ level: 6, classes: [{ class: "Следопыт", level: 6, subclass: "Охотник" }] });
+      var e = featureMine(c6, "Следопыт", "", 6, "Избранный враг +1");
+      if (!e.pending || e.pending.have !== 1 || e.pending.count !== 2) return "1 из 2";
+      var ns = fm3({ subclass: "", classes: [{ class: "Следопыт", level: 3, subclass: "" }] });
+      if (!featureMine(ns, "Следопыт", "", 3, "Архетип следопыта").pending) return "нет подкласса";
+      if (featureMine(fm3(), "Следопыт", "", 5, "Дополнительная атака")) return "умение будущего уровня";
+      return featureMine(fm3(), "Воин", "", 1, "Боевой стиль") === null || "чужой класс";
+    });
+    t("[БОЙ-2] атак за действие: классы, подклассы, мультикласс — наибольшее", function(){
+      var n = function(list, edn) { return rulesAttacksPerAction(fm3({ edition: edn || "2014", class: list[0][0], subclass: list[0][2] || "", level: list.reduce(function(a, x) { return a + x[1]; }, 0),
+        classes: list.map(function(x) { return { class: x[0], level: x[1], subclass: x[2] || "" }; }) })); };
+      var want = [[[["Следопыт", 4]], 1], [[["Следопыт", 5]], 2], [[["Варвар", 5]], 2], [[["Монах", 5]], 2], [[["Паладин", 5]], 2], [[["Воин", 5]], 2], [[["Воин", 11]], 3], [[["Воин", 20]], 4],
+        [[["Плут", 20]], 1], [[["Бард", 6, "Коллегия доблести"]], 2], [[["Бард", 5, "Коллегия доблести"]], 1], [[["Следопыт", 5], ["Паладин", 5]], 2], [[["Воин", 11], ["Варвар", 5]], 3]];
+      for (var i = 0; i < want.length; i++) if (n(want[i][0]) !== want[i][1]) return JSON.stringify(want[i]) + " → " + n(want[i][0]);
+      var wl = fm3({ classChoices: { "Колдун": { invocations: ["thirsting-blade", "devouring-blade"] } } });
+      if (rulesPactWeaponAttacks(wl) !== 2 || rulesPactWeaponAttacks(Object.assign(wl, { edition: "2024" })) !== 3 || rulesPactWeaponAttacks(fm3())) return "воззвания";
+      var xf = fm3({ feats: [{ id: "crossbow_expert" }] });
+      if (rulesWeaponLoading(xf, { name: "Лёгкий арбалет", notes: "перезарядка" }) || !rulesWeaponLoading(xf, { name: "Духовая трубка", notes: "перезарядка" })) return "перезарядка";
+      return (n([["Воин", 11]], "2024") === 3 && n([["Монах", 5]], "2024") === 2) || "2024";
+    });
+    t("[БОЙ-2а] боеприпасы: подбор по оружию, списание, пачка, выбор, пусто", function(){
+      var bow = { name: "Длинный лук", notes: "Боеприпас, двуручное, тяжёлое" }, xbow = { name: "Ручной арбалет", notes: "Боеприпас, лёгкое, перезарядка" };
+      function inv(list) { return { inventory: { other: list } }; }
+      var c = inv([{ name: "Колчан", qty: 1 }, { name: "Стрелы +1", qty: 3, qid: "m" }, { name: "стрел", qty: 2 }, { name: "Болты", qty: 5 }]);
+      if (rulesAmmoItem(c, bow).name !== "стрел" || rulesAmmoItem(c, xbow).name !== "Болты") return "подбор";
+      if (rulesAmmoSpend(c, bow).left !== 1 || c.inventory.other[2].qty !== 1) return "списание";
+      bow.ammo = "m";
+      if (rulesAmmoSpend(c, bow).left !== 2 || c.inventory.other[2].qty !== 1) return "выбранные";
+      bow.ammo = "none";
+      if (rulesAmmoSpend(c, bow) !== null) return "не считать";
+      delete bow.ammo;
+      var p = inv([{ name: "Стрелы (20)", qty: 2, weight: 1 }]), it = p.inventory.other[0];
+      if (rulesAmmoLeft(it) !== 40 || rulesAmmoSpend(p, bow).left !== 39 || it.name !== "Стрелы" || Math.abs(it.weight - 0.05) > 1e-9) return "пачка: " + JSON.stringify(it);
+      var z = inv([{ name: "Стрелы", qty: 0 }]);
+      if (!rulesAmmoSpend(z, bow).empty || z.inventory.other[0].qty !== 0) return "пусто";
+      if (rulesAmmoSpend(inv([]), bow) !== null || rulesAmmoSpend(c, { name: "Кинжал", notes: "Метательное", kind: "melee" }) !== null) return "без боеприпасов";
+      if (rulesUsesAmmo({ name: "Боевой лук-посох", notes: "Двуручное" })) return "рукопашное";
+      return true;
+    });
+    t("[БОЙ-2] прибавки: Метка из char.effects, раз в ход, −5/+10 в расчёте", function(){
+      var ids = function(c, w) { return rulesWeaponExtras(c, w || c.weapons[0]).map(function(x) { return x.id + (x.on ? "+" : ""); }).join(","); };
+      if (ids(fm3()) !== "horde-breaker") return "охотник: " + ids(fm3());
+      if (ids(fm3({ spells: { mySpells: [{ name: "Метка охотника" }] } })) !== "hunters_mark,horde-breaker") return "известная Метка";
+      var on = fm3({ effects: ["hunters_mark"] });
+      if (ids(on) !== "hunters_mark+,horde-breaker" || _weaponExtraDice(on, on.weapons[0]).dice !== "1к6") return "включённая Метка";
+      var ss = fm3({ feats: [{ id: "sharpshooter" }], attackExtras: { sharpshooter: true } }), m = rulesWeaponMods(ss, ss.weapons[0], 3);
+      if (m.attack !== 1 || m.damageMod !== 12) return "Меткий стрелок: " + m.attack + "/" + m.damageMod;
+      ss.edition = "2024";
+      if (ids(ss).indexOf("sharpshooter") !== -1) return "2024 без −5/+10";
+      var rg = fm3({ class: "Плут", subclass: "", level: 5, classes: [{ class: "Плут", level: 5, subclass: "" }], attackExtras: { "sneak-attack": true } });
+      if (_weaponExtraDice(rg, rg.weapons[0]).dice !== "3к6") return "Скрытая атака";
+      return ids(rg, { name: "Булава", stat: "str", damage: "1к6", notes: "", proficient: true }) === "" || "булава и Скрытая атака";
+    });
+    t("[БОЙ-3] расы: все черты разбираются, умения с лимитом получают тип и отдых", function(){
+      var bad = [];
+      ["2014", "2024"].forEach(function(ed) {
+        var R = edData({ edition: ed }).RACE_DATA;
+        Object.keys(R).forEach(function(r) {
+          rulesRaceAbilities({ race: r, level: 9, edition: ed }).forEach(function(a) {
+            if (!a.name || !a.desc || !rulesShortNote(a.note) || (a.max && !a.restore)) bad.push(ed + " " + r + ": " + a.name);
+          });
+        });
+      });
+      var one = function(r, n, lvl, ed) { var a = rulesRaceAbilities({ race: r, level: lvl || 5, edition: ed || "2014" }).find(function(x) { return x.name === n; }); return a ? [a.use, a.max, a.restore].join() : "нет"; };
+      var want = [["Хобгоблин", "Сохранить лицо", "always,1,short"], ["Голиаф", "Каменная стойкость", "react,1,short"], ["Аасимар", "Целительные руки", "act,1,long"], ["Дроу", "Тьма", "act,1,long"],
+        ["Тифлинг", "Адское возмездие", "react,1,long"], ["Дроу", "Огонь фей", "act,1,long"], ["Тритон", "Туманное облако", "act,1,long"], ["Драконорождённый", "Оружие дыхания", "act,1,short"]];
+      want.forEach(function(w) { if (one(w[0], w[1]) !== w[2]) bad.push(w[1] + " → " + one(w[0], w[1])); });
+      if (one("Тифлинг", "Тьма", 4) !== "нет" || one("Дроу", "Тьма", 4) !== "нет") bad.push("Тьма до 5 ур.");
+      if (one("Дварф", "Знание камня", 5, "2024") !== "bonus,3,long") bad.push("Знание камня " + one("Дварф", "Знание камня", 5, "2024"));
+      if (one("Орк", "Адреналиновый рывок", 1, "2024") !== "bonus,2,short") bad.push("Адреналиновый рывок");
+      return !bad.length || bad.slice(0, 5).join("; ");
+    });
+    t("[БОЙ-3] сверка с PHB: тип действия, лимит и цена умений подклассов", function(){
+      var bad = [], row = function(ed, cls, sub, lvl, name) {
+        var c = fm3({ edition: ed, class: cls, subclass: sub, level: lvl, classes: [{ class: cls, level: lvl, subclass: sub }], feats: [] });
+        var a = sheet2Abilities(c).find(function(x) { return x.name.indexOf(name) === 0; });
+        return a ? [a.use, a.res ? getResourceMax(a.res, c) + a.res.restoreOn : "-", a.cost || "-"].join() : "нет";
+      };
+      var wis = Math.max(1, rulesStatMod(fm3({}), "wis"));
+      [["2024", "Паладин", "Клятва преданности", 5, "Божественный канал", "bonus,2long,-"], ["2014", "Жрец", "Домен войны", 5, "Боевой священник", "bonus," + wis + "long,-"],
+        ["2024", "Жрец", "Домен войны", 5, "Боевой священник", "bonus," + wis + "short,-"], ["2014", "Жрец", "Домен бури", 5, "Гнев бури", "react," + wis + "long,-"],
+        ["2014", "Жрец", "Домен света", 5, "Защищающая вспышка", "react," + wis + "long,-"], ["2024", "Следопыт", "Сумрачный охотник", 5, "Угроза из засады", "turn," + wis + "long,-"],
+        ["2014", "Колдун", "Договор с феей", 5, "Фейское присутствие", "act,1short,-"], ["2014", "Чародей", "Дикая магия", 5, "Поток хаоса", "always,1long,-"],
+        ["2024", "Чародей", "Дикая магия", 5, "Поток хаоса", "always,1long,-"], ["2024", "Варвар", "Путь Фанатика", 5, "Воин богов", "bonus,4long,-"],
+        ["2014", "Монах", "", 5, "Ошеломляющий удар", "always,-,Очки ци"], ["2024", "Монах", "", 5, "Ошеломляющий удар", "turn,-,Очки сосредоточенности"]].forEach(function(w) {
+        var got = row.apply(null, w); if (got !== w[5]) bad.push(w[0] + " " + w[4] + " → " + got);
+      });
+      return !bad.length || bad.join("; ");
+    });
+    t("[БОЙ-7] бой в одиночку: старт одним нажатием, удар, умение, «раз в ход», новый ход", function(){
+      var old = [characters, currentId, BATTLE_DATA, battleSetupList, PARTY_DATA];
+      try {
+        var c = fm3({ id: "t7", name: "Боец", class: "Воин", subclass: "", level: 5, classes: [{ class: "Воин", level: 5, subclass: "" }], race: "Человек", feats: [], conditions: [], resources: {}, combat: { hpCurrent: 30, hpMax: 40, speed: "30 фт" },
+          weapons: [{ name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }] });
+        ["battle-setup-screen", "battle-tracker-screen", "battle-tracker-list"].forEach(_ensureEl);
+        characters = [c]; currentId = "t7"; BATTLE_DATA = { active: false, participants: [], currentTurn: 0 }; battleSetupList = []; PARTY_DATA = { allies: [], npcs: [], monsters: [{ id: 9, name: "Гоблин", type: "" }] };
+        buildBattleSetupList(); startBattle();
+        if (!BATTLE_DATA.active || BATTLE_DATA.participants.length !== 1) return "старт";
+        rulesTurnHit(c, battleEco(), c.weapons[0], 0);
+        if (rulesTurnCandle(c, battleEco(), "action", true) !== 3 || !battleEco().struck[0]) return "первый удар";
+        rulesTurnHit(c, battleEco(), c.weapons[0], 0);
+        if (rulesTurnCandle(c, battleEco(), "action", true) !== 6) return "второй удар";
+        var list = sheet2Abilities(c), at = function(n) { return list.findIndex(function(a) { return a.name.indexOf(n) === 0; }); };
+        sheet2TurnUse(at("Всплеск действий"));
+        if (battleEco().action || c.resources.action_surge !== 1) return "Всплеск не вернул действие или не потрачен";
+        sheet2TurnUse(at("Всплеск действий"));
+        if (battleEco().extra) return "Всплеск сработал без заряда";
+        toggleBattleEconomy("bonus");
+        battleTurnOnce(["x"]);
+        addBattleMember("mon_9");
+        if (BATTLE_DATA.participants.length !== 2 || BATTLE_DATA.participants[BATTLE_DATA.currentTurn].type !== "self") return "враг добавлен, ход сбился";
+        nextTurn();
+        if (!battleEco().bonus || battleEco().once.x) return "чужой ход: отметки " + JSON.stringify(battleEco());
+        if (rulesTurnCandle(c, battleEco(), "action", false) !== 6 || rulesTurnCandle(c, battleEco(), "reaction", false) !== 1) return "свечи в чужой ход";
+        nextTurn();
+        return BATTLE_DATA.economy === null || "новый ход не сбросил отметки";
+      } finally { characters = old[0]; currentId = old[1]; BATTLE_DATA = old[2]; battleSetupList = old[3]; PARTY_DATA = old[4]; }
+    });
+    t("[БОЙ-7б] заклинания в ход: свеча, бонусное и заговор 2014, одна ячейка 2024, Всплеск, ускорение, замена удара", function(){
+      var S = function(time, level, classes) { return { name: "З", time: time, level: level, classes: classes || ["wizard"] }; };
+      var act = S("1 действие (ритуал)", 1), can = S("1 действие", 0), bon = S("1 бонусное действие, сразу после попадания", 1), rea = S("1 реакция", 1);
+      if ([act, can, bon, rea, S("10 минут", 1), S("1 действие или 8 часов", 3)].map(rulesSpellTurnKey).join() !== "action,action,bonus,reaction,,action") return "свеча";
+      var o = { own: true, mine: true }, why = function(c, e, s, x) { return rulesTurnCastReason(c, e, s, Object.assign({}, o, x)); };
+      var c14 = fm3({ edition: "2014" }), c24 = fm3({ edition: "2024" }), e = {};
+      rulesTurnCast(c14, e, bon, "slot", o);
+      if (!e.bonus || e.action || why(c14, e, can) || !why(c14, e, act) || !why(c14, e, rea)) return "2014: после бонусного";
+      if (why(c14, e, rea, { own: false })) return "2014: реакция в чужой ход";
+      rulesTurnRestore(e, "bonus"); rulesTurnUncast(e, "bonus");
+      if (why(c14, e, act)) return "отмена отметки";
+      e = {}; rulesTurnCast(c14, e, can, undefined, o);
+      if (why(c14, e, bon)) return "2014: заговор, потом бонусное";
+      e = {}; rulesTurnCast(c14, e, act, "slot", o);
+      if (!why(c14, e, bon) || !why(c14, e, can, { quick: true })) return "2014: действие, потом бонусное";
+      e = {}; rulesTurnCast(c24, e, act, "slot", o);
+      if (!why(c24, e, bon) || why(c24, e, bon, { free: true }) || why(c24, e, can, { quick: true }) === "") return "2024: ячейка";
+      rulesTurnSurge(e);
+      if (e.action || !why(c24, e, can)) return "2024: Всплеск дал Магию";
+      e = {}; rulesTurnSurge(e); rulesTurnSpend(e, "action");
+      if (e.action || why(c24, e, act)) return "2024: Всплеск заранее отнял Магию";
+      e = {}; rulesTurnCast(c24, e, act, "slot", { quick: true, own: true, mine: true });
+      if (!e.bonus || e.action || why(c24, e, can) || !why(c24, e, act, { free: true })) return "2024: ускоренное";
+      var ek = fm3({ edition: "2024", class: "Воин", subclass: "Мистический рыцарь", level: 7, classes: [{ class: "Воин", level: 7, subclass: "Мистический рыцарь" }] });
+      e = {}; rulesTurnCast(ek, e, can, undefined, o);
+      if (e.action || e.hits !== 1 || rulesCantripSwap(ek, e, can) || !why(ek, e, act)) return "замена удара";
+      if (!why(fm3({ effects: ["barbarian_rage"] }), {}, can)) return "ярость";
+      if (!why(fm3({ form: { kind: "wild" } }), {}, can)) return "облик";
+      e = {}; rulesTurnHit(ek, e, { unarmed: true }, null); rulesTurnSurge(e); rulesTurnHit(ek, e, { unarmed: true }, null);
+      if (e.action || !why(ek, e, act)) return "2024: Всплеск посреди Атаки дал Магию";
+      e = {}; rulesTurnCast(c24, e, act, "slot", o); rulesTurnSurge(e); rulesTurnSpend(e, "action"); rulesTurnRestore(e, "action"); rulesTurnUncast(e, "action");
+      if (!why(c24, e, can) || e.once.casts.length !== 1) return "2024: отмена после Всплеска вернула Магию";
+      var dr = function(edn, lvl, sub) { return fm3({ edition: edn, class: "Друид", subclass: sub || "", level: lvl, classes: [{ class: "Друид", level: lvl, subclass: sub || "" }], form: { kind: "wild" } }); };
+      var ds = function(name, comp) { return { name: name, time: "1 действие", level: 1, classes: ["druid"], components: comp }; }, heal = ds("Лечение ран", "V,S"), mat = ds("З", "V,S,M(лист)"), gold = ds("З", "V,S,M(агат стоимостью 1000 зм)");
+      var got = [[dr("2024", 5, "Круг луны"), heal], [dr("2024", 5, "Круг луны"), mat], [dr("2024", 5), heal], [dr("2024", 18), mat], [dr("2024", 18), gold], [dr("2014", 18), heal], [dr("2014", 18), mat], [dr("2014", 20), mat], [dr("2014", 20), gold]].map(function(x) { return rulesCastBlock(x[0], x[1]) ? 0 : 1; }).join("");
+      if (got !== "100101010") return "облик " + got;
+      var bl = fm3({ edition: "2014", class: "Волшебник", level: 6, classes: [{ class: "Волшебник", level: 6, subclass: "Певец меча" }] }), vb = fm3({ edition: "2024", class: "Бард", level: 6, classes: [{ class: "Бард", level: 6, subclass: "Коллегия Доблести" }] });
+      if (!rulesCantripSwap(bl, {}, can) || !rulesCantripSwap(vb, {}, can) || rulesCantripSwap(bl, {}, act)) return "Певец меча и Доблесть";
+      e = {}; rulesTurnCast(c14, e, act, "slot", { own: false, mine: false });
+      return !e.action || "чужой ход погасил действие";
+    });
+    t("[БОЙ-7б] наложение гасит свечу и тратит ячейку, выбор без ответа — нет", function(){
+      var old = [characters, currentId, BATTLE_DATA];
+      try {
+        var c = fm3({ id: "t7b", spells: { stat: "МУД", slots: { 1: 2, 2: 1 }, slotsUsed: {}, prepared: [], mySpells: [{ id: 7001, name: "Проба", level: 1, time: "1 действие", duration: "Мгновенная", desc: "", classes: ["ranger"] }] } });
+        characters = [c]; currentId = "t7b";
+        BATTLE_DATA = { active: true, participants: [{ id: "self_t7b", type: "self", name: "Т" }], currentTurn: 0, round: 1, economy: null };
+        ["cast-spell-modal", "cast-spell-options"].forEach(_ensureEl);
+        sheet2Cast(null, 7001);
+        if (battleEco().action || c.spells.slotsUsed[1]) return "выбор ячейки уже потратил";
+        sheet2Cast(null, 7001);
+        if (battleEco().action || c.spells.slotsUsed[1]) return "отмена потратила";
+        sheet2Cast(null, 7001);
+        sheet2Cast(null, 7001, 0, "slot", 3);
+        if (battleEco().action || c.spells.slotsUsed[1]) return "чужая ячейка";
+        sheet2Cast(null, 7001, 0, "slot", 1);
+        if (!battleEco().action || c.spells.slotsUsed[1] !== 1) return "не погасло";
+        sheet2Cast(null, 7001);
+        return c.spells.slotsUsed[1] === 1 || "второе наложение без действия";
+      } finally { characters = old[0]; currentId = old[1]; BATTLE_DATA = old[2]; }
+    });
+    // ХОД-1: стенд — бой с гоблином, окна и броски подменены; q — заданные вопросы, hits — что дошло до броска
+    var _gateRun = function(over, eco, fn, turn) {
+      var old = [characters, currentId, BATTLE_DATA, window.showRollModePopup, showRollModePopup, showConfirmModal, window.showConfirmModal, animateDice3d, _damageOnTable, rollFormula, window.rollFormula, _qsLastUse, _getAttackDamageOn];
+      var q = [], hits = [];
+      try {
+        var c = fm3(Object.assign({ id: "g1", name: "Т", class: "Воин", subclass: "", level: 5, classes: [{ class: "Воин", level: 5, subclass: "" }], race: "Человек", feats: [], conditions: [], resources: {}, combat: { hpCurrent: 30, hpMax: 40, speed: "30 фт" },
+          inventory: { weapon: [], potion: [], scroll: [] }, weapons: [{ name: "Длинный меч", stat: "str", damage: "1к8", notes: "", proficient: true }, { name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }] }, over));
+        characters = [c]; currentId = "g1";
+        BATTLE_DATA = { active: true, participants: [{ id: "self_g1", type: "self", name: "Т" }, { id: "mon_1", type: "monster", name: "Гоблин" }], currentTurn: turn || 0, round: 1, economy: eco };
+        ["cast-spell-modal", "cast-spell-options", "battle-setup-screen", "battle-tracker-screen", "battle-tracker-list"].forEach(_ensureEl);
+        _qsLastUse = {};
+        showRollModePopup = window.showRollModePopup = function(cb) { cb("normal"); };
+        showConfirmModal = window.showConfirmModal = function(title, text, ok, label, o) { q.push({ t: title, x: text, ok: ok, l: label, o: o }); };
+        animateDice3d = function() { hits.push("к20"); };
+        _damageOnTable = function() { hits.push("урон"); };
+        rollFormula = window.rollFormula = function(f, o) { hits.push(o.label); };
+        return fn(c, q, hits, function() { return JSON.stringify(BATTLE_DATA.economy); });
+      } finally {
+        characters = old[0]; currentId = old[1]; BATTLE_DATA = old[2]; window.showRollModePopup = old[3]; showRollModePopup = old[4]; showConfirmModal = old[5]; window.showConfirmModal = old[6];
+        animateDice3d = old[7]; _damageOnTable = old[8]; rollFormula = old[9]; window.rollFormula = old[10]; _qsLastUse = old[11]; _getAttackDamageOn = old[12];
+      }
+    };
+    t("[ХОД-1] оружие: два удара, третий с вопросом, урон один раз на удар", function(){
+      return _gateRun({}, null, function(c, q, hits, eco) {
+        rollWeaponAttack(0); rollWeaponDamage(0);
+        if (q.length || hits.join() !== "к20,урон" || battleEco().hits !== 1) return "первый удар " + eco();
+        rollWeaponDamage(0);
+        if (q.length !== 1 || q[0].t !== "Был ещё один удар?") return "повторный урон без вопроса";
+        q[0].ok();
+        if (!battleEco().action || hits.length !== 3) return "засчитанный удар " + eco();
+        rollWeaponAttack(0);
+        if (q.length !== 2 || !/Действие потрачено/.test(q[1].x) || hits.length !== 3) return "третий удар";
+        var was = eco();
+        q[1].ok();
+        if (hits.length !== 4 || !battleEco().action) return "мастер разрешил";
+        rollWeaponDamage(0);
+        if (hits.length !== 5 || q.length !== 2) return "урон разрешённого удара";
+        rollWeaponDamage(0);
+        return q.length === 3 && /уже брошен/.test(q[2].x) || "урон после конца ударов";
+      });
+    });
+    t("[ХОД-1] урон без удара: «Не надо» ничего не тратит, «Засчитать» тратит удар", function(){
+      return _gateRun({}, null, function(c, q, hits, eco) {
+        rollWeaponDamage(1);
+        if (hits.length || q.length !== 1 || q[0].t !== "Удар уже был?" || (BATTLE_DATA.economy && battleEco().hits)) return "вопрос";
+        q[0].ok();
+        return hits.join() === "урон" && battleEco().hits === 1 && !!battleEco().pend.d || eco();
+      });
+    });
+    t("[ХОД-1] забытый бой: одно лишнее нажатие, дальше без ограничений; вне боя вопросов нет", function(){
+      return _gateRun({}, { action: true, bonus: true }, function(c, q, hits) {
+        rollWeaponAttack(0);
+        if (q.length !== 1 || q[0].o.altLabel !== "Бой уже кончился") return "вопрос";
+        q[0].o.onAlt();
+        if (BATTLE_DATA.active || hits.length !== 1) return "бой не закрыт";
+        for (var i = 0; i < 4; i++) { rollWeaponAttack(0); rollWeaponDamage(0); }
+        return q.length === 1 && hits.length === 9 && !BATTLE_DATA.economy || "ограничения вне боя";
+      });
+    });
+    t("[ХОД-1] чужой ход и удар вдогонку: реакция один раз, в свой ход — вопрос", function(){
+      return _gateRun({}, null, function(c, q, hits) {
+        rollWeaponAttack(0);
+        if (q.length !== 1 || q[0].t !== "Ударить реакцией?") return "чужой ход";
+        q[0].ok();
+        if (!battleEco().reaction || battleEco().hits || hits.length !== 1) return "реакция";
+        rollWeaponAttack(0);
+        return q.length === 2 && /Реакция потрачена/.test(q[1].x) || "вторая реакция";
+      }, 1) === true && _gateRun({}, null, function(c, q, hits) {
+        sheet2Strike(null, 0, "reaction");
+        if (q.length !== 1 || hits.length) return "свой ход без вопроса";
+        q[0].ok();
+        return hits.length === 1 && battleEco().reaction && !battleEco().hits;
+      }) === true || "не сошлось";
+    });
+    t("[ХОД-1] вторая рука: сначала удар, один раз, урон сам следом", function(){
+      return _gateRun({ weapons: [{ name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }, { name: "Короткий меч", stat: "dex", damage: "1к6", notes: "Лёгкое", proficient: true }] }, null, function(c, q, hits, eco) {
+        rollTWFAttack(1);
+        if (q.length !== 1 || !/Сначала ударьте/.test(q[0].x)) return "до удара";
+        rollWeaponAttack(0); rollTWFAttack(1);
+        if (q.length !== 1 || !battleEco().bonus || !battleEco().pend.off) return "удар " + eco();
+        rollTWFDamage(1);
+        if (q.length !== 1) return "урон второй руки";
+        rollTWFDamage(1); rollTWFAttack(1);
+        return q.length === 3 || "повтор";
+      });
+    });
+    t("[ХОД-1] Кара и Божественный удар: только к удару и один раз", function(){
+      var sp = { stat: "ХАР", slots: { 1: 4 }, slotsUsed: {}, mySpells: [] };
+      var pal = _gateRun({ class: "Паладин", edition: "2014", classes: [{ class: "Паладин", level: 5, subclass: "" }], spells: sp }, null, function(c, q, hits, eco) {
+        _divineSmite(0, "slot", 1);
+        if (q.length !== 1 || c.spells.slotsUsed[1]) return "Кара без удара";
+        rollWeaponAttack(0); _divineSmite(0, "slot", 1);
+        if (q.length !== 1 || c.spells.slotsUsed[1] !== 1) return "Кара " + eco();
+        _divineSmite(0, "slot", 1);
+        if (q.length !== 2 || c.spells.slotsUsed[1] !== 1) return "вторая Кара к тому же удару";
+        rollWeaponAttack(0); _divineSmite(0, "slot", 1);
+        return q.length === 2 && c.spells.slotsUsed[1] === 2 || "Кара ко второму удару";
+      });
+      if (pal !== true) return pal;
+      return _gateRun({ class: "Жрец", subclass: "Домен войны", level: 8, classes: [{ class: "Жрец", level: 8, subclass: "Домен войны" }] }, null, function(c, q, hits, eco) {
+        if (!rulesDivineStrikeDice(c)) return "нет Божественного удара";
+        rollDivineStrike(0);
+        if (q.length !== 1) return "без удара";
+        rollWeaponAttack(0); rollDivineStrike(0); rollDivineStrike(0);
+        return q.length === 2 && battleEco().once["divine-strike"] === 1 || eco();
+      });
+    });
+    t("[ХОД-1] заклинание из «Магии», повтор урона и зелье", function(){
+      var sp = function() { return { stat: "МУД", slots: { 1: 3 }, slotsUsed: {}, prepared: [], mySpells: [{ id: 7101, name: "Проба", level: 1, time: "1 действие", duration: "Мгновенная", desc: "", classes: ["ranger"] }] }; };
+      var r = _gateRun({ class: "Следопыт", classes: [{ class: "Следопыт", level: 5, subclass: "" }], spells: sp() }, null, function(c, q, hits, eco) {
+        castSpell(7101);
+        if (q.length || !battleEco().action || c.spells.slotsUsed[1] !== 1) return "первое " + eco();
+        castSpell(7101);
+        if (q.length !== 1 || c.spells.slotsUsed[1] !== 1) return "второе без вопроса";
+        q[0].ok();
+        return c.spells.slotsUsed[1] === 2 && battleEco().once.casts.length === 1 || "мастер разрешил " + eco();
+      });
+      if (r !== true) return r;
+      r = _gateRun({ activeSpellEffects: [{ id: 5, spellName: "Божественное оружие", repeat: true, repeatFormula: "1к8" }, { id: 6, spellName: "Гневная кара", repeat: true, repeatFormula: "1к6" }] }, null, function(c, q, hits, eco) {
+        castRepeatDamage(5);
+        if (q.length || !battleEco().bonus) return "повтор " + eco();
+        castRepeatDamage(5);
+        if (q.length !== 1) return "второй повтор за ход";
+        castRepeatDamage(6);
+        if (q.length !== 2) return "кара без попадания";
+        rollWeaponAttack(0); castRepeatDamage(6);
+        if (q.length !== 2) return "кара после удара";
+        castRepeatDamage(6);
+        return q.length === 3 || "кара дважды";
+      });
+      if (r !== true) return r;
+      return ["2014", "2024"].map(function(ed) {
+        return _gateRun({ edition: ed, coins: {}, inventory: { weapon: [], scroll: [], potion: [{ name: "Зелье лечения", qty: 3, qid: "z1" }] }, quickSlots: [{ kind: "item", ref: "z1" }] }, null, function(c, q, hits, eco) {
+          quickSlotUse(0);
+          if (q.length || c.inventory.potion[0].qty !== 2 || !battleEco()[ed === "2014" ? "action" : "bonus"]) return ed + " зелье " + eco();
+          _qsLastUse = {}; quickSlotUse(0);
+          return q.length === 1 && c.inventory.potion[0].qty === 2 || ed + " второе зелье";
+        });
+      }).filter(function(x) { return x !== true; }).join("; ") || true;
+    });
+    t("[ХОД-1] законные удары сверх Атаки: Прорубание, Ускорение, монах, черта; вторая рука и Кара", function(){
+      var ax = [{ name: "Секира", stat: "str", damage: "1к12", notes: "Двуручное, тяжёлое", proficient: true }], old = [window.isWeaponMastered, window.getWeaponMasteryProp];
+      var one = { level: 1, classes: [{ class: "Воин", level: 1, subclass: "" }], weapons: ax }, r;
+      var gate = function(o, eco, w, i, x) { var g = rulesTurnGate(fm3(o), eco, Object.assign({ kind: "attack", mine: true, weapon: w, index: i }, x)); return g.why ? "нет" : g.by; };
+      var e = function(x) { return Object.assign({ action: true, struck: { 0: 1 } }, x); };
+      r = [gate(Object.assign({ edition: "2024" }, one), e(), ax[0], 0, { cleave: true }), gate(Object.assign({ edition: "2024" }, one), e({ once: { cleave: 1 } }), ax[0], 0, { cleave: true }), gate(one, e(), ax[0], 0),
+        gate(Object.assign({ effects: ["haste"] }, one), e(), ax[0], 0), gate(Object.assign({ effects: ["haste"] }, one), e({ once: { haste: 1 } }), ax[0], 0)].join();
+      if (r !== "cleave,нет,нет,haste,нет") return "сверх " + r;
+      var mk = function(ed) { return { edition: ed, class: "Монах", level: 1, classes: [{ class: "Монах", level: 1, subclass: "" }], weapons: [{ name: "Боевой посох", stat: "dex", damage: "1к6", notes: "Универсальное" }], combat: {} }; }, un = { unarmed: true, name: "Безоружный удар" };
+      r = [gate(mk("2024"), e(), un, -1), gate(mk("2014"), e(), un, -1), gate(mk("2014"), e({ bonus: true }), un, -1)].join();
+      if (r !== "bonus,bonus,нет") return "монах " + r;
+      var gl = { name: "Глефа", notes: "Двуручное, тяжёлое, досягаемость" }, f = rulesFeatStrike("polearm_master");
+      if (!rulesTurnFreeFits({ free: f }, gl) || rulesTurnFreeFits({ free: f }, ax[0]) || !rulesTurnFreeFits({ free: rulesFeatStrike("crossbow_expert") }, { name: "Ручной арбалет", kind: "ranged", notes: "Боеприпас, лёгкое" }) || rulesFeatStrike("sentinel")) return "черта";
+      return _gateRun({ class: "Паладин", edition: "2014", classes: [{ class: "Паладин", level: 5, subclass: "" }], spells: { stat: "ХАР", slots: { 1: 4 }, slotsUsed: {}, mySpells: [] },
+        weapons: [{ name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }, { name: "Короткий меч", stat: "dex", damage: "1к6", notes: "Лёгкое", proficient: true }] }, null, function(c, q, hits, eco) {
+        rollWeaponAttack(0); rollWeaponAttack(0); rollTWFAttack(1); _divineSmite(1, "slot", 1);
+        if (q.length || c.spells.slotsUsed[1] !== 1) return "Кара второй рукой " + eco();
+        _divineSmite(1, "slot", 1);
+        return q.length === 1 && c.spells.slotsUsed[1] === 1 || "вторая Кара второй рукой";
+      });
+    });
+    t("[ХОД-1] заклинание реакцией, замена двух ударов, предметы Вора и свитки, чем платят повторы", function(){
+      var sp = { stat: "ИНТ", slots: { 1: 3 }, slotsUsed: {}, prepared: [], mySpells: [{ id: 7102, name: "Проба", level: 1, time: "1 действие", duration: "Мгновенная", desc: "", classes: ["ranger"] }] };
+      var r = _gateRun({ class: "Следопыт", classes: [{ class: "Следопыт", level: 5, subclass: "" }], feats: [{ id: "war_caster" }], spells: sp }, null, function(c, q, hits, eco) {
+        castSpell(7102);
+        if (q.length !== 1 || q[0].t !== "Наложить реакцией?" || c.spells.slotsUsed[1]) return "вопрос";
+        q[0].ok();
+        if (c.spells.slotsUsed[1] !== 1 || !battleEco().reaction || battleEco().action) return "реакция " + eco();
+        castSpell(7102);
+        return q.length === 2 && /Реакция потрачена/.test(q[1].x) && c.spells.slotsUsed[1] === 1 || "вторая реакция";
+      }, 1);
+      if (r !== true) return r;
+      var ek = fm3({ edition: "2024", class: "Воин", subclass: "Мистический рыцарь", level: 18, classes: [{ class: "Воин", level: 18, subclass: "Мистический рыцарь" }] }), eco = {}, s1 = { level: 1, time: "1 действие", classes: ["wizard"] };
+      rulesTurnHit(ek, eco, ek.weapons && ek.weapons[0], 0);
+      if (rulesTurnCastReason(ek, eco, s1, { own: true })) return "рыцарь 18";
+      rulesTurnCast(ek, eco, s1, "slot", { own: true, mine: true });
+      if (!eco.action) return "два удара из трёх " + JSON.stringify(eco);
+      if (rulesCantripSwap(ek, { hits: 2 }, s1) || rulesCantripSwap(ek, {}, { level: 3, time: "1 действие", classes: ["wizard"] })) return "лишняя замена";
+      var th = function(ed) { return fm3({ edition: ed, class: "Плут", subclass: "Вор", level: 3, classes: [{ class: "Плут", level: 3, subclass: "Вор" }] }); };
+      var it = function(ed, cat, n, eco) { var c = th(ed), k = rulesItemTurnKey(c, cat, n), g = rulesTurnGate(c, eco, { kind: "item", key: k, fast: rulesItemFast(c, cat, n), mine: true }); return g.why ? "нет" : g.key || k; };
+      r = [it("2014", "other", "Кислота", {}), it("2014", "other", "Кислота", { action: true }), it("2024", "other", "Набор целителя", { action: true }), it("2014", "potion", "Зелье лечения", { action: true }), it("2014", "other", "Калтропы (мешок)", {})].join();
+      if (r !== "action,bonus,bonus,нет,action") return "Вор " + r;
+      var sc = function(n) { return rulesItemTurnKey(th("2014"), "scroll", n, _scrollSpell(th("2014"), n)); };
+      r = [sc("Свиток: Щит"), sc("Свиток «Лечащее слово»"), sc("Свиток заклинания (Огненный шар)"), sc("Свиток защиты")].join();
+      if (r !== "reaction,bonus,action,action") return "свитки " + r;
+      var rp = function(n, s) { return rulesRepeatTurnKey(getSpellEffect(n, s).repeat) || "-"; };
+      r = [rp("Ведьмин снаряд", "PH14"), rp("Ведьмин снаряд", "PH24"), rp("Величественное присутствие Йоланды", "PH24"), rp("Мантия крестоносца", "PH14"), rp("Гневная кара", "PH14"), rp("Цепкая лоза", "PH24")].join();
+      return r === "action,bonus,-,-,hit,bonus" || "повторы " + r;
+    });
+    t("[ХОД-1] урон удара древком и «Прорубания», повтор в ход наложения, вторая рука после Ускорения, свитки", function(){
+      var m = { damageMod: 5, statMod: 3 }, neg = { damageMod: 0, statMod: -1 }, sd = function(by, x) { var r = rulesStrikeDamage(by, "1к10", "Рубящий", x || m); return r.damage + r.type + r.mod; };
+      var r = [sd("polearm_master"), sd("f24-polearm_master"), sd("cleave"), sd("cleave", neg), sd("action"), sd("great_weapon_master")].join();
+      if (r !== "1к4Дробящий5,1к4Дробящий5,1к10Рубящий2,1к10Рубящий0,1к10Рубящий5,1к10Рубящий5") return "урон " + r;
+      var bad = _gateRun({ class: "Воин", edition: "2014", feats: [{ id: "polearm_master" }], classes: [{ class: "Воин", level: 1, subclass: "" }], weapons: [{ name: "Глефа", stat: "str", damage: "1к10", notes: "Двуручное, тяжёлое, досягаемость", proficient: true }] }, null, function(c, q, hits, eco) {
+        var old = _damageOnTable, got = [];
+        try {
+          _damageOnTable = function(f) { got.push(f); };
+          rollWeaponAttack(0); rollWeaponDamage(0);
+          battleEco().free = rulesFeatStrike("polearm_master"); battleEco().bonus = true;
+          rollWeaponAttack(0); rollWeaponDamage(0);
+        } finally { _damageOnTable = old; }
+        return !q.length && got.join() === "1к10,1к4" || "древко " + got + " " + eco();
+      });
+      if (bad !== true) return bad;
+      bad = _gateRun({ class: "Воин", edition: "2014", effects: ["haste"], classes: [{ class: "Воин", level: 1, subclass: "" }], weapons: [{ name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }, { name: "Короткий меч", stat: "dex", damage: "1к6", notes: "Лёгкое", proficient: true }] }, null, function(c, q, hits, eco) {
+        battleEco().action = true;
+        rollWeaponAttack(0);
+        return !q.length && battleEco().attacked === 1 && !rulesOffhandState(c, battleEco(), 1, false, false).why || "Ускорение " + eco();
+      });
+      if (bad !== true) return bad;
+      var c14 = fm3({ edition: "2014" }), c24 = fm3({ edition: "2024" }), o = { own: true, mine: true }, e = {}, bon = { name: "Лечащее слово", level: 1, time: "1 бонусное действие" }, act = { name: "Ведьмин снаряд", level: 1, time: "1 действие" };
+      rulesTurnCast(c24, e, act, "slot", o);
+      var rep = function(later, eco) { return !!rulesTurnGate(c24, eco, { kind: "repeat", key: "bonus", name: "Ведьмин снаряд", later: later, mine: true }).why; };
+      if (!rep(true, e) || rep(false, e) || rep(true, {})) return "повтор";
+      if (["Ведьмин снаряд", "Раскалённый металл", "Длань Бигби", "Меч Морденкайнена"].map(function(n) { return (getSpellEffect(n, "PH14").repeat.later ? 1 : 0) + "" + (getSpellEffect(n, "PH24").repeat.later ? 1 : 0); }).join() !== "01,11,11,01") return "отметки повтора";
+      var item = function(c, eco, spell, fast) { var g = rulesTurnGate(c, eco, { kind: "item", key: rulesSpellTurnKey(spell), spell: spell, fast: fast, mine: true, own: true }); return g.why ? "нет" : g.key || "да"; };
+      var e14 = {}; rulesTurnCast(c14, e14, bon, "slot", o);
+      var s24 = { action: true }; rulesTurnSurge(s24);
+      var used = {}; rulesTurnCast(c24, used, act, "slot", o);
+      r = [item(c14, e14, act), item(c24, used, bon), item(c24, s24, act), item(c24, s24, act, true), item(c24, { action: true }, act, true), item(c14, {}, act)].join();
+      if (r !== "нет,да,нет,bonus,bonus,да") return "свитки " + r;
+      e = {}; rulesTurnCast(c14, e, act, "", { scroll: true, key: "action", own: true, mine: true });
+      if (!e.action || e.once.casts[0].s || !rulesTurnCastReason(c14, e, bon, { own: true })) return "свиток не учтён";
+      return [rulesItemFast(fm3({ edition: "2024", classes: [{ class: "Плут", level: 3, subclass: "Вор" }] }), "scroll", "Свиток"), rulesItemFast(fm3({ edition: "2014", classes: [{ class: "Плут", level: 3, subclass: "Вор" }] }), "scroll", "Свиток")].join() === "true,false" || "Вор";
+    });
+    t("[ХОД-1] «Боевая магия»: 2014 — после заговора бонусный удар, 2024 — не бонусное; чем платят предметы и повторы", function(){
+      var kn = function(ed) { return fm3({ edition: ed, class: "Воин", subclass: "Мистический рыцарь", level: 7, classes: [{ class: "Воин", level: 7, subclass: "Мистический рыцарь" }] }); };
+      if (rulesAbilityUse(kn("2014"), "Боевая магия", "Воин") !== "bonus" || rulesAbilityUse(kn("2024"), "Боевая магия", "Воин") !== "always") return "группа";
+      var need = function(casts, n) { return rulesTurnNeed(kn("2014"), { once: { casts: casts } }, n || "Боевая магия", "", function() {}); };
+      if (!need([]) || need([{ k: "action", l: 0, c: 1 }]) || !need([{ k: "action", l: 1, c: 0 }]) || need([{ k: "action", l: 1, c: 0 }], "Улучшенная боевая магия")) return "условие";
+      var it = function(ed, cat, n) { return rulesItemTurnKey({ edition: ed }, cat, n) || "-"; };
+      var got = [it("2014", "potion", "Зелье лечения"), it("2024", "potion", "Зелье лечения"), it("2024", "misc", "Алхимический огонь"), it("2014", "misc", "Стрелы"), it("2024", "scroll", "Свиток")].join();
+      return got === "action,bonus,hit,-,action" || got;
+    });
+    t("[БОЙ-7б] атака заклинанием: режим броска, помеха и истощение, закрытое окно — обычный бросок", function(){
+      var old = [window.showRollModePopup, showRollModePopup, quickRoll], got = [], pop;
+      try {
+        showRollModePopup = window.showRollModePopup = function(cb, hint, cancel) { pop = [cb, hint, cancel]; };
+        quickRoll = function(o) { got.push(o.mode + o.mod); };
+        var c = fm3({ edition: "2024", conditions: ["poisoned", "exhaustion_1"], spells: { stat: "МУД", slots: {}, slotsUsed: {}, mySpells: [] } }), m = castSpellAttackMod(c, "Проба"), pen = rulesConditionRollMods(c, "attack").penalty;
+        _rollCastDamage(c, { spellName: "Проба", dmg: { attack: true }, formula: "1к8" });
+        if (got.length) return "бросок до выбора";
+        if (pop[1].dis.indexOf("poisoned") === -1) return "нет помехи";
+        pop[0]("adv"); pop[2]();
+        return got.join() === "adv" + (m + pen) + ",normal" + (m + pen) || got.join();
+      } finally { window.showRollModePopup = old[0]; showRollModePopup = old[1]; quickRoll = old[2]; }
+    });
+    t("[БОЙ-3] «Мои умения»: группы, выбор в названии, отметка и сброс отдыхом", function(){
+      var c = fm3({ race: "Хобгоблин", background: "Солдат", feats: [{ id: "f24-x" }, { id: "sentinel", name: "Страж" }] }), list = sheet2Abilities(c);
+      var g = function(re) { var a = list.find(function(x) { return re.test(x.name); }); return a ? a.use : "нет"; };
+      var got = [g(/^Сохранить лицо/), g(/^Добыча охотника: Сокрушитель орд/), g(/^Первозданная/), g(/^Страж$/), g(/^Воинское звание/), g(/^Архетип/), g(/^Увеличение/)].join();
+      if (got !== "always,turn,act,react,always,нет,нет") return got;
+      var res = getCharResourceDefs(c).resources.find(function(r) { return r.id === "race_сохранить_лицо"; });
+      if (!res || getResourceMax(res, c) !== 1 || crRestoreLabel(res) !== "короткий отдых") return "ресурс расы";
+      if (sheet2Abilities(fm3({ classChoices: { "Следопыт": { "hunters-prey": "giant-killer" } } })).find(function(x) { return /^Добыча/.test(x.name); }).use !== "react") return "Убийца великанов 2014";
+      if (rulesShortNote("Действие: конус 4,5 м (15 фт.; по типу) и урон. Дальше.") !== "Конус 4,5\u00a0м (15\u00a0фт.; по типу) и урон.") return rulesShortNote("Действие: конус 4,5 м (15 фт.; по типу) и урон. Дальше.");
+      var old = [characters, currentId];
+      try {
+        c.id = 990033; characters = [c]; currentId = c.id;
+        toggleResourcePip(res.id, 0);
+        if (c.resources[res.id] !== 1) return "отметка";
+        var names = resetResourcesByRest("short");
+        return (c.resources[res.id] === 0 && names.indexOf("Сохранить лицо") !== -1) || "сброс коротким отдыхом";
+      } finally { characters = old[0]; currentId = old[1]; }
+    });
+    t("[БОЙ-2] кости прибавок: входят в бросок, крит удваивает, замена 1–2 их не трогает", function(){
+      var rnd = Math.random;
+      try {
+        Math.random = function() { return 0; };
+        var a = _weaponDamageRoll("1к8", 2, false, "", "1к6"), b = _weaponDamageRoll("1к8", 2, true, "", "1к6+1к8"), g = _weaponDamageRoll("2к6", 0, false, "min3", "1к6"), f = _weaponDamageRoll("1", 1, false, "", "1к6");
+        if (a.total !== 4 || a.label !== "1к8+2+1к6") return "обычный " + a.total + " " + a.label;
+        if (b.total !== 8) return "крит " + b.total;
+        if (g.total !== 7) return "большое оружие " + g.total;
+        if (_weaponDamageRoll("1к4", -3, false, "", "1к6").total !== 0) return "отрицательный модификатор";
+        return f.total === 3 || "безоружный " + f.total;
+      } finally { Math.random = rnd; }
+    });
+    var own5 = { name: "Воинское превосходство", desc: "Преимущество строя.", use: "turn", max: 0, effect: { attack: 0, damage: "2к6", range: "", cond: "цель в 5 фт от моего дееспособного союзника" } };
+    t("[БОЙ-5] формула прибавки и чистка записи умения", function(){
+      var f = function(s) { var p = rulesDamageParts(s); return p ? p.text : "нет"; };
+      var got = [f("2d6"), f("к8+2"), f("3"), f("−2"), f("1к6+1к4+1"), f(""), f("-1к4"), f("абв"), f("0к6"), f("2к6+")].join("|");
+      if (got !== "2к6|1к8+2|3|-2|1к6+1к4+1||нет|нет|нет|нет") return got;
+      var l = customAbilitiesClean([null, 5, { name: " " }, { name: "А", use: "x", max: 1e9, restore: "y", effect: "z" }, { name: "А", max: -3, effect: { attack: "99", damage: "<b>", range: "q" } }, { name: "constructor", pack: "П 1" }]);
+      if (l.length !== 3 || l[0].id !== "а" || l[1].id !== "а-2" || l[0].use !== "always" || l[0].max !== 20 || l[0].restore !== "long" || l[0].effect) return JSON.stringify(l);
+      if (l[1].max !== 0 || l[1].effect.attack !== 10 || l[1].effect.damage !== "" || l[2].pack !== "п-1") return JSON.stringify(l);
+      return customAbilitiesClean([{ name: "Б", pack: "p" }, { name: "б" }], true).length === 1 && !customAbilitiesClean([{ name: "Б", pack: "p" }], true)[0].pack || "запись пакета";
+    });
+    t("[БОЙ-5] миграция 59 → 60 и импорт", function(){
+      var m = migrateCharacter({ id: 990050, class: "Воин", level: 3, schemaVersion: 59 });
+      if (m.schemaVersion !== SCHEMA_VERSION || !Array.isArray(m.customAbilities) || m.customAbilities.length) return "новое поле";
+      m = migrateCharacter({ id: 990051, class: "Воин", level: 3, schemaVersion: 59, customAbilities: [null, own5] });
+      if (m.customAbilities.length !== 1 || m.customAbilities[0].effect.damage !== "2к6") return "битые записи";
+      var c = _sanitizeImportedChar({ class: "Воин", level: 1, customAbilities: "мусор" });
+      return (Array.isArray(c.customAbilities) && !c.customAbilities.length) || "импорт";
+    });
+    t("[БОЙ-5] «Воинское превосходство»: группа, прибавка, трата с уроном, отдых", function(){
+      var old = [characters, currentId], c = fm3({ id: 990052, resources: {}, attackExtras: {} });
+      try {
+        characters = [c]; currentId = c.id;
+        var a = charAbilitySave(c, Object.assign({}, own5, { max: 1, restore: "short" })), xid = "own:" + a.id, rid = "own_" + a.id, w = c.weapons[0];
+        var row = sheet2Abilities(c).find(function(x) { return x.own; });
+        if (!row || row.use !== "turn" || !row.res || row.note.indexOf("+2к6 к\u00a0урону: цель") !== 0) return "строка " + JSON.stringify(row);
+        var ex = function() { return rulesWeaponExtras(c, w).find(function(x) { return x.id === xid; }); };
+        if (!ex() || ex().group !== "turn" || ex().on) return "прибавка";
+        c.attackExtras[xid] = true;
+        var xd = _weaponExtraDice(c, w);
+        if (xd.dice.indexOf("2к6") === -1) return "кости " + xd.dice;
+        _weaponExtrasSpent(c, xd.list);
+        if (c.attackExtras[xid] || c.resources[rid] !== 1 || !ex().empty) return "трата";
+        c.attackExtras[xid] = true;
+        if (ex().on) return "включилась без использований";
+        resetResourcesByRest("short");
+        if (c.resources[rid] !== 0 || ex().empty) return "отдых";
+        charAbilityDelete(c, a.id);
+        return (!c.customAbilities.length && !(rid in c.resources) && !(xid in c.attackExtras)) || "удаление";
+      } finally { characters = old[0]; currentId = old[1]; }
+    });
+    t("[БОЙ-5] число к атаке и урону, вид оружия, ручной возврат", function(){
+      var old = [characters, currentId], c = fm3({ id: 990053, resources: {}, attackExtras: {} });
+      try {
+        characters = [c]; currentId = c.id;
+        var bow = { name: "Лук", stat: "dex", damage: "1к8", kind: "ranged", proficient: true }, sw = { name: "Меч", stat: "str", damage: "1к8", kind: "melee", proficient: true };
+        var b0 = rulesWeaponMods(c, bow, 3), s0 = rulesWeaponMods(c, sw, 3);
+        var a = charAbilitySave(c, { name: "Глаз", use: "always", max: 2, restore: "none", effect: { attack: 1, damage: "2", range: "ranged" } });
+        c.attackExtras["own:" + a.id] = true;
+        var b1 = rulesWeaponMods(c, bow, 3), s1 = rulesWeaponMods(c, sw, 3);
+        if (b1.attack !== b0.attack + 1 || b1.damageMod !== b0.damageMod + 2 || s1.attack !== s0.attack || s1.damageMod !== s0.damageMod) return "числа";
+        _weaponExtrasSpent(c, _weaponExtraDice(c, bow).list);
+        if (!c.attackExtras["own:" + a.id]) return "постоянная прибавка снялась";
+        c.resources["own_" + a.id] = 2;
+        resetResourcesByRest("long");
+        if (c.resources["own_" + a.id] !== 2) return "ручной возврат сброшен отдыхом";
+        var t2 = charAbilitySave(c, { name: "Прицел", use: "turn", max: 0, effect: { attack: 2 } });
+        c.attackExtras["own:" + t2.id] = true;
+        if (_weaponExtraDice(c, bow).list.length !== 1) return "прибавка к атаке ушла с уроном";
+        _weaponAttackExtrasSpent(c, bow);
+        return !c.attackExtras["own:" + t2.id] || "прибавка к атаке не снята";
+      } finally { characters = old[0]; currentId = old[1]; }
+    });
+    t("[БОЙ-5] границы формулы, снятый предел чистит трату", function(){
+      if (rulesDamageParts("26к6") || !rulesDamageParts("25к6") || rulesDamageParts("100") || rulesDamageParts("2k6").text !== "2к6") return "формула";
+      var c = { resources: {}, customAbilities: [] }, a = charAbilitySave(c, { name: "Г", use: "act", max: 3 });
+      c.resources["own_" + a.id] = 2;
+      charAbilitySave(c, { name: "Г", use: "act", max: 2 }, a.id);
+      if (c.resources["own_" + a.id] !== 2) return "трата пропала при правке";
+      charAbilitySave(c, { name: "Г", use: "act", max: 0 }, a.id);
+      return !(("own_" + a.id) in c.resources) || "трата осталась";
+    });
+    t("[БОЙ-5] пакет: нормализация, взять умение, обновить копию, файл персонажа, вынос", function(){
+      var old = [characters, currentId, PACKS, localStorage.getItem(PACKS_KEY)];
+      try {
+        var p = _normalizePack({ format: PACK_FORMAT, id: "pk5", name: "П5", edition: "2014", abilities: [own5, own5, { name: "Второе" }] }).pack;
+        if (p.abilities.length !== 2 || _packSummary(p).indexOf("2 умен.") === -1) return "нормализация";
+        PACKS = [p];
+        var c = fm3({ id: 990054, edition: "2014", resources: {}, attackExtras: {} }), own = charAbilitySave(c, { name: "Воинское превосходство", use: "act" });
+        characters = [c]; currentId = c.id;
+        if (packAbilities(c).length !== 2) return "список";
+        var a = charAbilityFromPack(c, "pk5", p.abilities[0].id);
+        if (!a || a.pack !== "pk5" || a.id === own.id || a.packAb !== p.abilities[0].id) return "копия " + JSON.stringify(a);
+        if (charAbilityFromPack(c, "pk5", p.abilities[0].id)) return "вторая копия";
+        if (!c.packs.some(function(r) { return r.id === "pk5"; })) return "char.packs";
+        var parts = _charPackParts(c);
+        if (parts.length !== 1 || parts[0].abilities.length !== 1) return "файл персонажа";
+        if (_mergePackParts([parts, _charPackParts(c)])[0].abilities.length !== 1) return "слияние";
+        packAddEntry("pk5", "abilities", Object.assign({}, own5, { id: "другой", effect: { damage: "3к6" } }));
+        var now = c.customAbilities.find(function(x) { return x.id === a.id; });
+        if (now.effect.damage !== "3к6" || now.pack !== "pk5") return "копия не обновилась";
+        if (c.customAbilities.find(function(x) { return x.id === own.id; }).use !== "act") return "своё умение задето";
+        var hb = charHomebrew(c).abilities;
+        if (hb.length !== 1 || hb[0].use !== "act") return "вынос";
+        var e = charAbilitySave(c, own5, a.id);
+        return (e.id === a.id && !e.pack) || "правка не отвязала от пакета";
+      } finally {
+        characters = old[0]; currentId = old[1]; PACKS = old[2];
+        if (old[3] == null) localStorage.removeItem(PACKS_KEY); else localStorage.setItem(PACKS_KEY, old[3]);
+      }
+    });
+    t("[БОЙ-3а] доп. атака: воин 11 и 20 ур., перезарядка; Охотник 2014 — защита и вихрь по книге", function(){
+      var atk = function(lvl, over) {
+        var c = fm3(Object.assign({ class: "Воин", subclass: "", level: lvl, classes: [{ class: "Воин", level: lvl, subclass: "" }], classChoices: {} }, over || {}));
+        return featureMine(c, "Воин", "", 5, "Дополнительная атака").mine.join(" ").replace(/\u00a0/g, " ");
+      };
+      if (atk(5).indexOf("две атаки вместо") === -1 || atk(11).indexOf("три атаки вместо") === -1 || atk(20).indexOf("четыре атаки вместо") === -1) return "число атак";
+      var xb = [{ name: "Тяжёлый арбалет", stat: "dex", damage: "1к10", range: "100/400 фт", notes: "Боеприпас, двуручное, перезарядка", proficient: true }];
+      if (atk(5).indexOf("Перезарядка") !== -1 || atk(5, { weapons: xb }).indexOf("один выстрел за действие — Тяжёлый арбалет") === -1) return "перезарядка";
+      if (atk(5, { weapons: xb, feats: [{ id: "crossbow_expert" }] }).indexOf("Перезарядка") !== -1) return "черта на арбалеты";
+      return (/\+4 к КД/.test(HUNTER_DEFENSIVE["multiattack-defense"].desc) && /5 фт\. от вас/.test(HUNTER_MULTIATTACK["whirlwind-attack"].desc)) || "тексты охотника";
+    });
+    t("[БОЙ-3а] личный текст строится у любого класса и редакции без ошибок", function(){
+      var bad = [];
+      ["2014", "2024"].forEach(function(edn) {
+        var D = edData({ edition: edn });
+        Object.keys(D.CLASS_FEATURES).forEach(function(cls) {
+          [""].concat(D.SUBCLASSES[cls] || []).forEach(function(sub) {
+            var c = fm3({ edition: edn, class: cls, subclass: sub, level: 20, classes: [{ class: cls, level: 20, subclass: sub }], classChoices: {} });
+            var tbl = sub ? D.SUBCLASS_FEATURES[sub] : D.CLASS_FEATURES[cls];
+            Object.keys(tbl || {}).forEach(function(l) { tbl[l].forEach(function(f) {
+              try {
+                var m = featureMine(c, cls, sub, +l, f.name);
+                if (m && /undefined|NaN|null/.test(_fiMineHtml(m))) bad.push(edn + " " + cls + " " + f.name);
+              } catch (e) { bad.push(edn + " " + cls + " " + f.name + ": " + e.message); }
+            }); });
+          });
+        });
+      });
+      return bad.length ? bad.slice(0, 4).join("; ") : true;
+    });
+
+    t("[БОЙ-1] большое оружие: 1 и 2 перебрасываются один раз (2014) или идут за 3 (2024), крит — все кости", function(){
+      var real = Math.random, seq = [];
+      var run = function(vals, crit, mode) { seq = vals.slice(); return _weaponDamageRoll("2к6", 3, crit, mode); };
+      Math.random = function() { return (seq.shift() - 0.5) / 6; };
+      try {
+        var plain = run([1, 5], false, ""), rr = run([1, 2, 5], false, "reroll"), m3 = run([2, 5], false, "min3"), cr = run([1, 1, 6, 6], true, "min3");
+      } finally { Math.random = real; }
+      if (plain.total !== 9 || plain.rollStr !== "[1+5]+3") return "без стиля " + plain.rollStr;
+      if (rr.total !== 10 || rr.rollStr !== "[1→2+5]+3") return "2014 " + rr.rollStr + " = " + rr.total;
+      if (m3.total !== 11) return "2024 " + m3.rollStr + " = " + m3.total;
+      return cr.total === 21 || "крит " + cr.rollStr + " = " + cr.total;
+    });
+
     t("[PLAY5-2а] ресурс Ярости обеих редакций включает эффект barbarian_rage", function(){
       var r14 = CLASS_RESOURCES["Варвар"].resources.find(function(r){ return r.id === "rage"; });
       var r24 = typeof EDITION_DATA !== "undefined" && EDITION_DATA["2024"] && EDITION_DATA["2024"].CLASS_RESOURCES ? EDITION_DATA["2024"].CLASS_RESOURCES["Варвар"].resources.find(function(r){ return r.id === "rage"; }) : null;
@@ -11072,7 +11711,18 @@
       for (var ci = 0; ci < CLASSES.length; ci++) CR24[CLASSES[ci]].resources.forEach(function(x){ for (var l = 1; l <= 20; l++) if (x.maxByLevel[l] === undefined) throw new Error(x.id + ": нет maxByLevel[" + l + "]"); });
       var d24 = edData({ edition: "2024" });
       if (d24.CLASS_RESOURCES["Друид"] !== CR24["Друид"] || CLASS_RESOURCES["Друид"].resources[0].restoreOn !== "short") return "слияние ресурсов друида / 2014 задет";
-      if (CLASS_RESOURCES["Следопыт"].resources[0].restoreOn !== "none") return "2014 избранный враг задет";
+      if (CLASS_RESOURCES["Следопыт"].resources.length) return "2014: избранный враг — не ресурс";
+      return true;
+    });
+
+    t("[БОЙ-6] избранный враг 2014 даёт язык, кроме неговорящих; 2024 — нет; название с расами", function(){
+      function ch(ed, list){ return { edition: ed, class: "Следопыт", level: 2, classes: [{ class: "Следопыт", level: 2 }], classChoices: { "Следопыт": { "favored-enemy": list } } }; }
+      var a = rulesClassLangChoice(ch("2014", ["humanoids-2", "beasts"]), "Следопыт");
+      if (!a || a.choice !== 1) return "язык 2014";
+      if (rulesClassLangChoice(ch("2014", ["beasts"]), "Следопыт")) return "звери не говорят";
+      if (ccOptionName({ favoredRaces: "орки, гоблиноиды" }, { optionsDict: FAVORED_ENEMIES }, "humanoids-2") !== "Гуманоиды (орки, гоблиноиды)") return "название";
+      var note = rulesAC({ stats: { dex: 14 }, combat: { armorId: "chain_shirt" }, inventory: { armor: [{ name: "Кожаный доспех", location: "worn" }] } }).modifiers.some(function(m){ return m.type === "note" && m.name.indexOf("в сумке его нет") !== -1; });
+      if (!note) return "нет предупреждения о доспехе";
       return true;
     });
 
@@ -12311,6 +12961,11 @@
         st = { base: r.base, raw: r.raw };
       }
       return true;
+    });
+    if (typeof _syncPackPart === "function") t("[БОЙ-5] умения пакета едут в файле синхронизации", function(){
+      var p = { id: "p", name: "П", edition: "2014", packVersion: "1", abilities: [{ id: "wolf", name: "Волк" }] };
+      var part = _syncPackPart(p, { abilities: p.abilities }, null);
+      return part.abilities && part.abilities.length === 1 && part.abilities[0].id === "wolf" ? true : JSON.stringify(part);
     });
     if (typeof _syncPacks === "function") t("[АУД6-1 D7] пакет персонажа едет в файле: установка, правка, удаление, без переписки по кругу", function(){
       var keep = PACKS;
@@ -13636,6 +14291,19 @@
         sheet2AC("25"); c.inventory.armor = [];
         restoreAutoAC();
         return c.combat.armorId === "none" && c.combat.ac === 12 ? true : c.combat.armorId + " " + c.combat.ac;
+      });
+    });
+    t("[лист3] табы «Характ.»: выбранный переживает перерисовку листа, активен ровно один", function(){
+      return edit("2014", false, function() {
+        var redraw = function() { sheet2AcToggle(null); return $("sheet2").innerHTML; };
+        var bad = "";
+        ["skills", "feats", "abil"].forEach(function(id) {
+          sheet2StatTab(id);
+          var h = redraw(), on = h.match(/aria-selected='true' data-st='(\w+)'/g) || [];
+          if (h.indexOf("class='s2-main' data-st='" + id + "'") === -1 || on.length !== 1 || on[0].indexOf("'" + id + "'") === -1) bad += id + " → " + on.join() + "; ";
+        });
+        redraw(); // чётное число переключений — расчёт КД снова закрыт
+        return bad || true;
       });
     });
     t("[лист3] временные хиты: новое значение заменяет старое, минус и пусто — ноль", function(){

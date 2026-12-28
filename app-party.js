@@ -351,6 +351,42 @@ function closeAddAllyModal()       { _pentClose("ally"); }
 function saveAlly()                { _pentSave("ally"); }
 function deleteAlly(i)             { _pentDelete("ally", i); }
 function setAllyStatus(i, val)     { _pentStatus("ally", i, val); }
+// Партия у каждого персонажа своя: перенести соратников и персонажей мастера от другого героя
+function partyFillFrom(menu) {
+  var box = menu.querySelector(".party-from");
+  box.innerHTML = "";
+  if (!menu.open) return;
+  characters.forEach(function(c) {
+    var p = c.party, n = p ? (p.allies || []).length + (p.npcs || []).length : 0;
+    if (c.id === currentId || !n) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "list-row";
+    b.textContent = "Взять у\u00a0«" + (c.name || "Без\u00a0имени") + "» (" + n + ")";
+    b.onclick = function() { menu.open = false; partyTakeFrom(c.id); };
+    box.appendChild(b);
+  });
+}
+function partyTakeFrom(id) {
+  var src = characters.find(function(c) { return c.id === id; }), me = getCurrentChar();
+  if (!src || !src.party || !me) return;
+  var added = 0;
+  ["allies", "npcs"].forEach(function(key) {
+    var cur = PARTY_DATA[key] || [], used = {}, names = {};
+    names[me.name] = true;
+    cur.forEach(function(x) { used[String(x.id)] = true; names[x.name] = true; });
+    (src.party[key] || []).forEach(function(x) {
+      if (!_isValidPentry(x) || names[x.name]) return;
+      cur.push(_pentNormalize(JSON.parse(JSON.stringify(x)), used));
+      added++;
+    });
+    PARTY_DATA[key] = cur;
+  });
+  if (window.AppLog) AppLog.action("party", "перенос из\u00a0другого персонажа: " + added);
+  saveParty();
+  renderAllies();
+  renderNPCs();
+  showToast(added ? "Перенесено: " + added : "Все уже есть в\u00a0партии", added ? "success" : "info");
+}
 function exportAllies()            { _pentExport("ally"); }
 function importAllies(input)       { _pentImport("ally", input); }
 
@@ -944,7 +980,7 @@ function buildBattleSetupList() {
   battleSetupList = [];
   var char = getCurrentChar();
   if (char) {
-    battleSetupList.push({ id: "self_" + char.id, name: char.name || "Мой персонаж", icon: getClassIcon(char.class), color: "#4da843", type: "self", checked: prevChecked["self_" + char.id] === true });
+    battleSetupList.push({ id: "self_" + char.id, name: char.name || "Мой персонаж", icon: getClassIcon(char.class), color: "#4da843", type: "self", checked: prevChecked["self_" + char.id] !== false }); // БОЙ-7: свой отмечен сразу
   }
   PARTY_DATA.allies.forEach(function(a) {
     battleSetupList.push({ id: "ally_" + a.id, name: a.name, icon: getClassIcon(a.cls), color: "#27ae60", type: "ally", checked: prevChecked["ally_" + a.id] === true });
@@ -1284,12 +1320,52 @@ function startBattle() {
   });
   sortParticipantsByInitiative(participants);
   BATTLE_DATA = { active: true, participants: participants, currentTurn: 0, round: 1 };
+  document.body.classList.remove("rd-wpn-edit"); // старые карточки оружия в бою не нужны
   if (window.AppLog) AppLog.action("battle", "бой начат: участников " + selected.length + " (авто-инициатива)");
   saveBattle();
   $("battle-setup-screen").classList.add("hidden");
   $("battle-setup-screen").classList.remove("is-open");
   $("battle-tracker-screen").classList.remove("hidden");
   renderBattleTracker();
+}
+
+// БОЙ-7: союзники и противники из «Мира» — и после начала боя
+function _battleOutsiders() {
+  buildBattleSetupList();
+  return battleSetupList.filter(function(p) { return !BATTLE_DATA.participants.some(function(x) { return x.id === p.id; }); });
+}
+function toggleBattleAdd() {
+  var box = $("battle-add-list");
+  if (!box) return;
+  box.classList.toggle("hidden");
+  renderBattleAdd();
+}
+function renderBattleAdd() {
+  var box = $("battle-add-list"), btn = $("battle-add-btn");
+  if (!box) return;
+  var open = !box.classList.contains("hidden");
+  if (btn) btn.setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  var list = _battleOutsiders();
+  box.innerHTML = list.length ? list.map(function(p) {
+    return '<button type="button" class="battle-add-row list-row" data-id="' + escapeHtml(p.id) + '" onclick="addBattleMember(this.getAttribute(\'data-id\'))"><span>' + escapeHtml(p.name) + '</span><small>' +
+      ({ self: "ваш персонаж", ally: "союзник", npc: "персонаж", monster: "враг" })[p.type] + '</small></button>';
+  }).join("") : '<div class="party-empty">Все из\u00a0«Мира» уже в\u00a0бою. Новых союзников и\u00a0врагов заводят там.</div>';
+}
+function addBattleMember(id) {
+  var src = _battleOutsiders().find(function(p) { return p.id === id; });
+  if (!src) return;
+  var cur = BATTLE_DATA.participants[BATTLE_DATA.currentTurn], p = _makeBattleParticipant(src);
+  if (p.type !== "self") {
+    p.baseName = p.name;
+    var dup = BATTLE_DATA.participants.filter(function(x) { return (x.baseName || x.name) === p.baseName; }).length;
+    if (dup) p.name = p.baseName + " " + (dup + 1);
+  }
+  BATTLE_DATA.participants.push(p);
+  sortParticipantsByInitiative(BATTLE_DATA.participants);
+  BATTLE_DATA.currentTurn = Math.max(0, BATTLE_DATA.participants.indexOf(cur));
+  if (window.AppLog) AppLog.action("battle", "в\u00a0бой добавлен: " + p.name);
+  saveBattle(); renderBattleTracker(); renderBattleAdd();
 }
 
 function getParticipantDesc(p) {
@@ -1462,7 +1538,6 @@ function renderBattleTracker() {
           : '<select class="party-status-sel tracker-status" onchange="setBattleStatus(' + i + ',this.value)">' + opts + "</select>"
         ) +
       '</div>' +
-      (isSelf ? _battleEconomyRow() : '') +
       // CAST-10: чипы дебаффов — отдельной строкой под ХП/статусом. В .tracker-name
       // им места нет: там overflow:hidden и имя с многоточием, чип его съедал бы
       // (та же ловушка, что у чипа концентрации в шапке, CAST-9b). Строки нет
@@ -1740,6 +1815,7 @@ function removeBattleParticipant(i) {
   BATTLE_DATA.currentTurn = ci >= 0 ? ci : (i % BATTLE_DATA.participants.length);
   // АУД4-4 (H2): убран ходивший последним — ход переходит через границу раунда
   if (ci < 0 && i >= BATTLE_DATA.participants.length) _battleNewRound();
+  if (ci < 0) _battleTurnStart();
   saveBattle();
   renderBattleTracker();
 }
@@ -2236,42 +2312,44 @@ function _battleNewRound() {
     tickCastEffectsRound();
   }
 }
+function _battleTurnStart() {
+  var cur = BATTLE_DATA.participants[BATTLE_DATA.currentTurn];
+  // PLAY-2: ход вернулся к своему персонажу — действие, бонусное и реакция снова доступны.
+  // БОЙ-7: «раз в ход» считается по любому ходу (Скрытая атака возможна и реакцией в чужой)
+  if (cur && cur.type === "self") BATTLE_DATA.economy = null;
+  else if (BATTLE_DATA.economy) { BATTLE_DATA.economy.once = {}; delete BATTLE_DATA.economy.pend; }
+  _turnResourcesBack();
+}
 function nextTurn() {
   BATTLE_DATA.currentTurn = (BATTLE_DATA.currentTurn + 1) % BATTLE_DATA.participants.length;
   // CAST-2: wrap по кругу инициативы = новый раунд → тик длительностей кастов
   if (BATTLE_DATA.currentTurn === 0) _battleNewRound();
-  // PLAY-2: ход вернулся к своему персонажу — действие, бонусное и реакция снова доступны
-  var cur = BATTLE_DATA.participants[BATTLE_DATA.currentTurn];
-  if (cur && cur.type === "self") BATTLE_DATA.economy = null;
+  _battleTurnStart();
   _logTurn(); saveBattle(); renderBattleTracker();
 }
-// PLAY-2: отметки «Действие · Бонусное · Реакция» в строке своего персонажа.
-// BATTLE_DATA.economy = { action, bonus, reaction } (true — потрачено); null — всё свободно.
-var BATTLE_ECONOMY = [
-  { key: "action",   label: "Действие" },
-  { key: "bonus",    label: "Бонусное" },
-  { key: "reaction", label: "Реакция" }
-];
-function _battleEconomyRow() {
-  var e = BATTLE_DATA.economy || {};
-  var any = false;
-  var marks = BATTLE_ECONOMY.map(function(it) {
-    var used = !!e[it.key];
-    if (used) any = true;
-    return '<button type="button" class="tracker-econ-mark' + (used ? ' is-used' : '') + '" aria-pressed="' + used + '" onclick="toggleBattleEconomy(\'' + it.key + '\')" title="' + (used ? 'Потрачено — нажмите, чтобы вернуть' : 'Нажмите, когда потратите') + '">' + it.label + '</button>';
-  }).join('<span class="tracker-econ-sep" aria-hidden="true">·</span>');
-  return '<div class="tracker-econ">' + marks +
-    (any ? '<button type="button" class="tracker-econ-reset" onclick="resetBattleEconomy()">Сбросить</button>' : '') +
-  '</div>';
+// Ресурсы «каждый ход» (Скрытая атака) возвращаются вместе с отметками
+function _turnResourcesBack() {
+  var char = getCurrentChar(), defs = char && char.resources && typeof getCharResourceDefs === "function" ? getCharResourceDefs(char) : null;
+  if (!defs) return;
+  var back = defs.resources.filter(function(r) { return r.restoreOn === "turn" && char.resources[r.id]; });
+  back.forEach(function(r) { char.resources[r.id] = 0; });
+  if (back.length && typeof renderClassResources === "function") renderClassResources();
+}
+// Отметки хода; null в BATTLE_DATA — всё свободно
+function battleEco() {
+  if (!BATTLE_DATA.economy) BATTLE_DATA.economy = {};
+  return BATTLE_DATA.economy;
+}
+function battleTurnOnce(keys) {
+  if (!BATTLE_DATA.active) return;
+  var e = battleEco();
+  if (!e.once) e.once = {};
+  keys.forEach(function(k) { e.once[k] = 1; });
+  saveBattle();
 }
 function toggleBattleEconomy(key) {
-  var e = BATTLE_DATA.economy || {};
-  e[key] = !e[key];
-  BATTLE_DATA.economy = e;
-  saveBattle(); renderBattleTracker();
-}
-function resetBattleEconomy() {
-  BATTLE_DATA.economy = null;
+  var e = battleEco();
+  if (e[key]) { rulesTurnRestore(e, key); rulesTurnUncast(e, key); rulesTurnUndash(e, key); } else rulesTurnSpend(e, key);
   saveBattle(); renderBattleTracker();
 }
 function prevTurn() {
@@ -2329,6 +2407,41 @@ function endBattle() {
 // остальные тексты — DM_REF_TEXT['2014'], у '2024' переопределены только отличия.
 var DM_REF_TEXT = {
   '2014': {
+    act: [
+      ["Атака", "Одна атака оружием или\u00a0безоружный удар. С\u00a0дополнительной атакой ударов больше, и\u00a0между ними можно двигаться."],
+      ["Сотворение заклинания", "Заклинание со\u00a0временем накладывания «1 действие». Если в\u00a0этот ход вы накладываете заклинание бонусным действием, действием можно сотворить только заговор."],
+      ["Рывок", "До\u00a0конца хода у\u00a0вас есть дополнительное перемещение, равное вашей скорости с\u00a0учётом всех изменений."],
+      ["Отход", "До\u00a0конца хода ваше перемещение не\u00a0провоцирует атак."],
+      ["Уклонение", "До\u00a0начала вашего следующего хода атаки по\u00a0вам идут с\u00a0помехой, если вы видите нападающего, а\u00a0спасброски Ловкости вы делаете с\u00a0преимуществом. Пропадает, если вы недееспособны или\u00a0ваша скорость стала 0."],
+      ["Помощь", "Союзник получает преимущество на\u00a0следующую проверку в\u00a0деле, с\u00a0которым вы помогаете. Либо вы отвлекаете врага в\u00a05\u00a0фт от\u00a0себя: первая атака союзника по\u00a0нему идёт с\u00a0преимуществом. Действует до\u00a0начала вашего следующего хода."],
+      ["Засада", "Проверка Ловкости (Скрытность) против пассивной Внимательности врагов или\u00a0проверки того, кто вас ищет. Нельзя спрятаться от\u00a0того, кто вас ясно видит. Пока вас не\u00a0видят, ваши атаки идут с\u00a0преимуществом, но\u00a0атака выдаёт ваше место."],
+      ["Подготовка", "Назовите условие и\u00a0ответ: действие или\u00a0перемещение до\u00a0вашей скорости. Если условие сработает до\u00a0начала вашего следующего хода, выполните ответ реакцией. Заклинание годится только со\u00a0временем «1 действие»: ячейка тратится сразу, до\u00a0ответа нужна концентрация."],
+      ["Поиск", "Проверка Мудрости (Внимательность) или\u00a0Интеллекта (Анализ), чтобы что-то найти."],
+      ["Использование предмета", "Для\u00a0предмета, которому нужно действие: выпить зелье, применить набор целителя. Также для\u00a0второго взаимодействия с\u00a0предметом за\u00a0ход."]
+    ],
+    instead: [
+      ["Захват", "Нужна свободная рука, цель не\u00a0больше чем на\u00a0один размер крупнее вас. Ваша Атлетика против Атлетики или\u00a0Акробатики цели, она выбирает сама. При\u00a0успехе её скорость 0, а\u00a0вырываться она может своим действием."],
+      ["Толчок", "Цель не\u00a0больше чем на\u00a0один размер крупнее вас. Ваша Атлетика против Атлетики или\u00a0Акробатики цели. При\u00a0успехе вы сбиваете её с\u00a0ног или\u00a0отталкиваете на\u00a05\u00a0фт."]
+    ],
+    bonus: [
+      ["Умение или\u00a0заклинание", "Бонусное действие есть, только если его прямо даёт умение или\u00a0заклинание. Когда им пользоваться в\u00a0свой ход, решаете вы."],
+      ["Бой двумя оружиями", "Действием «Атака» вы ударили лёгким рукопашным оружием в\u00a0одной руке: можно атаковать другим лёгким рукопашным оружием из\u00a0второй руки, метательное можно метнуть. Модификатор характеристики к\u00a0этому урону не\u00a0добавляется, если он не\u00a0отрицательный."]
+    ],
+    react: [
+      ["Провоцированная атака", "Враг, которого вы видите, выходит из\u00a0вашей досягаемости: одна рукопашная атака по\u00a0нему. Отход, телепортация и\u00a0перемещение не\u00a0своими силами её не\u00a0вызывают."],
+      ["Подготовленное действие", "Сработало условие, которое вы назвали действием «Подготовка». Можно и\u00a0не\u00a0отвечать на\u00a0него."],
+      ["Умение или\u00a0заклинание", "Например, «Щит» при\u00a0попадании по\u00a0вам или\u00a0«Падение пёрышком» при\u00a0падении. В\u00a0описании указано, на\u00a0что именно можно ответить."]
+    ],
+    move: [
+      ["Лазание и\u00a0плавание", "Каждый фут стоит ещё один фут перемещения, на\u00a0труднопроходимой местности ещё два. Доплаты нет со\u00a0скоростью лазания или\u00a0плавания либо с\u00a0умением, которое её отменяет."],
+      ["Ползание", "Так двигаются, пока лежат ничком. Каждый фут стоит ещё один фут перемещения, на\u00a0труднопроходимой местности ещё два."],
+      ["Встать", "Стоит половину вашей скорости, с\u00a0чертой «Атлетичный» 5\u00a0фт. Нельзя, если перемещения осталось меньше или\u00a0скорость 0."]
+    ],
+    free: [
+      ["Упасть ничком", "Не\u00a0тратит ни\u00a0действия, ни\u00a0перемещения."],
+      ["Короткая фраза", "Несколько слов или\u00a0жест в\u00a0свой ход."],
+      ["Предмет", "Одно взаимодействие за\u00a0ход вместе с\u00a0перемещением или\u00a0действием: достать или\u00a0убрать оружие, открыть дверь, поднять упавшее. Второе уже требует действия."]
+    ],
     exhaustNote: "Эффекты степеней складываются. Длинный отдых с\u00a0едой и\u00a0питьём снижает истощение на\u00a01 степень.",
     cover: [
       ["Половинное укрытие", "+2 к\u00a0КД и\u00a0спасброскам Ловкости. Препятствие закрывает не\u00a0меньше половины тела."],
@@ -2362,6 +2475,39 @@ var DM_REF_TEXT = {
     ]
   },
   '2024': {
+    act: [
+      ["Атака", "Одна атака оружием или\u00a0безоружный удар. С\u00a0каждой атакой этого действия можно достать или\u00a0убрать одно оружие. Если атак несколько, между ними можно двигаться."],
+      ["Магия", "Заклинание со\u00a0временем накладывания «действие», магический предмет или\u00a0магическое умение. За\u00a0ход можно потратить ячейку только на\u00a0одно заклинание."],
+      ["Рывок", "До\u00a0конца хода у\u00a0вас есть дополнительное перемещение, равное вашей скорости с\u00a0учётом всех изменений."],
+      ["Отход", "До\u00a0конца хода ваше перемещение не\u00a0провоцирует атак."],
+      ["Уклонение", "До\u00a0начала вашего следующего хода атаки по\u00a0вам идут с\u00a0помехой, если вы видите нападающего, а\u00a0спасброски Ловкости вы делаете с\u00a0преимуществом. Пропадает, если вы недееспособны или\u00a0ваша скорость стала 0."],
+      ["Помощь", "Союзник получает преимущество на\u00a0следующую проверку с\u00a0навыком или\u00a0инструментом, которым вы владеете. Либо вы отвлекаете врага в\u00a05\u00a0фт от\u00a0себя: следующая атака союзника по\u00a0нему идёт с\u00a0преимуществом. Действует до\u00a0начала вашего следующего хода."],
+      ["Засада", "Проверка Ловкости (Скрытность) СЛ 15. Нужно быть в\u00a0сильно заслонённой местности либо за\u00a0укрытием на\u00a0три четверти или\u00a0полным, и\u00a0вне поля зрения врагов. При\u00a0успехе вы невидимы, пока не\u00a0нашумите, не\u00a0атакуете, не\u00a0сотворите заклинание с\u00a0вербальным компонентом или\u00a0вас не\u00a0найдут."],
+      ["Подготовка", "Назовите условие и\u00a0ответ: действие или\u00a0перемещение до\u00a0вашей скорости. Если условие сработает до\u00a0начала вашего следующего хода, выполните ответ реакцией. Заклинание годится только со\u00a0временем «1 действие»: ячейка тратится сразу, до\u00a0ответа нужна концентрация."],
+      ["Поиск", "Проверка Мудрости: Внимательность, Проницательность, Медицина или\u00a0Выживание."],
+      ["Изучение", "Проверка Интеллекта, чтобы вспомнить или\u00a0понять: Магия, История, Анализ, Природа или\u00a0Религия."],
+      ["Влияние", "Вы уговариваете, обманываете, запугиваете или\u00a0развлекаете существо. Если оно колеблется, нужна проверка Харизмы или\u00a0Мудрости (Уход за\u00a0животными), СЛ 15 или\u00a0Интеллект существа, если он выше. После провала так же можно попробовать через 24 часа."],
+      ["Использование", "Немагический предмет, которому нужно действие. Также для\u00a0второго взаимодействия с\u00a0предметом за\u00a0ход."]
+    ],
+    instead: [
+      ["Захват", "Это вариант безоружного удара. Нужна свободная рука, цель не\u00a0больше чем на\u00a0один размер крупнее вас. Она делает спасбросок Силы или\u00a0Ловкости на\u00a0выбор, СЛ 8 + ваш модификатор Силы + бонус мастерства. При\u00a0провале она схвачена, её скорость 0. Вырваться можно действием: Атлетика или\u00a0Акробатика против той же СЛ."],
+      ["Толчок", "Это вариант безоружного удара, цель не\u00a0больше чем на\u00a0один размер крупнее вас. Спасбросок и\u00a0СЛ те же, что у\u00a0захвата. При\u00a0провале вы сбиваете её с\u00a0ног или\u00a0отталкиваете на\u00a05\u00a0фт."]
+    ],
+    bonus: [
+      ["Умение или\u00a0заклинание", "Бонусное действие есть, только если его прямо даёт умение или\u00a0заклинание. Когда им пользоваться в\u00a0свой ход, решаете вы."],
+      ["Зелье", "Выпить зелье самому или\u00a0дать его существу в\u00a05\u00a0фт от\u00a0вас."],
+      ["Бой двумя оружиями", "Действием «Атака» вы ударили лёгким оружием: можно ударить другим лёгким оружием. Модификатор характеристики к\u00a0этому урону не\u00a0добавляется, если он не\u00a0отрицательный."]
+    ],
+    react: [
+      ["Провоцированная атака", "Существо, которое вы видите, выходит из\u00a0вашей досягаемости: одна рукопашная атака оружием или\u00a0безоружный удар. Отход, телепортация и\u00a0перемещение не\u00a0своими силами её не\u00a0вызывают."],
+      ["Подготовленное действие", "Сработало условие, которое вы назвали действием «Подготовка». Можно и\u00a0не\u00a0отвечать на\u00a0него."],
+      ["Умение или\u00a0заклинание", "Например, «Щит» при\u00a0попадании по\u00a0вам или\u00a0«Падение пёрышком» при\u00a0падении. В\u00a0описании указано, на\u00a0что именно можно ответить."]
+    ],
+    free: [
+      ["Упасть ничком", "Не\u00a0тратит ни\u00a0действия, ни\u00a0перемещения. Нельзя, если ваша скорость 0."],
+      ["Короткая фраза", "Несколько слов или\u00a0жест в\u00a0свой ход."],
+      ["Предмет", "Одно взаимодействие за\u00a0ход вместе с\u00a0перемещением или\u00a0действием: достать или\u00a0убрать оружие, открыть дверь, поднять упавшее. Второе уже требует действия."]
+    ],
     light: [
       ["Яркий свет", "Обычное зрение."],
       ["Тусклый свет", "Слабо заслонённая местность (как лёгкий туман, умеренная листва): помеха на\u00a0проверки Мудрости (Внимательность), основанные на\u00a0зрении."],
@@ -2402,6 +2548,28 @@ function _dmRefGroup(title, rows, pairs, note) {
   return h;
 }
 
+// БОЙ-4: строка раскрывается нажатием; r[2] — число справа (прыжок)
+function _dmRefFold(title, limit, rows) {
+  return '<div class="item-ref-group"><div class="item-ref-group-title">' + _dmRefEsc(title) + '</div>' +
+    (limit ? '<div class="act-limit">' + _dmRefEsc(limit) + '</div>' : '') +
+    rows.map(function(r) {
+      return '<details class="act-row"><summary><span>' + _dmRefEsc(r[0]) + '</span>' + (r[2] ? '<b>' + _dmRefEsc(r[2]) + '</b>' : '') +
+        '</summary><p>' + _dmRefEsc(r[1]) + '</p></details>';
+    }).join("") + '</div>';
+}
+function _dmRefJump(c) {
+  var j = c ? rulesJump(c) : null, ft = "\u00a0фт", cost = " Каждый фут прыжка тратит фут перемещения.";
+  if (!j) return [
+    ["Прыжок в\u00a0длину", "С\u00a0разбега 10\u00a0фт: столько футов, какова ваша Сила. С\u00a0места вдвое меньше." + cost],
+    ["Прыжок в\u00a0высоту", "С\u00a0разбега 10\u00a0фт: 3 + модификатор Силы футов. С\u00a0места вдвое меньше." + cost]
+  ];
+  var line = function(run, stand) { return "С\u00a0разбега " + j.runUp + ft + " до\u00a0" + run + ft + ", с\u00a0места до\u00a0" + stand + ft + "."; };
+  return [
+    ["Прыжок в\u00a0длину", line(j.longRun, j.longStand) + cost, j.longRun + ft],
+    ["Прыжок в\u00a0высоту", line(j.highRun, j.highStand) + cost, j.highRun + ft]
+  ];
+}
+
 function renderDmRef() {
   var c = getCurrentChar();
   var ed = (c && c.edition === "2024") ? "2024" : "2014";
@@ -2416,24 +2584,30 @@ function renderDmRef() {
   var edEl = $("dm-ref-ed");
   if (edEl) edEl.textContent = "Правила редакции " + ed + " — по\u00a0персонажу";
   $("dm-ref-cond").innerHTML = _dmRefGroup("Состояния", conds) + _dmRefGroup("Истощение", exh, false, t("exhaustNote"));
+  $("dm-ref-acts").innerHTML = _dmRefFold("Действие", "Одно за\u00a0ход.", t("act")) +
+    _dmRefFold("Вместо одной атаки", "Когда действием выбрана Атака.", t("instead")) +
+    _dmRefFold("Бонусное действие", "Одно за\u00a0ход.", t("bonus")) +
+    _dmRefFold("Реакция", "Одна до\u00a0начала вашего следующего хода.", t("react")) +
+    _dmRefFold("Часть движения", "Тратит перемещение, а\u00a0не\u00a0действие.", _dmRefJump(c).concat(t("move"))) +
+    _dmRefFold("Бесплатно", "", t("free"));
   $("dm-ref-combat").innerHTML = _dmRefGroup("Укрытие", t("cover")) + _dmRefGroup("Падение", t("falling")) +
                                  _dmRefGroup("Удушье", t("suffocation"));
   $("dm-ref-world").innerHTML = _dmRefGroup("Типовые СЛ", t("dc"), true) + _dmRefGroup("Освещение и\u00a0зрение", t("light")) +
                                 _dmRefGroup("Темп путешествия", t("travel"));
 }
 
-function openDmRef() {
+function openDmRef(tab) {
   if (typeof showScreen === "function") showScreen("dmref");
   if (typeof wikiCrumbs === "function") wikiCrumbs("dmref", [{ t: "Справочник", f: openWiki }, { t: "Шпаргалка мастера" }]);
   renderDmRef();
-  switchDmRef("cond", null);
+  switchDmRef(tab || "cond", null);
 }
 function closeDmRef() {
   if (typeof currentScreenName !== "function" || currentScreenName() !== "dmref") return;
   screenBack();
 }
 function switchDmRef(tab, btnEl) {
-  ["cond", "combat", "world"].forEach(function(k) {
+  ["cond", "acts", "combat", "world"].forEach(function(k) {
     var el = $("dm-ref-" + k);
     if (el) el.classList.toggle("hidden", k !== tab);
   });

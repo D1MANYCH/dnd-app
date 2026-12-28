@@ -72,7 +72,7 @@ function wildShapeStatBlock() {
 function wsEnsureBeasts() {
   if (window.BEAST_FORMS || _wsLoading || typeof window.ensureBeastForms !== "function") return;
   _wsLoading = true;
-  window.ensureBeastForms().then(function() { _wsLoading = false; renderWildShape(); })
+  window.ensureBeastForms().then(function() { _wsLoading = false; renderWildShape(); if (typeof BATTLE_DATA !== "undefined" && BATTLE_DATA.active) renderBattleTracker(); })
     .catch(function() { _wsLoading = false; showToast("Список зверей не\u00a0загрузился", "error"); });
 }
 

@@ -476,7 +476,7 @@ function _pdfAttacks(doc, y, char) {
     var w = weapons[i];
     y = _pdfNeed(doc, y, 5);
     // AUD-8 (L10, L21): фехтовальное и магический бонус — как в листе
-    var wm = rulesWeaponMods(char, w, char.level);
+    var wm = rulesWeaponMods(Object.assign({}, char, { attackExtras: null }), w, char.level);
     var statKey = wm.statKey;
     var atk = wm.attack;
     // E24-16: приём мастерства выбранного оружия
@@ -484,7 +484,7 @@ function _pdfAttacks(doc, y, char) {
       ? getWeaponMasteryProp(char, w) : null;
     doc.text(String(w.name || '—') + (mProp ? ' · ' + mProp.name : ''), 19, y);
     doc.text(_pdfFormatMod(atk), 110, y);
-    var dmgStr = (w.damage || '—') + (wm.damageMod ? ' ' + _pdfFormatMod(wm.damageMod) : '');
+    var dmgStr = (rulesWeaponDamage(char, w) || '—') + (wm.damageMod ? ' ' + _pdfFormatMod(wm.damageMod) : '');
     doc.text(dmgStr, 135, y);
     doc.text((w.statName || statKey.toUpperCase().slice(0, 3)) + (w.proficient ? ' ✓' : ''), 175, y);
     y += 4.8;

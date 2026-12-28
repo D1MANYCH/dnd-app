@@ -304,6 +304,10 @@ function ccGetStored(char, className, choiceId) {
 function ccToolGrantKey(char, className) {
   return "subclass_" + className + "_" + ccGetSubclass(char, className) + "_0";
 }
+function ccOptionName(char, choice, id) {
+  if (id === "humanoids-2" && char && char.favoredRaces) return "Гуманоиды (" + char.favoredRaces + ")";
+  return (choice.optionsDict && choice.optionsDict[id]) ? choice.optionsDict[id].name : id;
+}
 function ccSetStored(char, className, choiceId, value) {
   if (!char.classChoices) char.classChoices = {};
   if (!char.classChoices[className]) char.classChoices[className] = {};
@@ -601,7 +605,7 @@ function renderClassChoices(char, container) {
         summary = "✅ " + escapeHtml(optName);
       } else {
         var arr = Array.isArray(it.current) ? it.current : [];
-        var names = arr.map(function(id){ return (c.optionsDict && c.optionsDict[id]) ? c.optionsDict[id].name : id; });
+        var names = arr.map(function(id){ return ccOptionName(char, c, id); });
         summary = "✅ " + escapeHtml(names.join(", "));
       }
       statusBadge = '<span class="cc-badge cc-badge-done">' + it.count + "/" + it.count + "</span>";
@@ -670,6 +674,7 @@ function openClassChoiceModal(className, choiceId) {
 
   ccModalState.className = className;
   ccModalState.choiceId = choiceId;
+  ccModalState.races = null;
 
   var current = ccGetStored(char, className, choiceId);
   if (choice.type === "single") {
@@ -837,6 +842,10 @@ function buildClassChoiceModal(char, choice, className, classLevel) {
   });
   if (choice.pool === "skills" && !optionIds.length) bodyHtml += '<div class="cc-opt-desc">Сначала отметьте владение навыками — компетентность выбирается из них.</div>';
   bodyHtml += '</div>';
+  if (choice.id === "favored-enemy" && (ccModalState.selection || []).indexOf("humanoids-2") !== -1) {
+    bodyHtml += '<input class="cc-freeform-input" id="cc-favored-races" type="text" maxlength="60" placeholder="Какие две расы: гоблиноиды, орки" aria-label="Две расы гуманоидов" value="' +
+      escapeHtml(ccModalState.races != null ? ccModalState.races : (char.favoredRaces || "")) + '" oninput="ccModalState.races=this.value">';
+  }
   bodyEl.innerHTML = recBannerHtml + bodyHtml;
 
   if (counterEl) {
@@ -987,6 +996,10 @@ function applyClassChoice() {
   }
   if (choice.type === "spells") ccSyncChoiceSpells(char, choice, className, value);
   ccSetStored(char, className, choiceId, value);
+  if (choiceId === "favored-enemy") {
+    if (ccModalState.races != null) char.favoredRaces = ccModalState.races.trim();
+    if (typeof renderLanguages === "function") renderLanguages();
+  }
 
   if (typeof addJournalEntry === "function") {
     var label = choice.name + " (" + className + ")";
@@ -1014,6 +1027,7 @@ function applyClassChoice() {
   if (typeof calcStats === "function") calcStats();
   if (choice.type === "spells" && typeof renderMySpells === "function") renderMySpells();
   if (typeof scheduleCreationTodo === "function") scheduleCreationTodo();
+  if (typeof fiRefresh === "function") fiRefresh();
 }
 
 // ============================================================

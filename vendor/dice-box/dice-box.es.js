@@ -166,9 +166,14 @@ class vl {
       id: this.config.id
     }), this.isVisible = !0) : i(this, y, !1), this.loadThemeQueue = hl();
   }
+  // dnd-app ПОЛЕ: холст шире арены, чтобы кость в полёте не срезало; физика — по арене (родителю холста)
+  _ddArena() {
+    const a = this.canvas.parentElement, c = a && a.clientWidth && a.clientHeight ? a : this.canvas;
+    return { width: c.clientWidth, height: c.clientHeight };
+  }
   resizeWorld() {
     const b = pl(() => {
-      W(this, u).resize({ width: this.canvas.clientWidth, height: this.canvas.clientHeight }), W(this, p) && W(this, p).postMessage({ action: "resize", width: this.canvas.clientWidth, height: this.canvas.clientHeight });
+      W(this, u).resize({ width: this.canvas.clientWidth, height: this.canvas.clientHeight }), W(this, p) && W(this, p).postMessage({ action: "resize", ...this._ddArena() });
     });
     window.addEventListener("resize", b);
   }
@@ -406,8 +411,7 @@ f = new WeakMap(), x = new WeakMap(), C = new WeakMap(), B = new WeakMap(), u = 
     }
   }, W(this, p).postMessage({
     action: "init",
-    width: this.canvas.clientWidth,
-    height: this.canvas.clientHeight,
+    ...this._ddArena(),
     options: this.config
   });
 }, T = new WeakSet(), Wl = function() {

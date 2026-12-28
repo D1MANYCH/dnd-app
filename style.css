@@ -247,7 +247,7 @@
 /* DS-3в/DS-3г: служебные цвета. Оттенки — color-mix от базовых токенов;
    --on-status — текст на цветной заливке (danger/success/magic/…), в тёмной тёмный. */
 --on-color: #fff; --on-color-dark: #000; --on-status: #0b0d12;
---warn: #f39c12; 
+--warn: #f39c12; --tr-fire: #ffcb7d; 
 /* DS-5в: минимальная область нажатия (на тач-экранах 48 px — media внизу) */
 --hit: 40px;
 }
@@ -419,7 +419,7 @@ html.glass-adjusting *::after {
 
   /* DS-3в/DS-3г: служебные цвета; светлые статусные затемнены до 4.5:1 на --bg-0 */
   --on-color: #fff; --on-color-dark: #000; --on-status: #fff;
-  --warn: #84520c;
+  --warn: #84520c; --tr-fire: #e08a2c;
 }
 
 /* ========== UI-2. Пресеты акцента (8 цветов) ==========
@@ -6058,14 +6058,14 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 .battle-repeat-strip { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .brb-formula { opacity: 0.75; font-weight: var(--fw-semibold); }
 .battle-turn-info { font-family: var(--font-display); font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--text); min-width: 0; max-width: 100%; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.battle-tracker-actions { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
+.battle-tracker-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); flex-shrink: 0; max-width: 100%; }
 .battle-add-mon-btn { min-height: 44px; }
 .battle-end-btn { min-height: 44px; }
 /* UX-6: строка трекера — две линии (main: инициатива/имя/действия, sub: ХП/статус) */
 .tracker-row { display: flex; flex-direction: column; align-items: stretch; margin-bottom: 0; transition: background var(--t1) var(--ez-out); }
 .tracker-main { display: flex; align-items: center; gap: var(--sp-2); }
 /* sub-строка: HP-колонка фикс. ширины + статус — выровнено по всем строкам */
-.tracker-sub { display: flex; align-items: center; gap: var(--sp-3); padding-left: var(--sp-6); }
+.tracker-sub { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); padding-left: var(--sp-6); }
 /* Инициатива — фиксированная колонка (инпут+⟳) для ровного левого края имён */
 .tracker-init { display: flex; align-items: center; gap: 2px; flex-shrink: 0; width: 60px; }
 .tracker-init-inp { width: 34px; text-align: center; font-size: var(--fs-14); font-weight: var(--fw-bold); padding: var(--sp-1) 0; color: var(--accent-lo); -moz-appearance: textfield; margin: 0; font-variant-numeric: tabular-nums; }
@@ -6079,6 +6079,8 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 @media (hover: hover) { .tracker-roll-btn:hover { background: none; color: var(--accent); transform: none; } }
 .tracker-remove-btn { width: 22px; min-width: 22px; height: 22px; padding: 0; margin: 0; border: 0; background: none; color: var(--home-sub); font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; border-radius: 0; flex-shrink: 0; line-height: 1; transition: color var(--t1) var(--ez-out); }
 @media (hover: hover) { .tracker-remove-btn:hover { background: none; color: var(--danger); } }
+/* зона нажатия не шире полей страницы, иначе бой прокручивается вбок */
+.tracker-remove-btn::after { width: 40px; }
 /* Инлайн-ХП — фикс. ширина (пустой контейнер у союзников/NPC держит выравнивание) */
 .tracker-hp { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; width: 158px; }
 .tracker-hp-empty { width: 158px; }
@@ -6097,20 +6099,18 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   .tracker-hp-cur, .tracker-hp-max { width: 34px !important; }
   .tracker-status { width: 112px !important; }
 }
-/* PLAY-2: отметки «Действие · Бонусное · Реакция» — текст на --accent-lo, потраченное зачёркнуто */
-.tracker-econ { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding-left: var(--sp-6); }
-.tracker-econ-mark, .tracker-econ-reset { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; font-family: var(--font-display); font-size: var(--fs-sm); color: var(--accent-lo); }
-.tracker-econ-mark.is-used { color: var(--text-mute); text-decoration: line-through; }
-.tracker-econ-reset { margin-left: auto; color: var(--home-sub); }
-@media (hover: hover) { .tracker-econ-mark:not(.is-used):hover,
-.tracker-econ-reset:hover { text-decoration: underline; } }
-.tracker-econ-mark:focus-visible, .tracker-econ-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.tracker-econ-sep { color: var(--text-mute); }
-@media (max-width: 500px) { .tracker-econ { padding-left: var(--sp-2); } }
+/* БОЙ-7: заголовок списка, пока раунд и ход показывает «Мой ход»; участники из «Мира» */
+.battle-tracker-title, .tr-on :is(#battle-round-badge, #battle-turn-info) { display: none; }
+.tr-on .battle-tracker-title { display: block; margin: 0; font-family: var(--font-display); font-size: var(--fs-18); color: var(--text); }
+.battle-add-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: 44px; border-width: 0 0 1px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.battle-add-row small { flex: none; color: var(--text-mute); }
+@media (hover: hover) { .battle-add-row:hover span { color: var(--accent-hover); } }
+.battle-add-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .tracker-icon { width: 22px; display: flex; align-items: center; justify-content: center; font-size: 1em; flex-shrink: 0; }
 .battle-nav { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); }
 .battle-nav-btn { flex: 1; margin: 0; }
 .battle-nav-next { background: var(--nav-next-fill); border: 0; color: var(--on-accent); font-weight: var(--fw-bold); }
+.tr-on .battle-nav-next { background: none; color: var(--accent-ink); font-weight: var(--fw-normal, 400); }
 
 /* Fix white h3 in party sections */
 .card h3 { color: var(--text); }
@@ -7642,6 +7642,16 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 .item-ref-row.dm-ref-row span:first-child { font-weight: var(--fw-semibold); }
 .item-ref-row.dm-ref-row span:last-child { white-space: pre-line; font-family: inherit; font-weight: var(--fw-regular); color: var(--home-sub); line-height: 1.45; }
 #dm-ref-ed { margin-bottom: var(--sp-3); }
+/* БОЙ-4: «Действия» — строка раскрывается, ромб закрашен у открытой */
+.act-limit { font-size: var(--fs-sm); color: var(--home-sub); }
+.act-row { border-bottom: 1px solid var(--home-rule); }
+.act-row > summary { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; list-style: none; cursor: pointer; color: var(--text); }
+.act-row > summary::-webkit-details-marker { display: none; }
+.act-row > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-left: 2px; transform: rotate(45deg); border: 1px solid var(--accent-lo); }
+.act-row[open] > summary::before { background: var(--accent-lo); }
+.act-row > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.act-row > summary b { margin-left: auto; color: var(--accent-lo); font-family: var(--font-display); font-weight: var(--fw-semibold); white-space: nowrap; }
+.act-row > p { max-width: 40em; margin: 0; padding: 0 0 var(--sp-3) calc(10px + var(--sp-3)); color: var(--home-sub); line-height: 1.45; }
 
 /* =============================================
    HELP / ONBOARDING (HELP-1) — табовый help-центр.
@@ -8510,6 +8520,7 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
   text-shadow: var(--dice-num-glow);
 }
 .dice-arena-col .dice3d-label {
+  padding: 0 16px;
   color: var(--text-dim);
   font-size: var(--fs-14);
   text-shadow: var(--dice-label-glow);
@@ -8866,6 +8877,8 @@ font-size: var(--fs-14); font-weight: var(--fw-bold); cursor: pointer; width: au
 .prep-counter .prep-count.prep-full {
   color: var(--accent-lo);
 }
+.prep-counter .prep-count.prep-over,
+.prep-counter .prep-hint.prep-over { color: var(--danger); }
 .prep-counter .prep-sep { color: var(--text-dim); }
 .prep-counter .prep-max { font-weight: var(--fw-semibold); }
 .prep-counter .prep-hint { color: var(--text-dim); font-size: var(--fs-14); }
@@ -11964,6 +11977,7 @@ body.screen-home.modal-open .home-stage {
 }
 .ai-block p { margin: 0 0 var(--sp-2); line-height: 1.55; }
 .ai-block p:last-child { margin-bottom: 0; }
+.ai-rule > summary { cursor: pointer; margin-bottom: 0; padding: 12px 0; }
 .ai-bd-row {
   display: flex;
   justify-content: space-between;
@@ -12437,6 +12451,19 @@ body.screen-home.modal-open .home-stage {
 .sub-form-add { margin: var(--sp-3) 0 var(--sp-4); }
 .add-spell-form .btn-danger { width: 100%; margin-bottom: var(--sp-3); }
 .ai-lead--pre { white-space: pre-line; }
+/* БОЙ-5: форма и экран своего умения */
+#ability-modal .add-spell-form label { margin-top: var(--sp-4); }
+#ability-modal .row label { margin-top: 0; }
+#ability-modal .row { margin-top: var(--sp-4); }
+#ability-modal .ability-uses { flex-wrap: wrap; }
+#ability-modal .ability-uses .col { flex: 1 1 220px; min-width: 0; }
+#ability-modal #ability-cond { min-height: 64px; }
+#ability-modal #ability-pack-row { padding-bottom: var(--sp-4); margin-bottom: var(--sp-4); border-bottom: 1px solid var(--home-rule); }
+#ability-modal :is(#ability-pack-row .hb-form-hint, #ability-fx-hint) { margin-top: var(--sp-2); }
+#ability-fx { margin: var(--sp-5) 0 var(--sp-4); }
+#ability-fx h4 { margin: 0; }
+.ai-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: var(--sp-3) 0 var(--sp-4); }
+.ai-acts .hp-act:last-child { color: var(--danger); }
 /* LVL-6: вкладка вместо экрана — обёртки .page-stage с её 680px больше нет,
    а на ПК .container тянется до 1100px и строки расползаются. */
 #tab-progress .pg-body { max-width: 680px; }
@@ -13203,9 +13230,15 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
   gap: var(--sp-4);
 }
 /* Холст 3D вне потока: рядом с 2D-костью flex сжимал его, и следующая 3D-кость была сплющена. */
+/* Он шире арены: кость, подлетая к камере, выходит за её край и срезалась. Физика — по арене. */
 #dice-modal .dice-arena-col .dice-arena > canvas {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  width: min(170%, 100vw) !important;
+  height: min(170%, 112vh) !important;
+  max-width: none;
+  transform: translate(-50%, -50%);
 }
 #dice-modal .dice-arena-col .dice2d-svg {
   flex: 0 0 auto;
@@ -13314,7 +13347,7 @@ select.field:is(.ag-sel, .ml-cls, .ml-sub, .pg-sub-select) { font-family: var(--
 .coin .coin-still { transition: opacity 0.1s linear; }
 .coin.is-still .coin-still { opacity: 1; }
 .coin.is-still :is(.coin-spin, .coin-shadow) { visibility: hidden; transition: visibility 0s 0.1s; }
-#dice-modal.dice-coin .dice-pick { visibility: hidden; }
+#dice-modal:is(.dice-coin, .dice-direct) .dice-pick { visibility: hidden; }
 #dice-modal.dice-coin .dice-settled-row { display: none; }
 #dice-modal.dice-coin:not(.dice-settled) .dice3d-result { opacity: 0; }
 
@@ -13943,7 +13976,7 @@ button.modal-close-bottom,
   /* Заголовок страницы и секции */
   body:not(#_):not(#_) .page-title { font-size: var(--fs-18); }
   body:not(#_):not(#_) .pg-head-cls { font-size: var(--fs-24); }
-  body:not(#_):not(#_) [id^="tab-"] h3:not(.books-group-title),
+  body:not(#_):not(#_) [id^="tab-"] h3:not(.books-group-title):not(.tr-t),
 body:not(#_):not(#_) .notes-section-head,
 body:not(#_):not(#_) #tab-inventory h4 {
     font-family: var(--font-display);
@@ -14223,7 +14256,7 @@ body:not(#_):not(#_) .prof-cat-title {
 @media (max-width: 640px), (pointer: coarse) {
   .jfilter-btn { min-height: 44px; }
   .journal-del-btn { min-width: 44px; min-height: 44px; }
-  .page-back { min-height: 44px; min-width: 44px; padding: 0 var(--sp-3); display: inline-flex; align-items: center; font-size: var(--fs-md); }
+  .page-back { flex-shrink: 0; min-height: 44px; min-width: 44px; padding: 0 var(--sp-3); display: inline-flex; align-items: center; font-size: var(--fs-md); }
   .fs-scale-slider { height: 32px; background: transparent; }
   #sync-status { flex: 1 1 100%; }
   #sync-actions .backup-create-btn { min-height: 44px; }
@@ -14505,6 +14538,67 @@ body:not(#_):not(#_) .prof-cat-title {
 :root :is(#sheet2, .s2-box) .s2-acx { padding:var(--sp-2) 0;border-bottom:1px solid var(--s2-line) }
 :root :is(#sheet2, .s2-box) .s2-fresh { animation:page-fade .18s ease-out }
 :root :is(#sheet2, .s2-box) .s2-sum { max-width:16em }
+/* БОЙ-3: «Мои умения» — в запасе светлое, потраченное гаснет */
+:root :is(#sheet2, .s2-box) .s2-abs h4 { margin:var(--sp-5) 0 0;font-family:var(--font-display);font-size:var(--fs-14);font-weight:400;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .s2-abs h4:first-child { margin-top:var(--sp-4) }
+:root :is(#sheet2, .s2-box) .s2-ab-h { display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--sp-3) }
+:root :is(#sheet2, .s2-box) .s2-ab-h .s2-turn { margin:0;font:400 var(--fs-14) var(--font) }
+:root :is(#sheet2, .s2-box) .s2-ab { display:flex;align-items:flex-start;gap:var(--sp-3);border-bottom:1px solid var(--s2-line) }
+:root :is(#sheet2, .s2-box) .s2-ab-n { flex:1;min-width:0;min-height:44px;padding:var(--sp-2) 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer }
+:root :is(#sheet2, .s2-box) .s2-ab-n b { display:block;font-size:var(--fs-14);line-height:1.4;font-weight:600;transition:color .18s ease-out }
+:root :is(#sheet2, .s2-box) .s2-ab-n b::after { content:" ›";font-weight:400;color:var(--text-mute) }
+:root :is(#sheet2, .s2-box) .s2-ab > :is(.s2-pips, .s2-cnt) { display:flex;align-items:center;align-content:center;flex-shrink:0;height:calc(var(--sp-2) * 2 + var(--fs-14) * 1.4) }
+@media (min-width: 641px) { :root :is(#sheet2, .s2-box) .s2-ab .s2-pip { min-width:28px;min-height:28px } }
+:root :is(#sheet2, .s2-box) .s2-ab-n span { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:44em;text-wrap:pretty;font-size:var(--fs-12);line-height:1.4;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .s2-ab-n small { display:block;font-size:var(--fs-12);color:var(--text-mute) }
+:root :is(#sheet2, .s2-box) .s2-ab.is-spent .s2-ab-n b { font-weight:400;color:var(--text-mute) }
+:root :is(#sheet2, .s2-box) .s2-ab-n:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+@media (hover: hover) { :root :is(#sheet2, .s2-box) .s2-ab-n:hover b { color:var(--accent-hover) } }
+:root :is(#sheet2, .s2-box) .s2-ab-more > summary { display:flex;align-items:center;gap:var(--sp-2);min-height:44px;list-style:none;color:var(--accent-ink);font-size:var(--fs-14);cursor:pointer }
+:root :is(#sheet2, .s2-box) .s2-ab-more > summary::-webkit-details-marker { display:none }
+:root :is(#sheet2, .s2-box) :is(.s2-ab, .s2-res) > .s2-cnt .s2-link { position:static;min-width:28px;min-height:28px;text-align:center }
+:root :is(#sheet2, .s2-box) :is(.s2-ab, .s2-res) > .s2-cnt .s2-link::after { content:none }
+@media (max-width: 640px) { :root :is(#sheet2, .s2-box) :is(.s2-ab, .s2-res) > .s2-cnt .s2-link { min-width:44px;min-height:44px } :root :is(#sheet2, .s2-box) .s2-ab > .s2-pips { margin-top:-1px } }
+:root :is(#sheet2, .s2-box) .s2-ab.is-spent .s2-ab-n span { color:var(--text-mute) }
+:root :is(#sheet2, .s2-box) .s2-ab-more i { font-style:normal }
+:root :is(#sheet2, .s2-box) .s2-ab-more:not([open]) .s2-ab-hd, :root :is(#sheet2, .s2-box) .s2-ab-more[open] .s2-ab-sh { display:none }
+:root :is(#sheet2, .s2-box) .s2-ab-more > summary::after { content:"▸" }
+:root :is(#sheet2, .s2-box) .s2-ab-more[open] > summary::after { content:"▴" }
+:root :is(#sheet2, .s2-box) .s2-ab-more > summary span { color:var(--text-mute);font-variant-numeric:tabular-nums }
+:root :is(#sheet2, .s2-box) .s2-ab-more > summary:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+/* БОЙ-2: разбор атаки под строкой оружия */
+:root :is(#sheet2, .s2-box) .s2-atk .s2-atk-x { flex:none;display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;margin-right:calc(-1 * var(--sp-2)) }
+:root :is(#sheet2, .s2-box) .s2-atk .s2-atk-x:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+:root :is(#sheet2, .s2-box) .s2-atk:has(.is-open) { border-bottom-color:transparent }
+:root :is(#sheet2, .s2-box) .s2-atkx { padding:0 48px var(--sp-4) var(--sp-1);border-bottom:1px solid var(--s2-line) }
+:root :is(#sheet2, .s2-box) .s2-atkx > .s2-kv { max-width:40em }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-res { align-items:baseline }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-part { padding:1px 0;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-part b { font-size:var(--fs-14);font-weight:400 }
+:root :is(#sheet2, .s2-box) .s2-atkx small { font-size:var(--fs-12);font-weight:400;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-atk-gap { height:var(--sp-3) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-kv { margin:0;font-size:var(--fs-12) }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res { min-height:44px;justify-content:flex-start;padding:10px 0 0 }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res input { width:18px }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res input:focus-visible { outline:0 !important }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res:has(input:focus-visible) { outline:2px solid var(--focus-ring);outline-offset:-2px }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res b { margin-left:auto;font-size:var(--fs-14);font-weight:400;color:var(--text-dim);white-space:nowrap }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res.is-off { color:var(--text-mute);cursor:default }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res.is-off b { color:var(--text-mute) }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res.is-off input { opacity:.45 }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-own { flex-wrap:wrap }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-own span { flex:1 1 55%;min-width:0 }
+:root :is(#sheet2, .s2-box) .s2-atkx label.s2-res b.on { font-weight:600;color:var(--s2-action) }
+:root :is(#sheet2, .s2-box) .s2-atkx :is(.s2-atk-2nd, .s2-atk-note) { padding-left:calc(18px + var(--sp-2)) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-atk-gap2 { height:var(--sp-5) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-atk-warn { color:var(--warn) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-atk-warn .s2-link { min-height:0;padding:10px 0;margin:-10px 0 }
+:root :is(#sheet2, .s2-box) .s2-atkx > .s2-part:first-child { margin-top:var(--sp-2) }
+:root :is(#sheet2, .s2-box) .s2-atkx .s2-link { min-height:44px }
+:root :is(#sheet2, .s2-box) .s2-turn .s2-link { min-height:44px }
+:root :is(#sheet2, .s2-box) .s2-atkx h4:first-child { margin-top:var(--sp-2) }
+:root :is(#sheet2, .s2-box) .s2-atkx h4:not(:first-child) { margin-top:var(--sp-5) }
+:root :is(#sheet2, .s2-box) .s2-atkx h4 { margin:0;font-family:var(--font-display);font-size:var(--fs-16);font-weight:600;color:var(--text) }
 :root :is(#sheet2, .s2-box) .s2-sum .s2-res { align-items:baseline }
 :root :is(#sheet2, .s2-box) .s2-res b { font-family:var(--font-display);font-size:var(--fs-18);font-variant-numeric:tabular-nums }
 :root :is(#sheet2, .s2-box) .s2-total { margin-top:var(--sp-1);border-top:1px solid var(--text-mute);font-weight:600 }
@@ -14723,6 +14817,137 @@ body:not(#_):not(#_) .prof-cat-title {
 @media (hover: hover) { :root :is(#sheet2, .s2-box) .s2-die:hover { color:var(--text);border-bottom-color:var(--border) } }
 :root :is(#sheet2, .s2-box) .s2-die.on { background:none;color:var(--accent-ink);border-bottom-color:var(--accent) }
 :root :is(#sheet2, .s2-box) h3 .s2-kv { font-family:var(--font);font-weight:400;margin-left:var(--sp-2) }
+/* БОЙ-7: «Мой ход» — свечи-гравюры (assets/got/turn, маски из листа «истощение»).
+   --c — тёмная маска (свет), --cl — светлая (штрих тени), --f — где кончается огонь или дым */
+:root .tr { container-type:inline-size;padding-top:var(--sp-4);scroll-margin-top:calc(var(--tr-top,96px) - 2px);margin-bottom:var(--sp-5) }
+:root .tr-start { margin:0 0 var(--sp-5) }
+:root .tr-head { display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:44px }
+:root :is(#sheet2, .s2-box) .tr .tr-head h3 { display:flex;align-items:baseline;flex-wrap:wrap;margin:0;min-width:0;font-size:var(--fs-24);font-weight:600;line-height:1.15 }
+/* чужой ход: одна строка, чтобы свечи не прыгали */
+:root :is(#sheet2, .s2-box) .tr .tr-other h3 { flex:1;flex-wrap:nowrap;font-size:var(--fs-18) }
+:root .tr-other h3 > span { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+:root :is(#sheet2, .s2-box) .tr-head h3 small { margin-left:var(--sp-1);white-space:nowrap }
+:root .tr-head .s2-btn { flex:none }
+/* пока действие не потрачено, главное — свечи */
+:root :is(#sheet2, .s2-box) .tr-head .s2-btn.tr-quiet { border:1px solid var(--border);background:none;color:var(--text) }
+@media (hover: hover) { :root :is(#sheet2, .s2-box) .tr-head .s2-btn.tr-quiet:hover { border-color:var(--action);background:none } }
+/* движение — строка над свечами: оно не занимает ни одну из них */
+:root .tr-move { display:flex;align-items:center;gap:var(--sp-2);min-height:44px;margin-top:var(--sp-2);font-size:var(--fs-14) }
+:root .tr-move > span { flex:1;min-width:0 }
+:root .tr-move em { font-style:normal;font-variant-numeric:tabular-nums }
+:root .tr-move small { font-size:var(--fs-12);color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .tr-move .s2-link { min-height:44px;font-size:var(--fs-14) }
+:root .tr-move .tr-go, :root .tr-move .tr-go:disabled { visibility:visible;min-width:48px;padding:0;text-align:center;font-variant-numeric:tabular-nums }
+:root .tr-candles { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:var(--sp-4) -9px 0;padding-inline:9px;border-bottom:1px solid var(--s2-line);overflow-x:clip }
+:root .tr-c { position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:var(--sp-3) 0 var(--sp-3);border:0;border-radius:0;background:none;color:var(--text-dim);font:inherit;cursor:pointer }
+:root .tr-c::after { content:"";position:absolute;left:12%;right:12%;bottom:-1px;height:2px;background:var(--accent);opacity:0;transition:opacity .18s ease-out }
+:root .tr-c.on::after { opacity:1 }
+:root .tr-c b { margin-top:var(--sp-2);font-family:var(--font-display);font-size:var(--fs-18);font-weight:600;line-height:1.2 }
+:root .tr-c.on b { color:var(--text) }
+:root .tr-c small { font-size:var(--fs-12);line-height:1.4;color:var(--text-dim) }
+:root .tr-c.tr-p6 small { color:var(--text-mute) }
+@media (hover: hover) { :root .tr-c:hover b { color:var(--accent-hover) } }
+:root .tr-c:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+:root .tr-pic { position:relative;isolation:isolate;display:block;height:132px;aspect-ratio:160/564;color:var(--text) }
+:root .tr-c:nth-child(2) .tr-pic { transform:scaleX(-1) }
+:root .tr-pic::after { content:"";position:absolute;left:-25%;right:-25%;bottom:-4px;height:10px;background:radial-gradient(closest-side,var(--overlay),transparent);z-index:-1 }
+:root .tr-cold :is(.tr-fire, .tr-light) { display:none }
+:root .tr-pic i { position:absolute;inset:0;pointer-events:none }
+:root .tr-body { background:currentColor;opacity:.8;clip-path:inset(var(--f) 0 0 0);-webkit-mask:var(--c) center/contain no-repeat;mask:var(--c) center/contain no-repeat }
+:root .tr-c.on .tr-body { opacity:1 }
+:root .tr-c.tr-p6 .tr-body { opacity:.55 }
+:root .tr-fire { clip-path:inset(0 0 calc(100% - var(--f)) 0);transform-origin:50% var(--f) }
+:root .tr-fire::before, :root[data-theme="light"] .tr-fire::after { content:"";position:absolute;inset:0;background:var(--tr-fire);-webkit-mask:var(--c) center/contain no-repeat;mask:var(--c) center/contain no-repeat }
+:root[data-theme="light"] .tr-fire::after { background:currentColor;-webkit-mask-image:var(--cl);mask-image:var(--cl) }
+:root[data-theme="light"] .tr-body { -webkit-mask-image:var(--cl);mask-image:var(--cl) }
+:root .tr-p6 .tr-fire::before { background:currentColor;opacity:.75 }
+:root[data-theme="light"] .tr-p6 .tr-fire::after { content:none }
+:root .tr-pic .tr-light { inset:auto;left:50%;top:calc(var(--f) - 6%);width:170px;height:170px;translate:-50% -50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tr-fire) 42%,transparent),color-mix(in srgb,var(--tr-fire) 12%,transparent) 45%,transparent);opacity:.45;transition:opacity .3s ease-out }
+:root .tr-c.on .tr-light { opacity:1 }
+:root .tr-p6 .tr-light { display:none }
+:root .tr-p1 { --f:14.6%;--c:url("assets/got/turn/candle-1.webp");--cl:url("assets/got/turn/candle-1-l.webp") }
+:root .tr-p2 { --f:26%;--c:url("assets/got/turn/candle-2.webp");--cl:url("assets/got/turn/candle-2-l.webp") }
+:root .tr-p3 { --f:40.4%;--c:url("assets/got/turn/candle-3.webp");--cl:url("assets/got/turn/candle-3-l.webp") }
+:root .tr-p4 { --f:53.6%;--c:url("assets/got/turn/candle-4.webp");--cl:url("assets/got/turn/candle-4-l.webp") }
+:root .tr-p6 { --f:59.4%;--c:url("assets/got/turn/candle-6.webp");--cl:url("assets/got/turn/candle-6-l.webp") }
+:root .is-lighting .tr-fire { animation:tr-lit .5s ease-out var(--tr-at,0ms) both }
+:root .is-lighting .tr-light { animation:tr-glow .8s ease-out var(--tr-at,0ms) backwards }
+:root .is-dying .tr-fire { animation:tr-smoke .9s ease-out var(--tr-at,0ms) both }
+@keyframes tr-lit { from { opacity:0;transform:scale(.4,.2) } 60% { opacity:1;transform:scale(1.06,1.1) } }
+@keyframes tr-glow { from { opacity:0 } }
+@keyframes tr-smoke { from { opacity:0;transform:translateY(14px) } }
+@media (prefers-reduced-motion: reduce) { :root :is(.is-lighting, .is-dying) :is(.tr-fire, .tr-light) { animation:none } }
+:root .tr-line { display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:44px;padding-block:var(--sp-1);font-size:var(--fs-14);color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .tr-line .s2-link { flex:none;min-height:44px;font-size:var(--fs-14);color:var(--text-dim) }
+:root .tr-panel > div:empty { display:none }
+:root :is(#sheet2, .s2-box) :is(.tr-panel, .tr-once) h4 { margin:var(--sp-5) 0 var(--sp-1);font-family:var(--font-display);font-size:var(--fs-16);font-weight:600;color:var(--text) }
+:root :is(#sheet2, .s2-box) .tr-panel > div:first-child > h4:first-child { margin-top:var(--sp-2) }
+:root :is(#sheet2, .s2-box) .tr-panel .s2-atk { min-height:48px;padding:0 }
+:root :is(#sheet2, .s2-box) .tr-panel .s2-atk :is(.s2-atk-n, .s2-atk-d) { min-height:44px }
+:root :is(#sheet2, .s2-box) .tr-panel .s2-atk-n { padding-left:0;font-weight:600 }
+:root :is(#sheet2, .s2-box) .tr-panel .s2-atk-d { padding-right:0 }
+:root :is(#sheet2, .s2-box) .s2-atk .s2-atk-n:disabled { opacity:1;filter:none;font-weight:400;color:var(--text-dim);cursor:default;background:none }
+:root :is(#sheet2, .s2-box) .s2-atk.is-off .s2-atk-n b { font-weight:400 }
+:root :is(#sheet2, .s2-box) .s2-atk.is-off .s2-atk-d { color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .s2-atk .s2-atk-d:disabled { color:var(--text-mute);cursor:default }
+:root :is(#sheet2, .s2-box) :is(.s2-atk, .tr-act).is-off .disc-diamond { opacity:.45 }
+:root :is(#sheet2, .s2-box) .s2-ammo { display:block;font-size:var(--fs-12);font-weight:400;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .s2-ammo.is-out { color:var(--warn) }
+:root .tr-why { display:block;font-size:var(--fs-12);font-weight:400;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .tr-ab { align-items:center }
+:root :is(#sheet2, .s2-box) .tr-ab .s2-ab-n small.tr-why { color:var(--text-dim) }
+:root .tr-plain { cursor:default }
+:root :is(#sheet2, .s2-box) .tr-plain b::after { content:none }
+:root .tr-once .is-spent .s2-ab-n em { color:inherit }
+:root :is(.tr-plain, .tr-once .s2-ab-n) em { font-style:normal;font-variant-numeric:tabular-nums;color:var(--text-dim) }
+:root .tr-go { flex:none;min-width:44px;min-height:44px;padding:0 0 0 var(--sp-2);border:0;background:none;color:var(--accent-ink);font:inherit;font-size:var(--fs-14);cursor:pointer }
+@media (hover: hover) { :root .tr-go:not(:disabled):hover { color:var(--accent-hover) } }
+:root .tr-go:disabled { opacity:1;filter:none;color:var(--text-mute);cursor:default }
+:root .tr-go:focus-visible, :root .tr-act-n:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+:root :is(#sheet2, .s2-box) .tr-n { flex:none;width:3em;height:44px;padding:0;border:0;border-bottom:1px dashed var(--s2-line);border-radius:0;background:none;color:var(--text);font:inherit;text-align:center }
+:root .tr-act { border-bottom:1px solid var(--s2-line) }
+:root .tr-act-n { display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:47px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:var(--fs-14);text-align:left;cursor:pointer }
+:root .tr-act-n b { font-weight:600 }
+:root .tr-act-n em { margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums;color:var(--text-dim);text-align:right }
+:root .tr-act-n .disc-diamond { margin:0 11px 0 17px }
+:root .tr-act.is-off .tr-act-n b { font-weight:400;color:var(--text-dim) }
+:root .tr-act.is-off .tr-act-n em { color:var(--text-mute) }
+@media (hover: hover) { :root .tr-act-n:hover b { color:var(--accent-hover) } }
+:root .tr-act-x { padding:0 0 var(--sp-4) }
+:root :is(#sheet2, .s2-box) .tr-act-x .s2-acts { margin-top:var(--sp-3) }
+:root .tr-act-x p { max-width:44em;margin:0;font-size:var(--fs-14);line-height:1.45;color:var(--text-dim) }
+:root :is(#sheet2, .s2-box) .tr-act-x .s2-acts .s2-btn:not(.s2-glow) { min-height:44px;border-color:var(--action);font-size:var(--fs-14) }
+:root :is(#sheet2, .s2-box) .tr-act-x .s2-btn:disabled { opacity:.5;cursor:default }
+:root .tr-lvl { display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) 0 var(--sp-1);font-size:var(--fs-12);color:var(--text-dim) }
+:root h4 + .tr-lvl { padding-top:var(--sp-1) }
+:root .tr-lvl + .tr-why { margin:0 0 var(--sp-1) }
+:root .tr-lvl b { font-weight:400 }
+:root .tr-lvl span { font-variant-numeric:tabular-nums }
+:root .tr-sp em { font-style:normal;font-weight:600;font-variant-numeric:tabular-nums }
+:root .tr-sp.is-spent em { font-weight:400 }
+/* причина уже написана в строке — мёртвая кнопка не спорит с живыми */
+:root .tr-go:disabled { visibility:hidden }
+:root :is(#sheet2, .s2-box) .tr-sp .s2-ab-n small.tr-why.tr-stop { color:var(--text) }
+:root .tr-slots { padding-left:var(--sp-4);border-bottom:1px solid var(--s2-line) }
+:root .tr-slot { display:flex;align-items:baseline;gap:var(--sp-3);width:100%;min-height:44px;padding:var(--sp-2) 0;border:0;background:none;color:var(--text);font:inherit;font-size:var(--fs-14);line-height:1.4;text-align:left;cursor:pointer }
+:root :is(#sheet2, .s2-box) .tr-sp:not(.is-spent) .s2-ab-n small { color:var(--text-dim) }
+:root .tr-slots p { max-width:44em;margin:0;padding:var(--sp-2) 0 var(--sp-1);font-size:var(--fs-12);line-height:1.4;color:var(--text-dim) }
+:root .tr-slot + .tr-slot { border-top:1px solid var(--s2-line) }
+:root .tr-slot b { flex:none;font-weight:400;color:var(--accent-ink) }
+:root .tr-slot span { min-width:0;font-variant-numeric:tabular-nums }
+:root .tr-slot small { flex:none;margin-left:auto;font-size:var(--fs-12);color:var(--text-dim);font-variant-numeric:tabular-nums }
+:root .tr-slot:focus-visible { outline:2px solid var(--focus-ring);outline-offset:-2px }
+@media (hover: hover) { :root .tr-slot:hover b { color:var(--accent-hover) } }
+:root :is(#sheet2, .s2-box) .tr-magic { margin-top:var(--sp-4) }
+:root :is(#sheet2, .s2-box) .tr-magic .s2-link { min-height:0;padding:10px 0;margin:-10px 0 }
+@container (min-width: 700px) {
+  :root .tr-pic { height:188px }
+  :root .tr-candles { margin-inline:0;padding-inline:0;grid-template-columns:repeat(3,200px);justify-content:center }
+  :root .tr-panel { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px }
+  :root :is(#sheet2, .s2-box) .tr-panel > div > h4:first-child { margin-top:var(--sp-2) }
+  :root .tr-once > div { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-6) }
+  :root :is(.tr-panel:has(> div:empty), .tr-once > div:has(> :only-child)) { grid-template-columns:minmax(0,1fr) }
+}
 :root #rd-battle { margin:0 0 var(--sp-5) }
 :root body.sheet2-on:not(.rd-wpn-edit) #tab-battle .weapons-card, :root body.sheet2-on #battle-res-card { display:none !important }
 @media (min-width:1024px) {
@@ -15336,6 +15561,16 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
   :root #sheet2 .s2-feats { flex-direction: column; flex-wrap: nowrap; gap: 0; font-size: var(--fs-16); }
   :root #sheet2 .s2-feats .s2-link { display: flex; align-items: center; min-height: 44px; padding: var(--sp-1) 0; border-bottom: 1px solid var(--s2-line); color: var(--text); text-align: left; }
 }
+/* «Характ.» на телефоне: табы «Характеристики · Навыки · Умения» (sheet2StatTab, .s2-main[data-st]);
+   имя таба заменяет первый заголовок, владения — под умениями. Планшет и ПК — всё на одном экране. */
+:root #sheet2 .s2-stabs { display: none; }
+@media (max-width: 760px) {
+  :root #tab-sheet[data-rd-view="stats"] #sheet2 .s2-stabs { display: flex; flex-wrap: nowrap; gap: 0; margin: var(--sp-4) 0; padding: var(--sp-1); container-type: inline-size; }
+  :root #sheet2 .s2-stabs .seg { flex: 1 1 auto; min-width: 0; padding: 0 var(--sp-2); font-size: min(var(--fs-16), 5cqi); }
+  :root #tab-sheet[data-rd-view="stats"] #sheet2 :is(.s2-tabh, .s2-main[data-st="abil"] :is(.s2-side, .s2-skills), .s2-main[data-st="skills"] .s2-two, .s2-main[data-st="feats"] :is(.s2-skills, .s2-two > :not(.s2-side))) { display: none; }
+  :root #sheet2 .s2-side { display: flex; flex-direction: column; }
+  :root #sheet2 .s2-profs { order: 1; }
+}
 
 /* ══ МОБ3-5б: «Бой» и «Личность» ═════════════════════════════════════════════
    Телефон: КД и хиты числом — в шапке, на «Бою» не повторяются (полоса и
@@ -15357,9 +15592,11 @@ summary.cr-group-title { cursor: pointer; padding-block: var(--sp-1); }
    «← Назад» на служебных экранах — слева от заголовка;
    на телефоне 9 чипов акцента — сеткой 3×3. */
 .page-head > .page-back { order: -1; }
+/* крупный шрифт на узком экране: длинное слово заголовка уходит под «← Назад» */
+:is(#screen-abilgen, #screen-abilityinfo) .page-head { flex-wrap: wrap; }
 @media (max-width: 640px) {
   .settings-modal-body .accent-picker-chips { display: grid; grid-template-columns: repeat(3, 44px); gap: var(--sp-3) var(--sp-4); }
-  :root[data-got] .settings-modal-body .accent-picker-chips { grid-template-columns: repeat(5, 44px); gap: var(--sp-3) var(--sp-2); }
+  :root[data-got] .settings-modal-body .accent-picker-chips { grid-template-columns: repeat(5, minmax(0, 44px)); gap: var(--sp-3) var(--sp-2); }
 }
 
 /* PLAY3-9б: телефон в ландшафте — низкая высота, панель и док не съедают экран */

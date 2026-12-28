@@ -113,6 +113,7 @@ async function snap(outFile, query) {
     ws.close();
   } finally {
     try { process.kill(chrome.pid); } catch (e) {}
+    try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch (e) {}
     srv.close();
   }
 }

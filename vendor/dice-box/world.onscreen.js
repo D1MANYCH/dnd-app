@@ -12962,7 +12962,7 @@ class da {
       scene: C(this, K)
     })), ie(this, Qe, new sa({
       enableShadows: this.config.enableShadows,
-      aspect: C(this, fe).width / C(this, fe).height,
+      aspect: this._ddFit(),
       lights: C(this, ce),
       scene: C(this, K)
     })), ie(this, Ke, new aa({ scene: C(this, K) })), this.onInitComplete();
@@ -13088,13 +13088,13 @@ class da {
       // d100 — пара мешей (d10 + d10Instance) в двух записях коллекции; разводить
       // их по разным местам ряда нельзя, поэтому подачу для d100 пропускаем.
       if (dice.some(function (d) { return d.d10Instance; })) return false;
-      var cam = C(this, at), eng = C(this, oe);
-      if (cam === undefined || eng === undefined) return false;
+      var cam = C(this, at);
+      if (cam === undefined) return false;
       var camY = cam.position.y;
       var y = Math.min(camY - cam.minZ * 2.2, camY * 0.42);
       var dist = Math.max(1, camY - y);
-      var halfH = Math.tan(cam.fov / 2) * dist;
-      var aspect = (eng.getRenderWidth() || 1) / (eng.getRenderHeight() || 1);
+      var halfH = Math.tan(this._ddFov / 2) * dist;
+      var aspect = this._ddAspect || 1;
       var halfW = halfH * aspect;
       var n = dice.length;
       var step = halfW * 2 * 0.86 / n;
@@ -13301,7 +13301,17 @@ class da {
   }
   resize(e) {
     const t = C(this, fe).width = e.width, i = C(this, fe).height = e.height;
-    C(this, Qe).create({ aspect: t / i }), C(this, oe).resize();
+    C(this, Qe).create({ aspect: this._ddFit() }), C(this, oe).resize();
+  }
+  // dnd-app ПОЛЕ: холст шире арены (родителя), чтобы кость в полёте не срезало краем.
+  // Угол камеры растёт вместе с холстом — на экране кость того же размера. Возвращает
+  // пропорции арены: по ним стоят пол и стены.
+  _ddFit() {
+    const c = C(this, fe), a = c.parentElement, ok = a && a.clientWidth && a.clientHeight && c.height;
+    this._ddFov = 0.25;
+    this._ddAspect = ok ? a.clientWidth / a.clientHeight : c.width / c.height;
+    C(this, at).fov = ok ? 2 * Math.atan(Math.tan(this._ddFov / 2) * c.height / a.clientHeight) : this._ddFov;
+    return this._ddAspect;
   }
 }
 Z = new WeakMap(), Be = new WeakMap(), me = new WeakMap(), Ve = new WeakMap(), fe = new WeakMap(), oe = new WeakMap(), K = new WeakMap(), at = new WeakMap(), ce = new WeakMap(), Qe = new WeakMap(), Ke = new WeakMap(), ne = new WeakMap(), qe = new WeakMap(), ot = new WeakSet(), Kt = async function(e) {

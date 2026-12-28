@@ -558,12 +558,12 @@ function _syncMergeExtra(remote, doc) {
 }
 
 // АУД6-1 (D7): нужные персонажам части пакетов хоумбрю едут в файле синхронизации (packParts).
-var _SYNC_PACK_KINDS = ["spells", "weapons", "subclasses", "builds", "items", "skills", "classes", "races", "injuries"];
+var _SYNC_PACK_KINDS = ["spells", "weapons", "subclasses", "builds", "items", "skills", "abilities", "classes", "races", "injuries"];
 function _syncParts(doc) {
   return (doc && Array.isArray(doc.packParts) ? doc.packParts : []).filter(function(p) { return p && typeof p === "object" && !Array.isArray(p) && p.id; });
 }
 function _syncPackKey(kind, e, i) {
-  return kind + ":" + (kind === "spells" ? _packSpellSuffix(e, i) : kind === "builds" || kind === "skills" ? e.id : e.name);
+  return kind + ":" + (kind === "spells" ? _packSpellSuffix(e, i) : kind === "builds" || kind === "skills" || kind === "abilities" ? e.id : e.name);
 }
 function _syncPackMeta(p) { return { id: p.id, name: p.name, author: p.author, packVersion: p.packVersion, edition: p.edition, injuryDie: p.injuryDie }; }
 // Записи пакета: { ключ: { kind, i, e, h } }; id заклинания — как в части пакета.

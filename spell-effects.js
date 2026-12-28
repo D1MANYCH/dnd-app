@@ -15,6 +15,7 @@
 //               addSpellMod:true — + мод. заклинательной характеристики к урону,
 //               volley:true — мультилучевое: один бросок атаки на весь залп }
 //   repeat:   { ...та же схема, что damage, + hint:"когда повторяется",
+//             later:true — только в последующие ходы, не в ход наложения,
 //               icon:"⚔️", label:"по попаданию" }
 //             — CAST-9a: заклинание бьёт КАЖДЫЙ раунд (бонусным действием или
 //             зоной). Каст создаёт экземпляр-трекер {repeat:true, repeatFormula},
@@ -276,9 +277,10 @@ const SPELL_EFFECTS = {
   // автоматически (без броска атаки) и НЕ растёт от ячейки — «повторный
   // остаётся 1к12» в higherLevel обеих редакций
   "Ведьмин снаряд":      { damage: { formula: "1к12", upcast: "1к12", attack: true },
-                           repeat: { formula: "1к12", hint: "бонусное действие, автоматически" },
+                           repeat: { formula: "1к12", hint: "действие, автоматически" }, // PHB 2014 стр. 213; в 2024 — бонусное
                            duration: { value: 1, unit: "minute" },
-                           bySource: { PH24: { damage: { formula: "2к12", upcast: "1к12", attack: true } } } },
+                           bySource: { PH24: { damage: { formula: "2к12", upcast: "1к12", attack: true },
+                                                 repeat: { formula: "1к12", later: true, hint: "бонусное действие, автоматически" } } } },
   // CAST-8: тип урона выбирается при накладывании — вариант уходит в подпись броска
   "Цветной шарик":       { damage: { formula: "3к8", upcast: "1к8", attack: true },
                            variants: { label: "Тип урона", options: [
@@ -300,7 +302,7 @@ const SPELL_EFFECTS = {
   "Облако кинжалов": { damage: { formula: "4к4",  upcast: "2к4" } },
   // Добивка CAST-8b; CAST-9a добавил повторный тик бонусным действием
   "Раскалённый металл": { damage: { formula: "2к8", upcast: "1к8" },
-                          repeat: { formula: "2к8", upcast: "1к8", hint: "бонусное действие, повторный нагрев" },
+                          repeat: { formula: "2к8", upcast: "1к8", later: true, hint: "бонусное действие, повторный нагрев" },
                           duration: { value: 1, unit: "minute" } },
   "Пылающий шар":       { damage: { formula: "2к6", upcast: "1к6", save: "dex", halfOnSave: true },
                           repeat: { formula: "2к6", upcast: "1к6", save: "dex", halfOnSave: true,
@@ -387,12 +389,12 @@ const SPELL_EFFECTS = {
   // приходится повторять оба (PH24 усилил кулак 4к8 → 5к8)
   "Длань Бигби": { damage: { formula: "4к8", upcast: "2к8", attack: true },
                    repeat: { formula: "4к8", upcast: "2к8", attack: true,
-                             hint: "бонусное действие: Сжатый кулак — рукопашная атака заклинанием" },
+                             later: true, hint: "бонусное действие: Сжатый кулак — рукопашная атака заклинанием" },
                    duration: { value: 1, unit: "minute" },
                    bySource: { PH24: {
                      damage: { formula: "5к8", upcast: "2к8", attack: true },
                      repeat: { formula: "5к8", upcast: "2к8", attack: true,
-                               hint: "бонусное действие: Сжатый кулак — рукопашная атака заклинанием" } } } },
+                               later: true, hint: "бонусное действие: Сжатый кулак — рукопашная атака заклинанием" } } } },
 
   // 6 уровень
   "Круг смерти":     { damage: { formula: "8к6",  upcast: "2к6", save: "con", halfOnSave: true } },
@@ -420,7 +422,7 @@ const SPELL_EFFECTS = {
                          duration: { value: 1, unit: "minute" },
                          bySource: { PH24: { damage: { formula: "4к12", attack: true, addSpellMod: true },
                                              repeat: { formula: "4к12", attack: true, addSpellMod: true,
-                                                       hint: "бонусное действие: переместить меч на 30 фт и атаковать" } } } },
+                                                       later: true, hint: "бонусное действие: переместить меч на 30 фт и атаковать" } } } },
 
   // 8 уровень (CAST-11)
   "Солнечный ожог": { damage: { formula: "12к6", save: "con", halfOnSave: true } },
@@ -675,11 +677,12 @@ const SPELL_EFFECTS = {
                            duration: { value: 1, unit: "hour" } },
   // PH14 — без урона: испытание ЛОВ и подтягивание, механики нет. PH24 — атака
   // 4к8, апкаст добавляет цель, а не урон
-  "Цепкая лоза":         { bySource: { PH24: { repeat: { formula: "4к8", attack: true,
+  "Цепкая лоза":         { bySource: { PH24: { damage: { formula: "4к8", attack: true },
+                             repeat: { formula: "4к8", attack: true,
                              hint: "бонусным действием — атака лозы, цель подтягивается на 30 фт" },
                            duration: { value: 1, unit: "minute" } } } },
   "Величественное присутствие Йоланды": { repeat: { formula: "4к6", upcast: "1к6", save: "wis",
-                             hint: "бонусным действием — эманация 10 фт; провал: сбит с ног и недееспособен до конца хода" },
+                             hint: "существо вошло в эманацию 10 фт или закончило в ней ход; провал: сбит с ног и недееспособен до конца хода" },
                            duration: { value: 1, unit: "minute" } },
   "Сияющий шторм Джалларзи": { repeat: { formula: "4к10", upcast: "2к10", save: "con", halfOnSave: true,
                              hint: "начало хода существа в цилиндре — 2к10 излучением + 2к10 звуком" },

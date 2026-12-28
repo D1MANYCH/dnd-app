@@ -498,15 +498,15 @@ function _renderHomebrewScreen() {
     if (!window.MAGIC_ITEMS && typeof window.ensureMagicItems === 'function') {
       window.ensureMagicItems().then(function () { if (window.MAGIC_ITEMS) _renderHomebrewScreen(); }).catch(function () {});
     }
-    var hb = charHomebrew(char), n = hb.classes.length + hb.races.length + hb.subclasses.length + hb.weapons.length + hb.spells.length + hb.items.length;
+    var hb = charHomebrew(char), n = hb.classes.length + hb.races.length + hb.subclasses.length + hb.weapons.length + hb.spells.length + hb.items.length + hb.abilities.length;
     html += '<h3 class="books-group-title">Хоумбрю персонажа «' + escapeHtml(char.name || 'Без\u00a0имени') + '»</h3>';
     if (!n) {
-      html += '<p class="ag-note">У персонажа нет своих классов, рас, подклассов, оружия в каталоге, своих заклинаний и магпредметов (с настройкой, зарядами или эффектами).</p>';
+      html += '<p class="ag-note">У персонажа нет своих классов, рас, подклассов, оружия в каталоге, своих заклинаний, умений и магпредметов (с настройкой, зарядами или эффектами).</p>';
     } else {
       var opts = '<option value="">в\u00a0новый пакет</option>';
       PACKS.forEach(function (p) { if (p.edition === ed) opts += '<option value="' + p.id + '">в пакет «' + escapeHtml(p.name) + '»</option>'; });
       html += '<div class="theme-picker-row list-row hb-new-row">' +
-        '<span class="theme-picker-label">' + [hb.classes.length ? hb.classes.length + ' класс.' : '', hb.races.length ? hb.races.length + ' рас.' : '', hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : '', hb.items.length ? hb.items.length + ' предм.' : ''].filter(Boolean).join(', ') + '</span>' +
+        '<span class="theme-picker-label">' + [hb.classes.length ? hb.classes.length + ' класс.' : '', hb.races.length ? hb.races.length + ' рас.' : '', hb.subclasses.length ? hb.subclasses.length + ' подкл.' : '', hb.weapons.length ? hb.weapons.length + ' оруж.' : '', hb.spells.length ? hb.spells.length + ' закл.' : '', hb.items.length ? hb.items.length + ' предм.' : '', hb.abilities.length ? hb.abilities.length + ' умен.' : ''].filter(Boolean).join(', ') + '</span>' +
         '<select id="hb-extract-target" aria-label="Куда вынести">' + opts + '</select>' +
         '<button type="button" class="hp-act" onclick="hbExtract()">Вынести в пакет</button></div>' +
         '<p class="ag-note">Копия: у персонажа всё остаётся. Пакет редакции ' + ed + '.</p>';

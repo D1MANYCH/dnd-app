@@ -20,7 +20,7 @@ var WIKI_BUILTIN = [
   { group: "cat", title: "Заклинания", hint: "класс · уровень · школа", open: function () { openSpellSearch(); } },
   { group: "cat", title: "Бестиарий", hint: "монстры и НИП", open: function () { openSrdMonsterPicker(); } },
   { group: "cat", title: "Вес и слоты", hint: "переносимый вес, ячейки", open: function () { openItemRef(); } },
-  { group: "cat", title: "Шпаргалка мастера", hint: "состояния · бой · мир", open: function () { openDmRef(); } }
+  { group: "cat", title: "Шпаргалка мастера", hint: "состояния · действия · бой · мир", open: function () { openDmRef(); } }
 ];
 
 // НАВ-4: подгруппы «Правил D&D» (порядок строк — как в items).

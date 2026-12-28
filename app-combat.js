@@ -7,13 +7,14 @@
 // ПОПАП ВЫБОРА РЕЖИМА БРОСКА (Преимущество / Помеха)
 // ============================================
 // hint — rulesConditionRollMods(): помеха/автопровал/штраф от состояний и истощения (AUD-6)
-function showRollModePopup(callback, hint) {
+// onCancel — окно закрыли без выбора
+function showRollModePopup(callback, hint, onCancel) {
   var existing = document.getElementById("roll-mode-popup-overlay");
   if (existing) existing.remove();
   var overlay = document.createElement("div");
   overlay.id = "roll-mode-popup-overlay";
   overlay.className = "roll-mode-overlay";
-  overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+  overlay.onclick = function(e) { if (e.target === overlay) { overlay.remove(); if (onCancel) onCancel(); } };
   var popup = document.createElement("div");
   popup.className = "roll-mode-popup";
   popup.innerHTML =
@@ -829,6 +830,13 @@ function onRaceChange() {
       var appliedRace = charApply.appliedRace;
       if (appliedRace !== race) {
         raceChanged = true;
+        // внешность из билда написана под его расу — нетронутый вариант убираем
+        var _nv = charApply.notesV2, _vr = _nv && _nv.variants;
+        if (appliedRace && _vr && !_vr.gen && _vr.appearance && _vr.appearance.length) {
+          var _app = _nv.sections.appearance;
+          if (_vr.appearance.some(function(x) { return (window.genderize ? window.genderize(x, charApply.gender) : x) === _app; })) _nv.sections.appearance = "";
+          _vr.appearance = [];
+        }
         // 1) Откатываем ранее применённые расовые бонусы
         var prev = charApply.appliedRaceBonus || {};
         Object.keys(prev).forEach(function(k) {
