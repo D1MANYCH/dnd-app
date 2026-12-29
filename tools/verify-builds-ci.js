@@ -57,7 +57,7 @@ async function main() {
     return s.total > 0 && s.fullPass === s.total ? 0 : 1;
   } finally {
     try { process.kill(chrome.pid); } catch (e) {}
-    try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch (e) {}
+    for (var k = 0; k < 30 && fs.existsSync(prof); k++) { await sleep(200); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
     srv.close();
   }
 }
