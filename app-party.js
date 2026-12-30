@@ -1562,7 +1562,12 @@ function renderBattleCastPanels() {
   var insts = (char && char.activeSpellEffects) || [];
   var inBattle = !!BATTLE_DATA.active;
   if (strip) {
-    var reps = inBattle ? insts.filter(function(i) { return i.repeat; }) : [];
+    var reps = inBattle ? insts.filter(function(i) {
+      if (!i.repeat) return false;
+      // повторы за действие и бонусное действие — в «Мой ход», здесь остальные
+      var rd = getSpellEffect(i.spellName, i.source);
+      return !(typeof sheet2InTurn === "function" && sheet2InTurn(char) && /^(action|bonus)$/.test(rulesRepeatTurnKey(rd && rd.repeat)));
+    }) : [];
     strip.innerHTML = reps.map(function(i) {
       var d = (typeof getSpellEffect === "function") ? getSpellEffect(i.spellName, i.source) : null;
       var hint = (d && d.repeat && d.repeat.hint) || "Повторный урон";
@@ -1844,6 +1849,33 @@ function _battleStatusFromHp(hp, hpMax) {
 function _battleSyncHpStatus(p) {
   var st = _battleStatusFromHp(p.hp || 0, p.hpMax || 0);
   if (st) p.status = st;
+  _battleFell(p);
+}
+// ХОД-5в: упал враг с «Меткой охотника» или «Сглазом» — чип снят, метка ждёт переноса
+function _battleFell(p) {
+  if ((p.hp || 0) > 0 || !p.debuffs) return;
+  p.debuffs = p.debuffs.filter(function(db) {
+    if (db.id !== "hunters_mark" && db.id !== "hex") return true;
+    battleMarkDown(db.castId);
+    return false;
+  });
+}
+/** Чей сейчас ход: «раунд:id» — номер в списке сдвигается, когда павшего убирают */
+function battleTurnAt() {
+  var p = BATTLE_DATA.participants[BATTLE_DATA.currentTurn];
+  return (BATTLE_DATA.round || 1) + ":" + (p && p.id != null ? p.id : BATTLE_DATA.currentTurn);
+}
+/** Цель метки упала; castId пуст — любая своя метка (врага в списке нет) */
+function battleMarkDown(castId) {
+  var char = getCurrentChar(), hit = false;
+  ((char && char.activeSpellEffects) || []).forEach(function(i) {
+    if (castId != null && String(i.id) !== String(castId)) return;
+    if (!(i.effectIds || []).some(function(id) { return id === "hunters_mark" || id === "hex"; })) return;
+    i.down = battleTurnAt();
+    hit = true;
+  });
+  if (hit) saveToLocal();
+  return hit;
 }
 
 // Экран выбора цели после броска урона (вызывается из _applyCastDamage,
@@ -1863,9 +1895,12 @@ function offerCastDamageToBattle(spellName, total, opts) {
     spellName: spellName,
     full: Math.max(0, parseInt(total, 10) || 0),
     half: !!opts.half,
-    useHalf: false,
+    save: !!(opts.save || opts.half),
+    darts: opts.darts || null,
+    say: opts.say || "",
     chosen: {}
   };
+  if (opts.darts && targets.length === 1) _castDamagePending.chosen[targets[0].i] = opts.darts.length;
   _renderCastDamageModal(targets);
 }
 
@@ -1875,10 +1910,19 @@ function _castDamageTargets() {
     .filter(function(x) { return x.p.type !== "self" && (x.p.type === "monster" || (x.p.hpMax || 0) > 0); });
 }
 
-function _castDamageAmount(useHalf) {
-  if (!_castDamagePending) return 0;
-  if (useHalf === undefined) useHalf = _castDamagePending.useHalf;
-  return useHalf ? Math.floor(_castDamagePending.full / 2) : _castDamagePending.full;
+// chosen[i]: true — цель спаслась (половина или ноль), у стрел — их число
+function _castDamageAmount(i) {
+  var pend = _castDamagePending, v = pend && pend.chosen[i];
+  if (!pend) return 0;
+  if (!pend.darts) return v ? (pend.half ? Math.floor(pend.full / 2) : 0) : pend.full;
+  var from = 0;
+  _castDamageKeys().some(function(k) { if (k === +i) return true; from += pend.chosen[k]; return false; });
+  return pend.darts.slice(from, from + (v || 0)).reduce(function(a, d) { return a + d; }, 0);
+}
+function _castDamageKeys() { return Object.keys(_castDamagePending.chosen).map(Number).sort(function(a, b) { return a - b; }); }
+function _castDartsLeft() {
+  var pend = _castDamagePending;
+  return pend.darts.length - _castDamageKeys().reduce(function(a, k) { return a + pend.chosen[k]; }, 0);
 }
 
 function _renderCastDamageModal(targets) {
@@ -1891,8 +1935,9 @@ function _renderCastDamageModal(targets) {
       '<div class="confirm-modal-box cast-damage-box">' +
         '<button type="button" class="modal-close" onclick="closeCastDamageModal()" aria-label="Закрыть">✕</button>' +
         '<div class="confirm-modal-icon">' + dndIcoHtml("zap", 28) + '</div>' +
+        '<div id="cast-damage-say" class="tr-hit is-say"></div>' +
         '<h4 id="cast-damage-title"></h4>' +
-        '<div id="cast-damage-half-row" class="cast-damage-half-row"></div>' +
+        '<p id="cast-damage-hint" class="cast-damage-hint"></p>' +
         '<div id="cast-damage-targets" class="cast-damage-targets"></div>' +
         '<div class="confirm-modal-btns">' +
           '<button class="confirm-btn-cancel" onclick="closeCastDamageModal()">Не\u00a0применять</button>' +
@@ -1904,21 +1949,15 @@ function _renderCastDamageModal(targets) {
   }
   var pend = _castDamagePending;
   $("cast-damage-title").textContent = "«" + (pend.spellName || "Заклинание") + "»: кому нанести урон?";
-  // Переключатель полный/половина — только при halfOnSave
-  var halfRow = $("cast-damage-half-row");
-  if (pend.half) {
-    var fullN = pend.full, halfN = Math.floor(pend.full / 2);
-    halfRow.style.display = "flex";
-    halfRow.innerHTML =
-      '<button type="button" class="cast-damage-amt' + (!pend.useHalf ? " active" : "") + '" onclick="setCastDamageHalf(false)">Провал спас.: ' + fullN + '</button>' +
-      '<button type="button" class="cast-damage-amt' + (pend.useHalf ? " active" : "") + '" onclick="setCastDamageHalf(true)">Успех (½): ' + halfN + '</button>';
-    halfRow.title = "Повторный клик по\u00a0выбранной цели переключает её исход: провал ↔ успех";
-  } else {
-    halfRow.style.display = "none";
-    halfRow.innerHTML = "";
-  }
-  // AUD-14 (L32): несколько целей (урон по площади) — клик отмечает цель,
-  // у спасброска с половиной повторный клик меняет её исход, третий снимает.
+  // Окно закрывает стол с фразой мастеру, поэтому она повторена здесь
+  var say = $("cast-damage-say");
+  say.style.display = pend.say ? "" : "none";
+  say.innerHTML = pend.say ? '<span class="tr-hit-k">Скажите мастеру</span><p class="tr-hit-say">«' + escapeHtml(pend.say) + '.»</p>' : "";
+  // ХОД-5б: у каждой цели свой исход спасброска, стрелы раздаются по одной
+  var left = pend.darts ? _castDartsLeft() : 0, hint = $("cast-damage-hint");
+  hint.style.display = pend.darts || pend.save ? "" : "none";
+  hint.textContent = pend.darts ? (left ? "Осталось стрел: " + left : "Все стрелы розданы") : pend.save ? "Отметьте, кого задело. Кто спасся, получит " + (pend.half ? "половину: " + Math.floor(pend.full / 2) : "ноль") : "";
+  // AUD-14 (L32): несколько целей (урон по площади) — клик отмечает цель.
   var box = $("cast-damage-targets");
   var n = 0;
   box.innerHTML = targets.map(function(x) {
@@ -1926,15 +1965,18 @@ function _renderCastDamageModal(targets) {
     var on = pend.chosen.hasOwnProperty(x.i);
     if (on) n++;
     var hp = _battleParticipantHP(p);
-    var amt = _castDamageAmount(on ? pend.chosen[x.i] : pend.useHalf);
+    var amt = _castDamageAmount(x.i);
     var after = Math.max(0, (hp.hp || 0) - amt);
     var fcolor = getFactionColor(p.type);
-    return '<button type="button" class="cast-damage-target' + (on ? " chosen" : "") + '" onclick="toggleCastDamageTarget(' + x.i + ')">' +
+    var row = '<button type="button" class="cast-damage-target' + (on ? " chosen" : "") + '"' + (pend.darts && !left ? " disabled" : "") + (pend.darts ? "" : ' aria-pressed="' + on + '"') + ' onclick="toggleCastDamageTarget(' + x.i + ')">' +
       '<span class="cdt-icon" style="background:color-mix(in srgb, ' + fcolor + ' 13%, transparent);color:' + fcolor + '">' + (p.icon || "🎭") + '</span>' +
       '<span class="cdt-name">' + escapeHtml(p.name || "?") + '</span>' +
       '<span class="cdt-hp">' + (hp.hp || 0) + ' → <b>' + after + '</b> / ' + (hp.hpMax || 0) + '</span>' +
-      '<span class="cdt-mark">' + (on ? (pend.chosen[x.i] ? "½" : "✓") : "") + '</span>' +
+      '<span class="cdt-mark">' + (!on ? "" : pend.darts ? "×" + pend.chosen[x.i] : "✓") + '</span>' +
     '</button>';
+    if (pend.save) row += '<button type="button" class="cdt-side' + (pend.chosen[x.i] ? " is-on" : "") + '" aria-pressed="' + !!pend.chosen[x.i] + '" onclick="toggleCastDamageSaved(' + x.i + ')">Спасся</button>';
+    if (pend.darts) row += '<button type="button" class="cdt-side" aria-label="Убрать стрелу"' + (on ? "" : " disabled") + ' onclick="toggleCastDamageTarget(' + x.i + ',-1)">−</button>';
+    return '<div class="cast-damage-row">' + row + '</div>';
   }).join("");
   var applyBtn = $("cast-damage-apply");
   if (applyBtn) {
@@ -1944,32 +1986,37 @@ function _renderCastDamageModal(targets) {
   modal.classList.add("active");
 }
 
-function setCastDamageHalf(useHalf) {
-  if (!_castDamagePending) return;
-  _castDamagePending.useHalf = !!useHalf;
-  var ch = _castDamagePending.chosen;
-  Object.keys(ch).forEach(function(k) { ch[k] = !!useHalf; });
-  _renderCastDamageModal(_castDamageTargets());
-}
-
-function toggleCastDamageTarget(i) {
+function toggleCastDamageTarget(i, step) {
   var pend = _castDamagePending;
   if (!pend) return;
   var ch = pend.chosen;
-  if (!ch.hasOwnProperty(i)) ch[i] = pend.useHalf;
-  else if (pend.half && ch[i] === pend.useHalf) ch[i] = !ch[i];
+  if (pend.darts) {
+    if (!step && !_castDartsLeft()) return;
+    ch[i] = (ch[i] || 0) + (step || 1);
+    if (ch[i] <= 0) delete ch[i];
+  }
+  else if (!ch.hasOwnProperty(i)) ch[i] = false;
   else delete ch[i];
   _renderCastDamageModal(_castDamageTargets());
 }
 
-function _castDamageHit(i, useHalf) {
+// «Спасся» отмечает и саму цель
+function toggleCastDamageSaved(i) {
+  var pend = _castDamagePending;
+  if (!pend || !pend.save) return;
+  pend.chosen[i] = !pend.chosen[i];
+  _renderCastDamageModal(_castDamageTargets());
+}
+
+function _castDamageHit(i) {
   var p = BATTLE_DATA.participants[i];
   if (!p) return null;
-  var amount = _castDamageAmount(useHalf);
+  var amount = _castDamageAmount(i);
   var before = (p.hp != null) ? p.hp : 0;
   p.hp = Math.max(0, before - amount);
   var st = _battleStatusFromHp(p.hp, p.hpMax);
   if (st) p.status = st;
+  _battleFell(p);
   if (window.AppLog) AppLog.action("battle", "«" + _castDamagePending.spellName + "»: −" + amount + " ХП " + (p.name || "?") +
     " (" + before + "→" + p.hp + ")" + (p.hp <= 0 ? " — повержен(а)" : ""));
   return (p.name || "Цель") + ": −" + amount + (p.hp <= 0 ? " (повержен!)" : " → " + p.hp);
@@ -1988,7 +2035,7 @@ function applyCastDamageToTarget(i) {
 function applyCastDamageTargets() {
   var pend = _castDamagePending;
   if (!pend) return;
-  var lines = Object.keys(pend.chosen).map(function(k) { return _castDamageHit(+k, pend.chosen[k]); }).filter(Boolean);
+  var lines = Object.keys(pend.chosen).map(function(k) { return _castDamageHit(+k); }).filter(Boolean);
   if (lines.length) showToast("💥 " + lines.join(" · "), "info");
   closeCastDamageModal();
   saveBattle();
@@ -2004,17 +2051,20 @@ function closeCastDamageModal() {
 // AUD-14 (L14): цель лечения. В бою — выбор «я» и/или участников с полоской ХП
 // (массовое лечение — несколько целей), вне боя или без кандидатов — себе.
 var _castHealPending = null;
+// ХОД-11: врагов не лечат; союзник без записанных хитов остаётся — про него лист скажет фразой
 function _castHealTargets() {
   return BATTLE_DATA.participants
     .map(function(p, i) { return { p: p, i: i }; })
-    .filter(function(x) { return x.p.type !== "self" && (x.p.hpMax || 0) > 0; });
+    .filter(function(x) { return x.p.type !== "self" && x.p.type !== "monster"; });
 }
 
 function offerCastHealToBattle(spellName, total) {
   var amount = Math.max(0, parseInt(total, 10) || 0);
   var targets = BATTLE_DATA.active ? _castHealTargets() : [];
-  if (!targets.length) { if (typeof quickHP === "function") quickHP(amount, spellName); return; }
-  _castHealPending = { spellName: spellName, amount: amount, chosen: { "-1": true } };
+  // ХОД-5б: в бою с листа спрашиваем всегда: лечить могут и того, кого нет в списке
+  var turn = typeof sheet2InTurn === "function" && sheet2InTurn(getCurrentChar());
+  if (!targets.length && !turn) { if (typeof quickHP === "function") quickHP(amount, spellName); return; }
+  _castHealPending = { spellName: spellName, amount: amount, turn: turn, chosen: turn ? {} : { "-1": true } };
   _renderCastHealModal();
 }
 
@@ -2039,9 +2089,10 @@ function _renderCastHealModal() {
     modal.addEventListener("click", function(e) { if (e.target === modal) closeCastHealModal(); });
   }
   var pend = _castHealPending;
-  $("cast-heal-title").textContent = "«" + pend.spellName + "»: кого лечить на " + pend.amount + "?";
+  $("cast-heal-title").textContent = pend.turn ? "«" + pend.spellName + "», лечение " + pend.amount + ". Кому?" : "«" + pend.spellName + "»: кого лечить на " + pend.amount + "?";
   var char = getCurrentChar();
   var rows = [{ i: -1, p: { name: (char && char.name) || "Я", icon: "🧙", type: "self" } }].concat(_castHealTargets());
+  if (pend.turn) rows.push({ i: -2, p: { name: "Другому, его нет в\u00a0списке", icon: "🤝", type: "ally" } });
   var n = 0;
   $("cast-heal-targets").innerHTML = rows.map(function(x) {
     var p = x.p;
@@ -2053,7 +2104,7 @@ function _renderCastHealModal() {
     return '<button type="button" class="cast-damage-target' + (on ? " chosen" : "") + '" onclick="toggleCastHealTarget(' + x.i + ')">' +
       '<span class="cdt-icon" style="background:color-mix(in srgb, ' + fcolor + ' 13%, transparent);color:' + fcolor + '">' + (p.icon || "🎭") + '</span>' +
       '<span class="cdt-name">' + escapeHtml(p.name || "?") + '</span>' +
-      '<span class="cdt-hp">' + (hp.hp || 0) + ' → <b>' + after + '</b> / ' + (hp.hpMax || 0) + '</span>' +
+      (x.i === -2 ? "" : x.i >= 0 && !(p.hpMax > 0) ? '<span class="cdt-hp">хиты у\u00a0мастера</span>' : '<span class="cdt-hp">' + (hp.hp || 0) + ' → <b>' + after + '</b> / ' + (hp.hpMax || 0) + '</span>') +
       '<span class="cdt-mark">' + (on ? "✓" : "") + '</span>' +
     '</button>';
   }).join("");
@@ -2073,23 +2124,28 @@ function toggleCastHealTarget(i) {
 function applyCastHealTargets() {
   var pend = _castHealPending;
   if (!pend) return;
-  var names = [];
+  var names = [], who = [], said = [];
   Object.keys(pend.chosen).forEach(function(k) {
     var i = +k;
+    if (i === -2) { who.push(""); return; }
     if (i === -1) { if (typeof quickHP === "function") quickHP(pend.amount, pend.spellName); return; }
     var p = BATTLE_DATA.participants[i];
     if (!p) return;
+    if (!(p.hpMax > 0)) { who.unshift(p.name || "?"); said.push(p.name || "?"); return; }
     var before = p.hp || 0;
     p.hp = Math.min(p.hpMax || 0, before + pend.amount);
     var st = _battleStatusFromHp(p.hp, p.hpMax);
     if (st) p.status = st;
     names.push((p.name || "?") + " → " + p.hp);
+    who.unshift(p.name || "?");
     if (window.AppLog) AppLog.action("battle", "«" + pend.spellName + "»: +" + (p.hp - before) + " ХП " + (p.name || "?") + " (" + before + "→" + p.hp + ")");
   });
   if (names.length) showToast("💚 " + names.join(" · "), "success");
   closeCastHealModal();
   saveBattle();
   renderBattleTracker();
+  if (pend.turn && who.length) sheet2SpellSay(getCurrentChar(), rulesHealSay(pend.amount, who));
+  else if (said.length) showToast("Скажите мастеру: «" + rulesHealSay(pend.amount, said) + "»", "info");
 }
 
 function closeCastHealModal() {
@@ -2318,14 +2374,46 @@ function _battleTurnStart() {
   // БОЙ-7: «раз в ход» считается по любому ходу (Скрытая атака возможна и реакцией в чужой)
   if (cur && cur.type === "self") BATTLE_DATA.economy = null;
   else if (BATTLE_DATA.economy) { BATTLE_DATA.economy.once = {}; delete BATTLE_DATA.economy.pend; }
+  _turnEffectsEnd(cur);
   _turnResourcesBack();
 }
+// ХОД-3: эффекты умений «до начала» и «до конца вашего хода» (поле turn в EFFECTS_DATA)
+function _turnEffectsEnd(cur) {
+  var char = getCurrentChar();
+  if (!char) return;
+  var mine = !!(cur && cur.type === "self" && cur.id === "self_" + char.id);
+  rulesActiveEffects(char).forEach(function(e) { if (e.turn && (mine || e.turn === "end")) toggleEffect(e.id); });
+}
 function nextTurn() {
+  _battleTurnFlip();
   BATTLE_DATA.currentTurn = (BATTLE_DATA.currentTurn + 1) % BATTLE_DATA.participants.length;
   // CAST-2: wrap по кругу инициативы = новый раунд → тик длительностей кастов
   if (BATTLE_DATA.currentTurn === 0) _battleNewRound();
   _battleTurnStart();
   _logTurn(); saveBattle(); renderBattleTracker();
+}
+// ХОД-8: в одиночном бою список участников не знает, чей ход, — BATTLE_DATA.wait: "init" — до первого хода, 1 — ходят другие
+function _battleTurnFlip() {
+  delete BATTLE_DATA.wait;
+  if (BATTLE_DATA.economy) { delete BATTLE_DATA.economy.foe; delete BATTLE_DATA.economy.ev; }
+  if (BATTLE_DATA.ask) delete BATTLE_DATA.ask.beyond;
+}
+function battleTurnBegin() {
+  if (BATTLE_DATA.wait !== "init") return nextTurn();
+  _battleTurnFlip();
+  BATTLE_DATA.economy = null;
+  _logTurn(); saveBattle(); renderBattleTracker();
+}
+function battleTurnEnd() {
+  if (BATTLE_DATA.participants.length !== 1) return nextTurn();
+  var e = battleEco();
+  BATTLE_DATA.wait = 1;
+  e.once = {};
+  ["pend", "say", "plan", "lead", "made", "foe", "ev", "roll", "rip"].forEach(function(k) { delete e[k]; });
+  _turnEffectsEnd(null);
+  _turnResourcesBack();
+  if (window.AppLog) AppLog.action("battle", "ход закончен, раунд " + (BATTLE_DATA.round || 1));
+  saveBattle(); renderBattleTracker();
 }
 // Ресурсы «каждый ход» (Скрытая атака) возвращаются вместе с отметками
 function _turnResourcesBack() {
@@ -2353,6 +2441,7 @@ function toggleBattleEconomy(key) {
   saveBattle(); renderBattleTracker();
 }
 function prevTurn() {
+  _battleTurnFlip();
   // CAST-2: шаг назад через границу раунда откатывает счётчик (не ниже 1),
   // но истёкшие эффекты не оживляет и roundsLeft не возвращает
   if (BATTLE_DATA.currentTurn === 0) BATTLE_DATA.round = Math.max(1, (BATTLE_DATA.round || 1) - 1);
@@ -2393,6 +2482,8 @@ function tickCastEffectsRound(count) {
 }
 function endBattle() {
   if (window.AppLog) AppLog.action("battle", "бой завершён");
+  _turnEffectsEnd({ type: "self", id: "self_" + currentId });
+  ((getCurrentChar() || {}).activeSpellEffects || []).forEach(function(i) { if (i.down) i.down = 1; }); // раунды нового боя начнутся заново
   BATTLE_DATA = { active: false, participants: [], currentTurn: 0, round: 1 };
   saveBattle();
   $("battle-setup-screen").classList.remove("hidden");

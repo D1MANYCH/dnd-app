@@ -65,6 +65,7 @@ const files = [
   'app-pdf.js',              // РОСТ-4: в проде лениво (PDF-стек) — чистые _spellCardList/_spellCardFit (БЛОК 70)
   'app-sync.js',             // SYNC-2: syncMerge/syncHashChar — движок слияния (БЛОК 67)
   'app-sheet2.js',           // ЛИСТ-3: новый лист — последним, как в index.html
+  'turn-tactics.js',         // ХОД-6: в проде лениво (ensureTurnTactics) — приёмы для советов хода
   'import-data.js',          // ИМП-1: в проде лениво (ensureImport) — таблицы названий
   'app-import.js',           // ИМП-1, ИМП-2: импорт из Long Story Short и Foundry (БЛОК ИМП)
   'tests/fixtures.js',
@@ -270,6 +271,7 @@ externalStubs.forEach(name => { if (!(name in sandbox)) sandbox[name] = function
 try { sandbox.__indexHtmlSource = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); } catch (e) { /* нет файла — тест пропустится */ }
 
 sandbox.__asyncTests = [];
+sandbox.__skipHeavy = process.env.DND_TESTS_FAST === '1'; // быстрый режим для tools/run-tests-hook.js
 vm.createContext(sandbox);
 
 for (const rel of files) {
@@ -301,6 +303,7 @@ if (failed.length) {
   console.log(`\nFAILS (${failed.length}):`);
   for (const f of failed) console.log(`  ✗ ${f.desc}  ${f.msg || ''}`);
 }
+if (sandbox.__skippedHeavy) console.log(`\nПропущено тяжёлых: ${sandbox.__skippedHeavy}`);
 console.log(`\nИтого: ${r.pass} OK / ${r.fail} FAIL из ${r.total}`);
 // total === 0 — тесты не выполнились (пустой __testResults) → красный, не ложно-зелёный CI
 process.exit(r.fail === 0 && r.total > 0 ? 0 : 1);

@@ -502,6 +502,7 @@ if (window.AppLog) AppLog.action("combat", "эффект " + effectId + (index >
 updateEffectsCount();
 updateStatusBar();
 calculateAC();
+if (effectId === "innate_sorcery") calcSpellStats(); // ХОД-3: СЛ заклинаний +1
 saveToLocal();
 if (typeof renderEffectsGrid === "function") renderEffectsGrid();
 if (typeof updateSpellActiveBadges === "function") updateSpellActiveBadges(); // CAST-6: ручное снятие убрало экземпляры

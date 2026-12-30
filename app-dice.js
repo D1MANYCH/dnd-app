@@ -82,8 +82,12 @@ function openDiceModalForRoll() {
 }
 window.openDiceModalForRoll = openDiceModalForRoll;
 
+// ХОД-4: вопрос «Попал / Мимо» на столе живёт до следующего броска или закрытия
+function _diceAskClear() { var a = $("dice-ask"); if (a) a.innerHTML = ""; }
+
 function closeDiceModal() {
 _diceOpenedByRoll = false;
+_diceAskClear();
 // v3.17: ставим RAF космо-арены на паузу — экономия CPU/батареи когда модалка закрыта
 try { if (window.DiceArenaBg) window.DiceArenaBg.stop(); } catch (e) {}
 // v3.18: закрываем поповеры если были открыты
@@ -189,6 +193,15 @@ function clearDiceHistory() {
 function _diceHistoryRefresh() {
   try { if (typeof renderDiceHistory === 'function') renderDiceHistory(); } catch (e) {}
   try { updateQuickRollStripVisibility(); } catch (e) {}
+}
+// ХОД-12: у каждого героя своя история бросков, до перезагрузки страницы
+var _diceHistByChar = {}, _diceHistOwner = '';
+function diceHistoryFor(id) {
+  if (id === _diceHistOwner) return;
+  _diceHistByChar[_diceHistOwner] = diceHistory;
+  _diceHistOwner = id;
+  diceHistory = _diceHistByChar[id] || [];
+  _diceHistoryRefresh();
 }
 // v3.19: сброс отображённого результата (кнопка «Сброс» в шапке)
 function resetDiceResult() {
@@ -432,11 +445,17 @@ function quickRoll(opts) {
   var mod = opts.mod || 0;
   var mode = (opts.mode === 'adv' || opts.mode === 'dis') ? opts.mode : 'normal';
   var label = opts.label || ('d' + sides);
-  var openArena = opts.openArena !== false;
+  // ХОД-2: после отмены к20 остаётся той же
+  var step = typeof turnUndo !== "undefined" && sides === 20 ? turnUndo.last() : null;
+  var tag = step && step.skill ? label : opts.attack ? "attack" : "", kept = tag && typeof turnUndo !== "undefined" ? turnUndo.d20(mode, tag) : null;
+  if (step) step.skill = false;
+  if (kept) label += " · кубик уже брошен";
+  var openArena = opts.openArena !== false && !kept;
   if (openArena) { try { openDiceModalForRoll(); selectDie(sides); } catch (e) {} } // PLAY7-3 (PT-816): в окне — та же кость, что брошена
   _qrsDismissed = false;
   var r1 = Math.floor(Math.random() * sides) + 1;
   var r2 = (mode === 'adv' || mode === 'dis') ? Math.floor(Math.random() * sides) + 1 : null;
+  if (kept) { r1 = kept.r1; r2 = kept.r2; }
   var pre = _quickRollCompute(sides, mod, mode, r1, r2);
   var qty = (mode === 'adv' || mode === 'dis') ? 2 : 1;
   var time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -445,13 +464,15 @@ function quickRoll(opts) {
   var _rb = $("dice-result-big"); if (_rb) _rb.textContent = '…';
   var _ri = $("dice-result-info"); if (_ri) _ri.textContent = 'Бросок ' + label + '…';
   var _rx = $("dice3d-result"); if (_rx) _rx.classList.remove('crit-success', 'crit-fail');
-  animateDice3d(sides, pre.natural, function(v1, v2) {
+  var toss = kept ? function(s, n, cb) { setTimeout(turnUndo.live(cb), 30); } : animateDice3d;
+  toss(sides, pre.natural, function(v1, v2) {
     var rr1 = r1, rr2 = r2;
     if (typeof v1 === 'number' && !isNaN(v1)) {
       rr1 = v1;
       if ((mode === 'adv' || mode === 'dis') && typeof v2 === 'number' && !isNaN(v2)) rr2 = v2;
     }
     var comp = _quickRollCompute(sides, mod, mode, rr1, rr2);
+    if (tag && step) turnUndo.note(step, tag, { r1: rr1, r2: rr2, k2: kept ? kept.k2 : null });
     var resultBig = $("dice-result-big");
     var resultInfo = $("dice-result-info");
     var resultBox = $("dice3d-result");
@@ -466,7 +487,8 @@ function quickRoll(opts) {
     if (typeof showDualDice === 'function') {
       try { showDualDice({ mode: mode, roll: comp.natural, r1: rr1, r2: rr2 }); } catch (e) {}
     }
-    try { showToast(_quickRollToastText(label, comp, mod), comp.isCrit ? 'success' : comp.isFail ? 'error' : 'info'); } catch (e) {}
+    comp.r1 = rr1; comp.r2 = rr2; comp.kept = !!kept; comp.k2 = kept ? kept.k2 : null;
+    if (!opts.quiet) try { showToast(_quickRollToastText(label, comp, mod), comp.isCrit ? 'success' : comp.isFail ? 'error' : 'info'); } catch (e) {}
     var rec = _quickRollRecord(label, sides, mod, comp, rr1, rr2, time);
     if (src) rec.src = src;
     diceHistory.unshift(rec);
@@ -1096,9 +1118,11 @@ function _coinToss(values, alone, callback) {
 //    отдаём precomputed-результат в UI и форсим пересоздание DiceBox к следующему
 //    броску — так деградация не накапливается.
 function animateDice3d(sides, result, callback, opts) {
+  if (typeof turnUndo !== "undefined") callback = turnUndo.live(callback); // ХОД-2: бросок отменённого действия молчит
   var qty = (opts && opts.qty) ? opts.qty : 1;
   var reduced = prefersReducedMotion();
   _coinClear();
+  _diceAskClear();
   // UX-3: открыть полноэкранный оверлей с броском (телефон и ПК)
   try { _setDiceSettled(false); } catch (e) {}
   _diceTracks = {};
@@ -1638,6 +1662,7 @@ function rollFormula(formula, opts) {
     if (diceHistory.length > 10) diceHistory.pop();
     renderDiceHistory();
       if (window.AppLog) AppLog.action('dice', 'формула ' + canon + ' = ' + res.total + (label ? ' (' + label + ')' : ''), { total: res.total });
+    res.rolls = [].concat.apply([], rollsByGroup);
     if (typeof opts.onResult === 'function') { try { opts.onResult(res); } catch (e) {} }
   }, { qty: Math.min(primary.count, 10), groups: groups3d.map(function (g) { return { qty: g.qty, sides: g.sides }; }), coins: coins });
   return parsed;

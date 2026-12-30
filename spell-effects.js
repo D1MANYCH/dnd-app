@@ -13,7 +13,14 @@
 //               attack:true — каст сначала кидает d20 + бонус атаки заклинаний
 //               (CAST-7: нат. 1 — промах без урона, нат. 20 — кубы урона ×2),
 //               addSpellMod:true — + мод. заклинательной характеристики к урону,
-//               volley:true — мультилучевое: один бросок атаки на весь залп }
+//               volley:true — мультилучевое: один бросок атаки на весь залп (вне боя),
+//               rays:2 — костей в одном луче: в бою лучи бросаются по одному,
+//               onMiss:"half" — при промахе половина урона,
+//               darts:3 — стрелы 1к4+1 без броска атаки, +1 за уровень ячейки, в бою
+//               делятся между целями; dartEach:true — у каждой свой 1к4,
+//               missEnds:true — после промаха повтора (repeat) нет,
+//               byRepeat:true — в бою каст не атакует, бьют кнопкой повтора,
+//               burst:{formula,upcast,save,type} — взрыв после атаки, попала она или нет }
 //   repeat:   { ...та же схема, что damage, + hint:"когда повторяется",
 //             later:true — только в последующие ходы, не в ход наложения,
 //               icon:"⚔️", label:"по попаданию" }
@@ -161,7 +168,11 @@ const SPELL_EFFECTS = {
   "Луч слабости": { debuff: { id: "ray_enfeeblement", name: "Слабость", icon: "🦴", color: "#6c7a89",
                       attack: true,
                       hint: "Рукопашные атаки цели с СИЛ наносят половину урона; спасбросок ТЕЛ в конце её хода" },
-                    duration: { value: 1, unit: "minute" } },
+                    duration: { value: 1, unit: "minute" },
+                    // PHB 2024 стр. 254: не атака, а спасбросок
+                    bySource: { PH24: { debuff: { id: "ray_enfeeblement", name: "Слабость", icon: "🦴", color: "#6c7a89",
+                      save: "con",
+                      hint: "Помеха на тесты к20 от СИЛ и −1к8 из урона; спасбросок ТЕЛ в конце каждого её хода. Успех сразу: помеха только на следующую атаку" } } } },
   // Выбор «ослепить или оглушить» — вариант каста (CAST-8a): имя варианта
   // уходит в чип вместо name дескриптора
   "Глухота/слепота": { debuff: { id: "blind_deaf", name: "Слепота", icon: "🙈", color: "#c0611b",
@@ -226,7 +237,7 @@ const SPELL_EFFECTS = {
   "Огненный снаряд":   { damage: { formula: "1к10", cantripTiers: { 5: "2к10", 11: "3к10", 17: "4к10" }, attack: true } },
   "Луч холода":        { damage: { formula: "1к8",  cantripTiers: { 5: "2к8",  11: "3к8",  17: "4к8" }, attack: true } },
   "Электрошок":        { damage: { formula: "1к8",  cantripTiers: { 5: "2к8",  11: "3к8",  17: "4к8" }, attack: true } },
-  "Мистический заряд": { damage: { formula: "1к10", cantripTiers: { 5: "2к10", 11: "3к10", 17: "4к10" }, attack: true, volley: true } },
+  "Мистический заряд": { damage: { formula: "1к10", cantripTiers: { 5: "2к10", 11: "3к10", 17: "4к10" }, attack: true, volley: true, rays: 1 } },
   "Священное пламя":   { damage: { formula: "1к8",  cantripTiers: { 5: "2к8",  11: "3к8",  17: "4к8" }, save: "dex" } },
   // PH24: стало атакой вместо испытания ТЕЛ (кубы те же)
   "Ядовитые брызги":   { damage: { formula: "1к12", cantripTiers: { 5: "2к12", 11: "3к12", 17: "4к12" }, save: "con" },
@@ -264,7 +275,9 @@ const SPELL_EFFECTS = {
                            { id: "thunder",   name: "Гром" } ] } },
 
   // 1 уровень
-  "Волшебная стрела":    { damage: { formula: "3к4+3", upcast: "1к4+1" } },
+  // PH14: один 1к4 на все стрелы (стр. 196, 216), PH24 — свой у каждой (стр. 237)
+  "Волшебная стрела":    { damage: { formula: "3к4+3", upcast: "1к4+1", darts: 3 },
+                           bySource: { PH24: { damage: { formula: "3к4+3", upcast: "1к4+1", darts: 3, dartEach: true } } } },
   "Огненные ладони":     { damage: { formula: "3к6",  upcast: "1к6",  save: "dex", halfOnSave: true } },
   "Волна грома":         { damage: { formula: "2к8",  upcast: "1к8",  save: "con", halfOnSave: true } },
   "Направленный снаряд": { damage: { formula: "4к6",  upcast: "1к6", attack: true } },
@@ -276,7 +289,7 @@ const SPELL_EFFECTS = {
   // CAST-9a: начальное попадание — атака; повтор бонусным действием бьёт
   // автоматически (без броска атаки) и НЕ растёт от ячейки — «повторный
   // остаётся 1к12» в higherLevel обеих редакций
-  "Ведьмин снаряд":      { damage: { formula: "1к12", upcast: "1к12", attack: true },
+  "Ведьмин снаряд":      { damage: { formula: "1к12", upcast: "1к12", attack: true, missEnds: true },
                            repeat: { formula: "1к12", hint: "действие, автоматически" }, // PHB 2014 стр. 213; в 2024 — бонусное
                            duration: { value: 1, unit: "minute" },
                            bySource: { PH24: { damage: { formula: "2к12", upcast: "1к12", attack: true },
@@ -296,7 +309,7 @@ const SPELL_EFFECTS = {
   "Хаотичный снаряд":    { damage: { formula: "2к8+1к6", upcast: "1к6", attack: true } },
 
   // 2 уровень
-  "Палящий луч":     { damage: { formula: "6к6",  upcast: "2к6", attack: true, volley: true } }, // 3 луча по 2к6, апкаст = +1 луч
+  "Палящий луч":     { damage: { formula: "6к6",  upcast: "2к6", attack: true, volley: true, rays: 2 } }, // 3 луча по 2к6, апкаст = +1 луч
   "Дребезги":        { damage: { formula: "3к8",  upcast: "1к8",  save: "con", halfOnSave: true } },
   "Лунный луч":      { damage: { formula: "2к10", upcast: "1к10", save: "con", halfOnSave: true } },
   "Облако кинжалов": { damage: { formula: "4к4",  upcast: "2к4" } },
@@ -310,7 +323,7 @@ const SPELL_EFFECTS = {
                           duration: { value: 1, unit: "minute" } },
   // CAST-9a: 4к4 сразу + 2к4 в конце следующего хода цели — раньше сросшимся
   // «4к4+2к4» одним броском, теперь второй тик отдельной кнопкой повтора
-  "Мельфова кислотная стрела": { damage: { formula: "4к4", upcast: "1к4", attack: true },
+  "Мельфова кислотная стрела": { damage: { formula: "4к4", upcast: "1к4", attack: true, onMiss: "half", missEnds: true },
                           repeat: { formula: "2к4", upcast: "1к4", hint: "конец следующего хода цели" },
                           duration: { value: 1, unit: "round" } },
   // CAST-9a. Ловушка перевода: Spiritual Weapon = «Божественное оружие»
@@ -328,11 +341,16 @@ const SPELL_EFFECTS = {
                                       hint: "бонусное действие: переместить и атаковать" } } } },
   // CAST-11: клинок-конструкт — каст сразу даёт атаку, дальше атака каждый ход.
   // «Горящий клинок» растёт за КАЖДЫЕ ДВА уровня выше 2-го (upcastEvery): 4-й
-  // круг — 4к6, 6-й — 5к6, 8-й — 6к6.
-  "Горящий клинок": { damage: { formula: "3к6", upcast: "1к6", upcastEvery: 2, attack: true },
+  // круг — 4к6, 6-й — 5к6, 8-й — 6к6. PH24: + модификатор, +1к6 за каждый уровень.
+  // Наложение — бонусное действие, атака — отдельное действие (PHB 2014 стр. 220, PHB 2024 стр. 252).
+  "Горящий клинок": { damage: { formula: "3к6", upcast: "1к6", upcastEvery: 2, attack: true, byRepeat: true },
                       repeat: { formula: "3к6", upcast: "1к6", upcastEvery: 2, attack: true,
-                                hint: "действие: новая рукопашная атака заклинанием огненным клинком" },
-                      duration: { value: 10, unit: "minute" } },
+                                hint: "действие: рукопашная атака заклинанием горящим клинком" },
+                      duration: { value: 10, unit: "minute" },
+                      bySource: { PH24: {
+                        damage: { formula: "3к6", upcast: "1к6", attack: true, addSpellMod: true, byRepeat: true },
+                        repeat: { formula: "3к6", upcast: "1к6", attack: true, addSpellMod: true,
+                                  hint: "действие: рукопашная атака заклинанием горящим клинком" } } } },
   // «Теневой клинок» (PH24) — рост по ячейке СДВИНУТ на уровень (3–4: 3к8,
   // 5–6: 4к8, 7+: 5к8), шаг upcastEvery от базового 2-го круга так не ложится:
   // ячейка 3 дала бы floor(1/2)=0. Ставим базовые кубы, апкаст игрок держит сам.
@@ -512,7 +530,7 @@ const SPELL_EFFECTS = {
                           { id: "lightning", name: "Молния" },
                           { id: "thunder",   name: "Гром" } ] },
                         duration: { value: 1, unit: "hour" } },
-  "Источник лунного света": { repeat: { formula: "2к6", icon: "⚔️", label: "по попаданию",
+  "Источник лунного света": { repeat: { formula: "2к6", melee: true, icon: "⚔️", label: "по попаданию",
                                 hint: "каждое попадание рукопашной атакой, пока горит свет: +2к6 излучением" },
                               duration: { value: 10, unit: "minute" } },
   "Корона звёзд": { repeat: { formula: "4к12", attack: true, icon: "⭐", label: "сфера",
@@ -669,7 +687,7 @@ const SPELL_EFFECTS = {
   // PLAY2-2: vsExtra — +1к8, если цель исчадие или нежить (спрашивается перед броском).
   "Божественная кара":   { damage: { formula: "2к8", upcast: "1к8", vsExtra: { formula: "1к8", label: "исчадие или нежить" } } },
   // Ледяной кинжал: атака 1к10 колющим, затем взрыв 2к6 холодом (испытание ЛОВ) — покрыта атака.
-  "Ледяной кинжал":      { damage: { formula: "1к10", attack: true } },
+  "Ледяной кинжал":      { damage: { formula: "1к10", attack: true, dmgType: "Колющий", burst: { formula: "2к6", upcast: "1к6", save: "dex", type: "Холод" } } }, // PHB 2024 стр. 241: взрыв и при промахе
   "Дыхание дракона":     { repeat: { formula: "3к6", upcast: "1к6", save: "dex", halfOnSave: true,
                              hint: "цель выдыхает конус 15 фт — действием, каждый ход" },
                            duration: { value: 1, unit: "minute" } },
@@ -844,6 +862,12 @@ function damageFormulaFor(dmg, spellLevel, castLevel, charLevel) {
     return best;
   }
   return scaleFormula(dmg.formula, dmg.upcast, spellLevel, castLevel, dmg.upcastEvery);
+}
+
+// ХОД-5: залп по лучам: «6к6» по 2 кости → { f: "2к6", of: 3 }
+function raySplit(formula, per) {
+  var m = per && /^(\d*)[кКdD](\d+)$/.exec(String(formula || "")), n = m ? Math.floor((parseInt(m[1], 10) || 1) / per) : 1;
+  return n > 1 ? { f: per + "к" + m[2], of: n } : { f: formula, of: 1 };
 }
 
 // CAST-7: формула критического урона — правило 5e «кубы ×2, модификаторы как

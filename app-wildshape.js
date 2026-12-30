@@ -262,6 +262,7 @@ function wildShapeAssume(slug) {
   if ((char.combat.hpCurrent || 0) <= 0) { showToast("0 хитов — облик принять нельзя", "warn"); return; }
   if (wsChargesLeft(char) <= 0) { showToast("Зарядов Дикого облика нет — нужен отдых", "warn"); return; }
   spendResource("wild_shape", 1);
+  if (typeof sheet2FormPaid === "function") sheet2FormPaid(char);
   rulesFormStart(char, b, lim, Date.now());
   if (window.AppLog) AppLog.action("combat", "Дикий облик: " + b.name);
   saveToLocal();

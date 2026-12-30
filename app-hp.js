@@ -1578,6 +1578,7 @@ const hpBefore = char.combat.hpCurrent || 0;
 let hpCurrent = hpBefore;
 // PLAY-1: снимок для «Отменить» в тосте
 const undo = _hpUndoPrepare(char);
+if (opts.turn) undo.action = null; // ХОД-10: отмена — на экране хода, одним шагом с реакцией
 // AUD-6 (L2, L5): урон — через сопротивления и правила 0 ХП (rules.js)
 let dmgRes = null;
 if (delta < 0) {
@@ -1597,6 +1598,7 @@ if (delta < 0) {
   }
   if (formHit.formDmg && !formHit.ended) showToast("🐾 Облик: −" + formHit.formDmg + " хитов, осталось " + char.form.hpCurrent + "/" + char.form.hpMax, "info", undo.action);
   if (dmgRes.instantDeath) showToast("💀 Мгновенная смерть: урон не\u00a0меньше максимума хитов", "error");
+  else if (opts.turn) {} // итог пишет экран «По мне бьют»
   else if (dmgRes.failuresAdded) showToast("💔 Урон на\u00a00 ХП: " + (dmgRes.failuresAdded > 1 ? "два провала" : "провал") + " спасброска от\u00a0смерти" + (dmgRes.dead ? " — персонаж погиб" : ""), "error", hpBefore === hpCurrent ? undo.action : null);
   else if (dmgRes.droppedToZero) showToast("💤 0 ХП — без\u00a0сознания", "error");
   if (dmgRes.droppedToZero || dmgRes.failuresAdded || dmgRes.instantDeath) {
@@ -1632,7 +1634,7 @@ if (char.form && hpCurrent <= 0) {
 const actualDelta = hpCurrent - hpBefore;
 if (actualDelta !== 0) {
 undo.entry = addHPHistory(hpBefore, hpCurrent, actualDelta, source || (delta < 0 ? "Урон" : "Лечение"));
-showHPToast(actualDelta, undefined, undo.action);
+if (!opts.turn) showHPToast(actualDelta, undefined, undo.action);
 } else if (delta < 0 && !(formHit && formHit.formDmg) && (char.combat.hpTemp || 0) !== undo.snap.temp) {
 showToast("Урон поглотили временные ХП: " + (char.combat.hpTemp || 0) + " осталось", "info", undo.action);
 }
@@ -1642,8 +1644,10 @@ showToast("Урон поглотили временные ХП: " + (char.combat
 if (delta < 0 && char.concentration) {
   var _concDmg = Math.abs(delta);
   if (hpCurrent <= 0) {
-    endConcentration();
-    showToast("💔 Концентрация потеряна — 0 ХП!", "error");
+    endConcentration(!!opts.turn);
+    if (!opts.turn) showToast("💔 Концентрация потеряна — 0 ХП!", "error");
+  } else if (opts.turn) {
+    opts.conc = Object.assign({ name: char.concentration }, concSaveParams(char, _concDmg)); // спросит экран «По мне бьют»
   } else if (typeof showConfirmModal === "function" && typeof quickRoll === "function") {
     var _cp = concSaveParams(char, _concDmg);
     var _concSpell = char.concentration;
@@ -1733,7 +1737,8 @@ function _hpUndoPrepare(char) {
       form: char.form ? JSON.parse(JSON.stringify(char.form)) : null
     },
     entry: null,
-    concPrompt: false
+    concPrompt: false,
+    step: typeof turnUndo !== "undefined" ? turnUndo.last() : null
   };
   u.action = { label: "Отменить", onClick: function() { undoHPChange(u); } };
   return u;
@@ -1799,6 +1804,7 @@ function undoHPChange(u) {
     if (cm && ct && ct.textContent === "Концентрация под угрозой") cm.classList.remove("active");
   }
   _hpUndoConcRestore(char, u.snap.conc);
+  if (u.step) turnUndo.hpBack(u.step);
   if (window.AppLog) AppLog.action("hp", "отмена: ХП " + u.snap.hp + ", временные " + u.snap.temp);
   if (typeof loadDeathSaves === "function") loadDeathSaves();
   if (typeof loadConditions === "function") loadConditions();

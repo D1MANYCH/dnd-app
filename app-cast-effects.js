@@ -180,7 +180,7 @@ if (modal) {
 }
 }
 
-function endConcentration() {
+function endConcentration(quiet) {
 if (!currentId) return;
 const char = getCurrentChar();
 if (!char) return;
@@ -190,7 +190,7 @@ char.concentration = null;
 if (name) removeCastEffectsForSpell(char, name, "конец концентрации"); // CAST-1
 saveToLocal();
 updateConcentrationDisplay();
-if (name) showToast("🔮 Концентрация на\u00a0«" + name + "» завершена", "info");
+if (name && quiet !== true) showToast("🔮 Концентрация на\u00a0«" + name + "» завершена", "info");
 }
 
 function updateConcentrationDisplay() {

@@ -1716,6 +1716,8 @@ function _arcanumResId(char, spell) {
 }
 
 // turn — наложение с экрана «Мой ход»: { quick, noSlots, slot, choose, before } (БОЙ-7б)
+// ХОД-2: отложенное продолжение каста молчит после отмены
+function _undoLive(fn) { return typeof turnUndo !== "undefined" ? turnUndo.live(fn) : fn; }
 function castSpell(spellId, turn) {
   const char = getCurrentChar();
   if (!char) return;
@@ -1805,6 +1807,8 @@ function _finishCast(char, spell, slot, turn) {
     note = " — без\u00a0ячейки (Мастерство заклинателя)";
   } else if (slot && slot.type === "signature") {
     note = " — без\u00a0ячейки (Фирменное заклинание)";
+  } else if (slot && slot.type === "feature") {
+    note = " — без\u00a0ячейки (" + slot.name + ")";
   } else if (slot && slot.type === "ritual") {
     note = " (ритуал, без\u00a0ячейки)";
   } else if (slot) {
@@ -1872,7 +1876,10 @@ function applyCastEffects(char, spell, slot, variant) {
     if (typeof renderEffectsGrid === "function") renderEffectsGrid();
     saveToLocal();
   }
-  if (d.damage) _applyCastDamage(char, spell, d, slot, variant);
+  // «Горящий клинок»: наложение — бонусное действие, атака — отдельное; вне боя кнопки повтора нет, бросок сразу
+  var byRepeat = d.damage && d.damage.byRepeat && typeof BATTLE_DATA !== "undefined" && BATTLE_DATA.active;
+  if (byRepeat) showToast("«" + spell.name + "» в\u00a0руке. Атака\u00a0— действием, кнопкой «" + (sheet2InTurn(char) ? "Атаковать» в\u00a0«Мой ход»." : spell.name + "» в\u00a0трекере боя."), "info");
+  else if (d.damage) _applyCastDamage(char, spell, d, slot, variant);
   if (d.repeat) _startCastRepeat(char, spell, d, slot, variant);
   if (d.debuff) _applyCastDebuff(char, spell, d, slot, variant);
   if (d.heal) _applyCastHeal(char, spell, d, slot);
@@ -1982,7 +1989,7 @@ function _applyCastSummon(char, spell, d, slot) {
     window.ensureBestiary().catch(function(e) {
       if (window.__catchLog) window.__catchLog("cast:summon-bestiary", e);
       if (typeof showToast === "function") showToast("Бестиарий не\u00a0загрузился — проверьте сеть", "warn");
-    }).then(open);
+    }).then(_undoLive(open));
     return;
   }
   open();
@@ -2058,7 +2065,9 @@ function _applyCastDamage(char, spell, d, slot, variant) {
   var go = function(extra) {
     _rollCastDamage(char, {
       spellName: spell.name, dmg: d.damage, formula: extra ? formula + "+" + extra.formula : formula, castLevel: castLevel,
-      variantName: extra ? extra.label : (variant ? variant.name : null)
+      variantName: extra ? extra.label : (variant ? variant.name : null),
+      darts: d.damage.darts ? d.damage.darts + Math.max(0, (castLevel || 0) - (spell.level || 0)) : 0,
+      burst: d.damage.burst ? { f: damageFormulaFor(d.damage.burst, spell.level || 0, castLevel, char.level || 1), s: d.damage.burst.save, t: d.damage.burst.type } : null
     });
   };
   // PLAY2-2: доп. урон по типу цели (Божественная кара 2024 — +1к8 исчадию/нежити)
@@ -2070,6 +2079,23 @@ function _applyCastDamage(char, spell, d, slot, variant) {
     return;
   }
   go(null);
+}
+
+// Преимущество, помеха и штраф атаки заклинанием
+function castAttackHint(char, spellName) {
+  var own = ((char.spells && char.spells.mySpells) || []).find(function(s) { return s.name === spellName; });
+  // ХОД-3: «Врождённое чародейство» помогает только заклинаниям чародея
+  var sorc = rulesSpellStatsByClass(char, char.level || 1, own).some(function(r) { return r.cls === "Чародей"; });
+  return rulesConditionRollMods(char, "attack", null, { ranged: !(own && /^касание/i.test(own.range || "")), spell: sorc ? "Чародей" : "—" });
+}
+// ХОД-5: тип урона для фразы мастеру — из описания, если он там один
+var _CAST_TYPES = { "огн": "Огненный", "холод": "Холод", "молни": "Молния", "электрич": "Молния", "гром": "Гром", "звук": "Гром", "кислот": "Кислота", "яд": "Яд", "излуч": "Излучение", "некро": "Некротический", "психич": "Психический", "силов": "Силовой", "колющ": "Колющий", "рубящ": "Рубящий", "дробящ": "Дробящий" };
+function _castDamageType(char, spellName) {
+  var own = ((char.spells && char.spells.mySpells) || []).find(function(s) { return s.name === spellName; }), got = {};
+  var r = Object.keys(_CAST_TYPES).join("|"), re = new RegExp("(?:^|[^а-яё])(" + r + ")[а-яё]*\\s+урон|урон[а-яё]*\\s+(" + r + ")", "gi"), m;
+  while ((m = re.exec((own && own.desc) || ""))) got[_CAST_TYPES[(m[1] || m[2]).toLowerCase()]] = 1;
+  var k = Object.keys(got);
+  return k.length === 1 ? k[0] : "";
 }
 
 // CAST-9a: общий путь броска урона — начальный тик (_applyCastDamage) и
@@ -2086,10 +2112,11 @@ function _rollCastDamage(char, o) {
     var sm = castStatMod(char, o.spellName);
     if (sm) formula += (sm > 0 ? "+" + sm : String(sm));
   }
+  var dc = 0;
   if (dmg.save) {
     var saveName = _SAVE_LABELS[dmg.save] || String(dmg.save).toUpperCase();
-    var dc = char.spells && char.spells.dc;
-    if (isMulticlass(char)) dc = 8 + castSpellAttackMod(char, o.spellName);
+    dc = char.spells && char.spells.dc;
+    if (!dc || isMulticlass(char)) dc = 8 + castSpellAttackMod(char, o.spellName);
     var saveNote = "спасбросок " + saveName + (dc ? ", СЛ " + dc : "") +
       (dmg.halfOnSave ? " — половина урона при\u00a0успехе" : " — при\u00a0успехе урона нет");
     showToast("🎯 " + saveNote.charAt(0).toUpperCase() + saveNote.slice(1), "info");
@@ -2107,6 +2134,21 @@ function _rollCastDamage(char, o) {
     if (o.isRepeat) return rollDamageAg(crit, 0);
     _agonizingBonus(char, o.spellName, formula, function(ab) { rollDamageAg(crit, ab); });
   };
+  // ХОД-5б: в бою — фраза мастеру; стрелы делятся между целями
+  var turn = typeof sheet2SpellSay === "function" && sheet2InTurn(char), type = o.variantName || dmg.dmgType || _castDamageType(char, o.spellName);
+  if (turn && o.darts) {
+    rollFormula(dmg.dartEach ? o.darts + "к4+" + o.darts : "1к4+1", {
+      label: icon + " " + o.spellName + (o.castLevel ? " · " + o.castLevel + " ур." : "") + (dmg.dartEach ? "" : " · одна кость на\u00a0все стрелы"),
+      openArena: true,
+      onResult: function(res) {
+        var each = [];
+        for (var i = 0; i < o.darts; i++) each.push(dmg.dartEach ? res.rolls[i] + 1 : res.total);
+        var sum = each.reduce(function(a, b) { return a + b; }, 0);
+        offerCastDamageToBattle(o.spellName, sum, { darts: each, say: sheet2SpellSay(char, rulesDartsSay(each, type)) });
+      }
+    });
+    return;
+  }
   var rollDamageAg = function(crit, ab) {
     var f = (crit && typeof critFormula === "function") ? critFormula(formula) : formula;
     if (ab) f += (ab > 0 ? "+" + ab : String(ab));
@@ -2117,19 +2159,24 @@ function _rollCastDamage(char, o) {
       openArena: true,
       onResult: function(res) {
         if (typeof offerCastDamageToBattle === "function")
-          offerCastDamageToBattle(o.spellName, res.total, { half: !!(dmg.save && dmg.halfOnSave) });
+          offerCastDamageToBattle(o.spellName, res.total, { half: !!(dmg.save && dmg.halfOnSave), save: !!dmg.save,
+            say: turn && dmg.save ? sheet2SpellSay(char, rulesSaveSay(res.total, type, dmg.save, dc, dmg.halfOnSave)) : "" });
       }
     });
   };
   if (dmg.attack && typeof quickRoll === "function") {
+    // ХОД-5: в бою — «Попал / Мимо», лучи по одному
+    var ray = raySplit(formula, dmg.rays);
+    if (typeof sheet2SpellHit === "function" && sheet2SpellHit(char, { n: o.spellName, f: ray.f, of: ray.of, l: o.castLevel || 0, v: o.variantName || "",
+      type: o.variantName || dmg.dmgType || _castDamageType(char, o.spellName), miss: dmg.onMiss ? 1 : 0, ag: o.isRepeat ? 0 : 1, end: dmg.missEnds ? 1 : 0, bu: o.burst || null })) return;
     if (dmg.volley) showToast("🏹 Мультилучевое: один бросок атаки на\u00a0весь залп (упрощение)", "info");
-    var own = ((char.spells && char.spells.mySpells) || []).find(function(s) { return s.name === o.spellName; });
-    var hint = rulesConditionRollMods(char, "attack", null, { ranged: !(own && /^касание/i.test(own.range || "")) });
+    var hint = castAttackHint(char, o.spellName);
     var attack = function(mode) { quickRoll({
       label: "🎯 Атака: " + o.spellName,
       sides: 20,
       mod: castSpellAttackMod(char, o.spellName) + hint.penalty,
       mode: mode,
+      attack: true,
       onResult: function(comp) {
         if (comp.isFail) {
           showToast("💨 Натуральная 1 — промах, урон не\u00a0бросается", "warn");
@@ -2138,7 +2185,7 @@ function _rollCastDamage(char, o) {
         }
         // Пауза, чтобы итог атаки успел показаться до старта броска урона
         // (interrupt-семантика animateDice3d мгновенно затёрла бы его).
-        setTimeout(function() { rollDamage(comp.isCrit); }, 1100);
+        setTimeout(_undoLive(function() { rollDamage(comp.isCrit); }), 1100);
       }
     }); };
     // ячейка уже потрачена: закрыли окно без выбора — обычный бросок
@@ -2175,7 +2222,7 @@ function castRepeatDamage(instId, pass) {
   var d = (typeof getSpellEffect === "function") ? getSpellEffect(inst.spellName, inst.source) : null;
   if (!d || !d.repeat) return;
   if (typeof sheet2TurnAllow === "function") {
-    var what = { kind: "repeat", key: rulesRepeatTurnKey(d.repeat), name: inst.spellName, later: d.repeat.later, title: inst.spellName };
+    var what = { kind: "repeat", key: rulesRepeatTurnKey(d.repeat), name: inst.spellName, later: d.repeat.later, melee: d.repeat.melee, title: inst.spellName };
     if (!sheet2TurnAllow(char, what, function(p) { castRepeatDamage(instId, p); }, pass)) return;
     sheet2TurnMark(char, what, pass);
   }
@@ -2204,30 +2251,31 @@ function _applyCastDebuff(char, spell, d, slot, variant) {
   var inst = _ensureCastInstance(char, spell, d, slot, dExtra);
   saveToLocal();
   if (typeof offerCastDebuffToBattle !== "function") return;
-  var open = function() {
-    offerCastDebuffToBattle(spell.name, d.debuff, {
-      castId: inst ? inst.id : null,
-      maxTargets: (typeof debuffTargetCount === "function")
-        ? debuffTargetCount(d.debuff, spell.level || 0, slot ? slot.level : null) : 1,
-      variantName: variant ? variant.name : (inst && inst.variantName) || null
-    });
+  var to = {
+    castId: inst ? inst.id : null,
+    maxTargets: (typeof debuffTargetCount === "function")
+      ? debuffTargetCount(d.debuff, spell.level || 0, slot ? slot.level : null) : 1,
+    variantName: variant ? variant.name : (inst && inst.variantName) || null
   };
+  var open = function() { offerCastDebuffToBattle(spell.name, d.debuff, to); };
   // «Луч слабости» — дальнобойная атака заклинанием: сначала d20, при
   // натуральной 1 цель не помечается вовсе. Экземпляр и концентрацию при
   // промахе НЕ трогаем (заклинание кончилось — игрок снимает концентрацию сам),
   // как и урон в CAST-7a. Пауза 1100 мс — иначе модалка накроет итог броска.
   if (d.debuff.attack && typeof quickRoll === "function") {
+    if (typeof sheet2SpellHit === "function" && sheet2SpellHit(char, { n: spell.name, f: "", of: 1, db: { d: d.debuff, o: to } })) return;
     quickRoll({
       label: "🎯 Атака: " + spell.name,
       sides: 20,
       mod: castSpellAttackMod(char, spell),
+      attack: true,
       onResult: function(comp) {
         if (comp.isFail) {
           showToast("💨 Натуральная 1 — промах, цель не\u00a0помечена", "warn");
           if (window.AppLog) AppLog.action("spells", "«" + spell.name + "»: промах (натуральная 1)");
           return;
         }
-        setTimeout(open, 1100);
+        setTimeout(_undoLive(open), 1100);
       }
     });
     return;

@@ -17,7 +17,10 @@
     try { _lsSnapshot[k] = localStorage.getItem(k); } catch(e) { _lsSnapshot[k] = null; }
   });
 
+  // Быстрый режим (хук после правки): без тяжёлых переборов ХОД — они идут в полном прогоне
+  var _heavyRe = /^\[ХОД-[^\]]+\] ((каждый|все умения|у каждого запаса) |.*: [А-Яа-яё]+ 20(14|24)$)/;
   function t(desc, fn) {
+    if (window.__skipHeavy && _heavyRe.test(desc)) { window.__skippedHeavy = (window.__skippedHeavy || 0) + 1; return; }
     try {
       var r = fn();
       if (r === true) { pass++; results.push({desc, ok:true}); }
@@ -5365,7 +5368,7 @@
             { id: "m1", name: "Огр", type: "monster", hp: 30, hpMax: 30, status: "healthy" }
           ] };
           offerCastDamageToBattle("Огненный шар", 15, { half: true });
-          setCastDamageHalf(true);
+          toggleCastDamageSaved(0);
           applyCastDamageToTarget(0);
           var m = BATTLE_DATA.participants[0];
           // floor(15/2)=7 → 30-7=23
@@ -9765,8 +9768,8 @@
       [["2024", "Паладин", "Клятва преданности", 5, "Божественный канал", "bonus,2long,-"], ["2014", "Жрец", "Домен войны", 5, "Боевой священник", "bonus," + wis + "long,-"],
         ["2024", "Жрец", "Домен войны", 5, "Боевой священник", "bonus," + wis + "short,-"], ["2014", "Жрец", "Домен бури", 5, "Гнев бури", "react," + wis + "long,-"],
         ["2014", "Жрец", "Домен света", 5, "Защищающая вспышка", "react," + wis + "long,-"], ["2024", "Следопыт", "Сумрачный охотник", 5, "Угроза из засады", "turn," + wis + "long,-"],
-        ["2014", "Колдун", "Договор с феей", 5, "Фейское присутствие", "act,1short,-"], ["2014", "Чародей", "Дикая магия", 5, "Поток хаоса", "always,1long,-"],
-        ["2024", "Чародей", "Дикая магия", 5, "Поток хаоса", "always,1long,-"], ["2024", "Варвар", "Путь Фанатика", 5, "Воин богов", "bonus,4long,-"],
+        ["2014", "Колдун", "Договор с феей", 5, "Фейское присутствие", "act,1short,-"], ["2014", "Чародей", "Дикая магия", 5, "Поток хаоса", "event,1long,-"],
+        ["2024", "Чародей", "Дикая магия", 5, "Поток хаоса", "event,1long,-"], ["2024", "Варвар", "Путь Фанатика", 5, "Воин богов", "bonus,4long,-"],
         ["2014", "Монах", "", 5, "Ошеломляющий удар", "always,-,Очки ци"], ["2024", "Монах", "", 5, "Ошеломляющий удар", "turn,-,Очки сосредоточенности"]].forEach(function(w) {
         var got = row.apply(null, w); if (got !== w[5]) bad.push(w[0] + " " + w[4] + " → " + got);
       });
@@ -9867,7 +9870,7 @@
       var old = [characters, currentId, BATTLE_DATA, window.showRollModePopup, showRollModePopup, showConfirmModal, window.showConfirmModal, animateDice3d, _damageOnTable, rollFormula, window.rollFormula, _qsLastUse, _getAttackDamageOn];
       var q = [], hits = [];
       try {
-        var c = fm3(Object.assign({ id: "g1", name: "Т", class: "Воин", subclass: "", level: 5, classes: [{ class: "Воин", level: 5, subclass: "" }], race: "Человек", feats: [], conditions: [], resources: {}, combat: { hpCurrent: 30, hpMax: 40, speed: "30 фт" },
+        var c = fm3(Object.assign({ id: "g1", name: "Т", coins: {}, turnView: "all", class: "Воин", subclass: "", level: 5, classes: [{ class: "Воин", level: 5, subclass: "" }], race: "Человек", feats: [], conditions: [], resources: {}, combat: { hpCurrent: 30, hpMax: 40, speed: "30 фт" },
           inventory: { weapon: [], potion: [], scroll: [] }, weapons: [{ name: "Длинный меч", stat: "str", damage: "1к8", notes: "", proficient: true }, { name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }] }, over));
         characters = [c]; currentId = "g1";
         BATTLE_DATA = { active: true, participants: [{ id: "self_g1", type: "self", name: "Т" }, { id: "mon_1", type: "monster", name: "Гоблин" }], currentTurn: turn || 0, round: 1, economy: eco };
@@ -10095,6 +10098,2307 @@
       var it = function(ed, cat, n) { return rulesItemTurnKey({ edition: ed }, cat, n) || "-"; };
       var got = [it("2014", "potion", "Зелье лечения"), it("2024", "potion", "Зелье лечения"), it("2024", "misc", "Алхимический огонь"), it("2014", "misc", "Стрелы"), it("2024", "scroll", "Свиток")].join();
       return got === "action,bonus,hit,-,action" || got;
+    });
+    // ХОД-2: отмена
+    var _undoMage = function(over) {
+      return Object.assign({ class: "Волшебник", classes: [{ class: "Волшебник", level: 5, subclass: "" }], notes: "старая заметка", journal: [{ id: 1, text: "запись" }], coins: { gp: 7 },
+        spells: { stat: "ИНТ", slots: { 3: 2 }, slotsUsed: {}, prepared: [7201], mySpells: [{ id: 7201, name: "Огненный шар", level: 3, time: "1 действие", duration: "Мгновенная", desc: "", classes: ["wizard"] }] } }, over || {});
+    };
+    // ячейки, хиты, враги, ход
+    var _undoState = function(c) { var e = BATTLE_DATA.economy; return JSON.stringify([c.spells.slotsUsed, c.combat.hpCurrent, c.combat.hpTemp || 0, c.conditions, c.concentration || null, BATTLE_DATA.participants.slice(1), BATTLE_DATA.round, BATTLE_DATA.currentTurn, e && Object.keys(e).length ? e : null]); };
+    t("[ХОД-2] заклинание с уроном по врагу отменяется одним нажатием, заметки и монеты целы", function(){
+      return _gateRun(_undoMage(), null, function(c, q, hits) {
+        turnUndo.clear();
+        BATTLE_DATA.participants[1].hp = BATTLE_DATA.participants[1].hpMax = 40;
+        var was = _undoState(c), res;
+        rollFormula = window.rollFormula = function(f, o) { res = o.onResult; };
+        castSpell(7201, { slot: { type: "slot", level: 3 } });
+        if (c.spells.slotsUsed[3] !== 1 || !res) return "не наложено";
+        res({ total: 28 });
+        toggleCastDamageTarget(1);
+        applyCastDamageTargets();
+        if (BATTLE_DATA.participants[1].hp !== 12) return "урон не дошёл: " + BATTLE_DATA.participants[1].hp;
+        c.notes = "новая заметка"; c.coins.gp = 9;
+        if (turnUndo.top().name !== "«Огненный шар»") return turnUndo.top().name;
+        if (!turnUndo.undo()) return "не отменилось";
+        if (turnUndo.top()) return "лишний шаг " + turnUndo.top().name;
+        if (_undoState(c) !== was) return _undoState(c) + " / " + was;
+        return c.notes === "новая заметка" && c.coins.gp === 9 && c.journal.length === 1 && c.battle === BATTLE_DATA || "заметки";
+      });
+    });
+    t("[ХОД-2] бросок, долетевший после отмены, молчит", function(){
+      return _gateRun({}, null, function(c) {
+        turnUndo.clear();
+        var land, n = diceHistory.length, first = diceHistory[0];
+        animateDice3d = function(s, r, cb) { land = turnUndo.live(cb); };
+        rollWeaponAttack(0);
+        turnUndo.undo();
+        land(17);
+        if (diceHistory.length !== n || diceHistory[0] !== first) return "записан";
+        rollWeaponAttack(0);
+        land(17);
+        return diceHistory[0] !== first && diceHistory[0].natural === 17 || "живой бросок пропал";
+      });
+    });
+    t("[ХОД-2] к20 после отмены та же, даже другим оружием; в новом ходу — новая", function(){
+      return _gateRun({}, null, function(c) {
+        turnUndo.clear();
+        var land = null;
+        animateDice3d = function(s, r, cb) { land = cb; };
+        rollWeaponAttack(0); land(3);
+        turnUndo.undo();
+        var d = turnUndo.d20("adv", "attack");
+        if (!d || d.r1 !== 3 || !d.kept) return "не сохранилась";
+        if (turnUndo.d20("normal", "attack")) return "выдана дважды";
+        rollWeaponAttack(0); land(4);
+        turnUndo.undo();
+        land = null;
+        rollWeaponAttack(1);
+        if (land) return "кубик полетел снова";
+        turnUndo.undo();
+        rollWeaponAttack(0); land(5);
+        turnUndo.undo();
+        nextTurn(); nextTurn();
+        return !turnUndo.d20("normal", "attack") || "перешла в новый ход";
+      });
+    });
+    t("[ХОД-2] герой А не трогает Б; начало и конец боя, приём с Диска чистят стопку", function(){
+      return _gateRun({}, null, function(c) {
+        turnUndo.clear();
+        rollWeaponAttack(0);
+        var b = JSON.parse(JSON.stringify(c)); b.id = "g2"; b.combat.hpCurrent = 11;
+        characters.push(b); currentId = "g2";
+        var old = BATTLE_DATA;
+        BATTLE_DATA = { active: true, participants: [{ id: "self_g2", type: "self", name: "Б" }], currentTurn: 0, round: 1 };
+        var was = JSON.stringify(b);
+        if (turnUndo.top() || turnUndo.undo() || JSON.stringify(b) !== was) return "отмена А у Б";
+        currentId = "g1"; BATTLE_DATA = old;
+        turnUndo.clear(); battleEco().hits = 0;
+        rollWeaponAttack(0);
+        if (!turnUndo.top()) return "нет шага";
+        endBattle();
+        if (turnUndo.last()) return "конец боя";
+        return /indexOf\(open\) === -1\) turnUndo\.clear\(\)/.test(_syncApply.toString()) || "приём с Диска";
+      });
+    });
+    t("[ХОД-2] свои хиты — отдельный шаг; тост и стопка не спорят", function(){
+      return _gateRun({}, null, function(c) {
+        turnUndo.clear();
+        rollWeaponAttack(0);
+        quickHP(-7, "Урон");
+        if (c.combat.hpCurrent !== 23 || !/полученный урон 7/.test(turnUndo.top().name)) return "шаг хитов";
+        var n = hpHistory.length;
+        turnUndo.undo();
+        if (c.combat.hpCurrent !== 30 || hpHistory.length !== n - 1 || !battleEco().hits) return "отмена хитов";
+        var u = _hpUndoPrepare(c);
+        turnUndo.begin("урон", function() { u = _hpUndoPrepare(c); c.combat.hpCurrent = 20; }, { hp: true });
+        rollWeaponDamage(0);
+        undoHPChange(u);
+        if (c.combat.hpCurrent !== 30) return "тост";
+        turnUndo.undo();
+        if (c.combat.hpCurrent !== 30) return "старые хиты вернулись: " + c.combat.hpCurrent;
+        turnUndo.undo();
+        return c.combat.hpCurrent === 30 && !(battleEco().hits) && !turnUndo.top() || "остаток";
+      });
+    });
+    // ХОД-3: стенд — герой вне боя (fight не задан) или в бою; html() — содержимое шторки
+    var _abRun = function(over, fight, fn, next) {
+      var res = _gateRun(over, null, function(c, q, hits) {
+        ["mob-sheet", "mob-sheet-title", "mob-sheet-list"].forEach(_ensureEl);
+        turnUndo.clear();
+        if (!fight) BATTLE_DATA = { active: false, participants: [], currentTurn: 0 };
+        var at = function(n) { return sheet2Abilities(c).findIndex(function(a) { return a.name.indexOf(n) === 0; }); };
+        return fn(c, at, function() { return document.getElementById("mob-sheet-list").innerHTML.replace(/\u00a0/g, " "); }, hits);
+      });
+      return res === true && next ? next() : res;
+    };
+    var _pal = { class: "Паладин", classes: [{ class: "Паладин", level: 5, subclass: "" }] };
+    t("[ХОД-3] Наложение рук лечит: себе хиты, другому только запас; в бою гаснет действие", function(){
+      return _abRun(_pal, false, function(c, at, html) {
+        var i = at("Наложение рук");
+        openAbilitySheet(i);
+        if (!/Стоит.*действие/.test(html()) || !/Себе.*Другому/.test(html()) || !/value='10'/.test(html())) return "шторка: " + html();
+        sheet2TurnUse(i, null, { n: 7 });
+        if (c.combat.hpCurrent !== 37 || c.resources.lay_on_hands !== 7) return "себе " + c.combat.hpCurrent + "/" + c.resources.lay_on_hands;
+        sheet2TurnUse(i, null, { n: 5, other: true });
+        if (c.combat.hpCurrent !== 37 || c.resources.lay_on_hands !== 12) return "другому";
+        if (BATTLE_DATA.economy) return "вне боя появилась отметка хода";
+        return true;
+      }, function() { return _abRun(_pal, true, function(c, at) {
+        sheet2TurnUse(at("Наложение рук"), null, { n: 5 });
+        if (!battleEco().action || c.combat.hpCurrent !== 35) return "в бою";
+        turnUndo.undo(); turnUndo.undo();
+        return !battleEco().action && c.combat.hpCurrent === 30 && !c.resources.lay_on_hands || "отмена";
+      }); });
+    });
+    t("[ХОД-3] шторка: здоров — кнопка с причиной, потрачено — огарок без кнопки, ярость — «Закончить»", function(){
+      return _abRun({}, false, function(c, at, html) {
+        c.combat.hpCurrent = 40;
+        openAbilitySheet(at("Второе дыхание"));
+        if (!/disabled/.test(html()) || !/Вы здоровы/.test(html()) || !/от 6 до 15 хитов/.test(html())) return "здоров: " + html();
+        c.combat.hpCurrent = 30; c.resources.second_wind = 1;
+        openAbilitySheet(at("Второе дыхание"));
+        return !/s2-btn/.test(html()) && /ab-gone/.test(html()) && /Вернётся после короткого отдыха/.test(html()) || "потрачено: " + html();
+      }, function() { return _abRun({ class: "Варвар", classes: [{ class: "Варвар", level: 5, subclass: "" }] }, false, function(c, at, html) {
+        sheet2TurnUse(at("Ярость"));
+        if (c.effects.indexOf("barbarian_rage") === -1) return "нет эффекта";
+        openAbilitySheet(at("Ярость"));
+        if (!/Закончить ярость/.test(html())) return "нет кнопки";
+        sheet2AbilityOff("rage");
+        return c.effects.indexOf("barbarian_rage") === -1 || "не закончилась";
+      }); });
+    });
+    t("[ХОД-3] выбор облика: отмена ничего не тратит, принятый облик — заряд и бонусное (круг луны)", function(){
+      var had = "openWildShapePicker" in window, old = window.openWildShapePicker, n = 0;
+      try {
+        window.openWildShapePicker = function() { n++; };
+        return _abRun({ class: "Друид", subclass: "Круг луны", classes: [{ class: "Друид", level: 5, subclass: "Круг луны" }] }, true, function(c, at) {
+          sheet2TurnUse(at("Боевой дикий облик"));
+          if (n !== 1 || battleEco().bonus || battleEco().action || c.resources.wild_shape || turnUndo.top()) return "отмена потратила";
+          sheet2FormPaid(c);
+          return !!battleEco().bonus && !battleEco().action || "бонусное не потрачено";
+        });
+      } finally { if (had) window.openWildShapePicker = old; else delete window.openWildShapePicker; }
+    });
+    t("[ХОД-3] «Всегда работает» не тратит бонусное; Ци вне боя тратит очко без отметки хода", function(){
+      return _abRun({ class: "Волшебник", classes: [{ class: "Волшебник", level: 5, subclass: "" }] }, true, function(c, at) {
+        sheet2TurnUse(at("Магическое восстановление"));
+        return !battleEco().bonus || "сожгло бонусное";
+      }, function() { return _abRun({ class: "Монах", classes: [{ class: "Монах", level: 5, subclass: "" }] }, false, function(c, at, html) {
+        openAbilitySheet(at("Ци"));
+        if (!/Шквал ударов/.test(html())) return "нет приёмов";
+        sheet2TurnFocus(0);
+        return c.resources.ki === 1 && !BATTLE_DATA.economy || "Ци: " + JSON.stringify([c.resources, BATTLE_DATA.economy]);
+      }); });
+    });
+    t("[ХОД-3] «Сохранение жизни» себе — не выше половины; кости 2024 — не больше модификатора Харизмы", function(){
+      return _abRun({ class: "Жрец", subclass: "Домен жизни", classes: [{ class: "Жрец", level: 5, subclass: "Домен жизни" }], combat: { hpCurrent: 12, hpMax: 40, speed: "30 фт" } }, false, function(c, at) {
+        sheet2TurnUse(at("Божественный канал: Сохранение жизни"), null, { n: 25 });
+        return c.combat.hpCurrent === 20 && c.resources.channel_divinity === 1 || "хиты " + c.combat.hpCurrent + " " + JSON.stringify(c.resources);
+      }, function() { return _abRun({ edition: "2024", class: "Колдун", subclass: "Покровитель Небожитель", classes: [{ class: "Колдун", level: 5, subclass: "Покровитель Небожитель" }], stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 } }, false, function(c, at) {
+        sheet2TurnUse(at("Лечащий свет"), null, { n: 9 });
+        return c.resources.healing_light === 3 || "кости " + JSON.stringify(c.resources);
+      }); });
+    });
+    // Обход: каждый класс с каждым подклассом; fn(герой, номер умения, умение, html, подпись) — на каждое умение свежий герой
+    var _abAll = function(lvl, fight, fn) {
+      var bad = [], n = 0, had = "openWildShapePicker" in window, old = window.openWildShapePicker;
+      window.openWildShapePicker = function() {};
+      try { ["2014", "2024"].forEach(function(ed) {
+        var T = edData({ edition: ed });
+        Object.keys(T.CLASS_FEATURES).forEach(function(cls) {
+          [""].concat(T.SUBCLASSES[cls] || []).forEach(function(sub) {
+            var hero = function(go) {
+              return _abRun({ edition: ed, class: cls, subclass: sub, level: lvl, classes: [{ class: cls, level: lvl, subclass: sub }], stats: { str: 16, dex: 16, con: 14, int: 16, wis: 16, cha: 16 }, combat: { hpCurrent: 10, hpMax: 40, speed: "30 фт", armorId: "none" }, effects: [], classChoices: { "Чародей": { metamagic: ["quickened", "subtle", "twinned"] } },
+                spells: { stat: "МУД", slots: { 1: 4, 2: 3, 3: 2 }, slotsUsed: { 1: 1 }, pactSlots: 2, pactLevel: 3, pactUsed: 1, mySpells: [], prepared: [] } }, fight, go);
+            };
+            var len = 0;
+            hero(function(c) { len = sheet2Abilities(c).length; return true; });
+            for (var i = 0; i < len; i++) (function(i) {
+              var why, who = ed + " " + cls + " ";
+              try { why = hero(function(c, at, html) { var a = sheet2Abilities(c)[i]; who += a.name; return fn(c, i, a, html); }); } catch (e) { why = "ошибка " + e.message; }
+              n++;
+              if (why !== true) bad.push(who + ": " + why);
+            })(i);
+          });
+        });
+      }); } finally { if (had) window.openWildShapePicker = old; else delete window.openWildShapePicker; }
+      return n < 500 ? "обойдено " + n : bad.length ? bad.length + " — " + bad.filter(function(x, k) { return bad.indexOf(x) === k; }).slice(0, 400).join("\n") : true;
+    };
+    var _abUsed = function(c) { var o = {}; Object.keys(c.resources).forEach(function(k) { if (c.resources[k]) o[k] = c.resources[k]; }); return JSON.stringify(o); };
+    var _abSpend = function(fight) {
+      return function(c, i, a, html) {
+        var d = a.own ? { k: "tell" } : rulesAbilityDo(c, a.cls ? a.cls.name : a.name, a.cls ? a.cls.cls : ""), r = a.res || a.from;
+        openAbilitySheet(i);
+        // бонусный удар ждёт действия «Атака»: бьём кулаком
+        var hit = fight && /Сначала действие Атака/.test(html());
+        if (hit) { for (var h = 0; h < 2 && !battleEco().action; h++) rollWeaponAttack(UNARMED_WEAPON_INDEX); openAbilitySheet(i); }
+        if (!html()) return "пустая шторка";
+        if (a.use === "always" && !r) return true;
+        var live = /sheet2AbilityGo\(\d+\)'>/.test(html()), pick = (/sheet2AbilityPick\(\d+,'([^']+)'\)" aria/.exec(html()) || [])[1];
+        var ask = /^(focus|slots|points|flex)$/.test(d.k) || (r && r.portent), was = _abUsed(c), slots = JSON.stringify(c.spells);
+        if (fight && a.use === "rest") { sheet2TurnUse(i, null, {}); return !live && _abUsed(c) === was || "на отдыхе, но сработало в бою"; }
+        if (ask) return true;
+        if (!live && !pick) return "нет кнопки: " + ((/ab-why'>([^<]+)/.exec(html()) || /<p>([^<]+)<\/p><\/div>/.exec(html()) || [])[1] || html());
+        if (live) sheet2AbilityGo(i); else sheet2AbilityPick(i, pick);
+        var eco = BATTLE_DATA.economy || {}, got = ["action", "bonus", "reaction"].filter(function(k) { return eco[k]; }).concat(eco.once && eco.once["a:" + a.name] ? ["turn"] : []).join();
+        var need = !fight || /^(form|smite)$/.test(d.k) ? "" : { act: "action", bonus: "bonus", react: "reaction", turn: "turn" }[a.use] || "";
+        if (hit) need = "action," + need;
+        if (got !== need) return "свеча «" + got + "» вместо «" + need + "»";
+        if (/^(form|smite)$/.test(d.k)) return _abUsed(c) === was || "запас до выбора";
+        if (!fight && r && r.restoreOn === "turn") return true;
+        var now = JSON.parse(_abUsed(c)), keys = Object.keys(now), want = r && pick !== "res" && !/^(slot|pact):/.test(pick || "") ? r.id : pick === "res" ? d.res : "";
+        if (keys.join() !== want && !(r && getResourceMax(r, c) === 99)) return "списано " + JSON.stringify(now) + " вместо «" + want + "»";
+        return !/^(slot|pact):/.test(pick || "") || JSON.stringify(c.spells) !== slots || "ячейка цела";
+      };
+    };
+    t("[ХОД-3] все умения до 5 ур., вне боя: шторка открывается, «Применить» списывает свой запас", function(){ return _abAll(5, false, _abSpend(false)); });
+    t("[ХОД-3] все умения до 5 ур., в бою: гаснет своя свеча, списан свой запас", function(){ return _abAll(5, true, _abSpend(true)); });
+    t("[ХОД-3] у каждого запаса обеих редакций есть строка, 1–20 ур.", function(){
+      var bad = [], n = 0;
+      ["2014", "2024"].forEach(function(ed) {
+        var T = edData({ edition: ed });
+        Object.keys(T.CLASS_FEATURES).forEach(function(cls) {
+          [""].concat(T.SUBCLASSES[cls] || []).forEach(function(sub) {
+            for (var l = 1; l <= 20; l++) {
+              var c = fm3({ edition: ed, class: cls, subclass: sub, level: l, classes: [{ class: cls, level: l, subclass: sub }], race: "Человек", classChoices: {} }), list = sheet2Abilities(c);
+              ((getCharResourceDefs(c) || {}).resources || []).forEach(function(r) {
+                if (!(getResourceMax(r, c) > 0)) return;
+                n++;
+                if (!list.some(function(a) { return (a.res && a.res.id === r.id) || (a.from && a.from.id === r.id); }) && bad.indexOf(ed + " " + (sub || cls) + " " + r.id) === -1) bad.push(ed + " " + (sub || cls) + " " + r.id);
+              });
+            }
+          });
+        });
+      });
+      return n > 1000 && !bad.length || n + " " + bad.join("; ");
+    });
+    var _abHero = function(ed, cls, sub, over) {
+      return Object.assign({ edition: ed, class: cls, subclass: sub, classes: [{ class: cls, level: 5, subclass: sub }], stats: { str: 16, dex: 16, con: 14, int: 10, wis: 14, cha: 16 }, effects: [], classChoices: { "Чародей": { metamagic: ["quickened", "subtle", "twinned"] } },
+        spells: { stat: "ХАР", slots: { 1: 4, 2: 3, 3: 2 }, slotsUsed: { 1: 1 }, mySpells: [], prepared: [] } }, over || {});
+    };
+    // настоящее окно режима броска (стенд его подменяет); mode — нажатая кнопка
+    var _abPopup = function(mode, fn) {
+      var real = window.showRollModePopup, make = document.createElement, btns = [];
+      return function(c, at, html) {
+        showRollModePopup = window.showRollModePopup = function(cb, hint, off) {
+          btns = [];
+          document.createElement = function() { var el = make.apply(document, arguments); el.insertAdjacentHTML = function() {}; el.querySelectorAll = function(q) { if (q !== ".roll-mode-btn") return []; btns = [{ getAttribute: function() { return mode.v; } }]; return btns; }; return el; };
+          try { real.call(window, cb, hint, off); } finally { document.createElement = make; }
+          if (btns.length) btns[0].onclick(); // ХОД-4: атака в бою окна не открывает
+        };
+        return fn(c, at, html);
+      };
+    };
+    t("[ХОД-3] обмен очков чародея: бонусное, ячейка туда и обратно, отмена возвращает всё", function(){
+      var snap = function(c) { return JSON.stringify([c.spells.slots, c.spells.slotsUsed, Object.keys(c.spells.slotsExtra || {}).filter(function(k) { return c.spells.slotsExtra[k]; }), c.resources.sorcery_points || 0, !!battleEco().bonus]); };
+      return _abRun(_abHero("2014", "Чародей", ""), true, function(c, at, html) {
+        var i = at("Источник магии"), was = snap(c);
+        openAbilitySheet(i);
+        if (!/sheet2Flex\(\d+,'PointsToSlot',2\)/.test(html()) || /SlotToPoints/.test(html())) return "кнопки при полном запасе: " + html();
+        sheet2Flex(i, "PointsToSlot", 2);
+        if (c.resources.sorcery_points !== 3 || c.spells.slots[2] !== 4 || c.spells.slotsExtra[2] !== 1 || !battleEco().bonus) return "создание: " + snap(c);
+        sheet2Flex(i, "SlotToPoints", 3);
+        if (c.resources.sorcery_points !== 3) return "второй обмен за ход";
+        turnUndo.undo();
+        if (snap(c) !== was) return "отмена: " + snap(c) + " / " + was;
+        c.resources.sorcery_points = 5;
+        openAbilitySheet(i);
+        if (!/SlotToPoints/.test(html()) || /Кончилось/.test(html())) return "ноль единиц в бою: " + html();
+        c.resources.sorcery_points = 4; was = snap(c);
+        sheet2Flex(i, "SlotToPoints", 3);
+        if (c.resources.sorcery_points !== 1 || c.spells.slotsUsed[3] !== 1 || !battleEco().bonus) return "обмен ячейки: " + snap(c);
+        turnUndo.undo();
+        return snap(c) === was || "отмена обмена: " + snap(c);
+      }, function() { return _abRun(_abHero("2024", "Чародей", "", { resources: { sorcery_points: 4 } }), true, function(c, at) {
+        var i = at("Источник магии");
+        sheet2Flex(i, "SlotToPoints", 1);
+        if (battleEco().bonus || c.resources.sorcery_points !== 3) return "2024: ячейка в очки бесплатна " + snap(c);
+        sheet2Flex(i, "PointsToSlot", 1);
+        return !!battleEco().bonus && c.resources.sorcery_points === 5 || "2024: очки в ячейку " + snap(c);
+      }); });
+    });
+    t("[ХОД-3] метамагия: цена приёма, Удвоенное 2014 по кругу, сверх запаса нельзя, отмена", function(){
+      return _abRun(_abHero("2014", "Чародей", ""), true, function(c, at, html) {
+        var i = at("Метамагия"), left = function() { return 5 - (c.resources.sorcery_points || 0); };
+        openAbilitySheet(i);
+        if (!/Круг заклинания/.test(html()) || !/Заклинание выбирают под свечой/.test(html())) return html();
+        sheet2TurnUse(i, null, { pick: "subtle" });
+        if (left() !== 4 || battleEco().bonus || battleEco().action) return "неуловимое " + left();
+        sheet2TurnUse(i, null, { pick: "twinned", n: "3" });
+        if (left() !== 1) return "удвоенное 3 круга: " + left();
+        sheet2TurnUse(i, null, { pick: "twinned", n: "2" });
+        if (left() !== 1) return "сверх запаса: " + left();
+        turnUndo.undo();
+        return left() === 4 || "отмена " + left();
+      }, function() { return _abRun(_abHero("2024", "Чародей", ""), false, function(c, at, html) {
+        var i = at("Метамагия");
+        openAbilitySheet(i);
+        if (/Круг заклинания/.test(html())) return "2024: лишнее поле круга";
+        sheet2TurnUse(i, null, { pick: "twinned" }); sheet2TurnUse(i, null, { pick: "quickened" });
+        return c.resources.sorcery_points === 3 || "2024: " + c.resources.sorcery_points;
+      }); });
+    });
+    t("[ХОД-3] ячейки: Первозданная осведомлённость, Дикий спутник, Магическая хитрость", function(){
+      return _abRun(_abHero("2014", "Следопыт", ""), true, function(c, at) {
+        sheet2TurnUse(at("Первозданная осведомлённость"), null, { pick: "slot:2" });
+        if (c.spells.slotsUsed[2] !== 1 || !battleEco().action) return "2014 следопыт";
+        turnUndo.undo();
+        return !c.spells.slotsUsed[2] && !battleEco().action || "отмена";
+      }, function() { return _abRun(_abHero("2024", "Друид", ""), false, function(c, at) {
+        var i = at("Дикий спутник");
+        sheet2TurnUse(i, null, { pick: "slot:1" });
+        if (c.spells.slotsUsed[1] !== 2 || c.resources.wild_shape) return "ячейка";
+        sheet2TurnUse(i, null, { pick: "res" });
+        return c.resources.wild_shape === 1 && c.spells.slotsUsed[1] === 2 || "заряд облика";
+      }, function() { return _abRun(_abHero("2024", "Колдун", "", { spells: { stat: "ХАР", slots: {}, slotsUsed: {}, pactSlots: 2, pactLevel: 3, pactUsed: 2, mySpells: [], prepared: [] } }), false, function(c, at) {
+        var i = at("Магическая хитрость");
+        sheet2TurnUse(i, null, {});
+        if (c.spells.pactUsed !== 1) return "хитрость " + c.spells.pactUsed;
+        sheet2TurnUse(i, null, {});
+        return c.spells.pactUsed === 1 || "дважды за отдых";
+      }); }); });
+    });
+    t("[ХОД-3] Безрассудная атака: преимущество Силе, снимается кнопкой и в начале своего хода", function(){
+      var on = function(c, o) { return rulesConditionRollMods(c, "attack", null, o).adv.indexOf("reckless_attack") !== -1; };
+      return _abRun(_abHero("2014", "Варвар", ""), true, function(c, at, html) {
+        var i = at("Безрассудная атака");
+        sheet2TurnUse(i, null, {});
+        if (!on(c, { stat: "str" }) || on(c, { stat: "dex" }) || on(c, { stat: "str", ranged: true }) || on(c, { spell: "—" })) return "2014: чему помогает";
+        openAbilitySheet(i);
+        if (!/sheet2AbilityOff\('reckless_attack'\)/.test(html())) return "нет «Закончить»";
+        sheet2AbilityOff("reckless_attack");
+        if (on(c, { stat: "str" })) return "не снялась";
+        turnUndo.undo();
+        rollWeaponAttack(0);
+        if (!on(c, { stat: "str" })) return "ушла с броском";
+        nextTurn();
+        if (c.effects.indexOf("reckless_attack") === -1) return "ушла в чужой ход";
+        if (on(c, { stat: "str" })) return "2014: преимущество на реакции в чужой ход";
+        c.edition = "2024"; if (!on(c, { stat: "str" })) return "2024: чужой ход"; c.edition = "2014";
+        nextTurn();
+        return c.effects.indexOf("reckless_attack") === -1 || "осталась на новый ход";
+      }, function() { return _abRun(_abHero("2024", "Варвар", "", { effects: ["reckless_attack"] }), false, function(c) { return on(c, { stat: "str", ranged: true }) || "2024: метательное"; }); });
+    });
+    t("[ХОД-3] Точное прицеливание: скорость сгорает, уходит с броском или концом хода", function(){
+      var mode = { v: "adv" };
+      return _abRun(_abHero("2024", "Плут", ""), true, _abPopup(mode, function(c, at) {
+        var i = at("Точное прицеливание"), on = function() { return c.effects.indexOf("steady_aim") !== -1; };
+        sheet2TurnUse(i, null, {});
+        if (!on() || !battleEco().bonus || battleEco().moved !== 30) return "включение " + JSON.stringify(battleEco());
+        rollWeaponAttack(0);
+        if (on()) return "не ушло с броском";
+        turnUndo.undo();
+        if (!on()) return "отмена броска не вернула";
+        nextTurn();
+        if (on()) return "пережило конец хода";
+        nextTurn(); sheet2Move(5);
+        sheet2TurnUse(i, null, {}); openAbilitySheet(i);
+        return /Вы уже двигались/.test(document.getElementById("mob-sheet-list").innerHTML) || "после движения";
+      }));
+    });
+    t("[ХОД-3] Поток хаоса: обычный бросок не тратит, с преимуществом — уходит", function(){
+      var mode = { v: "normal" };
+      return _abRun(_abHero("2014", "Чародей", "Дикая магия"), false, _abPopup(mode, function(c, at) {
+        var i = at("Поток хаоса"), on = function() { return c.effects.indexOf("tides_of_chaos") !== -1; };
+        sheet2TurnUse(i, null, {});
+        if (!on() || c.resources.tides_of_chaos !== 1) return "включение " + JSON.stringify(c.resources);
+        rollWeaponAttack(0);
+        if (!on()) return "ушёл с обычным";
+        mode.v = "adv"; rollWeaponAttack(0);
+        return !on() || "остался";
+      }));
+    });
+    t("[ХОД-3] Врождённое чародейство: СЛ +1 только чародею, преимущество только его заклинаниям", function(){
+      return _abRun(_abHero("2024", "Чародей", ""), false, function(c, at) {
+        var was = rulesSpellStats(c, 5);
+        sheet2TurnUse(at("Врождённое чародейство"), null, {});
+        var now = rulesSpellStats(c, 5), adv = function(o) { return rulesConditionRollMods(c, "attack", null, o).adv.length; };
+        if (now.dc !== was.dc + 1 || now.attack !== was.attack) return "СЛ " + was.dc + " → " + now.dc;
+        if (!adv({ spell: "Чародей" }) || adv({ spell: "—" }) || adv({ stat: "str" })) return "преимущество";
+        c.classes = [{ class: "Чародей", level: 3, subclass: "" }, { class: "Бард", level: 2, subclass: "" }];
+        var by = rulesSpellStatsByClass(c, 5), dc = function(k) { return by.find(function(r) { return r.cls === k; }).dc; };
+        return dc("Чародей") === dc("Бард") + 1 || "мультикласс";
+      });
+    });
+    t("[ХОД-3] Священное оружие: Харизма к атаке, не меньше +1, в 2024 только рукопашное; Обет вражды", function(){
+      var sword = { name: "Меч", stat: "str", damage: "1к8", notes: "", proficient: true }, bow = { name: "Длинный лук", stat: "dex", damage: "1к8", kind: "ranged", notes: "Боеприпас", proficient: true };
+      var add = function(ed, w, cha) { var c = fm3(_abHero(ed, "Паладин", "", { effects: ["sacred_weapon"], stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: cha } })); return rulesEffectAttackBonus(c, w).map(function(p) { return p.value; }).join(); };
+      var got = [add("2014", sword, 16), add("2014", bow, 16), add("2014", sword, 8), add("2024", sword, 16), add("2024", bow, 16)].join("/");
+      if (got !== "3/3/1/3/") return got;
+      return rulesConditionRollMods(fm3({ effects: ["vow_of_enmity"] }), "attack", null, { stat: "dex", ranged: true }).adv.join() === "vow_of_enmity" || "обет";
+    });
+    t("[ХОД-3] «Дикий облик» 2014 бонусным только у круга луны", function(){
+      var use = function(sub) { return sheet2Abilities(fm3(_abHero("2014", "Друид", sub))).find(function(a) { return a.name === "Дикий облик"; }).use; };
+      if (use("Круг луны") !== "bonus" || use("Круг земли") !== "act") return use("Круг луны") + "/" + use("Круг земли");
+      return _abRun(_abHero("2014", "Друид", "Круг луны"), true, function(c, at, html) {
+        openAbilitySheet(at("Дикий облик"));
+        return /Стоит.*бонусное действие/.test(html()) || html();
+      });
+    });
+    // ХОД-4: попал или мимо. land(к20[, второй]) — кубик лёг, dmg(итог) — урон лёг; say() — фраза мастеру
+    var _hitRun = function(over, fn) {
+      return _gateRun(over, null, function(c, q, hits, eco) {
+        var cb = null, done = null, offer = offerCastDamageToBattle, sent = [], h = { q: q, hits: hits, sent: sent, eco: eco };
+        turnUndo.clear();
+        animateDice3d = function(s, r, f) { hits.push("к20"); cb = f; };
+        _damageOnTable = function(f, m, crit, gw, x, d) { hits.push(crit ? "крит" : "урон"); done = d; };
+        offerCastDamageToBattle = window.offerCastDamageToBattle = function(n, v) { sent.push(v); };
+        h.land = function(a, b) { var f = cb; cb = null; f(a, b); };
+        h.dmg = function(n) { done({ total: n, rollStr: "", label: "", sides: 8 }); };
+        h.p = function() { return battleEco().pend; };
+        try { return fn(c, h); } finally { offerCastDamageToBattle = window.offerCastDamageToBattle = offer; turnUndo.clear(); }
+      });
+    };
+    var _fighter = function(ed, sub, lvl, over) { return Object.assign({ edition: ed, class: "Воин", subclass: sub, level: lvl, classes: [{ class: "Воин", level: lvl, subclass: sub }] }, over || {}); };
+    t("[ХОД-4] числа и урон словами", function(){
+      var w = [rulesNumWord(0), rulesNumWord(17), rulesNumWord(21), rulesNumWord(21, true), rulesNumWord(140), rulesNumWord(-2)].join("|");
+      if (w !== "ноль|семнадцать|двадцать один|двадцать одна|сто сорок|минус два") return w;
+      w = [rulesDamageSay(9, "Рубящий"), rulesDamageSay(1, "Колющий"), rulesDamageSay(11, "Огненный"), rulesDamageSay(21, ""), rulesDamageSay(0, "Яд"), rulesDamageSay(5, "Силовой"), rulesDamageSay(6, "Некротический")].join("|");
+      return w === "девять рубящего урона|одна единица колющего урона|одиннадцать урона огнём|двадцать одна единица урона|урона нет|пять силового урона|шесть некротического урона" || w;
+    });
+    t("[ХОД-4] попал: урон, фраза мастеру, выбор врага; второй раз тот же урон не бросить", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(11);
+        if (!rulesHitOpen(h.p()) || h.p().t !== 11 + h.p().b || h.hits.join() !== "к20") return "вопрос " + h.eco();
+        sheet2HitYes();
+        if (h.p().out !== "hit" || !h.p().d || h.hits.join() !== "к20,урон") return "урон " + h.eco();
+        h.dmg(9);
+        if (h.sent.join() !== "9" || h.p().dm !== rulesDamageSay(9, c.weapons[0].type)) return "фраза " + h.eco();
+        sheet2HitYes();
+        rollWeaponDamage(0);
+        return h.hits.length === 2 && h.q.length === 1 && /уже брошен/.test(h.q[0].x) || "повтор";
+      });
+    });
+    t("[ХОД-4] мимо: урона нет, лист предлагает засчитать новый удар; «Прорубание» закрыто", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(7); sheet2HitNo();
+        if (h.p().out !== "miss" || h.hits.length !== 1 || h.sent.length) return "мимо " + h.eco();
+        if (rulesTurnSpareHit(c, battleEco(), { weapon: c.weapons[0], index: 0, cleave: true }) === "cleave") return "прорубание";
+        if (!/мимо/.test(rulesTurnGate(c, battleEco(), { kind: "repeat", key: "hit", name: "Сглаз", mine: true }).why)) return "повтор по попаданию";
+        rollWeaponDamage(0);
+        if (h.q.length !== 1 || !/мимо/.test(h.q[0].x) || h.hits.length !== 1) return "вопрос";
+        h.q[0].ok();
+        return battleEco().action && h.p().d && !h.p().out && h.hits.join() === "к20,урон" || h.eco();
+      });
+    });
+    t("[ХОД-4] нажали урон, не ответив, — попал", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(12); rollWeaponDamage(0);
+        return !h.q.length && h.p().out === "hit" && h.hits.join() === "к20,урон" || h.eco();
+      });
+    });
+    t("[ХОД-4] 20 — крит без вопроса о попадании, 1 — мимо и урона нет", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(20); sheet2HitNo();
+        if (h.p().out) return "20 дали промахнуться";
+        sheet2HitYes();
+        if (h.hits.join() !== "к20,крит") return h.hits.join();
+        rollWeaponAttack(0); h.land(1);
+        if (h.p().out !== "miss" || !rulesHitOpen(h.p()) || rulesHitRerolls(c, h.p()).length) return "единица " + h.eco();
+        sheet2HitYes();
+        if (h.hits.length !== 3) return "урон при единице";
+        sheet2HitNo();
+        return !rulesHitOpen(h.p()) || "не закрылась";
+      });
+    });
+    t("[ХОД-4] единицу перебрасывают полурослик, «Везунчик» и вдохновение 2024; отмена возвращает запас и число", function(){
+      return _hitRun({ edition: "2014", race: "Полурослик" }, function(c, h) {
+        rollWeaponAttack(0); h.land(1);
+        if (rulesHitRerolls(c, h.p()).map(function(r) { return r.id; }).join() !== "race") return "полурослик";
+        sheet2HitReroll("race"); h.land(1);
+        if (rulesHitRerolls(c, h.p()).length || h.p().out !== "miss") return "второй переброс";
+        turnUndo.undo();
+        return h.p().n === 1 && rulesHitRerolls(c, h.p()).length === 1 || "отмена " + h.eco();
+      }) === true && _hitRun({ edition: "2024", race: "Человек", inspiration: true, feats: [{ id: "f24-lucky", name: "Везунчик" }] }, function(c, h) {
+        rollWeaponAttack(0); h.land(1);
+        if (rulesHitRerolls(c, h.p()).map(function(r) { return r.id; }).join() !== "insp") return "2024: выбор";
+        sheet2HitReroll("insp"); h.land(14);
+        if (c.inspiration || h.p().n !== 14 || h.p().out) return "вдохновение " + h.eco();
+        turnUndo.undo();
+        return c.inspiration && h.p().n === 1 || "вдохновение не вернулось";
+      }) === true && _hitRun({ edition: "2014", feats: [{ id: "lucky", name: "Везунчик" }], inspiration: true }, function(c, h) {
+        rollWeaponAttack(0); h.land(1);
+        sheet2HitReroll("lucky"); h.land(16);
+        return h.p().n === 16 && c.resources.feat_lucky === 1 && c.inspiration || "2014 " + h.eco();
+      }) === true || "не сошлось";
+    });
+    t("[ХОД-4] переброс при помехе и преимуществе: меняется одна кость", function(){
+      var c = fm3({ edition: "2014", race: "Полурослик" }), w = { name: "Меч" }, p = function(m, a, b) { return rulesHitCount(c, { m: m, r1: a, r2: b, b: 0 }, w); };
+      var got = [rulesHitReroll(c, p("dis", 15, 1), "race", 9, w).n, rulesHitReroll(c, p("adv", 1, 1), "race", 7, w).n, rulesHitReroll(c, p("dis", 1, 15), "lucky", 4, w).n].join();
+      return got === "9,7,15" || got;
+    });
+    t("[ХОД-4] Чемпион: 19 оружием — крит при попадании, заклинанием — нет", function(){
+      var c14 = fm3(_fighter("2014", "Чемпион", 3)), c15 = fm3(_fighter("2024", "Чемпион", 15)), w = { name: "Меч" };
+      if (rulesCritRange(c14, w) !== 19 || rulesCritRange(c15, w) !== 18 || rulesCritRange(c14) !== 20 || rulesCritRange(c14, { unarmed: true }) !== 19 || rulesCritRange(fm3(_fighter("2014", "Мастер боевых искусств", 20)), w) !== 20) return "порог";
+      return _hitRun(_fighter("2014", "Чемпион", 5), function(c, h) {
+        rollWeaponAttack(0); h.land(19);
+        if (h.p().out || !h.p().c) return "19 " + h.eco();
+        sheet2HitYes();
+        if (h.hits.join() !== "к20,крит") return h.hits.join();
+        rollWeaponAttack(0); h.land(18);
+        return !h.p().c || "18 на 5 уровне";
+      });
+    });
+    t("[ХОД-4] второй кубик от мастера и «Помехи нет»", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(8);
+        sheet2HitAsk(1);
+        if (!h.p().q2) return "выбор";
+        sheet2HitMode("dis"); h.land(3);
+        if (h.p().n !== 3 || h.p().m !== "dis" || h.p().q2) return "помеха " + h.eco();
+        sheet2HitMode("normal");
+        if (h.p().n !== 8) return "помехи нет";
+        sheet2HitMode("adv");
+        if (h.p().n !== 8 || h.hits.length !== 2) return "кубик бросили третий раз";
+        turnUndo.undo(); turnUndo.undo(); turnUndo.undo();
+        return h.p().n === 8 && h.p().m === "normal" && h.p().r2 == null || "отмена " + h.eco();
+      });
+    });
+    t("[ХОД-4] второй кубик ещё летит: перерисовка не съедает его шаг отмены, отмена не трогает атаку", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(12);
+        sheet2HitAsk(1); sheet2HitMode("dis");
+        var top = turnUndo.top();
+        if (!top || !/второй кубик/.test(top.name)) return "шаг пропал: " + (top && top.name);
+        h.land(5);
+        if (h.p().n !== 5) return "помеха " + h.eco();
+        turnUndo.undo();
+        if (!h.p() || h.p().n !== 12 || h.p().r2 != null || !rulesHitOpen(h.p())) return "отмена " + h.eco();
+        var was = h.hits.length;
+        sheet2HitMode("dis");
+        return h.hits.length === was || "второе число бросили заново";
+      });
+    });
+    t("[ХОД-4] отмена «Попал» и «Мимо» возвращает вопрос", function(){
+      return _hitRun({}, function(c, h) {
+        rollWeaponAttack(0); h.land(11); sheet2HitYes(); h.dmg(5);
+        turnUndo.undo();
+        if (!rulesHitOpen(h.p()) || h.p().d || h.p().dm) return "попал " + h.eco();
+        sheet2HitNo(); turnUndo.undo();
+        if (!rulesHitOpen(h.p())) return "мимо " + h.eco();
+        turnUndo.undo();
+        return !BATTLE_DATA.economy || !battleEco().pend || h.eco();
+      });
+    });
+    t("[ХОД-4] «Задевание» 2024: промах наносит модификатор, единица тоже", function(){
+      return _hitRun(_fighter("2024", "", 5, { stats: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, weapons: [{ name: "Двуручный меч", stat: "str", damage: "2к6", type: "Рубящий", notes: "", proficient: true }], weaponMastery: ["Двуручный меч"] }), function(c, h) {
+        var m = rulesWeaponMods(c, c.weapons[0], 5).statMod;
+        if ((getWeaponMasteryProp(c, c.weapons[0]) || {}).id !== "graze") return "приём";
+        if (rulesGrazeDamage(c, c.weapons[0], true) !== Math.max(0, m) || rulesGrazeDamage(c, c.weapons[0], false)) return "урон";
+        rollWeaponAttack(0); h.land(1); sheet2HitNo();
+        return m > 0 && h.sent.join() === String(m) && /Задевание/.test(h.p().dm) || m + h.eco();
+      });
+    });
+    t("[ХОД-4] вторая рука: тот же вопрос, урон на столе", function(){
+      return _hitRun({ weapons: [{ name: "Кинжал", stat: "dex", damage: "1к4", notes: "Лёгкое", proficient: true }, { name: "Короткий меч", stat: "dex", damage: "1к6", type: "Колющий", notes: "Лёгкое", proficient: true }] }, function(c, h) {
+        rollWeaponAttack(0); h.land(10); sheet2HitNo();
+        rollTWFAttack(1); h.land(20);
+        if (!h.p().off || !rulesHitOpen(h.p())) return "вопрос " + h.eco();
+        sheet2HitYes(); h.dmg(8);
+        return h.hits.join() === "к20,к20,крит" && h.p().dm === "восемь колющего урона" || h.eco() + h.hits;
+      });
+    });
+    // ХОД-5а: заклинание в бою. h.f — формулы урона, h.res(итог) — урон лёг
+    var _spellRun = function(over, name, src, lvl, fn) {
+      var wiz = { class: "Волшебник", level: 5, classes: [{ class: "Волшебник", level: 5, subclass: "" }], stats: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 16 },
+        spells: { stat: "ИНТ", mySpells: [Object.assign({}, SPELLS_BASE.find(function(x) { return x.name === name && x.source === src; }), { id: "s1" })], prepared: ["s1"], slots: { 1: 4, 2: 3, 3: 2 }, slotsUsed: {} } };
+      return _hitRun(Object.assign(wiz, over), function(c, h) {
+        var cb = null, dbf = offerCastDebuffToBattle;
+        h.f = []; h.dbf = [];
+        rollFormula = window.rollFormula = function(f, o) { h.f.push(f); cb = o.onResult; };
+        offerCastDebuffToBattle = window.offerCastDebuffToBattle = function(n) { h.dbf.push(n); };
+        h.res = function(n) { var g = cb; cb = null; g({ total: n }); };
+        try {
+          if (lvl) _castSpellWithSlot("s1", "slot", lvl); else castSpell("s1");
+          return fn(c, h);
+        } finally { offerCastDebuffToBattle = window.offerCastDebuffToBattle = dbf; }
+      });
+    };
+    t("[ХОД-5] залп делится на лучи, одиночный бросок — нет", function(){
+      var g = [raySplit("6к6", 2), raySplit("8к6", 2), raySplit("1к10", 1), raySplit("3к10", 1), raySplit("4к6")].map(function(r) { return r.f + "×" + r.of; }).join();
+      return g === "2к6×3,2к6×4,1к10×1,1к10×3,4к6×1" || g;
+    });
+    t("[ХОД-5] атака заклинанием: вопрос, «Попал» — урон и фраза, «Мимо» — урона нет, ячейка ушла", function(){
+      return _spellRun({}, "Луч болезни", "PH14", 1, function(c, h) {
+        h.land(11);
+        if (!rulesHitOpen(h.p()) || h.p().t !== 11 + castSpellAttackMod(c, "Луч болезни") || h.f.length) return "вопрос " + h.eco();
+        sheet2HitYes();
+        if (h.f.join() !== "2к8") return "урон " + h.f;
+        h.res(9);
+        return h.p().dm === "девять урона ядом" && h.sent.join() === "9" || "фраза " + h.eco();
+      }) === true && _spellRun({}, "Луч болезни", "PH14", 1, function(c, h) {
+        h.land(4); sheet2HitNo();
+        return !h.f.length && !h.sent.length && h.p().out === "miss" && c.spells.slotsUsed[1] === 1 || "мимо " + h.eco();
+      }) === true || "не сошлось";
+    });
+    t("[ХОД-5] 20 удваивает кости, 19 Чемпиона заклинанием — нет; единица без урона", function(){
+      return _spellRun({}, "Огненный снаряд", "PH14", 0, function(c, h) {
+        h.land(20); sheet2HitYes();
+        return h.f.join() === "4к10" || "крит " + h.f;
+      }) === true && _spellRun(_fighter("2014", "Чемпион", 5), "Огненный снаряд", "PH14", 0, function(c, h) {
+        h.land(19); sheet2HitYes();
+        return !h.p().c && h.f.join() === "2к10" || "19 " + h.f;
+      }) === true && _spellRun({}, "Огненный снаряд", "PH14", 0, function(c, h) {
+        h.land(1); sheet2HitYes(); sheet2HitNo();
+        return !h.f.length && !rulesHitOpen(h.p()) || "единица";
+      }) === true || "не сошлось";
+    });
+    t("[ХОД-5] «Палящий луч»: три луча по одному, ячейка одна, отмена возвращает прошлый луч", function(){
+      return _spellRun({}, "Палящий луч", "PH14", 2, function(c, h) {
+        h.land(12); sheet2HitNext();
+        if (h.p().sp.ray !== 1) return "следующий луч раньше ответа";
+        sheet2HitYes();
+        sheet2HitNext();
+        if (h.p().sp.ray !== 1) return "следующий луч раньше урона";
+        h.res(7); sheet2HitNext(); h.land(5); sheet2HitNo();
+        sheet2HitNext(); h.land(20); sheet2HitYes(); h.res(14);
+        if (h.f.join() !== "2к6,4к6" || h.sent.join() !== "7,14" || h.p().sp.ray !== 3) return h.f + "/" + h.sent;
+        sheet2HitNext();
+        if (h.p().sp.ray !== 3 || c.spells.slotsUsed[2] !== 1) return "четвёртый луч";
+        turnUndo.undo(); turnUndo.undo();
+        return h.p().sp.ray === 2 && h.p().out === "miss" && c.spells.slotsUsed[2] === 1 || "отмена " + h.eco();
+      });
+    });
+    t("[ХОД-5] «Мучительный взрыв» прибавляется к каждому лучу", function(){
+      var lock = { class: "Колдун", edition: "2014", classes: [{ class: "Колдун", level: 5, subclass: "" }], classChoices: { "Колдун": { invocations: ["agonizing-blast"] } } };
+      return _spellRun(lock, "Мистический заряд", "PH14", 0, function(c, h) {
+        h.land(12); sheet2HitYes(); h.res(8); sheet2HitNext(); h.land(12); sheet2HitYes(); h.res(8);
+        return h.f.join() === "1к10+3,1к10+3" && h.p().sp.of === 2 || h.f.join();
+      });
+    });
+    t("[ХОД-5] «Мельфова кислотная стрела»: при промахе половина, крита нет", function(){
+      return _spellRun({}, "Мельфова кислотная стрела", "PH14", 2, function(c, h) {
+        h.land(1); sheet2HitNo(); h.res(9);
+        return h.f.join() === "4к4" && h.sent.join() === "4" && /^мимо, но/.test(h.p().dm) || h.eco();
+      });
+    });
+    t("[ХОД-5] «Горящий клинок»: наложение бонусное, атака действием; 2024 — модификатор и +1к6 за каждый уровень ячейки, 2014 — без модификатора", function(){
+      var hit = function(over, src) { return _spellRun(over, "Горящий клинок", src, 3, function(c, h) {
+        var e = battleEco();
+        if (h.hits.length || e.pend || !e.bonus || e.action) return "наложение: " + h.hits.join() + h.eco();
+        castRepeatDamage(c.activeSpellEffects.find(function(i) { return i.repeat; }).id);
+        if (!battleEco().action) return "действие не потрачено";
+        h.land(12); sheet2HitYes(); return h.f.join();
+      }); };
+      var a = hit({ edition: "2024" }, "PH24"), b = hit({}, "PH14"), r = getSpellEffect("Горящий клинок", "PH24");
+      if (!r.repeat || !r.repeat.addSpellMod || !r.duration) return "повтор 2024: " + JSON.stringify(r);
+      return a === "3к6+1к6+3" && b === "3к6" || a + " | " + b;
+    });
+    t("[ХОД-5] повтор заклинания: строка в «Мой ход» на своей вкладке, из полосы трекера ушла; зона осталась в полосе", function(){
+      return _spellRun({}, "Горящий клинок", "PH14", 2, function(c) {
+        _ensureEl("battle-repeat-strip");
+        var see = function(k) { turnPick(k); return ["rd-battle", "sheet2"].some(function(id) { var e = document.getElementById(id); return e && /sheet2Repeat\(this/.test(e.innerHTML); }); };
+        c.activeSpellEffects.push({ id: 991, spellName: "Шипы", source: "PH14", repeat: true, repeatFormula: "2к4" });
+        var a = see("action"), b = see("bonus");
+        renderBattleCastPanels();
+        var s = $("battle-repeat-strip").innerHTML;
+        return a && !b && s.indexOf("Горящий") === -1 && s.indexOf("Шипы") > -1 || [a, b, s].join(" | ");
+      });
+    });
+    t("[ХОД-5] «Луч слабости»: цель помечают только при попадании", function(){
+      return _spellRun({}, "Луч слабости", "PH14", 2, function(c, h) {
+        h.land(12); sheet2HitNo();
+        if (h.dbf.length) return "пометили при промахе";
+        turnUndo.undo(); sheet2HitYes();
+        return h.dbf.join() === "Луч слабости" && !h.f.length || h.eco();
+      });
+    });
+    t("[ХОД-5] «Луч слабости» 2024 — спасбросок, к20 атаки нет", function(){
+      return _spellRun({ edition: "2024" }, "Луч слабости", "PH24", 2, function(c, h) {
+        return !h.hits.length && h.dbf.join() === "Луч слабости" && getSpellEffect("Луч слабости", "PH14").debuff.attack === true || h.hits.join();
+      });
+    });
+    t("[ХОД-5] промах снимает отложенный урон Мельфовой и «Ведьмина снаряда» 2014, отмена возвращает; в 2024 повтор остаётся", function(){
+      var left = function(c) { return (c.activeSpellEffects || []).filter(function(i) { return i.repeat; }).length; };
+      var run = function(name, src, lvl) {
+        return _spellRun(src === "PH24" ? { edition: "2024" } : {}, name, src, lvl, function(c, h) {
+          var a = left(c); h.land(5); sheet2HitNo(); var b = left(c); turnUndo.undo();
+          return a + "" + b + left(c);
+        });
+      };
+      var got = [run("Мельфова кислотная стрела", "PH14", 2), run("Ведьмин снаряд", "PH14", 1), run("Ведьмин снаряд", "PH24", 1)].join();
+      return got === "101,101,111" || got;
+    });
+    t("[ХОД-5] «Ледяной кинжал»: взрыв и при попадании, и при промахе, один раз", function(){
+      return _spellRun({ edition: "2024" }, "Ледяной кинжал", "PH24", 2, function(c, h) {
+        h.land(5); sheet2HitBurst();
+        if (h.f.length) return "взрыв раньше ответа";
+        sheet2HitNo(); sheet2HitBurst(); h.res(8); sheet2HitBurst();
+        return h.f.join() === "2к6+1к6" && h.sent.join() === "8" && /^восемь урона холодом, спасбросок Ловкости/.test(h.p().dm) || h.f + h.eco();
+      }) === true && _spellRun({ edition: "2024" }, "Ледяной кинжал", "PH24", 1, function(c, h) {
+        h.land(15); sheet2HitYes(); h.res(6);
+        if (h.p().dm !== "шесть колющего урона") return h.p().dm;
+        sheet2HitBurst();
+        return h.f.join() === "1к10,2к6" || h.f.join();
+      }) === true || "не сошлось";
+    });
+    t("[ХОД-5] удар заклинанием не открывает урон оружия и «по попаданию»", function(){
+      return _spellRun({}, "Огненный снаряд", "PH14", 0, function(c, h) {
+        h.land(12);
+        rollWeaponDamage(0);
+        if (h.p().out || h.q.length + h.hits.length < 1 || h.hits.indexOf("урон") !== -1) return "урон меча " + h.hits;
+        return !!rulesTurnGate(c, battleEco(), { kind: "repeat", key: "hit", name: "Гневная кара", mine: true }).why || "кара";
+      });
+    });
+    // ХОД-5б: окно целей настоящее; foes — кто ещё в бою; h.roll(итог, кости) — бросок лёг
+    var _aimRun = function(over, name, src, lvl, foes, fn) {
+      var sp = Object.assign({}, SPELLS_BASE.find(function(x) { return x.name === name && x.source === src; }), { id: 7301 });
+      var wiz = { class: "Волшебник", level: 5, classes: [{ class: "Волшебник", level: 5, subclass: "" }], stats: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 },
+        spells: { stat: "ИНТ", mySpells: [sp], prepared: [7301], slots: { 1: 4, 2: 3, 3: 2 }, slotsUsed: {} } };
+      return _gateRun(Object.assign(wiz, over), null, function(c) {
+        var cb = null, h = { f: [], say: function() { return String(battleEco().say || "").replace(/\u00a0/g, " "); }, hp: function() { return BATTLE_DATA.participants.slice(1).map(function(p) { return p.hp; }).join(); } };
+        BATTLE_DATA.participants = [BATTLE_DATA.participants[0]].concat(foes);
+        turnUndo.clear();
+        rollFormula = window.rollFormula = function(f, o) { h.f.push(f); cb = o.onResult; };
+        h.roll = function(n, rolls) { var g = cb; cb = null; g({ total: n, rolls: rolls }); };
+        try {
+          castSpell(7301, { slot: { type: "slot", level: lvl } });
+          return fn(c, h);
+        } finally { closeCastDamageModal(); closeCastHealModal(); turnUndo.clear(); }
+      });
+    };
+    var _foe = function(n, t) { return { id: n, name: n, type: t || "monster", hp: 40, hpMax: 40 }; };
+    t("[ХОД-5] спасбросок: фраза мастеру, у каждой цели свой исход", function(){
+      return _aimRun({}, "Огненный шар", "PH14", 3, [_foe("А"), _foe("Б"), _foe("В")], function(c, h) {
+        h.roll(27);
+        if (!/^двадцать семь урона( огнём)?, спасбросок Ловкости, СЛ 14, при успехе половина$/.test(h.say())) return h.say();
+        toggleCastDamageTarget(1); toggleCastDamageSaved(2); toggleCastDamageTarget(3); toggleCastDamageTarget(3);
+        applyCastDamageTargets();
+        return h.hp() === "13,27,40" || h.hp();
+      });
+    });
+    t("[ХОД-5] спасбросок без половины: спасшийся получает ноль; повторное «Спасся» возвращает урон", function(){
+      return _gateRun({}, null, function() {
+        BATTLE_DATA.participants = [BATTLE_DATA.participants[0], _foe("А"), _foe("Б")];
+        offerCastDamageToBattle("Проба", 9, { save: true });
+        toggleCastDamageSaved(1); toggleCastDamageSaved(2); toggleCastDamageSaved(2);
+        applyCastDamageTargets();
+        var hp = BATTLE_DATA.participants.slice(1).map(function(p) { return p.hp; }).join();
+        return hp === "40,31" || hp;
+      });
+    });
+    t("[ХОД-5] врагов на поле нет: окна нет, фраза есть; новый удар её убирает", function(){
+      return _aimRun({}, "Огненный шар", "PH14", 3, [], function(c, h) {
+        h.roll(28);
+        if (_castDamagePending || !/^двадцать восемь урона/.test(h.say())) return "фраза: " + h.say();
+        battleEco().action = false;
+        sheet2SpellHit(c, { n: "Огненный шар", f: "1к6", of: 1 });
+        return !battleEco().say || "фраза осталась";
+      });
+    });
+    t("[ХОД-5] «Волшебная стрела» 2014: один 1к4 на все стрелы, ячейка 2 — четыре, делятся между целями", function(){
+      return _aimRun({}, "Волшебная стрела", "PH14", 2, [_foe("А"), _foe("Б")], function(c, h) {
+        h.roll(4, [3]);
+        if (h.f.join() !== "1к4+1" || !/^четыре стрелы попадают без броска: по четыре /.test(h.say())) return h.f.join() + " | " + h.say();
+        [1, 1, 1, 1, 1].forEach(function() { toggleCastDamageTarget(1); }); // пятой стрелы нет
+        toggleCastDamageTarget(1, -1); toggleCastDamageTarget(2);
+        applyCastDamageTargets();
+        return h.hp() === "28,36" || h.hp();
+      });
+    });
+    t("[ХОД-5] «Волшебная стрела» 2024: у каждой стрелы свой 1к4; единственной цели — все сразу", function(){
+      return _aimRun({ edition: "2024" }, "Волшебная стрела", "PH24", 1, [_foe("А")], function(c, h) {
+        h.roll(9, [1, 4, 1]);
+        if (h.f.join() !== "3к4+3" || !/^три стрелы попадают без броска: два, пять и два /.test(h.say())) return h.f.join() + " | " + h.say();
+        applyCastDamageTargets();
+        return h.hp() === "31" || h.hp();
+      });
+    });
+    t("[ХОД-5] лечение в бою: «Кому?», себе — без фразы, другим — с фразой; отмена возвращает хиты", function(){
+      return _aimRun({}, "Лечение ран", "PH14", 1, [Object.assign(_foe("Торин", "ally"), { hp: 5 })], function(c, h) {
+        var hp = c.combat.hpCurrent = 10;
+        h.roll(8);
+        if (!_castHealPending || Object.keys(_castHealPending.chosen).length || c.combat.hpCurrent !== hp) return "цель выбрана сама";
+        toggleCastHealTarget(1); toggleCastHealTarget(-2);
+        applyCastHealTargets();
+        if (h.hp() !== "13" || h.say() !== "восемь хитов лечения: Торин") return h.hp() + " " + h.say();
+        turnUndo.undo();
+        return h.hp() === "5" && !battleEco().say && !c.spells.slotsUsed[1] || "отмена " + h.hp();
+      });
+    });
+    t("[ХОД-5] лечение без союзников в списке: можно вылечить того, кого нет", function(){
+      return _aimRun({}, "Лечение ран", "PH14", 1, [], function(c, h) {
+        c.combat.hpCurrent = 10;
+        h.roll(1);
+        toggleCastHealTarget(-2);
+        applyCastHealTargets();
+        return c.combat.hpCurrent === 10 && h.say() === "один хит лечения" || h.say();
+      });
+    });
+    t("[ХОД-5] вне боя: окно режима, один бросок на залп", function(){
+      return _spellRun({}, "Палящий луч", "PH14", 2, function(c, h) {
+        BATTLE_DATA.active = false; BATTLE_DATA.economy = null;
+        var asked = 0, was = showRollModePopup;
+        showRollModePopup = window.showRollModePopup = function() { asked++; };
+        _castSpellWithSlot("s1", "slot", 2);
+        showRollModePopup = window.showRollModePopup = was;
+        return asked === 1 && !(BATTLE_DATA.economy && BATTLE_DATA.economy.pend) || "вне боя";
+      });
+    });
+    // ХОД-5в: «Добавить». h.go(к20, урон[, второй к20]) — удар первым оружием до конца, h.adds() — кнопки, h.f — формулы, h.res(итог) — кости легли
+    var _addRun = function(over, fn) {
+      return _hitRun(Object.assign({ turnView: "all" }, over), function(c, h) {
+        var cb = null, old = [rollFormula, showRollModePopup];
+        h.f = [];
+        rollFormula = window.rollFormula = function(f, o) { h.f.push(f); cb = o.onResult; };
+        h.res = function(n) { var g = cb; cb = null; g({ total: n }); };
+        h.go = function(d, n, d2, i) {
+          if (d2) showRollModePopup = window.showRollModePopup = function(g) { g(h.mode || "adv"); };
+          rollWeaponAttack(i || 0); h.land(d, d2);
+          if (d2) showRollModePopup = window.showRollModePopup = old[1];
+          sheet2HitYes(); h.dmg(n);
+        };
+        h.html = function() { sheet2DiceClear(); return String(($("rd-battle") || {}).innerHTML || "").replace(/\u00a0/g, " "); };
+        h.adds = function() { return rulesHitAdds(c, battleEco(), _weaponAt(c, h.p().i), { smite: _canDivineSmite(c, _weaponAt(c, h.p().i)) && !sheet2SmiteWhy(c), left: function() { return 9; } }).map(function(a) { return a.id; }).join(); };
+        h.dm = function() { return String(h.p().dm || "").replace(/\u00a0/g, " "); };
+        return fn(c, h);
+      });
+    };
+    var _allTrue = function(l) { var bad = l.filter(function(x) { return x !== true; }); return !bad.length || bad.join(" | "); };
+    var _hero = function(ed, cls, sub, lvl, over) { return Object.assign({ edition: ed, class: cls, subclass: sub, level: lvl, classes: [{ class: cls, level: lvl, subclass: sub }] }, over || {}); };
+    var _rapier = { weapons: [{ name: "Рапира", stat: "dex", damage: "1к8", type: "Колющий", notes: "Фехтовальное", proficient: true }] };
+    var _bm = function(ed, list, over) { return _hero(ed, "Воин", ed === "2024" ? "Мастер боевых искусств" : "Боевой мастер", 5, Object.assign({ classChoices: { "Воин": { maneuvers: list } } }, over || {})); };
+    t("[ХОД-5в] Скрытая: с преимуществом сразу, без него вопрос про друга, с помехой нет", function(){
+      return _allTrue([_addRun(_hero("2014", "Плут", "", 5, _rapier), function(c, h) {
+        h.go(12, 7, 5);
+        if (h.adds() !== "sneak") return "преимущество: " + h.adds();
+        sheet2HitAdd("sneak");
+        if (h.f.join() !== "3к6" || h.p().qa) return "без вопроса: " + h.f + h.eco();
+        h.res(11);
+        return h.sent.join() === "7,11" && h.dm() === "ещё одиннадцать колющего урона" && h.adds() === "" || h.dm() + "/" + h.adds() + "/" + h.sent;
+      }), _addRun(_hero("2014", "Плут", "", 5, _rapier), function(c, h) {
+        h.go(12, 7);
+        sheet2HitAdd("sneak");
+        if (h.p().qa !== "sneak" || h.f.length) return "вопроса нет";
+        sheet2HitAdd("sneak", 0);
+        if (h.adds() || h.f.length || battleEco().once && battleEco().once["sneak-attack"]) return "после «Нет» " + h.eco();
+        turnUndo.undo();
+        return true;
+      }), _addRun(_hero("2014", "Плут", "", 5, _rapier), function(c, h) {
+        h.go(12, 7); sheet2HitAdd("sneak"); sheet2HitAdd("sneak", 1); h.res(9);
+        return h.f.join() === "3к6" && !h.p().qa && h.adds() === "" || h.f + h.eco();
+      }), _addRun(_hero("2014", "Плут", "", 5, _rapier), function(c, h) {
+        h.mode = "dis"; h.go(12, 7, 15);
+        return h.p().m === "dis" && h.adds() === "" || h.p().m + "/" + h.adds();
+      })]);
+    });
+    t("[ХОД-5в] крит удваивает кости, промах кнопок не даёт, отмена возвращает", function(){
+      return _allTrue([_addRun(_hero("2014", "Плут", "", 5, _rapier), function(c, h) {
+        h.go(20, 14, 3); sheet2HitAdd("sneak"); h.res(20);
+        if (h.f.join() !== critFormula("3к6")) return "крит " + h.f;
+        turnUndo.undo();
+        return h.adds() === "sneak" && h.p().dm.indexOf("ещё") === -1 || "отмена " + h.adds() + h.eco();
+      }), _addRun(_hero("2014", "Плут", "", 5, _rapier), function(c, h) {
+        rollWeaponAttack(0); h.land(7); sheet2HitNo(); sheet2HitAdd("sneak", 1);
+        return h.adds() === "" && !h.f.length || h.adds();
+      })]);
+    });
+    t("[ХОД-5в] приём Мастера боя: выбор из списка, кость тратится, спасбросок в фразе, один на удар", function(){
+      return _allTrue([_addRun(_bm("2014", ["trip-attack", "menacing-attack", "parry"]), function(c, h) {
+        h.go(12, 6);
+        sheet2HitAdd("man");
+        if (h.p().qa !== "man" || h.f.length) return "без выбора";
+        if (rulesHitManeuvers(c, true).join() !== "trip-attack,menacing-attack") return "парирование в списке";
+        sheet2HitAdd("man", "trip-attack"); h.res(5);
+        var dc = rulesHitDC(c, "man");
+        if (h.f[0] !== "1к8" || c.resources.superiority_dice !== 1) return h.f + "/" + JSON.stringify(c.resources);
+        if (h.dm().indexOf("ещё пять") !== 0 || h.dm().indexOf("Спасбросок Силы, СЛ " + dc + ", при провале падает ничком") === -1) return h.dm();
+        if (h.adds()) return "второй приём";
+        turnUndo.undo();
+        return !c.resources.superiority_dice && h.adds() === "man" || "отмена " + JSON.stringify(c.resources);
+      }), _addRun(_bm("2014", ["trip-attack", "sweeping-attack"]), function(c, h) {
+        h.go(12, 6); sheet2HitAdd("man"); sheet2HitAdd("man", 0);
+        return !h.p().qa && h.adds() === "man" && !c.resources.superiority_dice || "«Не надо»";
+      })]);
+    });
+    t("[ХОД-5в] не больше двух добавок сразу", function(){
+      return _addRun(Object.assign(_bm("2014", ["trip-attack"], _rapier), { classes: [{ class: "Воин", level: 5, subclass: "Боевой мастер" }, { class: "Плут", level: 3, subclass: "" }, { class: "Паладин", level: 2, subclass: "" }], level: 10 }), function(c, h) {
+        h.go(12, 6, 4);
+        if (h.adds() !== "smite,sneak") return h.adds();
+        sheet2HitAdd("sneak"); h.res(5);
+        return h.adds() === "smite,man" || "после Скрытой " + h.adds();
+      });
+    });
+    t("[ХОД-5в] Кара: окно ячеек, крит, фраза; второй раз на тот же удар нет", function(){
+      var pal = _hero("2014", "Паладин", "", 5, { spells: { stat: "ХАР", mySpells: [], slots: { 1: 4, 2: 2 }, slotsUsed: {} } });
+      return _addRun(pal, function(c, h) {
+        h.go(20, 9);
+        if (h.adds() !== "smite") return h.adds();
+        sheet2HitAdd("smite");
+        if (c.spells.slotsUsed[1] || !$("cast-spell-modal").classList.contains("active")) return "окно";
+        _divineSmite(0, "slot", 1); h.res(18);
+        if (c.spells.slotsUsed[1] !== 1 || h.f[0] !== critFormula("2к8")) return "ячейка " + h.f;
+        return h.dm().indexOf("ещё восемнадцать") === 0 && h.adds() === "" && h.sent.join() === "9,18" || h.dm() + "/" + h.adds();
+      });
+    });
+    t("[ХОД-5в] Ошеломляющий удар: 2014 ци до конца следующего хода, 2024 раз в ход", function(){
+      return _allTrue([_addRun(_hero("2014", "Монах", "", 5, { weapons: [{ name: "Короткий меч", stat: "dex", damage: "1к6", type: "Колющий", notes: "Лёгкое, фехтовальное", proficient: true }] }), function(c, h) {
+        h.go(12, 6); sheet2HitAdd("stun");
+        return c.resources.ki === 1 && !h.f.length && /спасбросок Телосложения, СЛ \d+, при провале ошеломл.н до конца моего следующего хода$/.test(h.dm()) && h.adds() === "" || JSON.stringify(c.resources) + h.dm();
+      }), _addRun(_hero("2024", "Монах", "", 5, { weapons: [{ name: "Короткий меч", stat: "dex", damage: "1к6", type: "Колющий", notes: "Лёгкое, фехтовальное", proficient: true }] }), function(c, h) {
+        h.go(12, 6); sheet2HitAdd("stun");
+        if (!/до начала моего следующего хода/.test(h.dm())) return h.dm();
+        h.go(13, 5);
+        return h.adds() === "" || "второй раз за ход " + h.adds();
+      })]);
+    });
+    t("[ХОД-5в] приёмы оружия 2024: Толкание кнопкой, Подавление само", function(){
+      var w = function(n, d, notes) { return { weapons: [{ name: n, stat: "str", damage: d, type: "Дробящий", notes: notes || "", proficient: true }], weaponMastery: [n], stats: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }; };
+      var see = function(n, fn) { return _addRun(_fighter("2024", "", 5, w(n, "1к8")), function(c, h) { var m = getWeaponMasteryProp(c, c.weapons[0]); h.go(12, 7); return fn(c, h, m && m.id); }); };
+      var push = see("Боевой молот", function(c, h, id) {
+        if (id !== "push" || /отталкиваю/.test(h.dm())) return id + h.dm();
+        sheet2HitAdd("mast");
+        return /отталкиваю до 10 фт/.test(h.dm()) && h.p().a.mast === 1 || h.dm();
+      });
+      var top = see("Боевой посох", function(c, h, id) {
+        if (id !== "topple") return id;
+        sheet2HitAdd("mast");
+        return /спасбросок Телосложения, СЛ 14, при провале падает ничком/.test(h.dm()) || h.dm();
+      });
+      var sap = see("Моргенштерн", function(c, h, id) { return id === "sap" && /семь дробящего урона\. До начала моего следующего хода у него помеха/.test(h.dm()) || id + h.dm(); });
+      return push === true && top === true && sap === true || [push, top, sap].join(" | ");
+    });
+    t("[ХОД-5в] «Сглаз»: кость к каждому лучу, на крите удвоена; упавшая цель — без кости", function(){
+      var lock = { class: "Колдун", edition: "2014", classes: [{ class: "Колдун", level: 5, subclass: "" }], effects: ["hex"], activeSpellEffects: [{ id: 5, spellName: "Сглаз", source: "PH14", effectIds: ["hex"] }] };
+      return _spellRun(lock, "Мистический заряд", "PH14", 0, function(c, h) {
+        h.land(12); sheet2HitYes(); h.res(8); sheet2HitNext(); h.land(20); sheet2HitYes(); h.res(8);
+        if (h.f.join() !== "1к10+1к6," + critFormula("1к10+1к6")) return h.f.join();
+        c.activeSpellEffects[0].down = "1:self_g1";
+        return !rulesSpellHitExtras(c).length || "кость по упавшему";
+      });
+    });
+    t("[ХОД-5в] «Метка охотника» к заклинанию — только 2024", function(){
+      var see = function(ed) { return rulesSpellHitExtras(fm3({ edition: ed, effects: ["hunters_mark"] })).map(function(x) { return x.id; }).join(); };
+      return see("2014") === "" && see("2024") === "hunters_mark" || see("2014") + "/" + see("2024");
+    });
+    t("[ХОД-5в] «Источник лунного света» — рукопашная атака заклинанием", function(){
+      var d = Object.keys(SPELL_EFFECTS).filter(function(k) { return /Источник лунного света/.test(k); });
+      return d.length > 0 && d.every(function(k) { return SPELL_EFFECTS[k].damage ? true : JSON.stringify(SPELL_EFFECTS[k]).indexOf('"melee":true') !== -1; }) || d.join();
+    });
+    t("[ХОД-5в] враг упал: метка ждёт переноса, 2014 со следующего хода, «Метка» 2024 сразу", function(){
+      var see = function(ed, id, name) {
+        return _hitRun({ edition: ed, effects: [id], activeSpellEffects: [{ id: 9, spellName: name, source: ed === "2024" ? "PH24" : "PH14", effectIds: [id] }] }, function(c, h) {
+          var g = BATTLE_DATA.participants[1];
+          g.hp = 0; g.hpMax = 7; g.debuffs = [{ id: id, castId: 9 }, { id: "bane", castId: 1 }];
+          _battleSyncHpStatus(g);
+          var i = c.activeSpellEffects[0];
+          if (g.debuffs.length !== 1 || i.down !== "1:self_g1") return "чип " + JSON.stringify(g.debuffs) + i.down;
+          if (rulesWeaponExtras(c, c.weapons[0]).some(function(x) { return x.id === id && x.on; })) return "кость осталась";
+          var now = ed === "2024" && id === "hunters_mark";
+          sheet2MarkMove(9);
+          if (!!i.down === now) return "в тот же ход " + i.down;
+          if (now) { if (!battleEco().bonus) return "свеча"; turnUndo.undo(); return !!getCurrentChar().activeSpellEffects[0].down && !battleEco().bonus || "отмена"; }
+          BATTLE_DATA.round = 2; sheet2MarkMove(9);
+          return !i.down && !!battleEco().bonus && rulesWeaponExtras(c, c.weapons[0]).some(function(x) { return x.id === id && x.on; }) || "через ход " + h.eco();
+        });
+      };
+      return [see("2014", "hunters_mark", "Метка охотника"), see("2014", "hex", "Сглаз"), see("2024", "hex", "Сглаз"), see("2024", "hunters_mark", "Метка охотника")].join() === "true,true,true,true" ||
+        [see("2014", "hunters_mark", "Метка охотника"), see("2014", "hex", "Сглаз"), see("2024", "hex", "Сглаз"), see("2024", "hunters_mark", "Метка охотника")].join(" | ");
+    });
+    t("[ХОД-5в] павшего убрали из списка — срок переноса не сбивается", function(){
+      return _hitRun({ effects: ["hex"], activeSpellEffects: [{ id: 9, spellName: "Сглаз", source: "PH14", effectIds: ["hex"] }] }, function(c) {
+        BATTLE_DATA.participants.reverse(); BATTLE_DATA.currentTurn = 1;
+        battleMarkDown(9); removeBattleParticipant(0); sheet2MarkMove(9);
+        if (!c.activeSpellEffects[0].down) return "перенос в тот же ход";
+        BATTLE_DATA.participants.unshift({ id: "m2", type: "monster", name: "Орк", hp: 0, hpMax: 5 }); BATTLE_DATA.currentTurn = 0;
+        battleMarkDown(9); removeBattleParticipant(0); sheet2MarkMove(9);
+        return !c.activeSpellEffects[0].down || "упал в чужой ход, а перенос закрыт";
+      });
+    });
+    t("[ХОД-5в] Кара 2024 без ячейки: предлагается без ячеек и после ячейки хода, раз за отдых", function(){
+      var pal = function(slots) { return _hero("2024", "Паладин", "", 5, { spells: { stat: "ХАР", mySpells: [], slots: slots, slotsUsed: {} } }); };
+      return _allTrue([_addRun(pal({}), function(c, h) {
+        h.go(12, 6); sheet2HitAdd("smite");
+        if (_smiteOptions(c).map(function(o) { return o.type; }).join() !== "free") return "без ячеек";
+        _divineSmite(0, "free", 1); h.res(9);
+        if (h.f[0] !== "2к8" || c.resources.divine_smite_free !== 1 || !battleEco().bonus || battleEco().once.casts[0].s) return h.f + h.eco();
+        return !_smiteOptions(c).length && h.adds() === "" || "второй раз";
+      }), _addRun(pal({ 1: 4 }), function(c, h) {
+        h.go(12, 6);
+        if (_smiteOptions(c).length !== 2) return "выбор";
+        battleEco().once = { casts: [{ k: "action", l: 1, s: 1 }] };
+        if (_smiteOptions(c).map(function(o) { return o.type; }).join() !== "free" || sheet2SmiteWhy(c)) return "после ячейки";
+        c.resources.divine_smite_free = 1;
+        return !!sheet2SmiteWhy(c) || "ячейка второй раз за ход";
+      })]);
+    });
+    t("[ХОД-5в] «Замедление» и «Отвлечение» — только с уроном и со сроком", function(){
+      var see = function(n, id, dmg) { return _addRun(_fighter("2024", "", 5, { weapons: [{ name: n, stat: "dex", damage: "1к6", type: "Колющий", notes: "", proficient: true }], weaponMastery: [n] }), function(c, h) {
+        if ((getWeaponMasteryProp(c, c.weapons[0]) || {}).id !== id) return "приём " + n;
+        h.go(12, dmg); return (h.dm().indexOf("моего следующего хода") !== -1) === dmg > 0 || h.dm();
+      }); };
+      return _allTrue([see("Длинный лук", "slow", 5), see("Длинный лук", "slow", 0), see("Короткий лук", "vex", 5), see("Короткий лук", "vex", 0)]);
+    });
+    t("[ХОД-5в] монашеское оружие 2024: своё тяжёлое не годится", function(){
+      var see = function(n, notes) { return rulesMonkHit24(fm3({ edition: "2024" }), { name: n, notes: notes }); };
+      return see("Клык предка", "") && !see("Клык предка", "Тяжёлое, двуручное") && see("Боевой посох", "") && !see("Двуручный меч", "Тяжёлое") || "нет";
+    });
+    t("[ХОД-5в] ХОД-8: battleMarkDown без аргумента снимает свою метку; чужие чипы не трогает", function(){
+      return _hitRun({ effects: ["hex"], activeSpellEffects: [{ id: 9, spellName: "Сглаз", effectIds: ["hex"] }, { id: 10, spellName: "Благословение", effectIds: ["bless"] }] }, function(c) {
+        if (battleMarkDown(777) || c.activeSpellEffects[0].down) return "чужая";
+        return battleMarkDown() === true && !!c.activeSpellEffects[0].down && !c.activeSpellEffects[1].down || "своя";
+      });
+    });
+    // ХОД-6: движок советов. _planHero — герой с оружием, заговором и зельем; _planRunAt — план на ход в заданной обстановке
+    var _planGear = { "Воин": "Длинный меч", "Варвар": "Секира", "Плут": "Рапира", "Монах": "Короткий меч", "Паладин": "Длинный меч", "Следопыт": "Длинный лук", "Друид": "Боевой посох", "Жрец": "Булава" };
+    var _planWeps = {
+      "Длинный меч": { stat: "str", damage: "1к8", type: "Рубящий", notes: "Универсальное (1к10)" }, "Секира": { stat: "str", damage: "1к12", type: "Рубящий", notes: "Тяжёлое, двуручное" },
+      "Рапира": { stat: "dex", damage: "1к8", type: "Колющий", notes: "Фехтовальное" }, "Короткий меч": { stat: "dex", damage: "1к6", type: "Колющий", notes: "Лёгкое, фехтовальное" },
+      "Длинный лук": { stat: "dex", damage: "1к8", type: "Колющий", kind: "ranged", notes: "Боеприпас, тяжёлое, двуручное" }, "Короткий лук": { stat: "dex", damage: "1к6", type: "Колющий", kind: "ranged", notes: "Боеприпас, двуручное" },
+      "Боевой посох": { stat: "str", damage: "1к6", type: "Дробящий", notes: "Универсальное (1к8)" }, "Булава": { stat: "str", damage: "1к6", type: "Дробящий", notes: "" }, "Метательное копьё": { stat: "str", damage: "1к6", type: "Колющий", notes: "Метательное (30/120)" }, "Кинжал": { stat: "dex", damage: "1к4", type: "Колющий", notes: "Лёгкое, фехтовальное, метательное (20/60)" }, "Громовые перчатки": { stat: "int", damage: "1к8", type: "Звук", notes: "" } };
+    var _planWep = function(n) { return Object.assign({ name: n, proficient: true }, _planWeps[n]); };
+    var _planHero = function(ed, cls, sub, lvl, over) {
+      var ws = [_planGear[cls] || "Кинжал"].concat(cls === "Варвар" ? "Метательное копьё" : cls === "Плут" ? "Короткий лук" : []);
+      var cant = (typeof SPELL_DATABASE !== "undefined" ? SPELL_DATABASE : []).filter(function(s) { return !s.level && s.name === ({ "Жрец": "Священное пламя", "Колдун": "Мистический заряд" }[cls] || "Огненный снаряд") && s.source === (ed === "2024" ? "PH24" : "PH14"); });
+      var caster = { "Волшебник": 1, "Чародей": 1, "Колдун": 1, "Жрец": 1 }[cls];
+      return Object.assign(_hero(ed, cls, sub, lvl), { effects: [], stats: { str: 16, dex: 16, con: 14, int: 16, wis: 16, cha: 16 }, weapons: ws.map(_planWep), combat: { hpCurrent: 40, hpMax: 40, speed: "30 фт", armorId: "none" },
+        inventory: { weapon: [], scroll: [], other: [], potion: [{ name: "Зелье лечения", qty: 1, qid: "z1" }] }, spells: { stat: "ИНТ", slots: {}, slotsUsed: {}, prepared: [], mySpells: caster ? cant.slice(0, 1).map(function(s, i) { return Object.assign({}, s, { id: "k" + i }); }) : [] } }, over || {});
+    };
+    var _planPlaces = { "рядом": { where: "near" }, "далеко": { where: "far" }, "не дойти": { where: "far", beyond: true }, "окружили": { where: "surrounded" }, "кучей": { where: "crowd" }, "никого": { where: "none" } };
+    // ХОД-8: экран «Ход по порядку». h.html() — экран, h.at(раз) — заголовок шага, h.go() — главная кнопка, h.eco() — отметки
+    var _sword = { weapons: [{ name: "Длинный меч", stat: "str", damage: "1к8", notes: "", proficient: true }] };
+    var _leadPop = window.showRollModePopup;
+    var _leadRun = function(over, fn) {
+      return _hitRun(Object.assign({ turnView: "lead" }, over), function(c, h) {
+        var old = [rollSkillCheck, rollFormula, showToast];
+        BATTLE_DATA.participants = [{ id: "self_g1", type: "self", name: "Т", initiative: 14 }];
+        rollSkillCheck = window.rollSkillCheck = function() { _leadPop(function() { h.hits.push("навык"); }, { adv: [], dis: [], penalty: 0, auto: true }); };
+        BATTLE_DATA.wait = "init"; delete BATTLE_DATA.ask;
+        h.html = function() { sheet2DiceClear(); return String(($("rd-battle") || {}).innerHTML || "").replace(/\u00a0/g, " "); };
+        h.at = function() { return (h.html().match(/<h4>([^<]*)<\/h4>/) || [])[1] || ""; };
+        h.go = function() { h.html(); sheet2Lead(null); };
+        h.where = function(w) { battleTurnBegin(); sheet2LeadAsk(w); };
+        try { return fn(c, h); } finally { rollSkillCheck = window.rollSkillCheck = old[0]; rollFormula = window.rollFormula = old[1]; showToast = window.showToast = old[2]; }
+      });
+    };
+    t("[ХОД-8] начало: инициатива и фраза, потом «Где враги?», раунд не прыгает", function(){
+      return _leadRun({}, function(c, h) {
+        var s = h.html();
+        if (s.indexOf("Бой начался") === -1 || s.indexOf(">14<") === -1 || s.indexOf("<q>Четырнадцать</q>") === -1) return "начало";
+        if (s.indexOf("Мой ход настал") === -1 || s.indexOf("Где враги?") !== -1) return "кнопка";
+        battleTurnBegin();
+        s = h.html();
+        return BATTLE_DATA.round === 1 && !BATTLE_DATA.wait && s.indexOf("Ваш ход") !== -1 && s.indexOf("Где враги?") !== -1 && s.indexOf("Достану мечом") !== -1 || "ход " + BATTLE_DATA.round;
+      });
+    });
+    t("[ХОД-8] Воин 5: два удара до конца, итог в «Сделано», свеча погасла", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near");
+        if (h.at() !== "Ударьте мечом") return "шаг: " + h.at();
+        h.go(); h.land(15);
+        var s = h.html();
+        if (s.indexOf("hd-q") === -1 || s.indexOf("Я попадаю?") === -1) return "нет вопроса";
+        sheet2HitYes(); h.dmg(9);
+        s = h.html();
+        if (s.indexOf("9 урона") === -1 || h.at() !== "Ударьте ещё раз" || s.indexOf("2-й удар из 2") === -1 || battleEco().hits !== 1) return "после первого: " + h.at() + h.eco();
+        h.go(); h.land(3); sheet2HitNo();
+        s = h.html();
+        return battleEco().action === true && s.indexOf("9 урона · Мимо") !== -1 && !/^Ударьте/.test(h.at()) || "после второго: " + h.at() + h.eco();
+      });
+    });
+    t("[ХОД-8] отменённое окно броска шаг не двигает, «Отменить» возвращает его", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near");
+        var was = showRollModePopup, title = h.at();
+        showRollModePopup = window.showRollModePopup = function() {};
+        h.go();
+        showRollModePopup = window.showRollModePopup = was;
+        if (h.at() !== title || battleEco().hits || (battleEco().made || []).length) return "отмена окна: " + h.eco();
+        h.go(); h.land(15); h.html();
+        if ((battleEco().made || []).length !== 1) return "шаг не записан " + h.eco();
+        turnUndo.undo();
+        return h.at() === title && !(battleEco().made || []).length && !battleEco().hits || "возврат: " + h.at() + h.eco();
+      });
+    });
+    t("[ХОД-8] далеко: подойти и ударить — одно нажатие, движение списано", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("far");
+        if (h.at() !== "Подойдите и ударьте мечом") return "шаг: " + h.at();
+        if (h.html().indexOf("Слишком далеко") === -1) return "нет «Слишком далеко»";
+        h.go(); h.land(15); h.html();
+        if (!(battleEco().moved > 0) || BATTLE_DATA.ask.where !== "near") return "движение " + h.eco() + JSON.stringify(BATTLE_DATA.ask);
+        return battleEco().hits === 1 || "удар " + h.eco();
+      });
+    });
+    t("[ХОД-8] «Слишком далеко» держится до следующего хода", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("far"); sheet2LeadBeyond();
+        if (/ударьте/.test(h.at())) return "всё ещё удар: " + h.at();
+        battleTurnEnd(); battleTurnBegin();
+        return BATTLE_DATA.ask && !BATTLE_DATA.ask.beyond && h.at() === "Подойдите и ударьте мечом" || h.at();
+      });
+    });
+    t("[ХОД-8] конец хода: ждём других, реакция внизу, следующий ход — новый раунд", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near"); h.go(); h.land(15); sheet2HitYes(); h.dmg(9); battleTurnEnd();
+        var s = h.html();
+        if (BATTLE_DATA.wait !== 1 || BATTLE_DATA.round !== 1 || s.indexOf("Сейчас ходят другие") === -1 || s.indexOf("Завершить бой") === -1) return "ожидание";
+        if (s.indexOf("Сделано") !== -1) return "сделанное осталось";
+        battleTurnBegin();
+        return BATTLE_DATA.round === 2 && !BATTLE_DATA.wait && !battleEco().action && BATTLE_DATA.ask.where === "near" && h.at() === "Ударьте мечом" || "раунд " + BATTLE_DATA.round + h.at();
+      });
+    });
+    t("[ХОД-8] их много, друг упал, враг упал, «Или…», «Показать всё»", function(){
+      return _leadRun(_sword, function(c, h) {
+        battleTurnBegin(); sheet2LeadAsk("many");
+        if (h.html().indexOf("Окружили меня") === -1) return "их много";
+        sheet2LeadAsk("surrounded");
+        if (h.html().indexOf("Где они?") !== -1 || !h.at()) return "окружили";
+        if (h.html().indexOf(">Друг упал<") === -1) return "нет «Друг упал» посреди хода";
+        sheet2LeadAsk("down");
+        if (h.html().indexOf("Друг уже встал") === -1) return "друг упал: " + h.at();
+        sheet2LeadAsk("up");
+        if (h.at() !== "Где враги?") return "друг встал: " + h.at();
+        sheet2LeadAsk("near"); h.go(); h.land(15); sheet2HitYes(); h.dmg(9);
+        if (h.html().indexOf("Враг повержен") === -1) return "нет «Враг повержен»";
+        sheet2LeadFell();
+        if (h.at() !== "Где враги?") return "враг упал: " + h.at();
+        sheet2TurnView("all");
+        if (h.html().indexOf("tr-candles") === -1 || c.turnView !== "all") return "показать всё";
+        if (h.html().indexOf("Веди меня") === -1) return "нет пути назад";
+        sheet2TurnView("lead");
+        return h.html().indexOf("tr-candles") === -1 || "веди меня";
+      });
+    });
+    t("[ХОД-8] 0 хитов: спасбросок один раз за ход; без сознания советов нет", function(){
+      return _leadRun({}, function(c, h) {
+        c.combat.hpCurrent = 0; c.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
+        var n = 0, old = rollDeathSave;
+        rollDeathSave = window.rollDeathSave = function() { n++; };
+        try {
+          battleTurnBegin();
+          if (h.at() !== "Боритесь за жизнь") return h.at();
+          sheet2LeadDeath(); sheet2LeadDeath();
+          if (n !== 1 || h.at() !== "Вы держитесь") return "бросков " + n + ", " + h.at();
+          sheet2Lead(null);
+          if (h.hits.length) return "совет сработал";
+          c.deathSaves.successes = [true, true, true];
+          return h.at() === "Вы без сознания" || h.at();
+        } finally { rollDeathSave = window.rollDeathSave = old; }
+      });
+    });
+    // ХОД-9: «Хочу другое». _leadList — строки экрана: [вызов, заголовок, пояснение]
+    var _leadList = function(h) { return (h.html().match(/<button type='button' class='hd-row'.*?<\/button>/g) || []).map(function(b) { var m = /onclick="([^"]*)"><span><b>(.*?)<\/b><span>(.*?)<\/span>/.exec(b); return m ? [m[1], m[2], m[3]] : [b, "", ""]; }); };
+    t("[ХОД-9] «Хочу другое»: выбор становится советом и ничего не тратит, «Вернуть совет» возвращает", function(){
+      return _leadRun({ weapons: [_planWep("Длинный меч"), _planWep("Короткий лук")] }, function(c, h) {
+        h.where("near");
+        if (h.html().indexOf("Хочу другое") === -1) return "нет ссылки";
+        var adv = h.at();
+        sheet2LeadMenu("list");
+        var s = h.html(), rows = _leadList(h), names = rows.map(function(r) { return r[1]; });
+        if (s.indexOf("Что хотите сделать?") === -1 || s.indexOf("Показать всё") === -1) return "экран";
+        if (names.indexOf(sheet2LeadInf(adv)) !== -1) return "повторяет совет: " + adv + " / " + names.join();
+        if (["Защититься", "Помочь другу", "Уйти от врага", "Придумал своё"].some(function(n) { return names.indexOf(n) === -1; })) return "строки: " + names.join();
+        sheet2LeadPick(names.indexOf("Защититься"));
+        if (h.at() !== "Защищайтесь" || battleEco().action || h.html().indexOf("Вернуть совет") === -1) return "выбор: " + h.at() + h.eco();
+        sheet2LeadPick(-1);
+        if (h.at() !== adv) return "возврат: " + h.at();
+        sheet2LeadMenu("list"); h.html(); sheet2LeadPick(names.indexOf("Защититься")); h.go();
+        if (!battleEco().action || h.html().indexOf("клоняюсь") === -1) return "нажатие: " + h.eco();
+        turnUndo.undo();
+        return h.at() === "Защищайтесь" && !battleEco().action || "отмена: " + h.at();
+      });
+    });
+    t("[ХОД-9] «Отойдите»: сначала Отход, потом шаг, после двух нажатий враг далеко", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near"); sheet2LeadMenu("list");
+        sheet2LeadPick(_leadList(h).findIndex(function(r) { return r[1] === "Уйти от врага"; }));
+        if (h.at() !== "Приготовьтесь отойти") return "первый: " + h.at();
+        h.go();
+        if (h.at() !== "Отойдите от врага") return "второй: " + h.at() + h.eco();
+        h.go(); h.html();
+        return BATTLE_DATA.ask.where === "far" && battleEco().moved > 0 && battleEco().action === true || JSON.stringify(BATTLE_DATA.ask) + h.eco();
+      });
+    });
+    t("[ХОД-9] «Придумал своё»: «Нельзя» цело, «Можно» и проверка тратят действие, отмена возвращает", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near"); sheet2LeadMenu("own");
+        if (h.html().indexOf("Что ответил мастер?") === -1) return "экран";
+        sheet2LeadMenu("list");
+        if (battleEco().action) return "«Нельзя» потратило";
+        sheet2LeadMenu("own"); sheet2LeadOwn();
+        if (!battleEco().action || h.html().indexOf("Придумал своё") === -1) return "«Можно»: " + h.eco();
+        turnUndo.undo();
+        if (battleEco().action) return "отмена";
+        sheet2LeadMenu("roll");
+        if (_leadList(h).length !== 8) return "навыков " + _leadList(h).length;
+        sheet2LeadMenu("roll", 1);
+        var all = _leadList(h).map(function(r) { return r[1]; });
+        if (all.length !== skills.length || skills.some(function(s) { return all.indexOf(s.name) === -1; })) return "не все навыки";
+        var was = showRollModePopup;
+        rollSkillCheck = window.rollSkillCheck = function(i) { h.hits.push(skills[i].name); };
+        sheet2LeadOwn(0, null);
+        if (h.hits[0] !== "Атлетика" || battleEco().action) return "бросок не выбран, а действие ушло";
+        return true;
+      });
+    });
+    t("[ХОД-9] «Придумал своё» посреди Атаки и после действия ничего лишнего не тратит", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near"); h.go(); h.land(15); sheet2HitYes(); h.dmg(9); h.html();
+        sheet2LeadMenu("own");
+        if (h.html().indexOf("Идёт Атака") === -1) return "нет предупреждения";
+        sheet2LeadOwn();
+        return battleEco().hits === 1 && !battleEco().action && !battleEco().bonus || h.eco();
+      });
+    });
+    t("[ХОД-9] меню закрывается: вопрос о попадании, новый ход, другая обстановка", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("near"); sheet2LeadMenu("list"); battleTurnEnd(); battleTurnBegin();
+        if (h.html().indexOf("Что хотите сделать?") !== -1) return "новый ход";
+        sheet2LeadMenu("list"); sheet2LeadAsk("far");
+        return h.html().indexOf("Что хотите сделать?") === -1 || "обстановка";
+      });
+    });
+    t("[ХОД-9] друг упал: перевязали — встаньте между ним и врагом; дальше обычный вопрос", function(){
+      return _leadRun(_sword, function(c, h) {
+        c.inventory = { weapon: [], potion: [], scroll: [], other: [] };
+        h.where("down");
+        var s = h.html();
+        if (s.indexOf("Встаньте между другом и врагом") === -1) return "нет шага: " + h.at();
+        h.go(); if (h.at() !== "Где враги?") return h.at();
+        sheet2LeadAsk("far");
+        if (h.at() !== "Встаньте между другом и врагом") return "после ответа: " + h.at() + h.eco();
+        h.go();
+        return battleEco().moved > 0 && h.at() !== "Встаньте между другом и врагом" || "повтор " + h.at();
+      });
+    });
+    t("[ХОД-9] скорость 0: Уклонения нет ни в совете, ни в «Хочу другое»", function(){
+      return _leadRun(_sword, function(c, h) {
+        var names = function() { sheet2LeadMenu("list"); var r = _leadList(h).map(function(x) { return x[1]; }); sheet2LeadMenu(); return r.join(); };
+        h.where("near");
+        if (names().indexOf("Защититься") === -1) return "без состояния: " + names();
+        c.conditions = ["restrained"]; c.combat.hpCurrent = 1; h.where("surrounded");
+        return h.at() !== "Защищайтесь" && names().indexOf("Защититься") === -1 && names().indexOf("Уйти от") === -1 || h.at() + " / " + names();
+      });
+    });
+    t("[ХОД-9] «Помогите другу» — только когда враг рядом", function(){
+      return _leadRun(_sword, function(c, h) {
+        var has = function(w) { h.where(w); sheet2LeadMenu("list"); return h.html().indexOf("Помочь другу") !== -1; };
+        return has("near") && !has("far") && !has("none") || "near " + has("near") + ", far " + has("far") + ", none " + has("none");
+      });
+    });
+    t("[ХОД-9] испуган: у подхода есть оговорка", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("far");
+        if (h.html().indexOf("кого боитесь") !== -1) return "без страха";
+        c.conditions = ["frightened"];
+        return h.html().indexOf("кого боитесь") !== -1 || h.at();
+      });
+    });
+    t("[ХОД-9] «Схватить врага» заменяет один удар Атаки", function(){
+      var bad = ["2014", "2024"].map(function(ed) {
+        return _leadRun(_planHero(ed, "Воин", "", 5), function(c, h) {
+          h.where("near"); sheet2LeadMenu("own");
+          if (h.html().indexOf("Схватить врага") === -1) return "нет строки";
+          rollSkillCheck = window.rollSkillCheck = function() { h.hits.push("бросок"); };
+          sheet2LeadGrab(null);
+          if (ed === "2014") return h.hits.length === 1 && !battleEco().hits || "2014: " + h.eco();
+          return !h.hits.length && battleEco().hits === 1 && !battleEco().action || "2024: " + h.eco();
+        });
+      }).filter(function(r) { return r !== true; });
+      return !bad.length || bad.join(" | ");
+    });
+    t("[ХОД-9] Монах отходит бонусным действием", function(){
+      var bad = ["2014", "2024"].map(function(ed) {
+        return _leadRun(_planHero(ed, "Монах", "", 5), function(c, h) {
+          h.where("near"); sheet2LeadMenu("list");
+          var i = _leadList(h).findIndex(function(r) { return r[1] === "Уйти от врага"; });
+          if (i < 0) return ed + ": нет строки";
+          sheet2LeadPick(i); h.html(); h.go(); h.html();
+          return battleEco().bonus && !battleEco().action && h.at() === "Отойдите от врага" || ed + ": " + h.at() + h.eco();
+        });
+      }).filter(function(r) { return r !== true; });
+      return !bad.length || bad.join(" | ");
+    });
+    t("[ХОД-9] проверка навыка: число и фраза остаются на листе, второй кубик меняет итог", function(){
+      return _leadRun(_sword, function(c, h) {
+        rollSkillCheck = window.rollSkillCheck = function(i, o) { _leadPop(function() { o.onResult({ total: 17, natural: 16, mode: "normal", r1: 16, r2: null }, ""); }, { adv: [], dis: [], penalty: 0, auto: true }); };
+        h.where("near"); sheet2LeadMenu("roll"); h.html(); sheet2LeadOwn(5, null);
+        var s = h.html();
+        if (s.indexOf("«Семнадцать.»") === -1 || s.indexOf("16 на кубике и ещё 1 ваше очко") === -1 || s.indexOf("<span class='s'>Вышло 17</span>") === -1) return "нет числа";
+        sheet2LeadDie("ask"); s = h.html();
+        if (s.indexOf("Что дал мастер?") === -1 || s.indexOf("Закончить ход") !== -1) return "вопрос не один на экране";
+        battleEco().roll.r2 = 4; sheet2LeadDie("dis"); s = h.html();
+        if (s.indexOf("«Пять.»") === -1 || s.indexOf("На кубиках 16 и 4, в счёт 4") === -1) return "помеха: " + JSON.stringify(battleEco().roll);
+        turnUndo.undo();
+        if (battleEco().roll.t !== 17) return "отмена кубика";
+        turnUndo.undo();
+        return !battleEco().roll && !battleEco().action || "отмена";
+      });
+    });
+    t("[ХОД-9] «Слишком далеко» видно в строке «Враги» и снимается нажатием", function(){
+      return _leadRun(_sword, function(c, h) {
+        h.where("far"); sheet2LeadBeyond();
+        if (h.html().indexOf(">не дойти<") === -1) return "не видно";
+        sheet2LeadAsk("far");
+        return h.html().indexOf(">не дойти<") === -1 && h.at() === "Подойдите и ударьте мечом" || h.at();
+      });
+    });
+    // ХОД-10: «По мне бьют». h.foe(v) — вписать число и нажать; h.form / h.conc — отложенные броски стола
+    var _foeRun = function(over, fn) {
+      return _leadRun(Object.assign({}, _sword, over), function(c, h) {
+        var old = [rollFormula, quickRoll];
+        c.combat = Object.assign({}, c.combat, { ac: 19, armorId: "", hpCurrent: 44, hpMax: 44, hpTemp: 0 });
+        if (rulesAC(c).ac !== 19) { c.combat.armorId = "manual"; c.combat.acMode = "manual"; }
+        h.ac = rulesAC(c).ac;
+        rollFormula = window.rollFormula = function(f, o) { h.f = f; h.form = o.onResult; };
+        quickRoll = window.quickRoll = function(o) { h.q20 = o; };
+        h.open = function() { battleTurnBegin(); battleTurnEnd(); sheet2Foe(); };
+        h.num = function(n) { sheet2FoeIn("n", String(n)); sheet2FoeCheck(); };
+        h.d = function(n, t) { sheet2FoeIn("d", String(n)); if (t) sheet2FoeIn("t", t); sheet2FoeDamage(0); };
+        try { return fn(c, h); } finally { rollFormula = window.rollFormula = old[0]; quickRoll = window.quickRoll = old[1]; }
+      });
+    };
+    var _foeMage = function(o) { return Object.assign({ spells: { stat: "ИНТ", mySpells: [{ id: 7, name: "Щит", level: 1, time: "1 реакция", source: "PH14" }], prepared: [7], slots: { 1: 2 }, slotsUsed: {} } }, o || {}); };
+    var _foeBM = function(ed, m) { var s = ed === "2024" ? "Мастер боевых искусств" : "Боевой мастер"; return { edition: ed, class: "Воин", subclass: s, level: 5, classes: [{ class: "Воин", level: 5, subclass: s }], classChoices: { "Воин": { maneuvers: m } }, resources: {} }; };
+    t("[ХОД-10] правила: защита, уменьшение урона, нужен ли вид урона", function(){
+      var g = function(n) { return rulesFoeGuards(19, n, [{ id: "s", plus: 5 }, { id: "d", plus: 3 }]).map(function(x) { return x.id; }).join(""); };
+      if ([18, 19, 21, 22, 23, 24].map(g).join() !== ",sd,sd,s,s,") return "защита " + [18, 19, 21, 22, 23, 24].map(g).join();
+      var c = { edition: "2014", stats: { str: 18, dex: 14, con: 16 }, level: 9, class: "Монах", classes: [{ class: "Монах", level: 9 }] };
+      var f = function(x, d, t, h) { return rulesFoeCuts(x, d, t, h).map(function(y) { return y.id + ":" + (y.f || "½"); }).join(); };
+      if (f(c, 20, "", { parry: "к8" }) !== "parry:1к8+2") return "парирование 2014 " + f(c, 20, "", { parry: "к8" });
+      if (f(Object.assign({}, c, { edition: "2024" }), 20, "", { parry: "к8" }) !== "parry:1к8+4") return "парирование 2024";
+      if (f(c, 40, "", { uncanny: 1, stone: 1 }) !== "uncanny:½,stone:1к12+3") return "порядок " + f(c, 40, "", { uncanny: 1, stone: 1 });
+      if (f(c, 20, "", { missiles: 1 }) !== "missiles:1к10+11") return "снаряды";
+      if (f(c, 20, "Огненный", { deflect: 1 }) || !f(c, 20, "Рубящий", { deflect: 1 })) return "отражение атак";
+      if (!f(c, 20, "Холод", { absorb: 1 }) || f(c, 20, "Яд", { absorb: 1 }) || f(c, 20, "", { absorb: 1 }) || f(Object.assign({}, c, { resistances: ["Холод"] }), 20, "Холод", { absorb: 1 })) return "стихии";
+      if (f(c, 0, "", { uncanny: 1 }) || f(Object.assign({}, c, { immunities: ["Яд"] }), 9, "Яд", { uncanny: 1 })) return "впустую";
+      if (rulesFoeCut(15, { half: true }) !== 7 || rulesFoeCut(5, {}, 9) !== 0 || rulesFoeCut(9, {}, -2) !== 9) return "счёт";
+      return !rulesFoeTypeMatters(c, {}) && rulesFoeTypeMatters(c, { deflect: 1 }) && rulesFoeTypeMatters(Object.assign({}, c, { resistances: ["Яд"] }), {}) || "вид урона";
+    });
+    t("[ХОД-10] меньше КД — мимо, ничего не потрачено; 20 на кубике попадает", function(){
+      return _foeRun({}, function(c, h) {
+        h.open();
+        if (h.at() !== "Какое число назвал мастер?" || h.html().indexOf("(КД) — " + h.ac) === -1) return "вопрос: " + h.at();
+        h.num(h.ac - 1);
+        if (h.at() !== "Мимо!" || battleEco().reaction || c.combat.hpCurrent !== 44) return "мимо: " + h.at();
+        sheet2FoeStep("dmg", 1);
+        if (h.at() !== "Сколько урона?" || h.html().indexOf("Двадцатка") === -1) return "20: " + h.at();
+        h.d(10);
+        if (h.at() !== "Осталось 34 из 44" || c.combat.hpCurrent !== 34) return "итог: " + h.at();
+        sheet2FoeEnd();
+        return h.at() === "Ждите своего хода" && !battleEco().foe || "конец: " + h.at();
+      });
+    });
+    t("[ХОД-10] «Щит»: спасает, на 20 и при КД+5 не предлагается; отмена вернула ячейку и свечу", function(){
+      return _foeRun(_foeMage(), function(c, h) {
+        h.open(); h.num(h.ac + 5);
+        if (h.at() !== "Сколько урона?") return "впустую: " + h.at();
+        sheet2FoeStep("num"); h.num(h.ac + 2);
+        if (h.at() !== "На кубике было 20?") return "нет вопроса: " + h.at();
+        sheet2FoeStep("dmg", 1);
+        if (h.at() !== "Сколько урона?") return "20: " + h.at();
+        sheet2FoeStep("num"); h.num(h.ac + 2); sheet2FoeStep("guard");
+        if (h.at() !== "«Щит» вас спасёт") return "щит: " + h.at();
+        sheet2FoeGuard("shield");
+        if (h.at() !== "Мимо!" || !battleEco().reaction || c.spells.slotsUsed[1] !== 1 || (c.effects || []).indexOf("shield_spell") === -1) return "наложен: " + h.at() + h.eco() + JSON.stringify(c.spells.slotsUsed);
+        if (h.html().indexOf("Щит, не попал") === -1) return "фраза";
+        turnUndo.undo();
+        if (h.at() !== "«Щит» вас спасёт" || battleEco().reaction || c.spells.slotsUsed[1] || (c.effects || []).indexOf("shield_spell") !== -1) return "отмена: " + h.at();
+        battleEco().reaction = true; sheet2FoeStep("num"); h.num(h.ac + 2);
+        return h.at() === "Сколько урона?" && h.html().indexOf("Реакция потрачена") !== -1 || "реакции нет: " + h.at();
+      });
+    });
+    t("[ХОД-10] в свой ход тоже работает и возвращает на ход", function(){
+      return _foeRun({}, function(c, h) {
+        h.where("near");
+        if (h.html().indexOf(">По мне бьют<") === -1) return "нет ссылки";
+        var was = h.at();
+        sheet2Foe(); sheet2FoeCheck(1); h.d(4); sheet2FoeEnd();
+        return c.combat.hpCurrent === 40 && h.at() === was || "вернулись: " + h.at();
+      });
+    });
+    ["2014", "2024"].forEach(function(ed) {
+      t("[ХОД-10] Парирование " + ed + ": кость и реакция списаны, урон меньше, одна отмена", function(){
+        return _foeRun(_foeBM(ed, ["parry"]), function(c, h) {
+          h.open(); sheet2FoeCheck(1); h.d(12);
+          if (h.html().indexOf("«Парирование»") === -1) return "не предложено: " + h.at();
+          sheet2FoeCut("parry");
+          if (!battleEco().reaction || c.resources.superiority_dice !== 1 || c.combat.hpCurrent !== 44) return "трата " + h.eco() + JSON.stringify(c.resources);
+          h.form({ total: 7 });
+          if (c.combat.hpCurrent !== 39 || h.html().indexOf("12 − 7 («Парирование») = 5") === -1) return "урон " + c.combat.hpCurrent + h.html().slice(0, 900);
+          turnUndo.undo();
+          return c.combat.hpCurrent === 44 && !c.resources.superiority_dice && !battleEco().reaction && h.at() === "Уменьшите урон" || "отмена: " + h.at() + c.combat.hpCurrent;
+        });
+      });
+    });
+    t("[ХОД-10] Невероятное уклонение, потом сопротивление", function(){
+      return _foeRun({ class: "Плут", level: 5, classes: [{ class: "Плут", level: 5 }], resistances: ["Огненный"] }, function(c, h) {
+        h.open(); sheet2FoeCheck(1);
+        if (h.html().indexOf("Вид урона") === -1) return "вид не спрошен";
+        h.d(23, "Огненный"); sheet2FoeCut("uncanny");
+        return c.combat.hpCurrent === 39 && battleEco().reaction && h.html().indexOf("сопротивление: 5") !== -1 || "осталось " + c.combat.hpCurrent + " " + h.at();
+      });
+    });
+    t("[ХОД-10] концентрация: бросок на экране, провал срывает, отмена возвращает; хитов мало — совет", function(){
+      return _foeRun({}, function(c, h) {
+        c.concentration = "Благословение";
+        h.open(); sheet2FoeCheck(1); h.d(30);
+        if (h.at() !== "Удержите заклинание" || h.html().indexOf("меньше 15") === -1 || h.q.length) return "вопрос: " + h.at();
+        sheet2FoeConc(); h.q20.onResult({ total: 14 });
+        if (c.concentration || h.html().indexOf("сорвалось") === -1 || h.html().indexOf("Хитов мало") === -1) return "провал: " + h.html().slice(0, 700);
+        turnUndo.undo();
+        if (c.concentration !== "Благословение" || h.at() !== "Удержите заклинание") return "отмена: " + h.at();
+        sheet2FoeConc(); h.q20.onResult({ total: 15 });
+        return c.concentration === "Благословение" && h.html().indexOf("держится") !== -1 || "успех";
+      });
+    });
+    t("[ХОД-10] промах — Ответный удар реакцией, кость к урону", function(){
+      return _foeRun(_foeBM("2014", ["riposte"]), function(c, h) {
+        h.open(); h.num(2);
+        if (h.html().indexOf("Ответный удар") === -1) return "не предложен";
+        sheet2FoeAnswer("riposte", null, 0);
+        if (battleEco().foe || !battleEco().reaction || c.resources.superiority_dice !== 1) return "трата " + h.eco();
+        h.land(18); sheet2HitYes(); h.dmg(9);
+        if (h.html().indexOf("Ответный удар") === -1) return "нет кости к урону";
+        sheet2HitAdd("rip"); h.form({ total: 5 });
+        return h.f === "1к8" && !battleEco().rip && h.html().indexOf("sheet2HitAdd('rip')") === -1 || "кость " + h.f;
+      });
+    });
+    t("[ХОД-10] упал: 0 хитов; удар вблизи по лежащему — два провала, реакций нет", function(){
+      return _foeRun({ class: "Плут", level: 5, classes: [{ class: "Плут", level: 5 }] }, function(c, h) {
+        c.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
+        h.open(); sheet2FoeCheck(1); h.d(50); sheet2FoeCut();
+        if (h.at() !== "Вы без сознания" || c.combat.hpCurrent !== 0) return "упал: " + h.at();
+        sheet2FoeEnd(1); sheet2FoeCheck(1);
+        if (h.html().indexOf(">Вблизи<") === -1) return "нет вопроса";
+        sheet2FoeIn("d", "3"); sheet2FoeDamage(1);
+        return c.deathSaves.failures.filter(Boolean).length === 2 && h.html().indexOf("провалов спасброска: 2") !== -1 || JSON.stringify(c.deathSaves);
+      });
+    });
+    t("[ХОД-10] «Отменить» на промахе не трогает прошлый удар", function(){
+      return _foeRun({}, function(c, h) {
+        h.open(); sheet2FoeCheck(1); h.d(12);
+        if (h.html().indexOf("turnUndo.undo()") === -1) return "нет отмены урона";
+        sheet2FoeEnd(1); h.num(2);
+        if (h.at() !== "Мимо!" || h.html().indexOf("turnUndo.undo()") !== -1) return "отменит прошлый удар";
+        sheet2FoeEnd();
+        return h.html().indexOf("turnUndo.undo()") !== -1 || "на экране хода отмены нет";
+      });
+    });
+    t("[ХОД-10] «Дуэлянт» 2024 держится до моего хода: вблизи мимо, издалека попал", function(){
+      return _foeRun({ edition: "2024" }, function(c, h) {
+        h.open(); battleEco().reaction = true; battleEco().duel = 3; sheet2FoeEnd(1);
+        h.num(h.ac + 3);
+        if (h.at() !== "Сколько урона?") return "КД+3: " + h.at();
+        sheet2FoeStep("num"); h.num(h.ac + 2); sheet2FoeStep("guard");
+        if (h.at() !== "Били вблизи?") return "нет вопроса: " + h.at();
+        sheet2FoeDuel(0);
+        if (h.at() !== "Сколько урона?") return "издалека: " + h.at();
+        sheet2FoeStep("num"); h.num(h.ac + 2); sheet2FoeStep("guard"); sheet2FoeDuel(1);
+        return h.at() === "Мимо!" && c.combat.hpCurrent === 44 || "вблизи: " + h.at();
+      });
+    });
+    t("[ХОД-10] урон без удара: Уклонение не предлагается; Поглощение держится на второй удар", function(){
+      return _foeRun({ class: "Плут", level: 5, classes: [{ class: "Плут", level: 5 }] }, function(c, h) {
+        h.open(); sheet2FoeCheck(2); h.d(10);
+        if (c.combat.hpCurrent !== 34) return "уклонение от спасброска: " + h.at();
+        sheet2FoeEnd(1); battleEco().reaction = true; battleEco().soak = "Огненный"; sheet2FoeCheck(1); h.d(9, "Огненный");
+        return c.combat.hpCurrent === 30 && /сопротивление: 4/i.test(h.html()) || "осталось " + c.combat.hpCurrent;
+      });
+    });
+    t("[ХОД-10] Защитное поле и защита охотника 2024", function(){
+      return _foeRun({ edition: "2024" }, function(c) {
+        var f = function(t, h) { return rulesFoeCuts(c, 10, t, h).map(function(y) { return y.id + (y.half ? "½" : y.f.slice(0, 3)); }).join(); };
+        c.resistances = ["Яд"];
+        var got = [f("", { psi: "к8" }), f("Огненный", { hunter: 1 }), f("Яд", { hunter: 1 })].join("|");
+        return got === "psi1к8|hunter½|" || got;
+      });
+    });
+    t("[ХОД-10] Ответный удар промахнулся — кость не достаётся следующему удару", function(){
+      return _foeRun(_foeBM("2014", ["riposte"]), function(c, h) {
+        h.open(); h.num(2); sheet2FoeAnswer("riposte", null, 0);
+        var p = battleEco().pend;
+        return !battleEco().rip && !!p && !!p.rip || "кость осталась в ходе";
+      });
+    });
+    t("[ХОД-10] пустое поле и начало моего хода", function(){
+      return _foeRun({}, function(c, h) {
+        h.open(); sheet2FoeCheck();
+        if (h.at() !== "Какое число назвал мастер?") return "пусто: " + h.at();
+        battleTurnBegin();
+        return !battleEco().foe || "остался вопрос";
+      });
+    });
+    // ХОД-11: остальное чужого хода
+    var _evRows = function(h) { return (h.html().match(/<button type='button' class='hd-row'[^>]*><span><b>[^<]*/g) || []).map(function(x) { return x.replace(/.*<b>/, ""); }); };
+    var _evWait = function(c, h) { battleTurnBegin(); battleTurnEnd(); return _evRows(h).join("|"); };
+    t("[ХОД-11] таблица событий: редакции, условия, только свободные реакции", function(){
+      var f = function(ed, cls, lvl, ev, names, sp, extra) {
+        var c = Object.assign({ edition: ed, class: cls, level: lvl, classes: [{ class: cls, level: lvl }], feats: [], effects: [] }, extra);
+        return rulesFoeEvent(c, ev, names.map(function(n) { return { name: n.replace(/^[-!]/, ""), use: n[0] === "!" ? "act" : "react", left: n[0] === "-" ? 0 : 1 }; }), sp || []).map(function(x) { return x.name; }).join();
+      };
+      if (f("2014", "Жрец", 5, "friend", ["Защищающая вспышка"]) || !f("2014", "Жрец", 6, "friend", ["Защищающая вспышка"]) || !f("2024", "Жрец", 3, "friend", ["Защищающая вспышка"])) return "вспышка";
+      if (f("2014", "Варвар", 6, "friend", ["Духовный щит"]) || !f("2014", "Варвар", 6, "friend", ["Духовный щит"], [], { effects: ["barbarian_rage"] })) return "духовный щит";
+      if (f("2014", "Бард", 5, "friend", ["-Острое словцо", "!Острое словцо"])) return "пустое умение";
+      if (f("2014", "Воин", 1, "friend", ["Боевой стиль: Оборона"]) || !f("2014", "Воин", 1, "friend", ["Боевой стиль: Защита"])) return "стиль";
+      if (f("2014", "Воин", 4, "cast", [], ["Контрзаклинание"], { feats: [{ id: "mage_slayer" }] }) !== "Контрзаклинание,mage_slayer") return "колдует 2014";
+      if (f("2024", "Воин", 4, "cast", [], [], { feats: [{ id: "f24-mage_slayer" }] })) return "убийца магов 2024 — не реакция";
+      var wit = function(ed) { return rulesFoeEvent({ edition: ed, feats: [] }, "friend", [{ name: "Острое словцо", use: "react", left: 1 }], [])[0].note; };
+      if (wit("2014") === wit("2024")) return "словцо: момент разный по редакциям";
+      if (f("2024", "Монах", 4, "fall", ["Медленное падение"], ["Падение пёрышком"]) !== "Падение пёрышком,Медленное падение") return "падает";
+      return EFFECTS_DATA.some(function(e) { return e.id === "barbarian_rage"; }) || "нет эффекта ярости";
+    });
+    t("[ХОД-11] каждое имя таблицы — реакция из книги данных", function(){
+      var src = ["react"].map(function(k) { return "|" + RULES_ABILITY_GROUPS[k] + "|"; }).join("") + "|Аура стража|Защита|Перехват|", bad = [];
+      Object.keys(RULES_FOE_EVENTS).forEach(function(ev) {
+        (RULES_FOE_EVENTS[ev].ab || []).forEach(function(r) {
+          var re = new RegExp(r[0].source.replace(/~/g, " "));
+          if (!src.split("|").some(function(n) { return n && re.test(n); })) bad.push(r[0].source);
+          if (r[1].length > 75) bad.push("длинно: " + r[1]);
+        });
+      });
+      return !bad.length || bad.join(", ");
+    });
+    t("[ХОД-11] ожидание: у Воина только общие строки, здоровому «Меня вылечили» нет, без реакции нет удара", function(){
+      return _foeRun({}, function(c, h) {
+        var a = _evWait(c, h);
+        if (a !== "По мне бьют|Враг убегает от меня|Мастер просит бросок") return a;
+        c.combat.hpCurrent = 10;
+        if (_evRows(h).join("|").indexOf("|Меня вылечили") === -1) return "нет лечения";
+        battleEco().reaction = true;
+        a = _evRows(h).join("|");
+        return a === "По мне бьют|Мастер просит бросок|Меня вылечили" || "без реакции: " + a;
+      });
+    });
+    t("[ХОД-11] удар вдогонку: одно оружие — сразу бросок, реакция ушла, отмена вернула", function(){
+      return _foeRun({}, function(c, h) {
+        _evWait(c, h); sheet2Ev("run", null);
+        if (!battleEco().reaction || !battleEco().pend || battleEco().ev) return "не ударил: " + h.eco();
+        h.land(15);
+        if (h.html().indexOf("Я попадаю?") === -1) return "нет вопроса";
+        sheet2HitNo(); turnUndo.undo();
+        while (turnUndo.top()) turnUndo.undo();
+        return !battleEco().reaction && !battleEco().ev && _evRows(h).indexOf("Враг убегает от меня") !== -1 || "отмена: " + h.eco();
+      });
+    });
+    t("[ХОД-11] мастер просит бросок: спасбросок с владением, фраза, второй кубик, реакция цела", function(){
+      return _foeRun({ saves: { str: true } }, function(c, h) {
+        _evWait(c, h); sheet2Ev("ask");
+        var r = _evRows(h);
+        if (r.slice(0, 6).join() !== "Сила,Ловкость,Телосложение,Интеллект,Мудрость,Харизма" || r.length !== 7) return r.join();
+        sheet2EvStat("str"); 
+        if (h.at() !== "Сила: что просит мастер?") return h.at();
+        var pop = showRollModePopup; showRollModePopup = window.showRollModePopup = _leadPop;
+        try { sheet2EvRoll("save", null); } finally { showRollModePopup = window.showRollModePopup = pop; }
+        if (!h.q20 || h.q20.mod !== rulesSaveBonus(c, "str", c.level, true)) return "прибавка " + (h.q20 && h.q20.mod);
+        h.q20.onResult({ total: 17, natural: 12, mode: "normal", r1: 12, r2: null });
+        var s = h.html();
+        if (s.indexOf("«Семнадцать.»") === -1 || s.indexOf("Готово") === -1) return "нет фразы";
+        battleEco().roll.r2 = 4; sheet2LeadDie("dis");
+        if (h.html().indexOf("«Девять.»") === -1) return "помеха " + JSON.stringify(battleEco().roll);
+        sheet2EvEnd();
+        return !battleEco().reaction && !battleEco().roll && h.at() === "Ждите своего хода" || "конец " + h.at();
+      });
+    });
+    t("[ХОД-11] парализован: спасбросок Силы провален без броска, Мудрости — бросается", function(){
+      return _foeRun({}, function(c, h) {
+        _evWait(c, h); c.conditions = ["paralyzed"];
+        if (_evRows(h).join("|").indexOf("убегает") !== -1) return "удар есть";
+        sheet2Ev("ask"); sheet2EvStat("dex");
+        var s = h.html();
+        if (s.indexOf("провален без броска") === -1 || s.indexOf("ev-save") !== -1) return "Ловкость";
+        sheet2Ev("ask"); sheet2EvStat("wis");
+        return h.html().indexOf("ev-save") !== -1 || "Мудрость";
+      });
+    });
+    t("[ХОД-11] навык и бросок в свой ход: действие не тратится, прежнее «Сделано» цело", function(){
+      return _foeRun({}, function(c, h) {
+        h.where("near");
+        if (h.html().indexOf("Мастер просит бросок") === -1) return "нет ссылки";
+        rollSkillCheck = window.rollSkillCheck = function(i, o) { _leadPop(function() { o.onResult({ total: 8, natural: 5, mode: "normal", r1: 5, r2: null }, ""); }, { adv: [], dis: [], penalty: 0, auto: true }); };
+        sheet2Ev("ask"); sheet2EvStat(); 
+        if (_evRows(h).length !== 18) return "навыков " + _evRows(h).length;
+        sheet2EvRoll(3, null);
+        if (h.html().indexOf("«Восемь.»") === -1) return "нет числа";
+        sheet2EvEnd();
+        return !battleEco().action && h.at() === "Ударьте мечом" || h.at() + h.eco();
+      });
+    });
+    t("[ХОД-11] длинный список ожидания: редкое ссылками, ничего не пропало", function(){
+      var o = { class: "Волшебник", level: 5, classes: [{ class: "Волшебник", level: 5 }], spells: { stat: "ИНТ", mySpells: [{ id: 9, name: "Контрзаклинание", level: 3, time: "1 реакция", source: "PH14" }, { id: 8, name: "Падение пёрышком", level: 1, time: "1 реакция", source: "PH14" }], prepared: [9, 8], slots: { 1: 2, 3: 2 }, slotsUsed: {} } };
+      return _foeRun(o, function(c, h) {
+        _evWait(c, h); battleEco().ready = 1; c.combat.hpCurrent = 10;
+        var a = _evRows(h).join("|"), s = h.html();
+        if (a !== "По мне бьют|Случилось то, чего я ждал|Враг убегает от меня|Враг колдует") return a;
+        return ["ev-ask", "ev-heal", "ev-fall"].every(function(k) { return s.indexOf("class='s2-link' data-k='" + k + "'") !== -1; }) || "нет ссылки";
+      });
+    });
+    t("[ХОД-12] в чужой ход удар с уроном 0 не предлагается", function(){
+      var run = function(str) {
+        return _foeRun({ weapons: [], stats: { str: str, dex: 10, con: 10, int: 16, wis: 10, cha: 10 } }, function(c, h) {
+          _evWait(c, h); battleEco().ready = 1;
+          var a = _evRows(h).join("|");
+          sheet2Ev("ready");
+          return { rows: a, ready: h.html() };
+        });
+      };
+      var weak = run(8), ok = run(10);
+      if (weak.rows.indexOf("Враг убегает") !== -1) return "вдогонку: " + weak.rows;
+      if (weak.ready.indexOf("Безоружный удар") !== -1) return "приготовленное предлагает кулак с нулём";
+      if (ok.rows.indexOf("Враг убегает") === -1) return "кулак с уроном 1 пропал: " + ok.rows;
+      return ok.ready.indexOf("Безоружный удар") !== -1 || "в приготовленном нет кулака";
+    });
+    t("[ХОД-11] «Меня вылечили»: с нуля встаёт, лишнее пропадает, отмена возвращает", function(){
+      return _foeRun({}, function(c, h) {
+        _evWait(c, h);
+        c.combat.hpCurrent = 0; c.conditions = ["unconscious", "prone"]; c.deathSaves = { successes: [false, false, false], failures: [true, false, false] };
+        sheet2Ev("heal"); sheet2EvHeal();
+        if (c.combat.hpCurrent !== 0) return "пустое поле";
+        sheet2FoeIn("h", "7"); sheet2EvHeal();
+        var s = h.html();
+        if (h.at() !== "Стало 7 из 44" || s.indexOf("снова в сознании") === -1 || s.indexOf("Вы лежите") === -1 || c.deathSaves.failures[0]) return h.at() + JSON.stringify(c.deathSaves);
+        sheet2EvEnd(); sheet2Ev("heal"); sheet2FoeIn("h", "50"); sheet2EvHeal();
+        if (h.at() !== "Стало 44 из 44" || h.html().indexOf("лишнее пропало") === -1) return "лишнее " + h.at();
+        turnUndo.undo(); 
+        if (c.combat.hpCurrent !== 7) return "отмена 1: " + c.combat.hpCurrent;
+        turnUndo.undo();
+        return c.combat.hpCurrent === 0 && c.conditions.indexOf("unconscious") !== -1 || "отмена 2: " + c.combat.hpCurrent;
+      });
+    });
+    ["2014", "2024"].forEach(function(ed) {
+      t("[ХОД-11] «Враг колдует»: Контрзаклинание " + ed + " тратит ячейку и реакцию, фраза мастеру", function(){
+        var o = { edition: ed, class: "Волшебник", level: 5, classes: [{ class: "Волшебник", level: 5 }], weapons: [], spells: { stat: "ИНТ", mySpells: [{ id: 9, name: "Контрзаклинание", level: 3, time: "1 реакция", source: ed === "2024" ? "PH24" : "PH14" }], prepared: [9], slots: { 3: 2 }, slotsUsed: {} } };
+        return _foeRun(o, function(c, h) {
+          if (_evWait(c, h).indexOf("Враг колдует") === -1) return _evRows(h).join();
+          sheet2Ev("cast");
+          if (_evRows(h).join() !== "Контрзаклинание" || h.html().indexOf("Ячейка 3 уровня, останется 1") === -1) return "экран";
+          sheet2EvGo(0, null);
+          var s = h.html();
+          if (!battleEco().reaction || c.spells.slotsUsed[3] !== 1) return "не потрачено " + h.eco();
+          if (s.toLowerCase().indexOf(ed === "2024" ? "его ячейка цела" : "проверку интеллекта: нужно 10 плюс круг") === -1) return "фраза: " + battleEco().say;
+          turnUndo.undo();
+          return !battleEco().reaction && !c.spells.slotsUsed[3] && _evRows(h).join() === "Контрзаклинание" || "отмена " + JSON.stringify(c.spells.slotsUsed) + _evRows(h).join();
+        });
+      });
+    });
+    t("[ХОД-11] «Случилось то, чего я ждал» — только после «Подготовки», второй раз нет", function(){
+      return _foeRun({}, function(c, h) {
+        if (_evWait(c, h).indexOf("ждал") !== -1) return "без подготовки";
+        battleEco().ready = 1;
+        if (_evRows(h).indexOf("Случилось то, чего я ждал") === -1) return "нет строки";
+        sheet2Ev("ready"); 
+        var r = _evRows(h);
+        sheet2EvGo(r.indexOf("Другое"), null);
+        return battleEco().reaction && !battleEco().ready && _evRows(h).join("|").indexOf("ждал") === -1 && h.html().indexOf("приготовил") !== -1 || h.eco() + r.join();
+      });
+    });
+    t("[ХОД-11] облик зверя: вдогонку бьёт атака зверя", function(){
+      return _foeRun({ class: "Друид", level: 2, classes: [{ class: "Друид", level: 2 }] }, function(c, h) {
+        var slug = Object.keys((window.BEAST_FORMS || {}))[0];
+        _evWait(c, h);
+        var was = c.weapons;
+        c.form = { slug: "wolf", name: "Волк", hpCurrent: 11, hpMax: 11, edition: "2014" };
+        try { var r = _evRows(h).join("|"); return r.indexOf("мечом") === -1 && r.indexOf("Мастер просит бросок") !== -1 || r; } finally { c.form = null; }
+      });
+    });
+    t("[ХОД-11] цели лечения: раненый друг есть, гоблина нет, друг без хитов — фразой", function(){
+      return _foeRun({}, function(c, h) {
+        h.where("near");
+        BATTLE_DATA.participants = BATTLE_DATA.participants.concat([{ id: "a1", type: "ally", name: "Торин", hp: 3, hpMax: 20 }, { id: "m1", type: "monster", name: "Гоблин", hp: 2, hpMax: 7 }, { id: "a2", type: "ally", name: "Лея" }]);
+        var names = _castHealTargets().map(function(x) { return x.p.name; }).join();
+        if (names !== "Торин,Лея") return names;
+        offerCastHealToBattle("Лечение ран", 8);
+        var box = String($("cast-heal-targets").innerHTML);
+        if (box.indexOf("Гоблин") !== -1 || box.indexOf("Торин") === -1 || box.replace(/\u00a0/g, " ").indexOf("хиты у мастера") === -1) return "окно";
+        toggleCastHealTarget(1); toggleCastHealTarget(3); applyCastHealTargets();
+        var p = BATTLE_DATA.participants, say = battleEco().say || "";
+        return p[1].hp === 11 && p[2].hp === 2 && !p[3].hp && /Торин/.test(say) && /Лея/.test(say) || p[1].hp + " " + say;
+      });
+    });
+    t("[ХОД-9] свеча: загорается один раз на дело, дымок у нового «Сделано» один раз", function(){
+      return _leadRun(_sword, function(c, h) {
+        var now = Date.now, T = now();
+        Date.now = function() { return T; };
+        try {
+          var n = function(k) { return h.html().split(k).length - 1; };
+          closeDiceModal(); h.where("near"); h.html(); T += 5000;
+          if (n("is-lighting") || n("is-dying")) return "горит без причины";
+          sheet2LeadMenu("list"); sheet2LeadPick(_leadList(h).findIndex(function(r) { return r[1] === "Защититься"; })); h.html(); T += 5000;
+          h.go();
+          if (n("is-dying") !== 1) return "нет дымка";
+          T += 5000;
+          return !n("is-dying") && !n("is-lighting") || "повтор";
+        } finally { Date.now = now; }
+      });
+    });
+    ["2014", "2024"].forEach(function(ed) {
+      ["Воин", "Варвар", "Плут", "Жрец", "Волшебник", "Монах", "Паладин", "Следопыт", "Бард", "Друид", "Колдун", "Чародей"].forEach(function(cls) {
+        t("[ХОД-9] каждый вариант «Хочу другое» нажимается: " + cls + " " + ed, function(){
+          var bad = [];
+          [1, 5].forEach(function(lvl) {
+            ["near", "far", "crowd", "none", "down"].forEach(function(w) {
+              var r = _leadRun(_planHero(ed, cls, "", lvl), function(c, h) {
+                showToast = window.showToast = function() {};
+                h.where(w); h.html();
+                sheet2LeadMenu("list");
+                var rows = _leadList(h).slice(0, -1), seen = {};
+                if (!rows.length) return "пусто";
+                for (var i = 0; i < rows.length; i++) {
+                  if (/undefined|NaN|\[object/.test(rows[i].join())) return "мусор: " + rows[i].join(" / ");
+                  if (!rows[i][2]) return "без пояснения: " + rows[i][1];
+                  if (seen[rows[i][1]]) return "повтор: " + rows[i][1];
+                  seen[rows[i][1]] = 1;
+                  sheet2LeadMenu("list");
+                  var row = _leadList(h)[i]; // порядок строк мог смениться: кинжал остался в режиме броска
+                  sheet2LeadPick(i);
+                  var a = h.at(), was = h.eco();
+                  if (sheet2LeadInf(a) !== row[1] && !/^(Уйти|Помочь)/.test(row[1])) return row[1] + " → " + a;
+                  h.go(); h.html();
+                  if (h.eco() === was && !/ложение рук»/.test(a)) return a + ": нажатие ничего не сделало";
+                  turnUndo.undo(); turnUndo.clear(); BATTLE_DATA.economy = {}; BATTLE_DATA.ask = w === "down" ? { down: 1 } : { where: w };
+                }
+                return true;
+              });
+              if (r !== true) bad.push(lvl + " ур., " + w + ": " + r);
+            });
+          });
+          return !bad.length || bad.length + " — " + bad.slice(0, 5).join(" | ");
+        });
+      });
+    });
+    // совет, нажатый до конца, всегда доходит до «Всё сделано» и не показывает служебных слов
+    ["2014", "2024"].forEach(function(ed) {
+      ["Воин", "Варвар", "Плут", "Жрец", "Волшебник", "Монах", "Паладин", "Следопыт", "Бард", "Друид", "Колдун", "Чародей"].forEach(function(cls) {
+        t("[ХОД-8] нажимаем совет до конца: " + cls + " " + ed, function(){
+          var bad = [];
+          [1, 5, 11].forEach(function(lvl) {
+            ["near", "far", "surrounded", "crowd", "none", "down"].forEach(function(w) {
+              var r = _leadRun(_planHero(ed, cls, "", lvl), function(c, h) {
+                showToast = window.showToast = function() {};
+                h.where(w);
+                var path = [];
+                for (var i = 0; i < 14; i++) {
+                  var s = h.html();
+                  if (/undefined|NaN|\[object/.test(s)) return path.join(" → ") + ": мусор на экране " + (s.match(/.{30}(undefined|NaN|\[object).{20}/) || [""])[0];
+                  var a = h.at();
+                  var alt = (s.match(/>Или ([^<]*)</) || [])[1];
+                  if (alt && alt.toLowerCase() === a.toLowerCase()) return path.join(" → ") + ": «Или» повторяет " + a;
+                  if (a === "Всё сделано" || a === "Где враги?") return true;
+                  path.push(a);
+                  var was = h.eco() + JSON.stringify(c.spells.slotsUsed || {}) + JSON.stringify(c.resources) + (c.conditions || []).length;
+                  h.go();
+                  // лечение из запаса спрашивает «сколько» в шторке
+                  if (/ложение рук»/.test(a)) sheet2TurnUse(sheet2Abilities(c).findIndex(function(x) { return a.indexOf(x.name) !== -1; }), null, { n: 1, who: "ally" });
+                  try { h.land(15, 12); } catch (e) { /* шаг без к20 */ }
+                  for (var k = 0; k < 6 && battleEco().pend; k++) { if (rulesHitOpen(h.p())) sheet2HitYes(); try { h.dmg(5); } catch (e2) { break; } if (!rulesHitOpen(h.p())) break; }
+                  h.html();
+                  if (was === h.eco() + JSON.stringify(c.spells.slotsUsed || {}) + JSON.stringify(c.resources) + (c.conditions || []).length) return path.join(" → ") + ": нажатие ничего не сделало";
+                }
+                return path.join(" → ") + ": нет конца";
+              });
+              if (r !== true) bad.push(lvl + " ур., " + w + ": " + r);
+            });
+          });
+          return !bad.length || bad.length + " — " + bad.slice(0, 5).join(" | ");
+        });
+      });
+    });
+    // ХОД-7: заклинания по именам из книги редакции, все ячейки и пакт колдуна
+    var _planBook = function(ed, names, slots) {
+      var src = ed === "2024" ? "PH24" : "PH14", all = {};
+      for (var i = 1; i <= (slots || 9); i++) all[i] = 3;
+      var list = names.map(function(n, k) { var x = SPELL_DATABASE.find(function(q) { return q.name === n && q.source === src; }); return x && Object.assign({}, x, { id: "b" + k }); }).filter(Boolean);
+      return { stat: "ИНТ", slots: all, slotsUsed: {}, prepared: list.map(function(x) { return x.id; }), mySpells: list };
+    };
+    // Разбор совета в обход движка: цены, дальность и слова; "" — всё сходится
+    var _planBad = function(c, o, ask, eco) {
+      var bad = [], act = eco.action || 0, bon = eco.bonus || 0, hits = eco.hits || 0, taken = false, casts = [], conc = c.concentration ? 1 : 0, near = ask.where === "near" || ask.where === "surrounded", safe = false, free = 0;
+      var lim = Math.max(rulesTurnHitLimit(c), 1), words = function(s) { return String(s).replace(/\u00a0/g, " ").split(" ").filter(function(w) { return /[А-Яа-яЁё0-9]/.test(w); }).length; };
+      if (!o.steps.length) bad.push("нет шагов");
+      if (!o.say || words(o.say) > 12) bad.push("фраза " + words(o.say) + ": " + o.say);
+      if (/undefined|null|NaN|\[object/.test(JSON.stringify([o.say, o.why, o.rev, o.steps.map(function(x) { return x.label + x.why; })]))) bad.push("мусор в тексте");
+      o.steps.forEach(function(x) {
+        var d = x.do;
+        if (x.by === "action") {
+          var hit = !!d.atk || d.act === "Толчок" || ((c.edition === "2024" || charClassSubclass(c, "Волшебник") === "Певец меча") && !!d.sp);
+          if (hit && taken && hits < lim) hits += d.n || 1;
+          else { if (act) bad.push("второе действие: " + x.label); act = 1; taken = hit; hits = hit ? d.n || 1 : 0; }
+          if (hits > lim) bad.push("ударов " + hits + " из " + lim);
+        }
+        if (x.by === "bonus") { if (bon) bad.push("второе бонусное: " + x.label); bon = 1; }
+        if (d.ab === "Всплеск действий") { act = 0; taken = false; }
+        if (d.atk === "melee" || d.atk === "offhand" || d.beast) { if (!near) bad.push("удар издалека: " + x.label); }
+        if (d.act === "Отход") safe = true;
+        if (d.sp) {
+          var sp = c.spells.mySpells.find(function(q) { return q.id === d.sp; }), way = d.quick ? "bonus" : rulesSpellTurnKey(sp);
+          if (way !== x.by && !(way === "action" && !x.by)) bad.push("цена заклинания: " + x.label);
+          if (sp.level && !_castableSlotOptions(c, sp).length) bad.push("нет ячейки: " + x.label);
+          if (/концентрац/i.test(sp.duration || "") && ++conc > 1) bad.push("вторая концентрация: " + x.label);
+          casts.push({ b: way === "bonus", l: sp.level || 0, a: way === "action" });
+          if (sp.name === "Туманный шаг") near = false;
+        }
+        if (d.ab === "Шаги фей") near = false;
+        if (d.ab === "Шаг тени") near = true;
+        if (d.mv === "in") { if (near) bad.push("подход к тем, кто рядом"); near = true; }
+        if (d.mv === "away") near = false;
+      });
+      if (c.edition === "2024" ? casts.filter(function(x) { return x.l; }).length > 1 : casts.length > 1 && casts.some(function(x) { return x.b; }) && casts.some(function(x) { return !x.b && (x.l || !x.a); })) bad.push("два заклинания за ход");
+      (String(o.say).match(/«[^»]+»/g) || []).forEach(function(q) { // названное в фразе должно быть в шагах
+        var n = q.slice(1, -1).toLowerCase();
+        if (/появится|подойдёт|безрассудной|атак|бить/.test(n)) return;
+        if (!o.steps.some(function(x) { return x.label.toLowerCase().indexOf(n.slice(0, 4)) !== -1; })) bad.push("в шагах нет " + q);
+      });
+      return bad.join("; ");
+    };
+    // fn(план, место, ask) для каждой обстановки на одном герое
+    var _planEach = function(hero, eco, fn, extra) {
+      return _hitRun(hero, function(c) {
+        for (var p in _planPlaces) {
+          BATTLE_DATA.economy = JSON.parse(JSON.stringify(eco || {}));
+          var ask = Object.assign({}, _planPlaces[p], extra), was = JSON.stringify([c, BATTLE_DATA.economy]), r = fn(c, sheet2TurnPlan(c, ask), p, ask);
+          if (JSON.stringify([c, BATTLE_DATA.economy]) !== was) return p + ": совет изменил персонажа или ход";
+          if (r !== true) return p + ": " + r;
+        }
+        return true;
+      });
+    };
+    var _planOk = function(eco) { return function(c, o, p, ask) {
+      var b = _planBad(c, o, ask, eco || {}) || (o.alt && _planBad(c, o.alt, ask, eco || {}) ? "Или: " + o.alt.id + " " + _planBad(c, o.alt, ask, eco || {}) : "");
+      return !b || o.id + " " + b;
+    }; };
+    t("[ХОД-12] удар с нулевым уроном не советуется: голые руки при Силе 8", function() {
+      var bare = function(str) { return _planHero("2014", "Волшебник", "", 1, { weapons: [], stats: { str: str, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }, spells: { stat: "ИНТ", slots: {}, slotsUsed: {}, prepared: [], mySpells: [] } }); };
+      var hits = function(o) { return o.steps.some(function(s) { return !!s.do.atk; }); };
+      var weak = _planEach(bare(8), {}, function(c, o) { return !hits(o) || "бьёт впустую: " + o.id; });
+      if (weak !== true) return weak;
+      var seen = false;
+      _planEach(bare(10), {}, function(c, o) { seen = seen || hits(o); return true; });
+      return seen || "кулаком с уроном 1 не советуют вовсе";
+    });
+    t("[ХОД-12] история бросков у каждого героя своя", function() {
+      var own = _diceHistOwner;
+      try {
+        diceHistoryFor("h12a"); diceHistory.unshift({ sides: 20, result: 7 });
+        diceHistoryFor("h12b");
+        if (diceHistory.length) return "второму достались чужие";
+        diceHistory.unshift({ sides: 6, result: 3 });
+        diceHistoryFor("h12a");
+        return diceHistory.length === 1 && diceHistory[0].result === 7 || "своя пропала";
+      } finally { diceHistoryFor(own); delete _diceHistByChar.h12a; delete _diceHistByChar.h12b; }
+    });
+    var _planClasses = ["Варвар", "Бард", "Жрец", "Друид", "Воин", "Монах", "Паладин", "Следопыт", "Плут", "Чародей", "Колдун", "Волшебник", "Изобретатель"], _planLevels = [1, 2, 3, 5, 9, 11, 17];
+    ["2014", "2024"].forEach(function(ed) {
+      _planClasses.forEach(function(cls) {
+        t("[ХОД-6] совет выполним: " + cls + " " + ed, function() {
+          var subs = (edData({ edition: ed }).SUBCLASSES || {})[cls] || [], bad = [];
+          _planLevels.forEach(function(l) {
+            [""].concat(l === 3 || l === 11 || l === 17 ? subs : []).forEach(function(sub) {
+              [{}, { combat: { hpCurrent: 8, hpMax: 40, speed: "30 фт", armorId: "none" } }].concat(cls === "Варвар" ? { effects: ["barbarian_rage"] } : []).forEach(function(over, k) {
+                var r = _planEach(_planHero(ed, cls, sub, l, over), {}, function(c, o, p, ask) { if (typeof HOD6 !== "undefined") HOD6(ed, cls, sub, l, k, p, o); return _planOk()(c, o, p, ask); });
+                if (r !== true) bad.push(l + " " + sub + " " + ["", "мало хитов", "ярость"][k] + " " + r);
+              });
+            });
+          });
+          return !bad.length || bad.length + ": " + bad.slice(0, 4).join(" | ");
+        });
+      });
+    });
+    // Герой под условия приёма: каждый приём из файла обязан хоть где-то сработать, а имена умений — совпасть с листом
+    var _planFor = function(x) {
+      var has = function(w) { return (x.when || []).indexOf(w) !== -1; }, get = function(p) { var w = (x.when || []).find(function(q) { return q.indexOf(p) === 0; }); return w && w.slice(p.length); };
+      var cls = [].concat(x.cls || "Воин")[0], ed = x.ed || "2014", lvl = Math.max(x.lvl || 1, has("hits2") ? 5 : 1), pick = get("pick:"), feat = get("feat:"), over = { classChoices: {}, feats: feat ? [{ id: feat, name: feat }] : [] };
+      over.weapons = [has("mast:topple") || /посох/.test(get("wep:") || "") ? "Боевой посох" : get("wep:") ? Object.keys(_planWeps).find(function(n) { return new RegExp(get("wep:"), "i").test(n); }) : has("light2") || has("mast:vex") ? "Короткий меч" : has("finesse") ? "Рапира" : cls === "Варвар" ? "Секира" : cls === "Монах" ? "Короткий меч" : "Длинный меч"].concat(has("ranged") ? "Короткий лук" : cls === "Варвар" ? "Метательное копьё" : []).concat(has("light2") ? "Кинжал" : has("many") && JSON.stringify(x.steps).indexOf('"best"') !== -1 ? "Короткий лук" : []).map(_planWep);
+      over.weaponMastery = has("mast:topple") ? ["Боевой посох"] : has("mast:vex") ? ["Короткий меч"] : [];
+      if (JSON.stringify(x.steps).indexOf('"pet"') !== -1) over.companions = [{ type: cls === "Изобретатель" ? "construct" : "beast", name: "Спутник", hpCurrent: 11, hpMax: 11 }];
+      over.combat = { hpCurrent: has("hp-low") ? 8 : has("hp-half") ? 18 : 40, hpMax: 40, speed: "30 фт", armorId: "none" };
+      if (has("rage")) over.effects = ["barbarian_rage"];
+      if (pick) { over.classChoices[cls] = {}; over.classChoices[cls][pick.split("=")[0]] = [pick.split("=")[1]]; }
+      var c = _planHero(ed, cls, x.sub || "", lvl, over);
+      if (JSON.stringify(x.steps).indexOf("cantrip") !== -1) c.spells = _planHero(ed, "Волшебник", "", 1).spells;
+      // ХОД-7: заклинания шагов, удерживаемое, уже наложенное, облик и кончившийся запас
+      var holds = get("holds:"), names = ["Огненный снаряд", "Мистический заряд", "Священное пламя"], out = get("out:");
+      (x.steps || []).forEach(function(q) { var d = q.do; if (d.cast) names = names.concat(d.cast === "dmg" ? ["Огненный шар", "Волшебная стрела"] : d.cast === "arcanum" ? "Круг смерти" : d.cast.split("|")); if (d.cantrip && d.cantrip !== "best") names.push(d.cantrip); });
+      if (names.length > 3 || holds || JSON.stringify(x.steps).indexOf("rep") !== -1) c.spells = _planBook(ed, names);
+      if (has("smite")) c.spells = _planBook(ed, []);
+      if (holds) c.concentration = holds;
+      if (has("form")) c.form = { kind: "wild", slug: "нет-такого", name: "Волк", hpCurrent: 11, hpMax: 11 };
+      if (out) { c.resources = {}; getCharResourceDefs(c).resources.forEach(function(q) { if (q.name === out) c.resources[q.id] = 20; }); }
+      if (has("mark-down")) { c.effects = ["hex"]; c.activeSpellEffects = [{ id: 1, spellName: "Сглаз", source: ed === "2024" ? "PH24" : "PH14", effectIds: ["hex"], down: "0:0" }]; }
+      var again = (x.steps || []).map(function(q) { return q.do.rep; }).find(function(q) { return q && q !== "mark" && q !== "any"; });
+      if (again) c.activeSpellEffects = [{ id: 1, spellName: again, source: ed === "2024" ? "PH24" : "PH14", effectIds: [], repeat: true }];
+      return { c: c, eco: has("no-action") ? { action: 1, attacked: 1 } : has("no-bonus") ? { bonus: 1 } : {}, ask: { where: has("crowd") || has("many") ? "crowd" : has("surrounded") ? "surrounded" : has("far") || has("no-near") || has("beyond") || has("no-near") ? "far" : has("none") ? "none" : "near", beyond: has("beyond"), down: has("down") } };
+    };
+    t("[ХОД-6] каждый приём срабатывает на своём герое и выполним", function(){
+      var ids = {}, real = turnPlan, bad = [];
+      TURN_TACTICS.forEach(function(x) {
+        if (ids[x.id]) bad.push(x.id + " дважды");
+        ids[x.id] = 1;
+        (x.ed ? [x.ed] : ["2014", "2024"]).forEach(function(ed) {
+          var h = _planFor(Object.assign({}, x, { ed: ed })), r = _hitRun(h.c, function(c) {
+            var seen = null;
+            BATTLE_DATA.economy = JSON.parse(JSON.stringify(h.eco));
+            turnPlan = window.turnPlan = function(a, st, ask) { seen = { c: a, can: st.can, eco: st.eco, round: 1, where: ask.where, beyond: ask.beyond, down: ask.down }; return real(a, st, ask); };
+            try { sheet2TurnPlan(c, h.ask); } finally { turnPlan = window.turnPlan = real; }
+            if (!_planMine(c, x)) return "не свой герой";
+            var no = x.when.filter(function(w) { return !_planSignal(seen, w); });
+            if (no.length) return "условия " + no.join();
+            BATTLE_DATA.economy.plan = { id: x.id, at: 0 };
+            var o = sheet2TurnPlan(c, h.ask);
+            if (o.id !== x.id) return "шаги не выходят, вместо него " + o.id;
+            return _planBad(c, o, h.ask, h.eco) || true;
+          });
+          if (r !== true) bad.push(x.id + " " + ed + ": " + r);
+        });
+      });
+      return !bad.length || bad.length + ": " + bad.join(" | ");
+    });
+    // ХОД-7: заклинатель с полным набором заклинаний своего класса
+    var _planKit = ["Огненный снаряд", "Мистический заряд", "Священное пламя", "Злая насмешка", "Терновый кнут", "Электрошок", "Дубинка", "Лечащее слово", "Благословение", "Направленный снаряд", "Направляющий снаряд", "Огонь фей", "Опутывание", "Диссонирующий шёпот", "Жуткий смех Таши", "Сглаз", "Усыпление", "Волна грома", "Огненные ладони", "Божественное оружие", "Лунный луч", "Дребезги", "Туманный шаг", "Раскалённый металл", "Гипнотический узор", "Огненный шар", "Молния", "Духовные стражи", "Круг смерти"];
+    var _planEn = { "Бард": "bard", "Жрец": "cleric", "Друид": "druid", "Чародей": "sorcerer", "Колдун": "warlock", "Волшебник": "wizard" };
+    var _planCaster = function(ed, cls, sub, lvl, over) {
+      var top = Math.ceil(lvl / 2), b = _planBook(ed, _planKit, Math.min(9, top)), cc = {};
+      b.mySpells = b.mySpells.filter(function(x) { return x.classes.indexOf(_planEn[cls]) !== -1 && x.level <= top; });
+      b.prepared = b.mySpells.map(function(x) { return x.id; });
+      if (cls === "Чародей") cc[cls] = { metamagic: ["quickened"] };
+      if (cls === "Колдун") cc[cls] = { invocations: ["repelling-blast"] };
+      return _planHero(ed, cls, sub, lvl, Object.assign({ spells: b, classChoices: cc, weapons: [_planWep(cls === "Друид" ? "Боевой посох" : cls === "Жрец" ? "Булава" : "Кинжал")] }, over || {}));
+    };
+    ["2014", "2024"].forEach(function(ed) {
+      Object.keys(_planEn).forEach(function(cls) {
+        t("[ХОД-7] заклинатель со своими заклинаниями: " + cls + " " + ed, function() {
+          var bad = [], own = 0;
+          [1, 3, 5, 11, 17].forEach(function(l) {
+            [""].concat(l === 3 || l === 17 ? (edData({ edition: ed }).SUBCLASSES || {})[cls] || [] : []).forEach(function(sub) {
+              [[{}, {}], [{ combat: { hpCurrent: 8, hpMax: 40, speed: "30 фт", armorId: "none" } }, {}], [{ concentration: "Благословение" }, {}], [{}, { down: true }]].forEach(function(v, k) {
+                var r = _planEach(_planCaster(ed, cls, sub, l, v[0]), {}, function(c, o, p, ask) { if (typeof HOD7 !== "undefined") HOD7(ed, cls, sub, l, k, p, o); if (o.id !== "common") own++; return _planOk()(c, o, p, ask); }, v[1]);
+                if (r !== true) bad.push(l + " " + sub + " " + k + " " + r);
+              });
+            });
+          });
+          return !bad.length && own > 20 || bad.length + " (своих " + own + "): " + bad.slice(0, 4).join(" | ");
+        });
+      });
+    });
+    t("[ХОД-7] первый ход, удержание и повтор: благословил — дальше бьёт, оружие бьёт само, метка переносится", function(){
+      var at = function(c, round, eco, fn) { return _hitRun(c, function(h) { BATTLE_DATA.round = round; BATTLE_DATA.economy = eco; return fn(sheet2TurnPlan(h, { where: "far" })); }); };
+      var lab = function(o) { return o.id + ": " + o.steps.map(function(x) { return x.label; }).join(" → "); };
+      var c = _planCaster("2014", "Жрец", "", 5), w = [{ id: 7, spellName: "Божественное оружие", source: "PH14", effectIds: [], repeat: true }];
+      return _allTrue([at(c, 1, {}, function(o) { return o.id === "A3-004" || lab(o); }),
+        at(Object.assign({}, c, { concentration: "Благословение" }), 2, {}, function(o) { return !/Благословение/.test(lab(o)) || lab(o); }),
+        at(Object.assign({}, c, { concentration: "Благословение", activeSpellEffects: w }), 2, { action: 1 }, function(o) { return /Повторите: Божественное оружие/.test(lab(o)) || lab(o); }),
+        at(Object.assign({}, c, { activeSpellEffects: w }), 2, { action: 1, bonus: 1 }, function(o) { return !/Повторите/.test(lab(o)) || lab(o); }),
+        at(_planCaster("2014", "Чародей", "", 5), 2, { bonus: 1, once: { casts: [{ k: "bonus", l: 2, s: 1, n: "Туманный шаг" }] } }, function(o) { return !o.steps.some(function(x) { return x.do.sp && !/снаряд/.test(x.label); }) || lab(o); })]);
+    });
+    t("[ХОД-7] вплотную взрыв по себе не советуем: «Ускоренное» берёт другое заклинание, издали — «Огненный шар»", function(){
+      var kit = function(ed, names) { return _planCaster(ed, "Чародей", "", 5, { spells: _planBook(ed, names, 3) }); };
+      var go = function(c, where) { return _hitRun(c, function(h) { BATTLE_DATA.round = 2; BATTLE_DATA.economy = {}; var o = sheet2TurnPlan(h, { where: where }); return o.id + ": " + o.steps.map(function(x) { return x.label; }).join(" → "); }); };
+      var has = function(s, re, yes) { return re.test(s) === yes || s; }, out = [];
+      ["2014", "2024"].forEach(function(ed) {
+        var id = ed === "2024" ? /B4-049/ : /A4-048/, both = kit(ed, ["Огненный снаряд", "Огненный шар", "Волшебная стрела"]), ball = kit(ed, ["Огненный снаряд", "Огненный шар"]);
+        out.push(has(go(both, "far"), /Огненный шар/, true), has(go(both, "far"), id, true));
+        ["near", "surrounded"].forEach(function(w) { out.push(has(go(both, w), /Огненный шар/, false), has(go(ball, w), /Огненный шар/, false)); });
+        out.push(has(go(both, "near"), /Волшебная стрела/, true));
+      });
+      var sp = function(n, src) { return rulesSpellHitsSelf(SPELL_DATABASE.find(function(q) { return q.name === n && q.source === src; })); };
+      ["Огненный шар", "Дребезги", "Град"].forEach(function(n) { out.push(sp(n, "PH14") && sp(n, "PH24") || n); });
+      out.push(sp("Ледяной кинжал", "PH24") && sp("Синаптический разряд", "PH24") || "осколки или сфера");
+      ["Волшебная стрела", "Конус холода", "Волна грома", "Молния", "Пылающий шар"].forEach(function(n) { out.push(!sp(n, "PH14") && !sp(n, "PH24") || n); });
+      return _allTrue(out);
+    });
+    t("[ХОД-7] запас кончился, уровень вырос, один заговор со спасброском — приём молчит", function(){
+      var pick = function(id, over, used) {
+        var x = TURN_TACTICS.find(function(q) { return q.id === id; }), h = _planFor(x), c = Object.assign(h.c, over || {});
+        if (used) c.resources = Object.assign({}, c.resources, used);
+        return _hitRun(c, function(hero) { BATTLE_DATA.round = 1; BATTLE_DATA.economy = {}; return JSON.stringify(sheet2TurnPlan(hero, h.ask)).indexOf('"' + id + '"') !== -1; });
+      };
+      var save = _planBook("2014", ["Электрошок", "Священное пламя"]);
+      save.mySpells = save.mySpells.filter(function(q) { return q.name === "Священное пламя"; });
+      return _allTrue([pick("B4-117") || "провидец не вышел", !pick("B4-117", null, { clairvoyant_combatant: 1 }) || "провидец без запаса",
+        pick("A4-017") || "усыпление не вышло", !pick("A4-017", { level: 5 }) || "усыпление с 5 уровня",
+        pick("A4-068") || "поток не вышел", !pick("A4-068", { spells: save }) || "поток на спасбросок"]);
+    });
+    // ХОД-7б-2: Паладин и Следопыт со своими заклинаниями, двумя клинками или луком и зверем
+    var _planHalf = function(ed, cls, sub, lvl, over) {
+      var pal = cls === "Паладин", top = Math.ceil(lvl / 4), b = lvl < 2 && ed !== "2024" ? _planBook(ed, []) : _planBook(ed, pal ? ["Громовая кара", "Божественное благоволение", "Благословение", "Лечение ран"] : ["Метка охотника", "Лечение ран", "Опутывание"], top);
+      if (lvl < 2 && ed !== "2024") b.slots = {};
+      return _planHero(ed, cls, sub, lvl, Object.assign({ spells: b, weaponMastery: ["Короткий меч"], weapons: (pal ? ["Длинный меч"] : ["Короткий меч", "Кинжал", "Длинный лук"]).map(_planWep), companions: /зверей/.test(sub) ? [{ type: "beast", name: "Волк", hpCurrent: 11, hpMax: 11 }] : [] }, over || {}));
+    };
+    ["2014", "2024"].forEach(function(ed) {
+      ["Паладин", "Следопыт"].forEach(function(cls) {
+        t("[ХОД-7б] совет со своими заклинаниями выполним: " + cls + " " + ed, function() {
+          var bad = [], own = 0;
+          [1, 2, 3, 5, 11, 17].forEach(function(l) {
+            [""].concat(l > 2 ? (edData({ edition: ed }).SUBCLASSES || {})[cls] || [] : []).forEach(function(sub) {
+              [[{}, {}], [{ combat: { hpCurrent: 8, hpMax: 40, speed: "30 фт", armorId: "none" } }, {}], [{ concentration: cls === "Паладин" ? "Благословение" : "Метка охотника" }, {}], [{}, { down: true }], [{ weapons: [_planWep("Длинный меч")] }, {}]].forEach(function(v, k) {
+                var r = _planEach(_planHalf(ed, cls, sub, l, v[0]), {}, function(c, o, p, ask) { if (typeof HOD7B !== "undefined") HOD7B(ed, cls, sub, l, k, p, o); if (o.id !== "common") own++; return _planOk()(c, o, p, ask); }, v[1]);
+                if (r !== true) bad.push(l + " " + sub + " " + k + " " + r);
+              });
+            });
+          });
+          return !bad.length && own > 60 || bad.length + " (своих " + own + "): " + bad.slice(0, 4).join(" | ");
+        });
+      });
+    });
+    t("[ХОД-7б] Паладин и Следопыт: обет, метка и кара не повторяются зря, зверь 2014 оставляет свой удар", function(){
+      var at = function(c, where, extra, plan) { return _hitRun(c, function(h) { BATTLE_DATA.round = 1; BATTLE_DATA.economy = plan ? { plan: { id: plan, at: 0 } } : {}; var o = sheet2TurnPlan(h, Object.assign({ where: where }, extra)); return o.id + ": " + o.steps.map(function(x) { return x.label; }).join(" → "); }); };
+      var is = function(s, re) { return re.test(s) || s; }, no = function(s, re) { return !re.test(s) || s; }, p = "Паладин", r = "Следопыт", hold = { concentration: "Метка охотника", effects: ["hunters_mark"] };
+      var hunt = function(v) { return Object.assign({ classChoices: { "Следопыт": v ? { "hunters-prey": v } : {} } }, hold); };
+      return _allTrue([
+        is(at(_planHalf("2014", p, "Клятва возмездия", 5), "near"), /^A2-015: .*Обет вражды → Ударьте: Длинный меч, 2/), is(at(_planHalf("2014", p, "Клятва возмездия", 5), "far"), /^A2-015f: Подойдите → /),
+        no(at(_planHalf("2014", p, "Клятва возмездия", 5, { effects: ["vow_of_enmity"] }), "near"), /Обет/), no(at(_planHalf("2024", p, "Клятва Мести", 5, { effects: ["vow_of_enmity"] }), "far"), /Обет/),
+        is(at(_planHalf("2024", p, "", 5), "near"), /^B2-019: Ударьте: [^→]*$/), no(at(_planHalf("2024", p, "", 5, { resources: { divine_smite_free: 1 }, spells: _planBook("2024", [], 0.5) }), "near"), /B2-019/),
+        is(at(_planHalf("2024", p, "", 5), "near", { down: true }), /^B2-023: Возложение рук → Ударьте/), no(at(_planHalf("2024", p, "", 5, { resources: { lay_on_hands: 25 } }), "near", { down: true }), /Возложение/),
+        is(at(_planHalf("2024", r, "", 5), "far"), /^B2-054: Избранный враг → Выстрелите/), no(at(_planHalf("2024", r, "", 5, hold), "far"), /Избранный|Наложите: Метка/), is(at(_planHalf("2014", r, "", 5), "far"), /^A2-037: Наложите: Метка охотника → Выстрелите/),
+        is(at(_planHalf("2014", r, "Повелитель зверей", 5, hold), "far", null, "A2-050"), /^A2-050: Волк: атакует → Выстрелите: Длинный лук$/), is(at(_planHalf("2014", r, "Повелитель зверей", 4, hold), "far", null, "A2-050"), /^A2-050: Волк: атакует$/),
+        is(at(_planHalf("2024", r, "Повелитель зверей", 5, hold), "far"), /^B2-067: Волк: атакует → Выстрелите: Длинный лук, 2/),
+        is(at(_planHalf("2014", r, "Охотник", 5, hunt("colossus-slayer")), "far"), /^A2-046/), is(at(_planHalf("2014", r, "Охотник", 5, hunt("")), "far"), /^common/)]);
+    });
+    // ХОД-7б: шаги движка напрямую. fn(s, go): s — состояние хода, go(шаг) — причина отказа или ""
+    var _stepRun = function(hero, where, eco, fn) {
+      return _hitRun(hero, function(c, h) {
+        var real = turnPlan, s = null;
+        BATTLE_DATA.economy = eco || {};
+        turnPlan = window.turnPlan = function(a, st, ask) { s = { c: a, can: st.can, eco: JSON.parse(JSON.stringify(st.eco)), round: 1, where: ask.where, steps: [], used: {}, thrown: {}, adv: false }; return real(a, st, ask); };
+        try { sheet2TurnPlan(c, { where: where }); } finally { turnPlan = window.turnPlan = real; }
+        return fn(s, function(x) { return turnPlanStep(s, x); }, c, h);
+      });
+    };
+    var _spent = function(ed, id, n) { var r = {}; r[id] = n; return { resources: r }; };
+    t("[ХОД-7б] шаг «focus»: монах 2014 — Шквал после Атаки, очки, Рывок или Отход на выбор", function(){
+      var hero = function(l, over) { return _planHero("2014", "Монах", "", l, over); }, flurry = { do: { focus: "Шквал ударов" } };
+      return _allTrue([
+        _stepRun(hero(1), "near", {}, function(s, go) { return go(flurry) === "Такого умения нет." || "1 ур.: " + go(flurry); }),
+        _stepRun(hero(5), "near", {}, function(s, go) {
+          var a = go(flurry), b = go({ do: { atk: "melee" } }), x = go(flurry), hit = go({ do: { atk: "unarmed" }, by: "free" });
+          return /Сначала действие Атака/.test(a) && b === "" && x === "" && s.eco.bonus && s.used["Ци"] === 1 && hit === "" && s.steps[2].do.n === 2 || [a, b, x, hit, JSON.stringify(s.eco)].join("|");
+        }),
+        _stepRun(hero(5, _spent("2014", "ki", 5)), "near", { action: true, attacked: 1, struck: { 0: 1 } }, function(s, go) { return go(flurry) === "Кончилось." || "без очков: " + go(flurry); }),
+        _stepRun(hero(5), "far", {}, function(s, go) { var w = go({ do: { focus: "Поступь ветра" }, as: "Рывок" }); return w === "" && s.eco.dashes === 1 && !s.safe && s.steps[0].cost === "бонусное действие" || "рывок " + w; }),
+        _stepRun(hero(5), "near", {}, function(s, go) { var w = go({ do: { focus: "Поступь ветра" }, as: "Отход" }), away = go({ do: { mv: "away" } }); return w === "" && s.safe && !s.eco.dashes && away === "" || "отход " + w + away; }),
+        _stepRun(hero(5), "near", { bonus: true }, function(s, go) { return /потрачено/.test(go({ do: { focus: "Поступь ветра" } })) || "бонусное занято"; })]);
+    });
+    t("[ХОД-7б] шаг «focus»: монах 2024 — бесплатно без очков, с очком двойное, Шквал с 10 ур. трижды", function(){
+      var hero = function(l, over) { return _planHero("2024", "Монах", "", l, over); };
+      var strikes = function(l) { return _stepRun(hero(l), "near", {}, function(s, go) { var w = go({ do: { focus: "Шквал ударов" } }) + go({ do: { atk: "unarmed" }, by: "free" }); return w === "" && s.steps[1].do.n === (l >= 10 ? 3 : 2) || l + ": " + w + JSON.stringify(s.steps); }); };
+      return _allTrue([strikes(2), strikes(10),
+        _stepRun(hero(5, _spent("2024", "focus", 5)), "near", {}, function(s, go) { var a = go({ do: { focus: "Поступь ветра с\u00a0очком" } }), b = go({ do: { focus: "Поступь ветра" } }); return a === "Кончилось." && b === "" && s.eco.dashes === 1 && !s.safe || a + "|" + b; }),
+        _stepRun(hero(5), "near", {}, function(s, go) { var a = go({ do: { focus: "Поступь ветра с\u00a0очком" } }); return a === "" && s.eco.dashes === 1 && s.safe && s.used["Сосредоточенность монаха"] === 1 || a; }),
+        _stepRun(hero(5), "near", {}, function(s, go) { var a = go({ do: { focus: "Терпеливая оборона" } }); return a === "" && s.safe && !s.eco.dashes || a; })]);
+    });
+    t("[ХОД-7б] need и n у умения: «Стихийный всплеск» — 2 очка, «Изгнание врагов» — Божественный канал", function(){
+      var burst = { do: { ab: "Стихийный всплеск" }, need: "Сосредоточенность монаха", n: 2 }, el = function(used) { return _planHero("2024", "Монах", "Мастер Стихий", 6, _spent("2024", "focus", used)); };
+      var pal = function(used) { return _planHero("2024", "Паладин", "", 9, _spent("2024", "channel_divinity", used)); }, turn = { do: { ab: "Изгнание врагов" } };
+      return _allTrue([
+        _stepRun(el(4), "crowd", {}, function(s, go) { var w = go(burst); return w === "" && s.used["Сосредоточенность монаха"] === 2 || "всплеск " + w; }),
+        _stepRun(el(5), "crowd", {}, function(s, go) { return go(burst) === "Нечего потратить." && !s.eco.action || "одно очко"; }),
+        _stepRun(pal(0), "crowd", {}, function(s, go, c) { var a = sheet2Abilities(c).find(function(x) { return x.name === "Изгнание врагов"; }), w = go(turn); return a.cost === "Божественный канал" && w === "" && s.eco.action === true || a.cost + "|" + w; }),
+        _stepRun(pal(9), "crowd", {}, function(s, go) { return go(turn) === "Кончилось." || "канал пуст: " + go(turn); })]);
+    });
+    t("[ХОД-7б] «Шаг тени» ставит рядом с врагом; приказ зверю 2014 с 5 ур. открывает свой удар", function(){
+      var beast = function(ed, l) { return _planHero(ed, "Следопыт", "Повелитель зверей", l, { companions: [{ id: 1, name: "Волк", type: "beast", hpCurrent: 11, hpMax: 11 }] }); };
+      return _allTrue([
+        _stepRun(_planHero("2014", "Монах", "Путь тени", 6), "far", {}, function(s, go) { var w = go({ do: { ab: "Шаг тени" }, near: true, adv: true }), hit = go({ do: { atk: "melee" } }); return w === "" && hit === "" && s.steps[1].do.atk === "melee" || w + "|" + hit; }),
+        _stepRun(beast("2014", 5), "far", {}, function(s, go) { var w = go({ do: { pet: "attack" } }), own = go({ do: { atk: "best" }, by: "free" }); return w === "" && s.eco.action === true && own === "" && s.steps[1].do.n === 1 || w + "|" + own; }),
+        _stepRun(beast("2014", 3), "far", {}, function(s, go) { return go({ do: { pet: "attack" } }) === "" && !s.eco.free || "3 ур."; }),
+        _stepRun(beast("2024", 5), "far", {}, function(s, go) { return go({ do: { pet: "attack" } }) === "" && s.eco.bonus && !s.eco.free || "2024"; })]);
+    });
+    t("[ХОД-7б] сигналы smite, light2, temp, fx:", function(){
+      var see = function(hero, name) { return _stepRun(hero, "near", {}, function(s) { return _planSignal(s, name) ? "да" : "нет"; }); };
+      var pal = function(used, slots) { return _planHero("2024", "Паладин", "", 5, Object.assign(_spent("2024", "divine_smite_free", used), { spells: { stat: "ХАР", slots: { 1: slots }, slotsUsed: {}, prepared: [], mySpells: [] } })); };
+      var arms = function(list) { return _planHero("2014", "Следопыт", "", 3, { weapons: list.map(_planWep), inventory: { weapon: list.map(function(n, i) { return { name: n, qty: 1, weaponIndex: i }; }), potion: [], scroll: [], other: [] } }); };
+      var temp = _planHero("2014", "Воин", "", 3); temp.combat.hpTemp = 5;
+      var got = [see(pal(0, 0), "smite"), see(pal(1, 2), "smite"), see(pal(1, 0), "smite"), see(_planHero("2014", "Паладин", "", 5), "smite"), see(arms(["Короткий меч", "Кинжал"]), "light2"), see(arms(["Короткий меч", "Длинный меч"]), "light2"),
+        see(temp, "temp"), see(temp, "no-temp"), see(_planHero("2014", "Воин", "", 3), "temp"), see(_planHero("2014", "Воин", "", 3, { effects: ["bless"] }), "fx:bless"), see(temp, "fx:bless")].join();
+      return got === "да,да,нет,нет,да,нет,да,нет,нет,да,нет" || got;
+    });
+    t("[ХОД-7б] запасы монаха: «Исцеление тела» 2014 — 1 раз, «Целостность тела» 2024 — по Мудрости", function(){
+      var see = function(ed, sub, name, l) { return _hitRun(_planHero(ed, "Монах", sub, l), function(c) { var a = sheet2Abilities(c).filter(function(x) { return x.name === name; }); return a.length + ":" + (a[0] && a[0].res ? getResourceMax(a[0].res, c) + a[0].res.restoreOn + a[0].use : "-"); }); };
+      var got = [see("2014", "Путь открытой ладони", "Исцеление тела", 6), see("2024", "Мастер Открытой ладони", "Целостность тела", 6), see("2014", "Путь открытой ладони", "Исцеление тела", 5), see("2024", "Мастер Открытой ладони", "Целостность тела", 5)].join();
+      return got === "1:1longact,1:3longbonus,0:-,0:-" || got;
+    });
+    // ХОД-7б-3: Изобретатель и Монах со всеми подклассами
+    var _planCraft = function(ed, cls, sub, lvl, over) {
+      var iz = cls === "Изобретатель", b = iz ? _planBook(ed, ["Огненный снаряд", "Лечение ран", "Огонь фей", "Лечащее слово"], Math.ceil(lvl / 4)) : { stat: "МУД", slots: {}, slotsUsed: {}, prepared: [], mySpells: [] };
+      return _planHero(ed, cls, sub, lvl, Object.assign({ spells: b, weapons: (iz ? sub === "Бронник" ? ["Громовые перчатки"] : ["Булава", "Короткий лук"] : ["Короткий меч", "Кинжал"]).map(_planWep),
+        classChoices: iz ? { "Изобретатель": { "armor-model": "guardian" } } : { "Монах": { "elemental-disciplines": ["fist-four-thunders"] } },
+        companions: sub === "Боевой кузнец" ? [{ type: "construct", name: "Защитник", hpCurrent: 11, hpMax: 11 }] : [] }, over || {}));
+    };
+    ["2014", "2024"].forEach(function(ed) {
+      ["Изобретатель", "Монах"].forEach(function(cls) {
+        t("[ХОД-7б] совет со своими приёмами выполним: " + cls + " " + ed, function() {
+          var bad = [], own = 0, pts = _spent(ed, ed === "2024" ? "focus" : "ki", 20), hp = function(n) { return { combat: { hpCurrent: n, hpMax: 40, speed: "30 фт", armorId: "none" } }; };
+          [1, 2, 3, 5, 6, 10, 17].forEach(function(l) {
+            [""].concat(l > 2 ? (edData({ edition: ed }).SUBCLASSES || {})[cls] || [] : []).forEach(function(sub) {
+              [[{}, {}], [hp(8), {}], [hp(18), {}], [pts, { down: true }], [{}, {}, { action: 1, attacked: 1, struck: { 0: 1 } }]].forEach(function(v, k) {
+                var r = _planEach(_planCraft(ed, cls, sub, l, v[0]), v[2] || {}, function(c, o, p, ask) { if (o.id !== "common") own++; return !o.steps.length || _planOk(v[2])(c, o, p, ask); }, v[1]);
+                if (r !== true) bad.push(l + " " + sub + " " + k + " " + r);
+              });
+            });
+          });
+          return !bad.length && own > 60 || bad.length + " (своих " + own + "): " + bad.slice(0, 4).join(" | ");
+        });
+      });
+    });
+    t("[ХОД-7б] Изобретатель и Монах: нужный приём в нужном месте, без запаса молчит", function(){
+      var at = function(c, where, extra, eco) { return _hitRun(c, function(h) { BATTLE_DATA.round = 1; BATTLE_DATA.economy = eco || {}; var o = sheet2TurnPlan(h, Object.assign({ where: where }, extra)); return o.id + ": " + o.steps.map(function(x) { return x.label; }).join(" → "); }); };
+      var is = function(s, re) { return re.test(s) || s; }, no = function(s, re) { return !re.test(s) || s; }, i = "Изобретатель", m = "Монах", hurt = { combat: { hpCurrent: 18, hpMax: 40, speed: "30 фт", armorId: "none" } }, far = { beyond: true };
+      var none = _spent("2014", "ki", 9), none24 = _spent("2024", "focus", 9);
+      return _allTrue([
+        is(at(_planCraft("2014", i, "Артиллерист", 3), "far"), /^A4-134: Мистическая пушка → Включить пушку$/), is(at(_planCraft("2024", i, "Артиллерист", 3, _spent("2024", "eldritch_cannon", 1)), "far"), /^A4-136: Включить пушку → /),
+        is(at(_planCraft("2014", i, "Боевой кузнец", 3), "near"), /^A4-142: Защитник: атакует → /), is(at(_planCraft("2014", i, "Бронник", 5, hurt), "near"), /^A4-148: Защитное поле → Ударьте/),
+        no(at(_planCraft("2014", i, "Бронник", 5, Object.assign({ classChoices: { "Изобретатель": { "armor-model": "infiltrator" } } }, hurt)), "near"), /Защитное поле/), is(at(_planCraft("2024", i, "Бронник", 5, { concentration: "Огонь фей" }), "surrounded"), /^A4-150: Ударьте: Громовые перчатки, 2/),
+        is(at(_planCraft("2014", m, "", 1), "near"), /^A2-106: Ударьте: [^→]+ → Ударьте: Безоружный удар$/), is(at(_planCraft("2014", m, "", 5), "near"), /^A2-107: .*2.раза → Шквал ударов → Ударьте: Безоружный удар, 2/),
+        is(at(_planCraft("2014", m, "", 5, none), "near"), /^A2-106/), is(at(_planCraft("2014", m, "", 5), "far", far), /^A2-113: Поступь ветра → Подойдите → Ударьте/), no(at(_planCraft("2014", m, "", 5, none), "far", far), /Поступь/),
+        is(at(_planCraft("2014", m, "Путь тени", 6), "far"), /^A2-120: Шаг тени → Ударьте/), is(at(_planCraft("2014", m, "Путь четырёх стихий", 5), "surrounded"), /^A2-121: Кулак четырёх громов/), no(at(_planCraft("2014", m, "Путь четырёх стихий", 5, _spent("2014", "ki", 4)), "surrounded"), /громов/),
+        is(at(_planCraft("2014", m, "Путь открытой ладони", 6, hurt), "far"), /^A2-119: Исцеление тела/), no(at(_planCraft("2014", m, "Путь открытой ладони", 6, Object.assign(_spent("2014", "wholeness_of_body", 1), hurt)), "far"), /Исцеление/),
+        is(at(_planCraft("2024", m, "", 5), "near"), /^B2-124: Шквал ударов → Ударьте: Безоружный удар, 2/), is(at(_planCraft("2024", m, "", 10), "near"), /^B2-124t: Шквал ударов → Ударьте: Безоружный удар, 3/), is(at(_planCraft("2024", m, "", 5, none24), "near"), /^B2-123/),
+        is(at(_planCraft("2024", m, "", 5, Object.assign({}, none24, hurt)), "near"), /^B2-127: .*Терпеливая оборона → Отойдите$/), is(at(_planCraft("2024", m, "Мастер Открытой ладони", 6, hurt), "near"), /^B2-134: Целостность тела → Ударьте/),
+        is(at(_planCraft("2024", m, "Мастер Стихий", 5), "near"), /^B2-138: Стихийная гармония → Ударьте: Безоружный/), is(at(_planCraft("2024", m, "Мастер Стихий", 6), "crowd", far), /^B2-139|^B2-128/)]);
+    });
+    t("[ХОД-7б] пока умение действует, совет его не повторяет: «Покров природы» — 2 раунда, «Изгнание врагов» — 10, отмена забывает", function(){
+      var see = function(hero, name, where, id) { return _hitRun(hero, function(c) {
+        BATTLE_DATA.round = 3; BATTLE_DATA.economy = {};
+        var ask = { where: where }, has = function(r) { BATTLE_DATA.round = r; BATTLE_DATA.economy = {}; var o = sheet2TurnPlan(c, ask); return o.id === id ? 1 : 0; }, a = has(3);
+        sheet2TurnUse(sheet2Abilities(c).findIndex(function(x) { return x.name === name; }));
+        if ((BATTLE_DATA.abAt || {})[name] !== 3) return "раунд не записан " + JSON.stringify(BATTLE_DATA.abAt);
+        var out = [a, has(4), has(5), has(13)].join(""); return out;
+      }); };
+      var elf = _planHalf("2024", "Следопыт", "", 14, { concentration: "Метка охотника", effects: ["hunters_mark"] }), pal = _planHalf("2024", "Паладин", "", 9), el = _planCraft("2024", "Монах", "Мастер Стихий", 3);
+      var got = [see(elf, "Покров природы", "far", "B2-064"), see(pal, "Изгнание врагов", "crowd", "B2-034"), see(el, "Стихийная гармония", "near", "B2-138")].join();
+      if (got !== "1011,1001,1000") return got;
+      return _hitRun(_planHalf("2024", "Следопыт", "", 14), function(c) { sheet2TurnUse(sheet2Abilities(c).findIndex(function(x) { return x.name === "Покров природы"; })); turnUndo.undo(); return !(BATTLE_DATA.abAt || {})["Покров природы"] || "отмена"; });
+    });
+    t("[ХОД-7б] «Исцеление тела» и «Целостность тела» сами возвращают хиты и тратят запас", function(){
+      var run = function(ed, sub, name, id, roll, over) { return _hitRun(_planHero(ed, "Монах", sub, 6, Object.assign({ combat: { hpCurrent: 10, hpMax: 60, speed: "30 фт", armorId: "none" } }, over)), function(c) {
+        var old = rollFormula, f = ""; rollFormula = window.rollFormula = function(x, o) { f = x; o.onResult({ total: roll }); };
+        try { BATTLE_DATA.economy = {}; sheet2TurnUse(sheet2Abilities(c).findIndex(function(x) { return x.name === name; }), null, {}); } finally { rollFormula = window.rollFormula = old; }
+        return [c.combat.hpCurrent, f, c.resources[id], battleEco().action ? "д" : battleEco().bonus ? "б" : "-"].join("/");
+      }); };
+      var weak = { stats: { str: 10, dex: 16, con: 14, int: 10, wis: 6, cha: 10 } };
+      var got = [run("2014", "Путь открытой ладони", "Исцеление тела", "wholeness_of_body", 0), run("2024", "Мастер Открытой ладони", "Целостность тела", "wholeness_of_body_24", 9), run("2024", "Мастер Открытой ладони", "Целостность тела", "wholeness_of_body_24", -1, weak)].join();
+      return got === "28//1/д,19/1к8+3/1/б,11/1к8-2/1/б" || got;
+    });
+    t("[ХОД-7б] «Избранный враг» 2024: Метка без ячейки с концентрацией, отмена, «Закончить»; в ярости нельзя", function(){
+      var hero = function(over) { return _planHero("2024", "Следопыт", "", 5, over); }, at = function(c) { return sheet2Abilities(c).findIndex(function(a) { return a.name === "Избранный враг"; }); };
+      var used = function(c) { return (c.resources || {}).favored_enemy || 0; }, on = function(c) { return [used(c), c.concentration || "-", (c.effects || []).join("+"), (c.activeSpellEffects || []).length, !!battleEco().bonus].join(); };
+      return _allTrue([
+        _hitRun(hero(), function(c) {
+          var was = on(c), after, slots = JSON.stringify(c.spells.slotsUsed);
+          sheet2TurnUse(at(c)); after = on(c);
+          if (after !== "1,Метка охотника,hunters_mark,1,true") return "наложение " + after;
+          if (JSON.stringify(c.spells.slotsUsed) !== slots) return "ушла ячейка";
+          sheet2TurnUse(at(c));
+          if (on(c) !== after) return "второй раз " + on(c);
+          turnUndo.undo();
+          return on(c) === was || "отмена " + on(c) + " вместо " + was;
+        }),
+        _hitRun(hero(), function(c) { sheet2TurnUse(at(c)); sheet2AbilityOff("hunters_mark"); return on(c) === "1,-,,0,true" || "закончить " + on(c); }),
+        _hitRun(hero({ effects: ["barbarian_rage"] }), function(c) { var was = on(c); sheet2TurnUse(at(c)); return on(c) === was || "ярость " + on(c); }),
+        _stepRun(hero(), "near", {}, function(s, go) { var a = go({ do: { ab: "Избранный враг" } }), b = go({ do: { ab: "Избранный враг" } }); return a === "" && s.c.concentration === "Метка охотника" && _planSignal(s, "fx:hunters_mark") && s.eco.bonus && b !== "" || a + "|" + b; }),
+        _stepRun(hero({ concentration: "Благословение" }), "near", {}, function(s, go) { var a = go({ do: { ab: "Избранный враг" } }); return /Уже держится/.test(a) || "держит: " + a; }),
+        _stepRun(hero({ effects: ["barbarian_rage"] }), "near", {}, function(s, go) { var a = go({ do: { ab: "Избранный враг" } }); return /ярости/.test(a) || "ярость: " + a; })]);
+    });
+    t("[ХОД-6] приёмы мультикласса складываются, свой подкласс не мешает", function(){
+      var two = _planHero("2014", "Воин", "Боевой мастер", 5, { level: 8, classes: [{ class: "Воин", level: 5, subclass: "Боевой мастер" }, { class: "Плут", level: 3, subclass: "" }], weapons: [_planWep("Рапира"), _planWep("Короткий лук")] });
+      return _allTrue([_planEach(two, {}, function(c, o, p, ask) {
+        var want = { "рядом": "A2-076", "далеко": "A2-074" }[p];
+        return want && o.id !== want ? "ждали " + want + ", вышло " + o.id : _planOk()(c, o, p, ask);
+      }), _planEach(Object.assign({}, two, { edition: "2024" }), {}, _planOk()), _planEach(_planHero("2014", "Воин", "Рыцарь моей выдумки", 5), {}, _planOk()), _planEach(_planHero("2024", "Свой класс", "", 5, { weapons: [_planWep("Булава")] }), {}, _planOk())]);
+    });
+    t("[ХОД-6] облик бьёт лапами, оружия и заговоров нет", function(){
+      return _planEach(_planHero("2014", "Друид", "Круг луны", 5, { form: { slug: "нет-такого", name: "Волк", hpCurrent: 11, hpMax: 11 } }), {}, function(c, o, p, ask) {
+        if (o.steps.some(function(x) { return x.do.atk || x.do.sp || x.do.item; })) return "не по облику: " + o.say;
+        return p !== "рядом" || !!o.steps[0].do.beast ? _planOk()(c, o, p, ask) : o.say;
+      });
+    });
+    t("[ХОД-6] без сознания и оглушён — причина вместо шага, чужой ход — тоже", function(){
+      var why = function(over) { return function() { return _planEach(_planHero("2014", "Воин", "", 5, over), {}, function(c, o) { return !o.steps.length && !!o.why && !o.alt || "шаги " + o.say; }); }; };
+      if (why({ combat: { hpCurrent: 0, hpMax: 40, speed: "30 фт", armorId: "none" } })() !== true) return "0 хитов: " + why({ combat: { hpCurrent: 0, hpMax: 40, speed: "30 фт", armorId: "none" } })();
+      if (why({ conditions: ["stunned"] })() !== true) return "оглушён: " + why({ conditions: ["stunned"] })();
+      return _hitRun(_planHero("2014", "Воин", "", 5), function(c) { BATTLE_DATA.currentTurn = 1; var o = sheet2TurnPlan(c, {}); return !o.steps.length && /не.ваш ход/.test(o.why) || o.why; });
+    });
+    t("[ХОД-6] потраченное не советует: действие, оба действия, кончившиеся умения", function(){
+      return _allTrue([_planEach(_planHero("2014", "Воин", "", 5), { action: 1, attacked: 1, bonus: 1 }, function(c, o) { return !o.steps.some(function(x) { return x.by === "bonus" || (x.by === "action" && !o.steps.some(function(y) { return y.do.ab === "Всплеск действий"; })); }) || o.say; }),
+        _hitRun(_planHero("2014", "Воин", "", 1), function(c) { BATTLE_DATA.economy = { action: 1, attacked: 1, bonus: 1, moved: 30 }; var o = sheet2TurnPlan(c, { where: "near" }); return o.id === "end" && /Закончите ход/.test(o.say) || o.id + " " + o.say; }),
+        _planEach(_planHero("2014", "Варвар", "", 1, { resources: { rage: 2 } }), {}, function(c, o) { return !o.steps.some(function(x) { return x.label === "Ярость"; }) || sheet2Abilities(c).filter(function(a) { return a.name === "Ярость"; }).length > 0 && "ярость кончилась: " + JSON.stringify(c.resources); })]);
+    });
+    t("[ХОД-6] начатый приём держится, пока выполним, и уступает, когда нет", function(){
+      return _hitRun(_planHero("2014", "Плут", "", 3), function(c) {
+        BATTLE_DATA.economy = { action: 1, attacked: 1, plan: { id: "A2-076", at: 1 } };
+        var o = sheet2TurnPlan(c, { where: "near" });
+        if (o.id !== "A2-076" || o.steps[0].do.act !== "Отход") return "не держится: " + o.id;
+        BATTLE_DATA.economy = { action: 1, attacked: 1, bonus: 1, plan: { id: "A2-076", at: 1 } };
+        o = sheet2TurnPlan(c, { where: "near" });
+        return o.id !== "A2-076" || "держится без бонусного";
+      });
+    });
+    t("[ХОД-6] без файла приёмов работает общий совет", function(){
+      var was = TURN_TACTICS.splice(0);
+      try { return _planEach(_planHero("2024", "Варвар", "", 5), {}, function(c, o, p, ask) { return o.id === "common" ? _planOk()(c, o, p, ask) : o.id; }); }
+      finally { was.forEach(function(x) { TURN_TACTICS.push(x); }); }
+    });
+    t("[ХОД-6] ярость гаснет: 2014 — ударить, 2024 — ещё и продлить; с 15 уровня молчит", function(){
+      var see = function(ed, lvl, eco) { return turnPlanRage(fm3(_planHero(ed, "Варвар", "", lvl, { effects: ["barbarian_rage"] })), eco); };
+      return /метните/.test(see("2014", 5, {})) && /продлите/.test(see("2024", 5, {})) && !see("2024", 5, { raged: 1 }) && !see("2014", 5, { attacked: 1 }) && !see("2014", 15, {}) || "предупреждение";
+    });
+    t("[ХОД-6] спутник: скелет ждёт приказа бонусным, призванный бьёт сам; испуг 2024 держит ярость; метание безрассудно только в 2024", function(){
+      var pet = function(n) { return _planEach(_planHero("2014", "Жрец", "", 5, { companions: [{ type: "summoned", name: n, hpCurrent: 9, hpMax: 9 }] }), {}, function(c, o, p) { var x = o.steps.find(function(q) { return q.do.pet; }); return p !== "рядом" || !!x && x.by === (n === "Скелет" ? "bonus" : "") || JSON.stringify(x); }); };
+      var fear = function(ed) { return !turnPlanRage({ edition: ed, effects: ["barbarian_rage"], level: 14, class: "Варвар" }, rulesTurnAbPay({ edition: ed }, {}, { use: ed === "2024" ? "bonus" : "act", name: "Пугающее присутствие" })); };
+      var toss = function(ed) { return _planMode({ c: fm3({ edition: ed, effects: ["reckless_attack"] }), where: "far" }, true, { w: _planWep("Метательное копьё"), str: true }); };
+      return _allTrue([pet("Скелет"), pet("Сатир"), fear("2024") && !fear("2014") || "испуг", toss("2024") === "adv" && toss("2014") === "" || "метание"]);
+    });
+    t("[ХОД-6] шанс попасть и среднее костей", function(){
+      var p = [rulesHitChance(5, 15), rulesHitChance(5, 15, "adv"), rulesHitChance(5, 15, "dis"), rulesHitChance(20, 10), rulesHitChance(-5, 30)].map(function(x) { return x.toFixed(4); }).join();
+      if (p !== "0.5500,0.7975,0.3025,0.9500,0.0500") return p;
+      p = [rulesDiceMean("2к6+3"), rulesDiceMean("1к4-1"), rulesDiceMean("к8"), rulesDiceMean("")].join();
+      return p === "10,1.5,4.5,0" || p;
+    });
+    t("[цены умений] описание начинается с цены — лист знает её", function(){
+      var bad = [], skip = { "Дополнительная атака": 1, "Таинственный мастер": 1, "Малая алхимия": 1, "Исчезновение": 1, "Мастер тактики": 1 }; // часть Атаки, вне боя или «действие X бонусным»
+      ["2014", "2024"].forEach(function(ed) {
+        var E = edData({ edition: ed });
+        Object.keys(E.SUBCLASSES).forEach(function(cls) {
+          [""].concat(E.SUBCLASSES[cls] || []).forEach(function(sub) {
+            var tab = sub ? E.SUBCLASS_FEATURES[sub] : E.CLASS_FEATURES[cls];
+            for (var l in tab || {}) (tab[l] || []).forEach(function(f) {
+              var m = /^(Бонусн(?:ым|ое) действи|Действи|Реакци)/i.exec(f.desc || ""), want = m && { "б": "bonus", "д": "act", "р": "react" }[m[1].charAt(0).toLowerCase()], use = rulesAbilityUse({ edition: ed }, f.name, cls, sub);
+              if (want && !skip[f.name] && use !== want) bad.push(ed + " " + cls + " " + f.name + ": " + use + ", а в описании " + want);
+            });
+          });
+        });
+      });
+      var aura = ["Клятва искупления", "Клятва смотрителя"].map(function(s) { return rulesAbilityUse({}, "Аура стража", "Паладин", s); }).join();
+      if (aura !== "react,always") bad.push("Аура стража " + aura);
+      return !bad.length || bad.length + ": " + bad.join(" | ");
+    });
+    t("[ХОД-4] вне боя вопроса нет; обогнанный бросок не отвечает за новый удар", function(){
+      return _hitRun({}, function(c, h) {
+        var old = animateDice3d, cbs = [];
+        animateDice3d = function(s, r, f) { cbs.push(f); };
+        rollWeaponAttack(0); rollWeaponAttack(0);
+        cbs[0](19);
+        if (h.p().n) return "старый бросок";
+        cbs[1](6);
+        if (h.p().n !== 6) return "новый бросок";
+        BATTLE_DATA = { active: false, participants: [], currentTurn: 0 };
+        rollWeaponAttack(0); cbs[2](15);
+        return !BATTLE_DATA.economy && sheet2Pend(c) === null || "вне боя";
+      });
+    });
+    t("[ХОД-2] стопка на 10, конец хода, движение одним шагом, нажатие без последствий", function(){
+      return _gateRun({}, null, function(c) {
+        turnUndo.clear();
+        sheet2Move(5); sheet2Move(5); sheet2Move(5);
+        if (battleEco().moved !== 15) return "движение";
+        turnUndo.undo();
+        if (battleEco().moved || turnUndo.top()) return "движение не вернулось";
+        rollWeaponAttack(0); nextTurn();
+        if (BATTLE_DATA.currentTurn !== 1) return "ход";
+        turnUndo.undo();
+        if (BATTLE_DATA.currentTurn !== 0 || battleEco().hits !== 1) return "конец хода";
+        turnUndo.undo();
+        turnUndo.begin("пусто", function() {});
+        if (turnUndo.top()) return "пустой шаг";
+        for (var i = 0; i < 14; i++) toggleBattleEconomy("bonus");
+        for (var k = 0; turnUndo.undo(); k++) ;
+        return k === 10 || "шагов " + k;
+      });
+    });
+    t("[ХОД-2] зелье и стрела возвращаются, «Вернуть» из тоста не добавляет лишнюю", function(){
+      return _gateRun({ coins: {}, inventory: { weapon: [], scroll: [], potion: [{ name: "Зелье лечения", qty: 3, qid: "z1" }], other: [{ name: "Стрелы", qty: 10, qid: "s1" }] }, quickSlots: [{ kind: "item", ref: "z1" }],
+        weapons: [{ name: "Длинный лук", stat: "dex", damage: "1к8", kind: "ranged", notes: "Боеприпас", proficient: true }] }, null, function(c) {
+        turnUndo.clear();
+        quickSlotUse(0);
+        if (c.inventory.potion[0].qty !== 2) return "зелье не потрачено";
+        turnUndo.undo();
+        if (c.inventory.potion[0].qty !== 3) return "зелье " + c.inventory.potion[0].qty;
+        rollWeaponAttack(0);
+        if (c.inventory.other[0].qty !== 9) return "стрела не потрачена";
+        var shot = _ammoLast;
+        turnUndo.undo(); ammoReturn(shot);
+        if (c.inventory.other[0].qty !== 10) return "стрел " + c.inventory.other[0].qty;
+        rollWeaponAttack(0); ammoReturn(); turnUndo.undo();
+        return c.inventory.other[0].qty === 10 || "после «Вернуть» " + c.inventory.other[0].qty;
+      });
+    });
+    t("[ХОД-2] вне боя шагов нет", function(){
+      return _gateRun({}, null, function(c) {
+        turnUndo.clear(); BATTLE_DATA.active = false;
+        quickHP(-5, "Урон"); rollWeaponAttack(0);
+        return !turnUndo.last() && c.combat.hpCurrent === 25 || "есть шаг";
+      });
     });
     t("[БОЙ-7б] атака заклинанием: режим броска, помеха и истощение, закрытое окно — обычный бросок", function(){
       var old = [window.showRollModePopup, showRollModePopup, quickRoll], got = [], pop;
@@ -12683,7 +14987,7 @@
           { id: "a1", name: "Союзник", type: "ally", hp: 5, hpMax: 30 }
         ] };
         offerCastDamageToBattle("Огненный шар", 9, { half: true });
-        toggleCastDamageTarget(0); toggleCastDamageTarget(1); toggleCastDamageTarget(1);
+        toggleCastDamageTarget(0); toggleCastDamageSaved(1);
         applyCastDamageTargets();
         var p = BATTLE_DATA.participants;
         if (p[0].hp !== 11 || p[1].hp !== 16) return "урон " + p[0].hp + "/" + p[1].hp;

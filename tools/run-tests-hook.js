@@ -41,6 +41,7 @@ function shouldRun(filePath) {
   const res = spawnSync(process.execPath, ['tests/headless-node.js'], {
     cwd: ROOT,
     encoding: 'utf8',
+    env: Object.assign({}, process.env, { DND_TESTS_FAST: '1' }), // без тяжёлых переборов ХОД
     timeout: 30000,
     maxBuffer: 16 * 1024 * 1024,
   });
@@ -55,11 +56,13 @@ function shouldRun(filePath) {
     console.error('[tests] ERROR: не удалось распарсить вывод (exit=' + res.status + ')');
     process.exit(0);
   }
+  const sk = out.match(/Пропущено тяжёлых: (\d+)/);
+  const note = sk ? ', без ' + sk[1] + ' тяжёлых' : '';
   const pass = +m[1], fail = +m[2], total = +m[3];
   if (fail === 0) {
-    console.error('[tests] PASS ' + pass + '/' + total);
+    console.error('[tests] PASS ' + pass + '/' + total + note);
   } else {
-    const f = out.match(/desc:\s*'([^']+)',\s*ok:\s*false/);
+    const f = out.match(/✗ (.+)/);
     const desc = f ? f[1] : '?';
     console.error('[tests] FAIL: ' + desc + ' (' + fail + '/' + total + ')');
   }

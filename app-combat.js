@@ -118,30 +118,32 @@ function formatDiceInfoStr(d) {
 }
 
 // ── Бросок спасброска (UX-5: через quickRoll — реальный 3D + общая история) ──
-function rollSavingThrow(saveKey) {
+function rollSavingThrow(saveKey, o) { // o — как у rollSkillCheck
   var char = getCurrentChar();
   if (!char) return;
   var save = SAVES_DATA.find(function(s) { return s.key === saveKey; });
   if (!save) return;
   var hint = rulesConditionRollMods(char, "save", saveKey);
+  if (o && o.auto) hint.auto = true;
   showRollModePopup(function(mode) {
     // PLAY2-2: тот же расчёт, что на листе (с Аурой защиты)
     var bonus = rulesSaveBonus(char, saveKey, char.level || 1, _saveProf(char, saveKey)) + hint.penalty;
-    quickRoll({ label: "Спас. " + save.name, sides: 20, mod: bonus, mode: mode });
+    quickRoll({ label: "Спас. " + save.name, sides: 20, mod: bonus, mode: mode, quiet: !!(o && o.auto), onResult: o && o.onResult ? function(r) { o.onResult(r, mode === "normal" ? "" : rollHintText(hint)); } : null });
   }, hint);
 }
 
 // ── Бросок проверки характеристики (UI6-4: клик по крупному модификатору карточки) ──
-function rollAbilityCheck(abilKey) {
+function rollAbilityCheck(abilKey, o) {
   var char = getCurrentChar();
   if (!char) return;
   var abil = abilities.find(function(a) { return a.key === abilKey; });
   if (!abil) return;
   var hint = rulesConditionRollMods(char, "check", abilKey);
+  if (o && o.auto) hint.auto = true;
   showRollModePopup(function(mode) {
     // AUD-8 (L33): «Мастер на все руки» / «Выдающийся атлет» — к проверкам без владения
     var bonus = rulesStatMod(char, abilKey) + rulesUntrainedCheckBonus(char, char.level || 1, abilKey) + rulesItemEffects(char).check + hint.penalty;
-    quickRoll({ label: "Проверка " + abil.name, sides: 20, mod: bonus, mode: mode });
+    quickRoll({ label: "Проверка " + abil.name, sides: 20, mod: bonus, mode: mode, quiet: !!(o && o.auto), onResult: o && o.onResult ? function(r) { o.onResult(r, mode === "normal" ? "" : rollHintText(hint)); } : null });
   }, hint);
 }
 
@@ -157,7 +159,7 @@ function rollInitiative() {
 }
 
 // ── Бросок проверки навыка ──
-function rollSkillCheck(skillIndex) {
+function rollSkillCheck(skillIndex, o) { // o — { auto: без окна режима, onResult(итог, причина помехи) }
   var char = getCurrentChar();
   if (!char) return;
   var skill = skills[skillIndex];
@@ -165,9 +167,10 @@ function rollSkillCheck(skillIndex) {
   var hint = rulesConditionRollMods(char, "check", skill.stat, { skill: skill.name });
   // AUD-8 (L34): доспех с помехой Скрытности — подсказка в окне режима броска
   if (skill && skill.name === "Скрытность" && rulesArmorStealthDisadv(char)) hint.dis.push("armor_stealth");
+  if (o && o.auto) hint.auto = true;
   showRollModePopup(function(mode) {
     var bonus = rulesSkillBonus(char, skillIndex, char.level || 1, !!(char.skills && char.skills[skillIndex]));
-    quickRoll({ label: skill.name, sides: 20, mod: bonus + hint.penalty, mode: mode });
+    quickRoll({ label: skill.name, sides: 20, mod: bonus + hint.penalty, mode: mode, quiet: !!(o && o.auto), onResult: o && o.onResult ? function(r) { o.onResult(r, mode === "normal" ? "" : rollHintText(hint)); } : null });
   }, hint);
 }
 

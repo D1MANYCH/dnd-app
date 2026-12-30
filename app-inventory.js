@@ -1610,6 +1610,7 @@ function _weaponAmmoSpent(char, weapon) {
   if (r.empty) { showToast(r.item.name + ": в\u00a0Сумке не\u00a0осталось", "warn"); return; }
   var shot = _ammoLast = { charId: char.id, weapon: weapon, item: r.item };
   if (window.AppLog) AppLog.action("inventory", "выстрел «" + weapon.name + "»: " + r.item.name + ", осталось " + r.left);
+  if (typeof turnUndo !== "undefined") turnUndo.item(shot);
   _ammoSaved();
   showToast(r.item.name + ": осталось " + r.left, "info", { label: "Вернуть", onClick: function() { ammoReturn(shot); } });
 }
@@ -1641,7 +1642,18 @@ function setWeaponAmmo(index, val) {
 // ХОД-1: сторож хода. by — чем платится удар (без него решает сторож), pass — ответ на вопрос («force» — мастер разрешил)
 function _turnAllow(char, what, go, pass) { return typeof sheet2TurnAllow !== "function" || sheet2TurnAllow(char, what, go, pass); }
 function _turnMark(char, what, pass) { if (typeof sheet2TurnMark === "function") sheet2TurnMark(char, what, pass); }
+// ХОД-4: удар этого боя (null — боя нет); к20 лёг — лист спросит «Попал / Мимо»
+function _turnPend(char) { return typeof sheet2Pend === "function" ? sheet2Pend(char) : null; }
+function _turnHitLand(char, pend, weapon, d, bonus, hint) { return !!pend && sheet2HitLand(char, pend, weapon, d, bonus, hint); }
+// крит удара, к которому бросают кости: в бою его помнит сам удар, вне боя — последняя атака
+function _turnCrit(char, index, last) { var p = _turnPend(char); return p && p.i === index && p.n ? !!p.c : last; }
 
+// ХОД-2: к20 атаки — новая или та, что выпала до отмены (тогда кубик не летит)
+function _attackD20(mode) { return (typeof turnUndo !== "undefined" && turnUndo.d20(mode, "attack")) || rollD20WithMode(mode); }
+function _attackToss(d, cb, opts) {
+  if (d.kept) { setTimeout(turnUndo.live(cb), 30); return; }
+  animateDice3d(20, d.roll, cb, opts);
+}
 function rollTWFAttack(index, pass) {
   if (!currentId) return;
   var char = getCurrentChar();
@@ -1650,16 +1662,19 @@ function rollTWFAttack(index, pass) {
   if (!weapon) return;
   var turnWhat = { kind: "offhand", index: index, off: 1, title: weapon.name };
   if (!_turnAllow(char, turnWhat, function(p) { rollTWFAttack(index, p); }, pass)) return;
-  var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon) });
+  var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon), stat: rulesWeaponMods(char, weapon, char.level || 1).statKey });
+  hint.auto = true;
+  _attackDamageToken++;
   showRollModePopup(function(mode) {
     _turnMark(char, turnWhat, pass);
+    var pend = _turnPend(char);
     var attackBonus = rulesWeaponMods(char, weapon, char.level || 1).attack + hint.penalty;
     _weaponAttackExtrasSpent(char, weapon);
     _weaponAmmoSpent(char, weapon);
-    var d = rollD20WithMode(mode);
-    openDiceModalForRoll();
+    var d = _attackD20(mode), step = typeof turnUndo !== "undefined" ? turnUndo.last() : null;
+    if (!d.kept) openDiceModalForRoll();
     var qty = (mode === 'adv' || mode === 'dis') ? 2 : 1;
-    animateDice3d(20, d.roll, function(v1, v2) {
+    _attackToss(d, function(v1, v2) {
       if (typeof v1 === 'number' && !isNaN(v1)) {
         if (mode === 'adv' || mode === 'dis') {
           d.r1 = v1;
@@ -1670,12 +1685,14 @@ function rollTWFAttack(index, pass) {
         }
         d.isCrit = (d.roll === 20); d.isFail = (d.roll === 1);
       }
+      if (typeof turnUndo !== "undefined") turnUndo.note(step, "attack", d);
       var total = d.roll + attackBonus;
-      var modeLabel = formatRollModeLabel(d);
+      var modeLabel = formatRollModeLabel(d) + (d.kept ? " · кубик уже брошен" : "");
       var msg = "⚔️ Бонусная атака " + escapeHtml(weapon.name) + modeLabel + ": к20=" + d.roll + " + " + attackBonus + " = " + total;
       if (d.isCrit) msg = "🎉 КРИТ! Бонусная атака " + escapeHtml(weapon.name) + ": " + d.roll + " + " + attackBonus + " = " + total;
       if (d.isFail) msg = "💀 ПРОМАХ! Бонусная атака " + escapeHtml(weapon.name) + ": " + d.roll;
-      showToast(msg, d.isCrit ? "success" : d.isFail ? "error" : "info");
+      var asked = _turnHitLand(char, pend, weapon, d, attackBonus, hint);
+      if (!asked) showToast(msg, d.isCrit ? "success" : d.isFail ? "error" : "info");
       var resultBig = $("dice-result-big");
       var resultInfo = $("dice-result-info");
       var resultBox = $("dice3d-result");
@@ -1687,7 +1704,12 @@ function rollTWFAttack(index, pass) {
       diceHistory.unshift({ sides:20, result:total, mode:d.mode, time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}), r1:d.r1, r2:d.r2, label: weapon.name + " бонус.атака", src: (typeof _rollSrc === "function" ? _rollSrc() : undefined) });
       if (diceHistory.length > 10) diceHistory.pop();
       renderDiceHistory();
-      if (!d.isFail) rollTWFDamage(index, d.isCrit);
+      if (asked) sheet2HitShow();
+      else if (!d.isFail) {
+        // пауза, чтобы итог атаки успели увидеть до урона
+        var token = ++_attackDamageToken;
+        setTimeout(function() { if (token === _attackDamageToken) rollTWFDamage(index, d.isCrit); }, 900);
+      }
     }, { qty: qty, mode: mode });
   }, hint);
 }
@@ -1809,10 +1831,7 @@ function rollTWFDamage(index, isCrit, pass) {
   var twfStyle = rulesOffhandStyle(char, weapon);
   var addMod = rulesOffhandDamageMod(wm.statMod, twfStyle) + wm.magic + wm.effectDamage;
   var xd = _weaponExtraDice(char, weapon);
-  var r = _weaponDamageRoll(weapon.damage, addMod, !!isCrit, "", xd.dice);
-  var styleNote = twfStyle ? "" : " (без\u00a0мод.)";
-  showToast("🗡️ " + escapeHtml(weapon.name) + " бонусный урон" + (isCrit ? " (крит)" : "") + styleNote + ": " + r.rollStr + " = " + r.total + xd.tag, "info");
-  _weaponExtrasSpent(char, xd.list);
+  _weaponDamageThrow(char, weapon, { crit: _turnCrit(char, index, !!isCrit), formula: weapon.damage, mod: addMod, type: weapon.type, xd: xd, gw: "", word: "бонусный урон", tag: (twfStyle ? "" : " · без\u00a0мод.") + xd.tag });
 }
 
 // PLAY2-3 (PT-079): безоружный удар — 1 + СИЛ дробящий (PHB14 с. 195, PHB24 с. 377),
@@ -1835,19 +1854,21 @@ const weapon = _weaponAt(char, index);
 if (!weapon) return;
 var turnWhat = { kind: "attack", index: index, weapon: weapon, by: by, title: weapon.name };
 if (!_turnAllow(char, turnWhat, function(p) { rollWeaponAttack(index, turnWhat.by, p); }, pass)) return;
-var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon) });
+var hint = rulesConditionRollMods(char, "attack", null, { ranged: rulesWeaponIsRanged(weapon), stat: rulesWeaponMods(char, weapon, char.level || 1).statKey });
+hint.auto = true;
 _attackDamageToken++;
 showRollModePopup(function(mode) {
   _turnMark(char, turnWhat, pass);
+  var pend = _turnPend(char);
   var attackBonus = rulesWeaponMods(char, weapon, char.level || 1).attack + hint.penalty;
   _weaponAttackExtrasSpent(char, weapon);
   _weaponAmmoSpent(char, weapon);
-  var d = rollD20WithMode(mode);
-  openDiceModalForRoll();
+  var d = _attackD20(mode), step = typeof turnUndo !== "undefined" ? turnUndo.last() : null;
+  if (!d.kept) openDiceModalForRoll();
   var _rb = $("dice-result-big"); if (_rb) _rb.textContent = "…";
   var _ri = $("dice-result-info"); if (_ri) _ri.textContent = escapeHtml(weapon.name) + " · атака…";
   var qty = (mode === 'adv' || mode === 'dis') ? 2 : 1;
-  animateDice3d(20, d.roll, function(v1, v2) {
+  _attackToss(d, function(v1, v2) {
     if (typeof v1 === 'number' && !isNaN(v1)) {
       if (mode === 'adv' || mode === 'dis') {
         d.r1 = v1;
@@ -1858,17 +1879,19 @@ showRollModePopup(function(mode) {
       }
       d.isCrit = (d.roll === 20); d.isFail = (d.roll === 1);
     }
+    if (typeof turnUndo !== "undefined") turnUndo.note(step, "attack", d);
     _weaponCritPending = d.isCrit ? index : -1;
     _smiteCritIndex = _weaponCritPending;
     _strikeCritIndex = _weaponCritPending;
     var total = d.roll + attackBonus;
-    var modeLabel = formatRollModeLabel(d);
+    var modeLabel = formatRollModeLabel(d) + (d.kept ? " · кубик уже брошен" : "");
     var rollInfo = formatRollMode(d, attackBonus);
     var msg = "⚔️ " + escapeHtml(weapon.name) + modeLabel + ": " + rollInfo + " + " + attackBonus + " = " + total;
     if (d.isCrit) msg = "🎉 КРИТИЧЕСКОЕ ПОПАДАНИЕ! " + escapeHtml(weapon.name) + ": " + d.roll + " + " + attackBonus + " = " + total;
     if (d.isFail) msg = "💀 ПРОМАХ! " + escapeHtml(weapon.name) + ": " + d.roll;
     if (window.AppLog) AppLog.action("combat", "атака «" + weapon.name + "»: " + formatDiceInfoStr(d) + _attackBonusTail(attackBonus, total) + (d.isCrit ? " (крит)" : d.isFail ? " (промах)" : ""), { roll: d.roll, bonus: attackBonus, mode: d.mode });
-    showToast(msg, d.isCrit ? "success" : d.isFail ? "error" : "info");
+    var asked = _turnHitLand(char, pend, weapon, d, attackBonus, hint);
+    if (!asked) showToast(msg, d.isCrit ? "success" : d.isFail ? "error" : "info");
     var resultBig = $("dice-result-big");
     var resultInfo = $("dice-result-info");
     var resultBox = $("dice3d-result");
@@ -1885,9 +1908,10 @@ showRollModePopup(function(mode) {
     try { renderQuickRollStrip(); } catch (e) {}
     // PLAY-2: «Атака и урон одним нажатием» — урон следом, кроме естественной 1.
     // Пауза, чтобы итог атаки успели увидеть до того, как его сменит урон.
-    if (_getAttackDamageOn() && !d.isFail) {
+    if (asked) sheet2HitShow();
+    else if (_getAttackDamageOn() && !d.isFail) {
       var token = ++_attackDamageToken;
-      setTimeout(function() { if (token === _attackDamageToken) rollWeaponDamage(index); }, 900);
+      setTimeout(function() { if (token !== _attackDamageToken) return; if (typeof turnUndo !== "undefined") turnUndo.join(function() { rollWeaponDamage(index); }); else rollWeaponDamage(index); }, 900);
     }
   }, { qty: qty, mode: mode });
 }, hint);
@@ -1909,31 +1933,37 @@ var turnWhat = { kind: "damage", index: index, weapon: weapon, title: weapon.nam
 if (!_turnAllow(char, turnWhat, function(p) { rollWeaponDamage(index, p); }, pass)) return;
 _turnMark(char, turnWhat, pass);
 // AUD-8 (L12): крит последней атаки этим оружием удваивает кости урона
-var isCrit = _weaponCritPending === index;
+var isCrit = _turnCrit(char, index, _weaponCritPending === index);
 _weaponCritPending = -1;
 var wm = rulesWeaponMods(char, weapon, char.level);
 // удар древком и «Прорубание» бьют слабее обычного
 var strike = rulesStrikeDamage(typeof sheet2StrikeBy === "function" ? sheet2StrikeBy(char, index) : "", rulesWeaponDamage(char, weapon), weapon.type, wm);
-var dmgFormula = strike.damage;
 var xd = _weaponExtraDice(char, weapon);
-var src = typeof _rollSrc === "function" ? _rollSrc() : undefined, fxTag = _weaponFxTag(wm);
+_weaponDamageThrow(char, weapon, { crit: isCrit, formula: strike.damage, mod: strike.mod, type: strike.type, xd: xd, gw: rulesGreatWeaponMode(char, weapon), word: "урон", tag: _weaponFxTag(wm) + xd.tag });
+}
+// Урон оружия на столе, одной рукой или второй. o: { crit, formula, mod, type, xd, gw, word, tag }
+function _weaponDamageThrow(char, weapon, o) {
+var pend = _turnPend(char), isCrit = o.crit, dmgFormula = o.formula, xd = o.xd;
+var src = typeof _rollSrc === "function" ? _rollSrc() : undefined;
 openDiceModalForRoll();
 var resultBig = $("dice-result-big");
 var resultInfo = $("dice-result-info");
 var resultBox = $("dice3d-result");
 if (resultBig) resultBig.textContent = "…";
-if (resultInfo) resultInfo.textContent = weapon.name + " · урон…";
+if (resultInfo) resultInfo.textContent = weapon.name + " · " + o.word + "…";
+showDualDice({ mode: "normal" }); // два кубика прошлой атаки со стола убираем
 if (resultBox) resultBox.className = "dice3d-result normal";
-_damageOnTable(dmgFormula, strike.mod, isCrit, rulesGreatWeaponMode(char, weapon), xd.dice, function(r) {
+_damageOnTable(dmgFormula, o.mod, isCrit, o.gw, xd.dice, function(r) {
 var total = r.total, rollStr = r.rollStr;
 if (window.AppLog) AppLog.action("combat", "урон «" + weapon.name + "»: " + total + (isCrit ? " (крит)" : ""), { formula: dmgFormula + (xd.dice ? "+" + xd.dice : ""), detail: rollStr });
-showToast("🗡️ " + escapeHtml(weapon.name) + " урон" + (isCrit ? " (крит)" : "") + ": " + rollStr + " = " + total, "info");
+if (!pend) showToast("🗡️ " + escapeHtml(weapon.name) + " " + o.word + (isCrit ? " (крит)" : "") + ": " + rollStr + " = " + total, "info");
 if (resultBig) resultBig.textContent = total;
-if (resultInfo) resultInfo.textContent = escapeHtml(weapon.name) + " · урон" + (isCrit ? " (крит)" : "") + " · " + r.label + " · " + r.rollStr + " = " + total + fxTag + xd.tag;
-diceHistory.unshift({ sides:r.sides, result:total, mode:"normal", time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}), r1:total, r2:null, label: weapon.name + " урон", detail: r.rollStr, src: src });
+if (resultInfo) resultInfo.textContent = escapeHtml(weapon.name) + " · " + o.word + (isCrit ? " (крит)" : "") + " · " + r.label + " · " + r.rollStr + " = " + total + o.tag;
+diceHistory.unshift({ sides:r.sides, result:total, mode:"normal", time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}), r1:total, r2:null, label: weapon.name + " " + o.word, detail: r.rollStr, src: src });
 if (diceHistory.length > 10) diceHistory.pop();
 renderDiceHistory();
 try { renderQuickRollStrip(); } catch (e) {}
+if (pend) sheet2HitDamage(char, pend, weapon, total, xd.dice ? "" : o.type);
 });
 _weaponExtrasSpent(char, xd.list);
 }
@@ -1945,11 +1975,22 @@ function _canDivineSmite(char, weapon) {
   if (!char || !weapon || charClassLevel(char, "Паладин") < 2) return false;
   return weapon.kind !== "ranged" && String(weapon.notes || "").toLowerCase().indexOf("боеприпас") === -1;
 }
+/** «Удар паладина» 2024 (стр. 130): Кара без ячейки раз за продолжительный отдых */
+function _smiteFree(char) {
+  if (char.edition !== "2024") return 0;
+  var data = getCharResourceDefs(char), r = data && data.resources.find(function(x) { return x.id === "divine_smite_free"; });
+  return r ? Math.max(0, getResourceMax(r, char) - ((char.resources || {})[r.id] || 0)) : 0;
+}
+/** Чем оплатить Кару; ячейка хода уже ушла — остаётся только бесплатная. force — ход не мешает */
+function _smiteOptions(char, force) {
+  var free = _smiteFree(char), shut = !force && typeof sheet2SmiteWhy === "function" && sheet2SmiteWhy(char, true);
+  return (free ? [{ type: "free", level: 1, free: free }] : []).concat(free && shut ? [] : _castableSlotOptions(char, { level: 1 }).filter(function(o) { return o.type === "slot" || o.type === "pact"; }));
+}
 function openDivineSmite(index, pass) {
   var char = currentId ? getCurrentChar() : null;
-  var weapon = char && char.weapons && char.weapons[index];
+  var weapon = char && _weaponAt(char, index);
   if (!weapon) return;
-  var opts = _castableSlotOptions(char, { level: 1 }).filter(function(o) { return o.type === "slot" || o.type === "pact"; });
+  var opts = _smiteOptions(char, pass === "force");
   if (!opts.length) { showToast("Нет свободных ячеек для Божественной кары", "warn"); return; }
   if (!_turnAllow(char, _smiteWhat(char, index, weapon), function(p) { openDivineSmite(index, p); }, pass)) return;
   var modal = $("cast-spell-modal"), box = $("cast-spell-options");
@@ -1963,8 +2004,8 @@ function openDivineSmite(index, pass) {
   opts.forEach(function(o) {
     var b = document.createElement("button");
     b.className = "cast-slot-option";
-    b.innerHTML = '<span class="cso-lvl">' + o.level + ' ур.' + (o.type === "pact" ? ' · ПАКТ' : '') + '</span>' +
-      '<span class="cso-free">' + rulesDivineSmiteFormula(char, o.level, false) + ' · свободно: ' + o.free + '</span>';
+    b.innerHTML = '<span class="cso-lvl">' + (o.type === "free" ? 'Без\u00a0ячейки' : o.level + ' ур.' + (o.type === "pact" ? ' · ПАКТ' : '')) + '</span>' +
+      '<span class="cso-free">' + rulesDivineSmiteFormula(char, o.level, false) + (o.type === "free" ? ' · раз за\u00a0долгий отдых' : ' · свободно: ' + o.free) + '</span>';
     b.onclick = function() { _divineSmite(index, o.type, o.level, pass); };
     box.appendChild(b);
   });
@@ -1975,14 +2016,17 @@ function _smiteWhat(char, index, weapon) {
 }
 function _divineSmite(index, slotType, level, pass) {
   var char = currentId ? getCurrentChar() : null;
-  var weapon = char && char.weapons && char.weapons[index];
+  var weapon = char && _weaponAt(char, index);
   if (!weapon) return;
   var turnWhat = _smiteWhat(char, index, weapon);
   if (!_turnAllow(char, turnWhat, function(p) { _divineSmite(index, slotType, level, p); }, pass)) return;
   var vsEl = $("smite-vs-fiend");
   var vs = !!(vsEl && vsEl.checked);
   var sp = char.spells;
-  if (slotType === "pact") {
+  if (slotType === "free") {
+    if (!_smiteFree(char)) { showToast("Кара без\u00a0ячейки уже потрачена", "warn"); return; }
+    spendResource("divine_smite_free", 1);
+  } else if (slotType === "pact") {
     if ((sp.pactSlots || 0) - (sp.pactUsed || 0) <= 0) { showToast("Нет свободных пакт-ячеек", "warn"); return; }
     sp.pactUsed = (sp.pactUsed || 0) + 1;
   } else {
@@ -1993,18 +2037,18 @@ function _divineSmite(index, slotType, level, pass) {
   closeCastChooser();
   saveToLocal();
   renderSpellSlots();
-  var crit = _smiteCritIndex === index;
+  var crit = _turnCrit(char, index, _smiteCritIndex === index);
   _smiteCritIndex = -1;
   var formula = rulesDivineSmiteFormula(char, level, vs);
   if (crit) formula = critFormula(formula);
   var left = slotType === "pact" ? (sp.pactSlots || 0) - (sp.pactUsed || 0) : (sp.slots[level] || 0) - (sp.slotsUsed[level] || 0);
-  if (window.AppLog) AppLog.action("combat", "Божественная кара «" + weapon.name + "»: " + (slotType === "pact" ? "пакт-ячейка " : "ячейка ") + level + " ур., " + formula + (vs ? " (нежить/исчадие)" : "") + (crit ? " (крит)" : ""));
-  showToast("✨ Божественная кара — " + (slotType === "pact" ? "пакт-ячейка " : "ячейка ") + level + " ур. (осталось " + left + ")", "info");
+  if (window.AppLog) AppLog.action("combat", "Божественная кара «" + weapon.name + "»: " + (slotType === "free" ? "без\u00a0ячейки" : (slotType === "pact" ? "пакт-ячейка " : "ячейка ") + level + " ур.") + ", " + formula + (vs ? " (нежить/исчадие)" : "") + (crit ? " (крит)" : ""));
+  showToast("✨ Божественная кара — " + (slotType === "free" ? "без\u00a0ячейки" : (slotType === "pact" ? "пакт-ячейка " : "ячейка ") + level + " ур. (осталось " + left + ")"), "info");
   rollFormula(formula, {
     label: "✨ Божественная кара · " + level + " ур." + (vs ? " · нежить/исчадие" : "") + (crit ? " · КРИТ ×2" : ""),
     openArena: true,
     onResult: function(res) {
-      if (typeof offerCastDamageToBattle === "function") offerCastDamageToBattle("Божественная кара", res.total, { half: false });
+      if (typeof offerCastDamageToBattle === "function") offerCastDamageToBattle("Божественная кара", res.total, { half: false, say: typeof sheet2HitAddSay === "function" ? sheet2HitAddSay(char, index, res.total, "Излучение") : "" });
     }
   });
   // 2024: кара — заклинание бонусным действием, гасит свою свечу и занимает ячейку хода
@@ -2020,7 +2064,7 @@ function rollDivineStrike(index, pass) {
   var turnWhat = { kind: "strike", index: index, weapon: weapon, title: "Божественный удар" };
   if (!_turnAllow(char, turnWhat, function(p) { rollDivineStrike(index, p); }, pass)) return;
   _turnMark(char, turnWhat, pass);
-  var crit = _strikeCritIndex === index;
+  var crit = _turnCrit(char, index, _strikeCritIndex === index);
   _strikeCritIndex = -1;
   if (char.attackExtras) delete char.attackExtras["divine-strike"];
   var formula = crit ? critFormula(dice) : dice;
@@ -2437,6 +2481,7 @@ function quickSlotUse(idx, pass) {
   if (r.err === "empty") { var _e = _qsFindItem(char, s.ref); showToast("«" + (_e && _e.item.name || "Предмет") + "»: осталось 0 — укажите количество в Сумке", "warn"); return; }
   if (r.err === "reusable") { var _d = String(r.item.desc || "").trim(); showToast(r.item.name + (_d ? " — " + (_d.length > 120 ? _d.slice(0, 117) + "…" : _d) : " — не расходуется"), "info"); return; }
   if (r.err) return;
+  if (typeof turnUndo !== "undefined") turnUndo.item({ item: r.item });
   if (turnWhat) _turnMark(char, turnWhat, pass);
   if (window.AppLog) AppLog.action("inventory", "быстрый доступ: " + r.item.name + ", осталось " + r.left);
   saveToLocal();

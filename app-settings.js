@@ -288,6 +288,21 @@ function setAttackDamage(on) {
   try { localStorage.setItem('dnd_attack_damage', on ? '1' : '0'); } catch (e) {}
   _syncAttackDamageButtons();
 }
+// ХОД-9: «Веди меня в бою» — настройка открытого персонажа (char.turnView)
+function _syncTurnViewButtons() {
+  var row = document.getElementById('turn-view-row'), c = typeof currentId !== 'undefined' && currentId ? getCurrentChar() : null;
+  if (!row) return;
+  row.hidden = !c;
+  if (!c) return;
+  var active = c.turnView === 'all' ? 'all' : 'lead';
+  row.querySelectorAll('[data-turn-view-btn]').forEach(function(b) {
+    var on = b.getAttribute('data-turn-view-btn') === active;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+function setTurnView(v) { sheet2TurnView(v); _syncTurnViewButtons(); }
 function _syncAttackDamageButtons() {
   var active = _getAttackDamageOn() ? 'on' : 'off';
   document.querySelectorAll('[data-attack-damage-btn]').forEach(function (b) {
@@ -1517,6 +1532,7 @@ function openSettingsModal() {
   try { _syncTrackXpButtons(); } catch (e) {}
   try { _syncPrefButtons(); } catch (e) {}
   try { _syncAttackDamageButtons(); } catch (e) {}
+  try { _syncTurnViewButtons(); } catch (e) {}
   try { _syncEditionSplitButtons(); } catch (e) {}
   if (typeof showScreen === 'function') showScreen('settings');
 }

@@ -515,6 +515,8 @@ function _syncApply(res, before, pk) {
       if (packsNew && typeof _renderHomebrewScreen === "function") _renderHomebrewScreen();
       if (packsNew && pk.added.length) showToast("Добавлено из\u00a0синхронизации: " + pk.added.map(function(n) { return "пакет «" + n + "»"; }).join(", "), "info");
     }
+    // ХОД-2: герой пришёл с Диска другим — отменять в нём нечего
+    if (open && typeof turnUndo !== "undefined" && characters.indexOf(open) === -1) turnUndo.clear();
     // принятая версия — не правка на этом устройстве: updatedAt остаётся с Диска
     if (typeof _curCharSnap !== "undefined") _curCharSnap.id = null;
     saveToLocal();
